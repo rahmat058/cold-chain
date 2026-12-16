@@ -1,11 +1,11 @@
 # Backend rules (`backend/**`)
 
-Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `backend/README.md`, and `backend/docs/README.md`. Templates live in `backend/docs/templates/` with the done checklist in `backend/docs/templates/checklist.md`.
+Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `backend/README.md`, and `backend/skill-docs/README.md`. Templates live in `backend/skill-docs/templates/` with the done checklist in `backend/skill-docs/templates/checklist.md`.
 
 ## Structure
 
 - Express + TypeScript (strict) + Prisma + PostgreSQL. Zod at the HTTP boundary. Vitest + Supertest. tsup build. Docker Compose from repo root.
-- Every feature lives in `src/features/<feature>/` and follows the same file pattern (start from `backend/docs/templates/`):
+- Every feature lives in `src/features/<feature>/` and follows the same file pattern (start from `backend/skill-docs/templates/`):
   - `<feature>.router.ts` — route wiring only.
   - `<feature>.controller.ts` — parse/validate input, call service, send `{ data, meta? }`; stay thin.
   - `<feature>.validation.ts` — Zod schemas; reject unknown fields.
@@ -14,7 +14,7 @@ Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `s
   - `<feature>.types.ts` — module types.
 - Cross-cutting primitives live in `src/shared/`: `error.ts` (AppError + error middleware), `http.ts` (success envelope), `async.ts`, `pagination.ts`, `idempotency.ts`, `request.ts`. Bootstrap (env, logger, Prisma client, shutdown) lives in `src/bootstrap/`.
 - Mount every new router in `src/app.ts` under `/api` (or root for `/health`). Keep `/health` and `/health/ready` working.
-- For any new/changed API feature, follow `skills/backend-feature/SKILL.md`, use backend templates, verify with `backend/docs/templates/checklist.md`, and use `skills/testing-writer/TESTING.md` and `skills/debugging-writer/DEBUGGING.md` for tests/debugging.
+- For any new/changed API feature, follow `skills/backend-feature/SKILL.md`, use backend templates, verify with `backend/skill-docs/templates/checklist.md`, and use `skills/testing-writer/TESTING.md` and `skills/debugging-writer/DEBUGGING.md` for tests/debugging.
 
 ## Non-negotiable invariants
 

@@ -15,7 +15,7 @@ description: Write TESTING.md (skills/testing-writer/TESTING.md) covering test s
 | `skills/backend-writer/DATABASE.md` | §4 capacity accounting, §5 schema constraints, §7 capacity query, §8 indexes, §9 transaction and locking requirements. |
 | `skills/prd-writer/PRD.md` | §04 TypeScript mandate and core logic scope, §05 submission requirements. |
 
-Related project docs: `skills/prd-writer/PRD.md`, `skills/features-writer/FEATURES.md`, `backend/README.md`, `rules/scoped/backend.md`, `frontend/docs/09-testing.md`.
+Related project docs: `skills/prd-writer/PRD.md`, `skills/features-writer/FEATURES.md`, `backend/README.md`, `rules/scoped/backend.md`, `frontend/skill-docs/09-testing.md`.
 Output: `skills/testing-writer/TESTING.md` (this folder).
 
 You are a senior Full-Stack Developer and QA expert with deep expertise in testing modern web applications, including functional, integration, performance and security testing following industry best practices.

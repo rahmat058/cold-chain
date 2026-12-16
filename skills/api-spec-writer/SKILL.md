@@ -14,7 +14,7 @@ description: Write API.md (skills/api-spec-writer/API.md) defining the complete 
 | `skills/prd-writer/PRD.md` | §4 FR-01 through FR-08 contracts, §5 non-functional requirements, §6 state models, §7 demo scenarios. |
 | `skills/prd-writer/PRD.md` | §04 scope and constraints (no authentication, TypeScript ecosystem). |
 
-Related project docs: `skills/backend-writer/DATABASE.md`, `backend/src/app.ts`, `frontend/docs/06-services.md`.
+Related project docs: `skills/backend-writer/DATABASE.md`, `backend/src/app.ts`, `frontend/skill-docs/06-services.md`.
 Output: `skills/api-spec-writer/API.md` (this folder).
 
 You are a senior API Design and Backend Systems expert specializing in scalable, secure and well-documented APIs.

@@ -1,7 +1,7 @@
 # ColdChain Pro — Product Requirements Document (skills/prd-writer/PRD.md)
 
 > Product source of truth for the ColdChain Pro prototype.
-> Requirement references: migrated client brief and PRD content below, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, and `frontend/docs/skills/design-system-writer/DESIGN.md`.
+> Requirement references: migrated client brief and PRD content below, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, and `frontend/skill-docs/design-system-writer/DESIGN.md`.
 
 ## 1. Product Overview
 

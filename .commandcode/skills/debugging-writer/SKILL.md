@@ -15,7 +15,7 @@ description: Write DEBUGGING.md (skills/debugging-writer/DEBUGGING.md) with a tr
 | `skills/prd-writer/PRD.md` | §5 non-functional requirements, §7 demo scenarios A–G, §8 success criteria, §9 assumptions and limitations. |
 | `skills/prd-writer/PRD.md` | §04 scope constraints and single-command Docker execution, §05 submission requirements. |
 
-Related project docs: `skills/testing-writer/TESTING.md`, `skills/setup-guide-writer/SETUP.md`, `skills/integrations-writer/INTEGRATIONS.md`, `backend/README.md`, `frontend/docs/`.
+Related project docs: `skills/testing-writer/TESTING.md`, `skills/setup-guide-writer/SETUP.md`, `skills/integrations-writer/INTEGRATIONS.md`, `backend/README.md`, `frontend/skill-docs/`.
 Output: `skills/debugging-writer/DEBUGGING.md` (this folder).
 
 You are a senior Full-Stack Developer and Debugging expert with deep experience in identifying and fixing issues in modern web applications, including frontend, backend, database, integrations and deployment environments.

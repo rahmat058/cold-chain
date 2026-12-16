@@ -15,7 +15,7 @@ description: Write README.md (skills/readme-writer/README.md) for ColdChain Pro 
 | `skills/api-spec-writer/API.md` | §1 conventions/envelopes, §2 health, §3–§9 endpoint summary, §11 error codes. |
 | `skills/backend-writer/DATABASE.md` | §2 entities, §4 capacity accounting, §7 capacity query, §9 transaction/locking guarantees summarised in the overview. |
 
-Related project docs: the documentation set under `skills/*/`, `rules/`, `frontend/docs/`, `backend/README.md`, `git-log.md`.
+Related project docs: the documentation set under `skills/*/`, `rules/`, `frontend/skill-docs/`, `backend/README.md`, `git-log.md`.
 Output: `skills/readme-writer/README.md` (this folder). The evaluator-facing `README.md` at the repository root must always keep the single Docker build/run command at the top and list the AI coding agent(s) used, per `skills/prd-writer/PRD.md` §05.
 
 You are a senior Technical Writer and Educator with deep knowledge in creating clear, beginner-friendly and structured documentation.

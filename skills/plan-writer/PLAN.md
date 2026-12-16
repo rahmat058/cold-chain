@@ -1,6 +1,6 @@
 # ColdChain Pro — Implementation Plan (skills/plan-writer/PLAN.md)
 
-> Execution plan derived from `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, and `skills/plan-writer/PLAN.md`.
+> Execution plan derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, and `skills/plan-writer/PLAN.md`.
 > Do not include implementation code here; use this order for delivery and track progress against acceptance criteria.
 
 ## 1. Goal and Strategy
@@ -115,11 +115,11 @@ Exit criteria: scenario G passes; one set of rescue allocations exists; two conc
 ### Phase 6 — Frontend operations console (Priority: High)
 
 Tasks:
-- Scaffold/reuse design-system components using tokens (`styles/tokens`), following layer import direction and naming conventions from `frontend/docs/`.
+- Scaffold/reuse design-system components using tokens (`styles/tokens`), following layer import direction and naming conventions from `frontend/skill-docs/`.
 - Implement domain services and HTTP calls via `services/http` only; align frontend types with backend contracts; TanStack Query for server state; refresh/invalidate queries after mutations.
-- Build required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/docs/skills/design-system-writer/DESIGN.md` §8: Dashboard overview; Trucks list + create/edit; Bookings list + booking form (+ cancel); Emergencies list + create; Emergency detail + affected cargo + generate plan; Rescue plan detail with candidates/explanations + approve/reject; Audit log list.
+- Build required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` §8: Dashboard overview; Trucks list + create/edit; Bookings list + booking form (+ cancel); Emergencies list + create; Emergency detail + affected cargo + generate plan; Rescue plan detail with candidates/explanations + approve/reject; Audit log list.
 - Handle loading, empty, error, pending, conflict, success/warning/critical states; disable actions while pending; plain-language conflict messages; no fake success; accessible labels/focus/semantics; keyboard-operable dialogs; status color+label/icon.
-- Update registries: `frontend/docs/04-components.md` (new components), `06-services.md` (new services), `10-mocks.md` (if any), `11-roadmap.md` (completed pages).
+- Update registries: `frontend/skill-docs/04-components.md` (new components), `06-services.md` (new services), `10-mocks.md` (if any), `11-roadmap.md` (completed pages).
 
 Dependencies: Phases 2–5 API contracts (contracts can be fixed earlier).
 Milestone/deliverable: Functional operations console exercising the real backend.
@@ -172,7 +172,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 - Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`; integration tests against real PostgreSQL.
 
 ### Frontend and UI implementation
-- Follow `frontend/docs/` and `frontend/docs/skills/design-system-writer/DESIGN.md`: layers, naming, tokens only, services boundary, TanStack Query, real backend mutations, loading/empty/error/conflict/success states, accessibility.
+- Follow `frontend/skill-docs/` and `frontend/skill-docs/design-system-writer/DESIGN.md`: layers, naming, tokens only, services boundary, TanStack Query, real backend mutations, loading/empty/error/conflict/success states, accessibility.
 - Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`.
 
 ### API development and integration

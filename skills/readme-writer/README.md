@@ -14,7 +14,7 @@ Run this single command from the repository root after `git pull` to build and s
 
 Agents used to build this project: **Command Code** (list any additional tool here before submission, e.g., Claude Code, Cursor, Codex, Windsurf, Gemini).
 
-All coding agents read shared sources and generated adapters. Edit only `rules/`, `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run:
+All coding agents read shared sources and generated adapters. Edit only `rules/`, `skills/<name>/SKILL.md` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run:
 
 ```bash
 scripts/sync-agent-rules.sh
@@ -227,7 +227,7 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 | File | Purpose |
 |---|---|
 | `skills/prd-writer/PRD.md` | Product requirements |
-| `frontend/docs/skills/design-system-writer/DESIGN.md` | Visual/UX design system |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | Visual/UX design system |
 | `skills/architecture-writer/ARCHITECTURE.md` | System architecture |
 | `skills/backend-writer/DATABASE.md` | Database and backend guide |
 | `skills/api-spec-writer/API.md` | API specification |

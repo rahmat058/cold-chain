@@ -12,7 +12,7 @@ description: Write PRD.md (skills/prd-writer/PRD.md) product requirements for Co
 | `skills/prd-writer/PRD.md` | Client business idea, competitors, business problems, scope and constraints (§04), submission requirements (§05). |
 | `skills/prd-writer/PRD.md` | Product goals, out-of-scope list, roles (§2), domain definitions (§3), FR-01 through FR-08 (§4), non-functional requirements (§5), state models (§6), demo scenarios A–G (§7), success criteria (§8), assumptions and limitations (§9). |
 
-Related project docs: `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/api-spec-writer/API.md`.
+Related project docs: `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/api-spec-writer/API.md`.
 Output: `skills/prd-writer/PRD.md` (this folder).
 
 You are a senior Product Manager and Software Architect experienced in taking products from idea to production.

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const src = join(root, "src");
-const registryPath = join(root, "docs", "04-components.md");
+const registryPath = join(root, "skill-docs", "04-components.md");
 const registry = existsSync(registryPath) ? readFileSync(registryPath, "utf8") : "";
 
 const errors = [];

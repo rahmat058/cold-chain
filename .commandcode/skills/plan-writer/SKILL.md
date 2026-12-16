@@ -15,7 +15,7 @@ description: Write PLAN.md (skills/plan-writer/PLAN.md) with a phased implementa
 | `skills/api-spec-writer/API.md` | Endpoint/contract milestones and implementation notes used to sequence API work. |
 | `skills/backend-writer/DATABASE.md` | Schema, migration, capacity-accounting and transaction milestones. |
 
-Related project docs: `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`.
+Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`.
 Output: `skills/plan-writer/PLAN.md` (this folder).
 
 You are a senior Technical Project Manager and Full-Stack Developer with deep experience in planning and executing scalable software projects from documentation to production.

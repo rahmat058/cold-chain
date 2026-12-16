@@ -17,7 +17,7 @@
 ## Structure and style
 
 - Follow the folder and naming conventions of the area you are editing. Do not rename established patterns.
-- Start new frontend/backend file sets from the matching template in `frontend/docs/templates/` or `backend/docs/templates/`, then update the relevant registry.
+- Start new frontend/backend file sets from the matching template in `frontend/skill-docs/templates/` or `backend/skill-docs/templates/`, then update the relevant registry.
 - Keep controllers/components/screens thin. Business invariants live in services and the database.
 - Avoid over-engineering: no abstraction for a single use, no speculative feature flags, no unused code or backward-compatibility shims.
 - Add comments only where the logic is not self-evident. Do not add comments to code you did not change.
@@ -26,4 +26,4 @@
 ## Agent adapters
 
 - `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/**` are the current generated adapters.
-- Never edit generated adapters by hand. Edit the source in `rules/`, `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.
+- Never edit generated adapters by hand. Edit the source in `rules/`, `skills/<name>/SKILL.md` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.

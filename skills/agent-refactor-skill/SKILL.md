@@ -33,7 +33,7 @@ Return only clean Markdown ready to save as PRD.md.
 
 ---
 
-# 2. frontend/docs/skills/design-system-writer/DESIGN.md — Product design system
+# 2. frontend/skill-docs/design-system-writer/DESIGN.md — Product design system
 
 You are a senior Product Designer and UX/UI Design Systems expert specializing in production web applications.
 

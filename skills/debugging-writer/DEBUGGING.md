@@ -1,6 +1,6 @@
 # ColdChain Pro — Debugging Playbook (skills/debugging-writer/DEBUGGING.md)
 
-> Practical playbook derived from `skills/plan-writer/PLAN.md` (phases/exit criteria, observability), `skills/api-spec-writer/API.md` (envelopes/error catalogue/conflicts), `skills/backend-writer/DATABASE.md` (transactions/locks/capacity), `skills/prd-writer/PRD.md` (FR-01..FR-08, demo scenarios A–G), `skills/testing-writer/TESTING.md`, `skills/setup-guide-writer/SETUP.md`, `skills/integrations-writer/INTEGRATIONS.md`, `backend/README.md`, and `frontend/docs/`.
+> Practical playbook derived from `skills/plan-writer/PLAN.md` (phases/exit criteria, observability), `skills/api-spec-writer/API.md` (envelopes/error catalogue/conflicts), `skills/backend-writer/DATABASE.md` (transactions/locks/capacity), `skills/prd-writer/PRD.md` (FR-01..FR-08, demo scenarios A–G), `skills/testing-writer/TESTING.md`, `skills/setup-guide-writer/SETUP.md`, `skills/integrations-writer/INTEGRATIONS.md`, `backend/README.md`, and `frontend/skill-docs/`.
 
 ## 1. Triage Flow
 

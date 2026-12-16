@@ -13,10 +13,10 @@ description: Write FEATURES.md (skills/features-writer/FEATURES.md) with a featu
 | `skills/plan-writer/PLAN.md` | Phases 1–7 build order, §6 testing plan, §7 seed data, §10 submission checklist. |
 | `skills/api-spec-writer/API.md` | §3–§9 endpoints per feature, §10 validation, §11 error codes. |
 | `skills/backend-writer/DATABASE.md` | Entities, relations, capacity accounting, indexes, transaction/locking requirements per feature. |
-| `frontend/docs/skills/design-system-writer/DESIGN.md` | UI direction and components for FR-08 screens. |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | UI direction and components for FR-08 screens. |
 | `skills/prd-writer/PRD.md` | §04 scope and constraints (core logic only, no authentication, single-command Docker). |
 
-Related project docs: `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`.
+Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`.
 Output: `skills/features-writer/FEATURES.md` (this folder).
 
 You are a senior Full-Stack Developer with deep expertise in building and implementing features end-to-end, following clean architecture, best practices and scalable code standards.

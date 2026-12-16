@@ -1,6 +1,6 @@
 # ColdChain Pro — Testing and QA Guide (skills/testing-writer/TESTING.md)
 
-> Testing source of truth derived from `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `backend/README.md`, `rules/scoped/backend.md`, and `frontend/docs/09-testing.md`.
+> Testing source of truth derived from `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `backend/README.md`, `rules/scoped/backend.md`, and `frontend/skill-docs/09-testing.md`.
 
 ## 1. Testing Strategy
 
@@ -141,7 +141,7 @@ Core last-slot concurrency example:
 
 ## 8. Frontend/UI Testing Guide
 
-Follow `frontend/docs/09-testing.md` and `frontend/docs/13-review-checklist.md`:
+Follow `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/13-review-checklist.md`:
 
 - Component/page tests use `renderWithProviders`; mock service modules (`X.Services`) or http module, never network.
 - Every data view: loading, empty, error + retry, filled, pending mutation, conflict message states.

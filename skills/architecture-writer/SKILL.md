@@ -14,15 +14,15 @@ description: Write ARCHITECTURE.md (skills/architecture-writer/ARCHITECTURE.md) 
 | `skills/prd-writer/PRD.md` | §1 goals and out-of-scope list, §4 functional requirements, §5 non-functional requirements, §6 state models. |
 | `skills/api-spec-writer/API.md` | §1 API conventions/envelopes, §10 validation rules, §11 error code catalogue, §12 implementation notes. |
 | `skills/backend-writer/DATABASE.md` | §1 database choices, §4 capacity accounting, §9 transaction and locking requirements. |
-| `frontend/docs/skills/design-system-writer/DESIGN.md` | Frontend visual/platform constraints referenced by the architecture. |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | Frontend visual/platform constraints referenced by the architecture. |
 
-Related project docs: `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `rules/`, `frontend/docs/`, `backend/README.md`.
+Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `rules/`, `frontend/skill-docs/`, `backend/README.md`.
 Output: `skills/architecture-writer/ARCHITECTURE.md` (this folder).
 
 You are a senior Software Architect specializing in secure, scalable and maintainable applications.
 
 CONTEXT:
-Use the migrated source documents under `skills/` as the requirement source of truth, plus `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `rules/`, `frontend/docs/` and `backend/README.md`. Where the assignment allows freedom, document the repository's chosen stack rather than inventing a second one.
+Use the migrated source documents under `skills/` as the requirement source of truth, plus `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `rules/`, `frontend/skill-docs/` and `backend/README.md`. Where the assignment allows freedom, document the repository's chosen stack rather than inventing a second one.
 
 TASK:
 Create `ARCHITECTURE.md` defining exactly how this product should be built.

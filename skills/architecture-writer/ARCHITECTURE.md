@@ -1,6 +1,6 @@
 # ColdChain Pro — System Architecture (skills/architecture-writer/ARCHITECTURE.md)
 
-> Technical source of truth for how ColdChain Pro is built. Derived from `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/plan-writer/PLAN.md`, `rules/`, `frontend/docs/`, and `backend/README.md`.
+> Technical source of truth for how ColdChain Pro is built. Derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/plan-writer/PLAN.md`, `rules/`, `frontend/skill-docs/`, and `backend/README.md`.
 
 ## 1. Architectural Goals and Constraints
 
@@ -64,7 +64,7 @@ Only `frontend/src/services/http` talks over the network. Components/pages call 
 - **Styling:** design tokens only; no hex in `*.Styles.module.css`; `pnpm check:structure` verifies structure/token discipline.
 - **Screens:** Dashboard overview, Trucks list/create/edit, Bookings list/form, Emergencies list/create, Emergency detail + rescue generation, Rescue plan detail approve/reject, Audit log list. No auth screens.
 - **Routing/state note:** Next.js latest App Router entries live at `frontend/src/app/layout.tsx` (providers wrapper) and `frontend/src/app/page.tsx` (operations shell with local section state -> `MainLayout` -> `Dashboard`); other screens are placeholders awaiting the frontend implementation phase. No react-router; state libraries beyond TanStack Query are not wired yet.
-- **Docs:** detailed conventions live in `frontend/docs/` (`01-architecture` through `14-agent-setup`); if summary rules conflict with docs, update both together in one change.
+- **Docs:** detailed conventions live in `frontend/skill-docs/` (`01-architecture` through `14-agent-setup`); if summary rules conflict with docs, update both together in one change.
 
 ## 5. Backend Architecture
 
@@ -217,7 +217,7 @@ cold-chain/
 │   ├── tests/unit, tests/integration
 │   ├── Dockerfile, docker-entrypoint.sh
 │   └── README.md
-└── frontend/docs/skills/design-system-writer/assets/  # design guardrail assets
+└── frontend/skill-docs/design-system-writer/assets/  # design guardrail assets
 ```
 
 ## 16. MVP vs Future Scalability

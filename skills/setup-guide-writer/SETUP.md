@@ -1,6 +1,6 @@
 # ColdChain Pro — Local Setup Guide (skills/setup-guide-writer/SETUP.md)
 
-> Step-by-step setup from `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, and `skills/plan-writer/PLAN.md`.
+> Step-by-step setup from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, and `skills/plan-writer/PLAN.md`.
 > All commands run inside this repository folder; never commit real `.env` files, secrets or credentials.
 
 ## 1. Prerequisites
@@ -38,7 +38,7 @@ cold-chain/
 ├── frontend/                       # Next.js (latest) + React 19 operations console
 ├── rules/                          # agent guardrails (source of truth)
 ├── skills/                         # skills: <name>/SKILL.md + writer output docs (PRD.md ...)
-├── frontend/docs/                  # frontend guardrails (01..14 docs, skills/design-system-writer + assets, templates)
+├── frontend/skill-docs/            # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 ├── scripts/                        # agent adapter sync and helper scripts
 └── git-log.md                      # required raw AI agent logs
 ```
@@ -177,7 +177,7 @@ docker compose up --build
 ## 9. AI Agents and MCP Setup
 
 - No MCP servers and no runtime AI agents are configured or required.
-- Coding agents read shared rules/skills. Sources live in `rules/`, `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` (each writer skill keeps its output doc beside `SKILL.md`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/`.
+- Coding agents read shared rules/skills. Sources live in `rules/` and `skills/<name>/SKILL.md` (each writer skill keeps its output doc beside `SKILL.md`; design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/`.
 - After changing rule/skill sources, run from repo root:
 
 ```bash
@@ -228,7 +228,7 @@ cd .. && scripts/sync-agent-rules.sh --check
 | Seed duplicates or fails on rerun | Seed not idempotent or stale DB state | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion |
 | `501 NOT_IMPLEMENTED` from feature route | Route scaffold not yet implemented | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success |
 | CORS errors in browser | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL` | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart |
-| Frontend `check:structure` fails | Naming/layer/import violation or hex color in module CSS | Follow `frontend/docs/05-naming-conventions.md`, use tokens only, fix imports |
+| Frontend `check:structure` fails | Naming/layer/import violation or hex color in module CSS | Follow `frontend/skill-docs/05-naming-conventions.md`, use tokens only, fix imports |
 | Adapter check fails | Generated agent files out of date | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters |
 | Agent/Prisma credential accidentally staged | `.env` committed or force-added | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files |
 

@@ -1,6 +1,6 @@
 # ColdChain Pro — Feature Build Guide (skills/features-writer/FEATURES.md)
 
-> Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`, and `skills/prd-writer/PRD.md`.
+> Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`, and `skills/prd-writer/PRD.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
 > Current status: scaffold phase. Feature routes/controllers exist; unimplemented services throw `NOT_IMPLEMENTED` (501) until implemented. Do not mark a feature complete until verified.
 
@@ -42,9 +42,9 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:**
 - Trucks list screen with search/status filter, table (truck number, status, temp zones, origin -> destination, allocated/available capacity), loading/empty/error states, create action.
-- Truck create/edit form with validation errors, pending disable state, success refresh (TanStack Query invalidation). Use service layer (`services/trucks/`) -> HTTP service; no direct HTTP in components. Use existing design tokens/components; register new components in `frontend/docs/04-components.md`.
+- Truck create/edit form with validation errors, pending disable state, success refresh (TanStack Query invalidation). Use service layer (`services/trucks/`) -> HTTP service; no direct HTTP in components. Use existing design tokens/components; register new components in `frontend/skill-docs/04-components.md`.
 
-**UI reference:** `frontend/docs/skills/design-system-writer/DESIGN.md` §8 (trucks table, forms, chips, status colors with labels/icons).
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` §8 (trucks table, forms, chips, status colors with labels/icons).
 
 **Testing checklist:**
 - Unit: unique truck number, positive capacity, temperature range validation, availability rules, capacity aggregation with active/released allocations and rescue reservations.
@@ -77,7 +77,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:** Bookings list/filter, booking form with shipment fields + idempotency key, submit pending state, display allocations (truck numbers and pallet counts, `totalAllocated`), conflict alerts in plain language, cancel confirmation; refresh booking/truck capacity queries after mutation.
 
-**UI reference:** `frontend/docs/skills/design-system-writer/DESIGN.md` §8 booking form/list, forms/alerts/tables.
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` §8 booking form/list, forms/alerts/tables.
 
 **Testing checklist:**
 - Unit: allocation distribution ordering/tie-break; temperature compatibility boundaries; capacity aggregation; canonical hash.
@@ -124,7 +124,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:** Emergencies list with filters; create form (truck selector, type, severity, description, observedTemp), pending state, success shows affected cargo; emergency detail shows summary, affected shipments table, plan history, generate action; loading/empty/error states.
 
-**UI reference:** `frontend/docs/skills/design-system-writer/DESIGN.md` alerts/severity, tables, forms, emergency detail layout.
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` alerts/severity, tables, forms, emergency detail layout.
 
 **Testing checklist:**
 - Unit: policy mapping for types, validation McGu severity/type validation, input rejection.
@@ -150,7 +150,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:** Emergency detail generate-plan action; rescue plan detail screen showing plan status/version/plannerVersion, completeness warning, eligible candidates (proposed pallets, score, breakdown, reasons, recommended/eligible visual state), rejected candidates with reasons, limitations; loading/empty/error states; generate pending state.
 
-**UI reference:** `frontend/docs/skills/design-system-writer/DESIGN.md` rescue planner distinction (recommended/eligible/requires approval/blocked) and plan detail layout.
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` rescue planner distinction (recommended/eligible/requires approval/blocked) and plan detail layout.
 
 **Testing checklist:**
 - Unit: temperature containment boundaries, status exclusions, failed-truck exclusion, capacity insufficiency, score normalization/weights, deterministic tie-break order, missing-data neutral policy, incomplete detection.
@@ -218,7 +218,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 11. F-10 Frontend operations console (integration across features)
 
-**Scope:** All required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/docs/skills/design-system-writer/DESIGN.md` §8, wired to the real backend.
+**Scope:** All required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` §8, wired to the real backend.
 
 **Screens and route/section mapping:**
 1. Dashboard overview.
@@ -231,15 +231,15 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 No login/signup/auth screens.
 
 **Implementation steps (frontend conventions):**
-- Follow `frontend/docs/01-architecture.md`: layer direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; lowercase layer folders; PascalCase component folders; barrels and `@/` alias.
+- Follow `frontend/skill-docs/01-architecture.md`: layer direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; lowercase layer folders; PascalCase component folders; barrels and `@/` alias.
 - Components/pages never call HTTP; use page `X.Services.ts` -> `services/<domain>/<domain>.service.ts` -> `services/http/http.service.ts`; keep API types aligned with backend contracts.
 - Use TanStack Query for server state; invalidate/refetch affected queries after mutations; local state for form input.
-- Use design tokens only (no hex in `*.Styles.module.css`); 4px spacing scale; reusable components; register new components/services/pages in `frontend/docs/04-components.md`, `06-services.md`, `11-roadmap.md` in same change.
+- Use design tokens only (no hex in `*.Styles.module.css`); 4px spacing scale; reusable components; register new components/services/pages in `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` in same change.
 - Handle loading/empty/error/pending/conflict/success states on every screen; disable buttons while pending; show conflict messages plainly; never fake success.
 - Accessibility: semantic markup, visible focus, labels, `alt`, accessible names on icon-only buttons, status label/icon not color alone, reduced motion.
 - Ensure each screen is lazy-loadable/isolated; no page imports another page; no React in services/utils/store.
 
-**UI refs:** `frontend/docs/skills/design-system-writer/DESIGN.md` §7–10; `frontend/docs/04-components.md` existing registry; `frontend/docs/06-services.md`.
+**UI refs:** `frontend/skill-docs/design-system-writer/DESIGN.md` §7–10; `frontend/skill-docs/04-components.md` existing registry; `frontend/skill-docs/06-services.md`.
 
 **Testing checklist per screen:** render loading/empty/error/filled; form validation and pending disable; mutation success refreshes data; conflict error displayed; keyboard navigation/focus; responsive breakpoints; no color-only status; `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 

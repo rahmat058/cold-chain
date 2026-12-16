@@ -5,12 +5,12 @@ These rules apply to every coding agent and every folder in this repository.
 ## Start here
 
 1. Read the task source of truth before changing code:
-   - Requirement docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`.
-   - Frontend conventions: `frontend/docs/README.md`, `frontend/docs/01-architecture.md` through `frontend/docs/14-agent-setup.md`, `frontend/docs/03-design-tokens.md`, and `frontend/docs/templates/`.
-   - Backend conventions: `backend/README.md`, `backend/docs/README.md`, `backend/docs/templates/`, and `rules/scoped/backend.md`.
-   - Skills: `skills/README.md` maps requirement content to skill output docs; frontend/design skills live under `frontend/docs/skills/`.
+   - Requirement docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`.
+   - Frontend conventions: `frontend/skill-docs/README.md`, `frontend/skill-docs/01-architecture.md` through `frontend/skill-docs/14-agent-setup.md`, `frontend/skill-docs/03-design-tokens.md`, and `frontend/skill-docs/templates/`.
+   - Backend conventions: `backend/README.md`, `backend/skill-docs/README.md`, `backend/skill-docs/templates/`, and `rules/scoped/backend.md`.
+   - Skills: all skill sources live under `skills/<name>/SKILL.md`; `skills/README.md` maps requirement content to skill output docs, and the design guardrail lives in `frontend/skill-docs/design-system-writer/`.
 2. Read the existing file before editing it. Never propose changes to code you have not read.
-3. For multi-file features, follow the phase order in `skills/plan-writer/PLAN.md`. Do not jump ahead of unfinished invariants; use the matching template from `frontend/docs/templates/` or `backend/docs/templates/`.
+3. For multi-file features, follow the phase order in `skills/plan-writer/PLAN.md`. Do not jump ahead of unfinished invariants; use the matching template from `frontend/skill-docs/templates/` or `backend/skill-docs/templates/`.
 4. Do not invent requirements, endpoints, fields, states or UI screens. If something is unclear, flag the assumption instead of silently choosing a new behaviour.
 
 ## Scope boundaries
@@ -25,7 +25,7 @@ These rules apply to every coding agent and every folder in this repository.
 Run the checks for the folder you changed:
 
 - Frontend: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure` (or `pnpm check`).
-- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build` (or `pnpm check`); use `backend/docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging.
+- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build` (or `pnpm check`); use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging.
 - Concurrency and transaction behaviour must be verified against PostgreSQL, never SQLite or mocks.
 - Do not claim a feature works unless it was actually run and verified.
 - A UI mutation must call the real backend. No fake success states.

@@ -46,14 +46,14 @@ cold-chain/
 ├── skills/                  # skills: <name>/SKILL.md + writer output docs (PRD.md, ...)
 ├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
 ├── frontend/
-│   ├── docs/                # Next.js/frontend guardrails (01..14 docs, design skill + assets, templates)
+│   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                 # Next.js App Router (app/), styles/tokens, components, services, config, test
 │   ├── next.config.ts, vitest.config.ts
 │   ├── scripts/check-structure.mjs
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/              # schema.prisma + migrations
-│   ├── docs/                # backend README + templates (router, controller, validation, service, model, types, test, checklist)
+│   ├── skill-docs/          # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 │   ├── src/                 # bootstrap, shared, features/*, seed
 │   ├── tests/               # unit + integration
 │   └── Dockerfile
@@ -63,7 +63,7 @@ cold-chain/
 
 Agents used to build this project: **Command Code**.
 
-Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/`, `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run:
+Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
 scripts/sync-agent-rules.sh
