@@ -60,7 +60,11 @@ Every feature folder follows the same convention: `<name>.router.ts` wires route
 
 ## Status
 
-This is the project-setup phase. Infrastructure, Prisma model, seed data, validation, error envelope, module boundaries and tests are in place. Feature endpoints are wired and explicitly return `501 NOT_IMPLEMENTED` until the booking engine, capacity accounting and rescue planner phases are implemented. The health endpoints and seed work now.
+This is the project-setup phase. Infrastructure, Prisma model, seed data, validation, error envelope, module boundaries, Swagger API documentation and tests are in place. Feature endpoints are wired and explicitly return `501 NOT_IMPLEMENTED` until the booking engine, capacity accounting and rescue planner phases are implemented. The health endpoints, API docs and seed work now.
+
+## API documentation
+
+Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
 ## Setup
 
@@ -108,6 +112,7 @@ Full stack from the repo root: `docker compose up --build`.
 ## API surface (mounted)
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
+- `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 document)
 - `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/rescue-plans`, `/api/audit-logs`, `/api/dashboard/overview`
 
 Response and error envelopes follow `../skills/api-spec-writer/API.md`: success is `{ data, meta? }`, errors are `{ error: { code, message, details } }`.

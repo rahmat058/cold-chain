@@ -6,7 +6,7 @@
 docker compose up --build
 ```
 
-Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health`.
+Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health` and interactive API documentation (Swagger UI) at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
 > This repository is at the project-setup phase: the full stack, database schema, migrations, seed data, guardrails and agent adapters are in place. Feature routes are wired and intentionally return `501 NOT_IMPLEMENTED` until the booking engine and rescue planner phases are implemented. Health endpoints, seed data and the frontend shell work today.
 
@@ -120,7 +120,7 @@ Never commit a real `.env` file.
 
 ## API summary
 
-Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract: `skills/api-spec-writer/API.md`.
+Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract: `skills/api-spec-writer/API.md`. Interactive Swagger UI: `GET /api-docs`; OpenAPI JSON: `GET /api-docs.json`.
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`

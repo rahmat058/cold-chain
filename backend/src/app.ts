@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { env } from "./bootstrap/env.js";
 import { logger } from "./bootstrap/logger.js";
+import { mountSwaggerDocs } from "./docs/swagger.js";
 import { auditRouter } from "./features/audit/audit.router.js";
 import { bookingsRouter } from "./features/bookings/bookings.router.js";
 import { dashboardRouter } from "./features/dashboard/dashboard.router.js";
@@ -16,9 +17,6 @@ export const buildApp = () => {
   const app = express();
 
   app.disable("x-powered-by");
-  app.use(helmet());
-  app.use(cors({ origin: env.corsOrigins }));
-  app.use(express.json({ limit: "100kb" }));
 
   app.use((req, res, next) => {
     const startedAt = Date.now();
@@ -27,6 +25,13 @@ export const buildApp = () => {
     });
     next();
   });
+
+  // Mount before Helmet so Swagger UI's inline styles and assets load under the default CSP.
+  mountSwaggerDocs(app);
+
+  app.use(helmet());
+  app.use(cors({ origin: env.corsOrigins }));
+  app.use(express.json({ limit: "100kb" }));
 
   app.use("/health", healthRouter);
   app.use("/api/health", healthRouter);

@@ -13,6 +13,7 @@
 - Validation: Zod at the HTTP boundary; reject unknown fields where practical.
 - Authentication: none. Authentication and authorization are explicitly out of scope for this prototype.
 - Versioning: the prototype has no versioned URL segment; the contract below is the initial version. A future breaking change would introduce a versioned base path and update this document first.
+- Interactive documentation: Swagger UI is served at `GET /api-docs` and the OpenAPI 3.0.3 JSON document at `GET /api-docs.json`. The spec mirrors this contract for every route below.
 
 ### Standard success envelope
 
