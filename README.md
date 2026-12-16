@@ -10,6 +10,39 @@ Open the operations console at `http://localhost:3000`. The API is at `http://lo
 
 > This repository is at the project-setup phase: the full stack, database schema, migrations, seed data, guardrails and agent adapters are in place. Feature routes are wired and intentionally return `501 NOT_IMPLEMENTED` until the booking engine and rescue planner phases are implemented. Health endpoints, seed data and the frontend shell work today.
 
+## Run the stack
+
+Once the images are built (`cold-chain-backend`, `cold-chain-frontend`, `postgres:16-alpine`), start the backend, frontend and database with Compose from the repository root:
+
+```bash
+docker compose up
+```
+
+To run in the background instead, use:
+
+```bash
+docker compose up -d
+```
+
+Then check the containers and open the app:
+
+```bash
+docker compose ps
+```
+
+- Operations console (frontend): `http://localhost:3000`
+- Backend API: `http://localhost:4000`
+- Health check: `http://localhost:4000/health`
+- Swagger UI: `http://localhost:4000/api-docs`
+
+Useful commands:
+
+```bash
+docker compose logs -f      # follow logs for all services
+docker compose down         # stop containers, keep the database volume
+docker compose down -v      # stop containers and remove the database volume
+```
+
 ## What this project is
 
 A B2B cold-chain logistics operations platform that allocates individual pallet slots across refrigerated trucks and coordinates emergency cargo rescue when a truck breaks down or its cooling becomes unsafe.
