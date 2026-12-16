@@ -9,8 +9,8 @@ description: Write DESIGN.md (frontend/docs/skills/design-system-writer/DESIGN.m
 
 | Document / asset | Use it for |
 | --- | --- |
-| `frontend/docs/skills/design-system-writer/DESIGN.md` | Design principles, brand direction, color tokens, typography, spacing, layout, reusable components, states, accessibility. |
-| `frontend/docs/skills/design-system-writer/DESIGN.md` | Brand name, tagline, navigation/hero copy and marketing tone references. |
+| `frontend/docs/skills/design-system-writer/DESIGN.md` | Design principles, brand direction, color tokens, typography, spacing, layout, reusable components, states, accessibility + landing-page brand/copy content. |
+| `frontend/docs/03-design-tokens.md` | Implementation token guardrail: files, tokens, status mapping, spacing, responsive, accessibility rules. |
 | `skills/prd-writer/PRD.md` | Product goals, FR-08 operations-console screens, loading/empty/error states and demo scenarios. |
 | `frontend/docs/skills/design-system-writer/assets/website-mockup-images/` | The three UI mockup screenshots (`ColdChain Logistics Dashboard Mockup-1.png`, `ColdChain Logistics Platform Mockup-2.png`, `ColdChain Pro_ Landing Page and Operations Dashboard-3.png`). |
 | `frontend/docs/skills/design-system-writer/assets/public/brand/` | Brand mark and logo assets (`coldchain-mark.svg`, `coldchain-logo.svg`, `coldchain-logo-white.svg`). |

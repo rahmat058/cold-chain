@@ -2,15 +2,26 @@
 
 Path: `src/components/organisms/X/`
 
-Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts`, `index.ts`
+Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`
 
-Add `X.Service.ts` only when the organism loads its own data.
+An organism is a page section such as a table, form, KPI row, candidate list or alert panel. It never imports a template/page, never calls HTTP directly and never holds mock objects. Add `X.Service.ts` only when the organism truly loads its own data; otherwise receive typed data via props or through a page-level TanStack Query hook.
+
+Use cases from `docs/skills/design-system-writer/DESIGN.md` §8: KPI row, truck/booking/emergency tables and forms, rescue candidate list.
 
 ## X.Types.ts
 
 ```ts
+export interface XItem {
+  id: string
+  label: string
+  status?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'
+}
+
 export interface XProps {
   title: string
+  items?: XItem[]
+  isLoading?: boolean
+  error?: string
   onSelect?: (id: string) => void
   className?: string
 }
@@ -23,35 +34,40 @@ export interface XProps {
  * Layer: organisms
  * Purpose: TODO one line
  * Used by: TODO
- * TODO: loading, empty, error states
+ * States: loading, empty, error, filled
  */
-import { Text } from '@/components/atoms'
-import { cx } from '@/utils/ClassNames'
+import { Badge, Button } from '@/components/atoms'
 import type { XProps } from './X.Types'
 import styles from './X.Styles.module.css'
 
-export function X({ title, onSelect, className }: XProps) {
+export function X({ title, items = [], isLoading, error, onSelect, className }: XProps) {
+  const classes = [styles.root, className].filter(Boolean).join(' ')
+
   return (
-    <section className={cx(styles.root, className)} aria-label={title}>
-      <Text as="h2">{title}</Text>
-      {/* TODO: list of molecules, onSelect wired */}
+    <section className={classes} aria-label={title}>
+      <header className={styles.header}>
+        <h2>{title}</h2>
+      </header>
+      {isLoading ? <p role="status">Loading…</p> : null}
+      {error ? (
+        <div role="alert">
+          <p>{error}</p>
+          <Button variant="secondary">Retry</Button>
+        </div>
+      ) : null}
+      {!isLoading && !error && items.length === 0 ? <p>No items yet.</p> : null}
+      {!isLoading && !error && items.length > 0 ? (
+        <ul className={styles.list}>
+          {items.map((item) => (
+            <li key={item.id}>
+              <button type="button" onClick={() => onSelect?.(item.id)}>{item.label}</button>
+              {item.status ? <Badge label={item.status} tone={item.status} /> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </section>
   )
-}
-```
-
-## X.Service.ts, only if the organism loads data
-
-```ts
-/**
- * Data for the X organism.
- * TODO: replace the mock with the service call.
- */
-import type { XItem } from './X.Types'
-
-export async function loadX(): Promise<XItem[]> {
-  // TODO: return productService.list()
-  return []
 }
 ```
 
@@ -60,26 +76,37 @@ export async function loadX(): Promise<XItem[]> {
 ```css
 /* Tokens only. No hex, no magic numbers. */
 .root {
-  display: block;
-  padding-block: var(--space-5);
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 ```
 
-## X.Tests.ts
+## X.Tests.tsx
 
-```ts
+```tsx
+import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { X } from './X.Component'
 
 describe('X', () => {
   it.todo('shows the loading state')
   it.todo('shows the empty state')
-  it.todo('shows the error state')
-  it.todo('renders items')
+  it.todo('shows the error state with retry')
+  it.todo('shows conflict/disabled actions correctly')
 
   it('renders the title', () => {
     render(<X title="hello" />)
-    expect(screen.getByText('hello')).toBeDefined()
+    expect(screen.getByRole('region', { name: 'hello' })).toBeDefined()
   })
 })
 ```
@@ -88,7 +115,7 @@ describe('X', () => {
 
 ```ts
 export { X } from './X.Component'
-export type { XProps } from './X.Types'
+export type { XProps, XItem } from './X.Types'
 ```
 
-Then add `export * from './X'` to `src/components/organisms/index.ts`.
+Then add `export * from './X'` to `src/components/organisms/index.ts` and add a row to `docs/04-components.md`.

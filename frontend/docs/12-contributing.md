@@ -6,65 +6,77 @@ The step list every feature follows, human or agent.
 
 | I am adding | Layer | Folder |
 |---|---|---|
-| a small visual unit | atom | `components/atoms/X/` |
-| two or three atoms together | molecule | `components/molecules/X/` |
-| a page section, maybe with data | organism | `components/organisms/X/` |
-| a page skeleton with slots | template | `components/templates/X/` |
-| a screen with a URL | page | `components/pages/<area>/X/` |
-| an API call | service | `services/<domain>/` |
-| shared state | context | `context/X/` |
-| reusable stateful logic | hook | `hooks/useX/` |
-| a pure function | util | `utils/<domain>/` |
-| fake data | mock | `mocks/<domain>.mock.ts` |
-| a shared type | type | `types/<name>.types.ts` |
+| a small visual unit | atom | `src/components/atoms/X/` |
+| two or three atoms together | molecule | `src/components/molecules/X/` |
+| a page section, form, table or list | organism | `src/components/organisms/X/` |
+| a page skeleton with slots | template | `src/components/templates/X/` |
+| a screen with a URL | page | `src/components/pages/operations/X/` + `src/app/<segment>/page.tsx` |
+| an API call | service | `src/services/<domain>/` |
+| page-specific data wrapper | page service | `pages/operations/X/X.Services.ts` |
+| temporary fixture | mock | `src/mocks/<domain>.mock.ts` |
+| reusable stateful logic | hook | `src/hooks/useX/` |
+| a pure function | util | `src/utils/<domain>/` |
+| a shared type | type | `src/types/` |
+| color/spacing/type token | design token | `src/styles/tokens/` |
 
 ## The ten steps
 
-1. Search `docs/04-components.md` first. If it exists, reuse it.
-2. Pick one layer from the table above.
-3. Copy the matching template from `docs/templates/`.
-4. Create the folder and files. Add the `index.ts` barrel. Export from the layer barrel.
-5. Write `X.Types.ts` before any markup.
-6. If the layer needs data, add a mock, then a service method.
-7. If the page owns state, add `X.Slice.ts` and `X.Saga.ts`.
-8. If it is a page, add the route entry and the lazy import.
-9. Add one row to `docs/04-components.md`.
-10. Run `pnpm check:structure`, then `pnpm lint`, `pnpm test`, `pnpm build`.
+1. Read the task source of truth and search `docs/04-components.md` first. If it exists, reuse it.
+2. Pick one layer from the table above; check `docs/01-architecture.md` import direction.
+3. Copy the matching template from `docs/templates/` (`atom`, `molecule`, `organism`, `page`, `service`, `query-state`, `form`, `test`).
+4. Create the folder and files. Add the `index.ts` barrel; export from the layer barrel.
+5. Write `X.Types.ts` before markup, aligned with `skills/api-spec-writer/API.md` request/response shapes. No `any`.
+6. Route data through a service; only `services/http` calls axios. If the endpoint is not wired, use a temporary mock behind `X.Services.ts`, never inside a component.
+7. For data screens, use TanStack Query (`useQuery`/`useMutation`) and invalidate affected keys after mutations. No Redux/slices/sagas.
+8. For a route, add `src/app/<segment>/page.tsx` importing the page folder; mark it `"use client"` only when it needs hooks/state/query. Do not import another page.
+9. Style with tokens/CSS variables only (no hex/magic numbers). Handle loading, empty, error, pending, conflict and filled states; use design guardrail `docs/skills/design-system-writer/DESIGN.md`.
+10. Update registries (`docs/04-components.md`, `06-services.md`, `10-mocks.md`, `11-roadmap.md`) and tests, then run:
+    `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
-## Worked example: coupon code box
+## Worked example: add the Trucks list screen
 
 | Step | File | Change |
 |---|---|---|
-| 1 | `docs/04-components.md` | check for an existing coupon field, none |
-| 2 | layer | molecule for the field, page for the result |
-| 3 | `docs/templates/molecule.md` | copy |
-| 4 | `components/molecules/CouponField/` | five files |
-| 5 | `CouponField.Types.ts` | `code`, `onApply`, `status` |
-| 6 | `services/coupon/` plus `mocks/coupons.mock.ts` | `validateCoupon` |
-| 7 | `pages/customer/Cart/Cart.Slice.ts` | store the result |
-| 8 | route | none, `/cart` exists |
-| 9 | `docs/04-components.md` | new row, status `skeleton` |
-| 10 | checks | all four commands |
+| 1 | `docs/04-components.md` | check for existing `DataTable`, `Badge`, `MainLayout`; plan `Trucks` page and any missing organism |
+| 2 | layers | page under `components/pages/operations/Trucks/`; organisms/atoms as needed |
+| 3 | `docs/templates/` | copy page, organism/atom, service, query-state, test templates |
+| 4 | `components/pages/operations/Trucks/` | `Trucks.Layout.tsx`, styles, types, tests, services, `index.ts`; barrels updated |
+| 5 | `Trucks.Types.ts` + `services/trucks/trucks.types.ts` | truck/temperature-zone types aligned with API spec §3 |
+| 6 | `services/trucks/trucks.service.ts` | `listTrucks`, `createTruck`, `updateTruck` using `http` |
+| 7 | `Trucks.Layout.tsx` | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states |
+| 8 | `src/app/trucks/page.tsx` | thin Next.js route entry importing `.Trucks` page |
+| 9 | `docs/04-components.md`, `06-services.md`, `11-roadmap.md` | add/update rows; use `Badge` with label+icon for status |
+| 10 | checks | run all four commands in `frontend/` |
+
+## Suggestions for correct output
+
+- Prefer reusing existing atoms/molecules/templates before adding new ones; keep components focused on one responsibility.
+- Keep page/layout code thin; business rules, validation and capacity accounting stay in backend services and database.
+- Use `docs/03-design-tokens.md` token names explicitly; never hardcode hex values or raw spacing numbers.
+- Every mutation must call the real backend and refresh affected queries; show API conflict messages in plain language.
+- Show status with label and/or icon, never color alone; meet accessibility labels/focus/keyboard requirements.
+- Add test coverage/states with the component; do not leave only `it.todo` markers for newly completed code.
+- Keep docs updated in the same change; if rules in `rules/scoped/frontend.md` and docs disagree, update both.
 
 ## Do not
 
 | Do not | Why |
 |---|---|
-| call `axios` in a component | one interceptor, one refresh path |
-| read `localStorage` in a component | one storage contract |
-| import a page from a page | duplicated state, broken lazy load |
-| skip a layer for speed | next feature copies the shortcut |
-| hardcode a color | dark mode breaks |
+| call `axios`/`fetch` in a component | only `services/http` owns the network boundary |
+| import a page from a page | duplicated state, broken isolation |
+| add Redux/slices/sagas | TanStack Query + local state are the prototype standard |
+| hardcode a color or spacing | breaks design tokens and `pnpm check:structure` |
+| return fake success on failed backend mutation | violates assignment accuracy requirements |
+| skip a layer or registry row | next person builds a duplicate / review fails |
 | add a folder without a barrel | imports get deep and brittle |
-| add a component without a registry row | the next person builds it again |
 
 ## Definition of done
 
 - [ ] folder and file names follow `docs/05-naming-conventions.md`
 - [ ] barrel added, layer barrel updated
-- [ ] props typed, no `any`
-- [ ] mock or service wired, no direct API call in a component
-- [ ] route added if it is a page
-- [ ] registry row added
-- [ ] test file present with the main states listed
-- [ ] `pnpm check:structure`, `pnpm lint`, `pnpm test`, `pnpm build` pass
+- [ ] props/API types declared, no `any`, aligned with API spec
+- [ ] data through service/TanStack Query, no direct API call in a component
+- [ ] row added/updated in registries and roadmap
+- [ ] design tokens and status/accessibility guardrails followed
+- [ ] test file present with all main states (loading/empty/error/filled/pending/conflict)
+- [ ] `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass

@@ -8,44 +8,47 @@ One table. No exceptions.
 |---|---|---|
 | Component | `X.Component.tsx` | `Button.Component.tsx` |
 | Styles | `X.Styles.module.css` | `Button.Styles.module.css` |
-| Types | `X.Types.ts` | `Button.Types.ts` |
-| Tests | `X.Tests.ts` | `Button.Tests.ts` |
-| Organism data | `X.Service.ts` | `HeroBanner.Service.ts` |
-| Page data | `X.Services.ts` | `Signin.Services.ts` |
-| Page shell | `X.Layout.tsx` | `Signin.Layout.tsx` |
-| Page state | `X.Slice.ts` | `Signin.Slice.ts` |
-| Page side effect | `X.Saga.ts` | `Signin.Saga.ts` |
-| Util | `X.Utils.ts` | `Date.Utils.ts` |
+| Types | `X.Types.ts` | `Badge.Types.ts` |
+| Tests | `X.Tests.ts` or `X.Tests.tsx` when JSX is rendered | `Button.Tests.tsx` |
+| Organism data | `X.Service.ts` | `KpiRow.Service.ts` |
+| Page data | `X.Services.ts` | `Dashboard.Services.ts` |
+| Page shell | `X.Layout.tsx` | `Dashboard.Layout.tsx` |
+| Util | `X.Utils.ts` | `Temperature.Utils.ts` |
 | Util config | `X.Config.ts` | `Date.Config.ts` |
 | Barrel | `index.ts` | `molecules/index.ts` |
-| Service module | lowercase dotted | `services/http/http.service.ts` |
-| Service types | lowercase dotted | `services/http/http.types.ts` |
-| Service mapper | lowercase dotted | `services/product/product.mapper.ts` |
-| Hook file | `useX.ts` inside `useX/` | `hooks/useRBAC/useRBAC.ts` |
-| Mock | lowercase dotted | `mocks/products.mock.ts` |
+| Service module | lowercase dotted | `services/trucks/trucks.service.ts` |
+| Service types | lowercase dotted | `services/trucks/trucks.types.ts` |
+| Service mapper | lowercase dotted | `services/trucks/trucks.mapper.ts` |
+| Hook file | `useX.ts` inside `hooks/useX/` | `hooks/useActor/useActor.ts` |
+| Mock (temporary) | lowercase dotted | `mocks/trucks.mock.ts` |
+| Next.js route entry | lowercase framework file | `src/app/page.tsx`, `src/app/trucks/page.tsx`, `src/app/layout.tsx` |
+| Next.js provider | lowercase framework file | `src/app/providers.tsx` |
+
+Page folders drop `Services.ts` when they have no data, and drop `Parts/` when they have no page-local parts. No `X.Slice.ts` or `X.Saga.ts` files exist in this prototype; use TanStack Query and local state per `docs/07-state-management.md`.
 
 ## Folders
 
 | Where | Casing | Example |
 |---|---|---|
-| Layer folders | lowercase | `atoms`, `organisms`, `pages` |
-| Component folders | PascalCase | `Button`, `ProductCard` |
-| Page area folders | lowercase | `customer`, `admin`, `seller` |
-| Service folders | lowercase | `services/product` |
-| Util folders | lowercase | `utils/date` |
-
-The drawing shows `Molecules`, `Organisms`, `Templates`, `Pages` with a capital first letter. The code uses lowercase, as above.
+| Layer folders | lowercase | `atoms`, `molecules`, `organisms`, `templates`, `pages` |
+| Component folders | PascalCase | `Button`, `Badge`, `DataTable` |
+| Page area folders | lowercase | `operations` |
+| Screen folders | PascalCase | `Dashboard`, `Trucks`, `RescuePlanDetail` |
+| Service folders | lowercase | `services/dashboard`, `services/trucks` |
+| Util folders | lowercase | `utils/temperature` |
+| Route segments | lowercase kebab-case | `audit-logs`, `rescue-plans`, `emergencies` |
 
 ## Why the suffixes exist
 
 | Suffix | Reason |
 |---|---|
 | `.Component` | the file that renders |
+| `.Layout` | the page/screen shell |
 | `.Styles` | styles can be swapped without touching markup |
-| `.Types` | props are readable without opening the component |
+| `.Types` | props and API shapes are readable without opening the component |
 | `.Tests` | a test sits next to its target |
 | `.Service` | makes the data call obvious in a tree view |
-| `.Slice` and `.Saga` | state and effect are separate |
+| `.Services` | page-level service wrapper over `services/` |
 
 ## Anti patterns
 
@@ -53,17 +56,22 @@ The drawing shows `Molecules`, `Organisms`, `Templates`, `Pages` with a capital 
 |---|---|
 | `Button.tsx` | `Button.Component.tsx` |
 | `button.styles.ts` | `Button.Styles.module.css` |
-| `components/button/index.tsx` | `components/molecules/Button/index.ts` |
+| `components/button/index.tsx` | `components/atoms/Button/index.ts` |
 | `services/HttpService.ts` | `services/http/http.service.ts` |
-| `hooks/useRBAC.ts` | `hooks/useRBAC/useRBAC.ts` |
-| `pages/Signin/Signin.tsx` | `pages/customer/account/Signin/Signin.Layout.tsx` |
-| `CartPage.Component.tsx` | `Cart.Layout.tsx` |
+| `hooks/useActor.ts` | `hooks/useActor/useActor.ts` |
+| `pages/Dashboard/Dashboard.tsx` | `pages/operations/Dashboard/Dashboard.Layout.tsx` |
+| `TruckPage.Component.tsx` | `Trucks.Layout.tsx` |
+| `src/app/TrucksPage.tsx` | `src/app/trucks/page.tsx` |
+| `Dashboard.Slice.ts` | TanStack Query hook in the page/component |
 
 ## Imports
 
 | Rule | Example |
 |---|---|
-| App alias, not deep relative paths | `import { Button } from '@/components/molecules'` |
-| Layer barrel for cross layer use | `@/components/atoms` |
+| App alias, not deep relative paths | `import { Button } from '@/components/atoms'` |
+| Layer barrel for cross-layer use | `@/components/atoms`, `@/components/molecules` |
 | Relative only inside one component folder | `./Button.Types` |
-| Type only imports marked | `import type { ButtonProps } from './Button.Types'` |
+| Type-only imports marked | `import type { BadgeProps } from './Badge.Types'` |
+| HTTP only through the service boundary | `@/services/http` imported only by domain services |
+
+See `docs/02-folder-structure.md` for folder placement and `docs/05-naming-conventions.md` as the single naming reference.

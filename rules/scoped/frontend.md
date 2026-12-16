@@ -1,35 +1,36 @@
 # Frontend rules (`frontend/**`)
 
-Source of truth for structure, naming, styling and data flow: `frontend/docs/01-architecture.md` through `frontend/docs/14-agent-setup.md`, plus the design guardrail in `frontend/docs/skills/design-system-writer/DESIGN.md` and its assets. The docs win over this summary; update both in the same change if they conflict.
+Source of truth for structure, naming, styling and data flow: `frontend/docs/README.md`, `frontend/docs/01-architecture.md` through `frontend/docs/14-agent-setup.md`, plus the design guardrail in `frontend/docs/skills/design-system-writer/DESIGN.md`, `frontend/docs/03-design-tokens.md` and its assets. The docs win over this summary; update both in the same change if they conflict.
 
 ## Framework
 
 - Next.js latest (16.5.2) App Router + React 19 + TypeScript. Route entries live in `src/app/` (`layout.tsx`, `providers.tsx`, `page.tsx`, nested `page.tsx` files); no react-router.
-- Server Components by default. Add `"use client"` only to files that need hooks, local state or browser APIs.
+- Server Components by default. Add `"use client"` only to files that need hooks, local state, TanStack Query or browser APIs.
 - Environment variables exposed to the browser use `NEXT_PUBLIC_*` and are parsed once in `src/config/env.ts`. Never put secrets in them.
-- Frontend/design guardrail skills live in `frontend/docs/skills/` (`frontend-feature`, `design-system-writer`).
+- Frontend/design guardrail skills live in `frontend/docs/skills/` (`frontend-feature`, `design-system-writer`). Templates live in `frontend/docs/templates/`.
 
 ## Layers and imports
 
 - One direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer. Next.js route entries in `src/app/` import page folders from `pages/`.
-- A page never imports another page. Pages stay isolated and lazy-loadable.
-- Only `services/http` talks to the network (`fetch`/`axios`). Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
-- A mock is replaced in one place, the service layer. Components never hold mock objects.
-- Every folder has an `index.ts` barrel and exports through the layer barrel. Cross-layer imports use the `@/` alias; relative imports stay inside one folder.
+- A page never imports another page. Pages stay isolated.
+- Only `services/http` talks to the network (axios). Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
+- Components never hold mock objects. A temporary mock lives behind the service seam per `frontend/docs/10-mocks.md`; final UI mutations call the real backend.
+- Every component/service folder has an `index.ts` barrel and exports through the layer barrel. Cross-layer imports use the `@/` alias; relative imports stay inside one folder.
+- Use TanStack Query for server state, local state for forms/UI; no Redux/store/slices/sagas in this prototype.
 
 ## Naming
 
-- Follow `docs/05-naming-conventions.md`: `X.Component.tsx`, `X.Layout.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts`, `X.Services.ts`, `X.Service.ts`, `X.Slice.ts`, `X.Saga.ts`, `X.Utils.ts`.
-- Layer folders are lowercase; component folders are PascalCase; service/util folders are lowercase.
-- A component folder without a registry row in `docs/04-components.md` fails review. New services go to `docs/06-services.md`, new mocks to `docs/10-mocks.md`, and completed pages update `docs/11-roadmap.md`.
+- Follow `frontend/docs/05-naming-conventions.md`: `X.Component.tsx`, `X.Layout.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts(.tsx)`, `X.Services.ts`, `X.Service.ts`, `X.Utils.ts`, `index.ts`, Next.js route files (`page.tsx`, `layout.tsx`, `providers.tsx`).
+- Layer folders are lowercase; component/screen folders are PascalCase; service/util folders are lowercase; route segments are lowercase kebab-case.
+- A component folder without a registry row in `frontend/docs/04-components.md` fails review and `pnpm check:structure`. New services go to `frontend/docs/06-services.md`, new temporary mocks to `frontend/docs/10-mocks.md`, and completed pages/routes update `frontend/docs/08-routing.md` and `frontend/docs/11-roadmap.md`.
 
 ## Styling and UX
 
-- Use design tokens only (`src/styles/tokens/*` and CSS variables from `src/styles/globals.css`). No hex values in `*.Styles.module.css`; `pnpm check:structure` fails on them.
-- Use the cold-chain visual direction in `frontend/docs/skills/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons.
-- Every data view handles loading, empty, error and filled states. Disable actions while requests are pending. Show API conflict messages in plain language.
-- Accessibility: semantic markup, visible keyboard focus, labels on inputs, `alt` on images, accessible names on icon-only buttons, no status conveyed by color alone.
-- Refresh server data after mutations and never fake success for a failed backend operation.
+- Use design tokens only (`src/styles/tokens/*` and CSS variables from `src/styles/globals.css`). No hex values in `*.Styles.module.css`; `pnpm check:structure` fails on them. No magic spacing; use the 4 px token scale.
+- Follow `frontend/docs/03-design-tokens.md` and the assignment visual direction in `frontend/docs/skills/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
+- Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
+- Refresh/invalidate affected TanStack Query data after mutations.
+- Accessibility: semantic markup, visible keyboard focus, labels on inputs, `alt` on images, accessible names on icon-only buttons, no status conveyed by color alone, keyboard-operable dialogs, reduced-motion support.
 
 ## Cold-chain screens (from PRD)
 
@@ -38,6 +39,6 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 ## Guardrails
 
 - Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` before calling frontend work done.
-- Do not use React code inside `services/`, `utils/` or `store/`.
-- Do not hardcode raw spacing values; use the 4px spacing scale.
+- Do not use React code inside `services/`, `utils/`; no direct service/http imports inside atoms/molecules.
+- Use the matching template in `frontend/docs/templates/` (`atom`, `molecule`, `organism`, `page`, `service`, `query-state`, `form`, `test`).
 - Never edit generated agent adapters; run `scripts/sync-agent-rules.sh` from the repo root.

@@ -1,55 +1,57 @@
 # State management
 
-Three levels. Pick the smallest one that works.
+Server state belongs to **TanStack Query**. Local UI state belongs to the component that owns it. This prototype has no Redux store, no slices and no sagas.
 
-| Level | Tool | Use for |
+## Choose the smallest home
+
+| State | Home | Example |
 |---|---|---|
-| local | `useState` inside one component | open closed, hover, one form field |
-| shared | `src/context` | auth user, theme, cart count, toast |
-| page | `X.Slice.ts` plus `X.Saga.ts` | data a route loads and keeps while mounted |
+| server list/detail data | TanStack Query query in page/component using `X.Services.ts` | dashboard overview, trucks, bookings, emergencies, rescue plans, audit logs |
+| mutation state | TanStack Query `useMutation` + query invalidation | create truck, create booking, approve/reject plan |
+| form input | local component state + Zod validation | truck create/edit, booking form, emergency form |
+| filters/search/sort | local state; URL search params when the view should be shareable | trucks/booking/audit filters |
+| dispatcher/actor label | local demo state or simple input | audit attribution; never a security boundary |
+| modal/drawer open state | local component state | confirm dialog, create form drawer |
 
-## Decide in one question
+Ask: does another unrelated screen need this value? If yes, share the query key and service (server data) or a feature hook; do not copy server data into a global client store.
 
-Ask: does any component outside this page need the value?
+## TanStack Query pattern
 
-| Answer | Level |
-|---|---|
-| no, only this component | local |
-| yes, the whole app | context |
-| no, but the page loads it from a service | page slice |
-| yes, and it is small and rarely changes | context |
+Provider: `src/app/providers.tsx` wraps the app in `QueryClientProvider` (`retry: false`, `refetchOnWindowFocus: false`).
 
-If the value is a copy of server data, and only one page reads it, do not put it in context.
+```ts
+const { data, isPending, isError, error, refetch, isFetching } = useQuery({
+  queryKey: ['dashboard', 'overview'],
+  queryFn: loadDashboard,
+  retry: false,
+})
+```
 
-## Page slice
+Query key conventions (stable, serializable, include filters):
 
-One slice per page, inside the page folder. Names are fixed.
+- `['dashboard', 'overview']`
+- `['trucks', 'list', filters]`, `['trucks', 'detail', truckId]`
+- `['bookings', 'list', filters]`, `['bookings', 'detail', bookingId]`
+- `['emergencies', 'list', filters]`, `['emergencies', 'detail', emergencyId]`
+- `['rescue-plans', 'detail', planId]`, `['rescue-plans', 'list', emergencyId]`
+- `['audit-logs', 'list', filters]`
 
-| File | Holds |
-|---|---|
-| `X.Slice.ts` | `createSlice`, reducers, selectors |
-| `X.Saga.ts` | `takeLatest` watchers, the async work |
-| `X.Services.ts` | the calls the saga makes |
+Mutation flow:
 
-Action names use one pattern:
+1. Page/form calls a domain service through its `X.Services.ts` inside `useMutation`.
+2. Disable submit/approve/reject while `isPending`.
+3. On success, invalidate/refetch affected queries (for example trucks + dashboard after booking or rescue approval).
+4. On failure, keep entered form data, show plain-language API error/conflict (`ApiError.message`), refresh plan/query state when a conflict means stale data, and never fake success.
 
-| Action | Meaning |
-|---|---|
-| `loadRequested` | the page mounted or the user retried |
-| `loadSucceeded` | data arrived |
-| `loadFailed` | the call failed, store a message |
+Page `X.Services.ts` is a thin page-level wrapper around `services/<domain>`; the domain service owns the HTTP contract. Components never call `services/http` or `axios` directly.
 
-The slice never calls a service. The saga never holds UI state. The layout never calls a service.
+## Render states
+
+Every data view handles: loading (skeleton/text/spinner), empty (helpful next action), error (plain-language message + retry), filled data, pending mutation (disabled actions), and conflict (message + refresh). See `docs/01-architecture.md` and `DESIGN.md` §9.
 
 ## Current state
 
-Redux is not installed yet. `src/store/*` and every `X.Slice.ts` and `X.Saga.ts` are comment only, so the app still builds.
-
-To enable it:
-
-1. Install `@reduxjs/toolkit`, `react-redux`, `redux-saga`.
-2. Fill `src/store/index.ts`, `rootReducer.ts`, `rootSaga.ts`.
-3. Turn one page slice on and move its mock read into `X.Services.ts`.
-4. Wrap the app with the provider in `src/app/providers.tsx`.
-
-Do one page first. Do not convert every page in one change.
+- `QueryClientProvider` lives in `src/app/providers.tsx`.
+- `Dashboard` uses `useQuery(['dashboard', 'overview'])` through `Dashboard.Services.ts`.
+- No `src/store/`, `X.Slice.ts`, or `X.Saga.ts` files exist or are planned. Do not add Redux/saga for this prototype.
+- If the API returns `501 NOT_IMPLEMENTED` while a feature is still scaffolded, show the error state; do not silently substitute fake success.

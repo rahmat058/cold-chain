@@ -13,6 +13,8 @@ Source of truth for domain and API requirements:
 
 This repository keeps shared rules in `../rules/` and syncs them with `../scripts/sync-agent-rules.mjs` into `AGENTS.md` and the nested `frontend/AGENTS.md` and `backend/AGENTS.md`. Read `../AGENTS.md` first. Never hand-edit a generated adapter.
 
+Backend templates and the feature done checklist live in `docs/README.md` and `docs/templates/` (router, controller, validation, service, model, types, test, checklist). Use them with `rules/scoped/backend.md` and `skills/backend-feature/SKILL.md`.
+
 ## Stack
 
 | Piece | Choice |
@@ -32,7 +34,7 @@ This repository keeps shared rules in `../rules/` and syncs them with `../script
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma        # data model from database-schema.md
+│   ├── schema.prisma        # data model from skills/backend-writer/DATABASE.md
 │   └── migrations/          # SQL migrations (prisma migrate)
 ├── src/
 │   ├── server.ts            # bootstrap -> listen -> graceful shutdown

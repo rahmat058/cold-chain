@@ -2,16 +2,16 @@
 
 Path: `src/components/molecules/X/`
 
-Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts`, `index.ts`
+Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`
 
-A molecule combines atoms. It never calls a service and never reads the store.
+A molecule combines atoms. It never calls a service and never reads a mock/store. Use tokens from `docs/03-design-tokens.md`; no hex or magic spacing.
 
 ## X.Types.ts
 
 ```ts
 import type { ReactNode } from 'react'
 
-export type XVariant = 'primary' | 'ghost'
+export type XVariant = 'primary' | 'secondary' | 'ghost'
 
 export interface XProps {
   children?: ReactNode
@@ -29,18 +29,20 @@ export interface XProps {
  * Layer: molecules
  * Purpose: TODO one line
  * Used by: TODO
- * TODO: variants, sizes, loading, disabled
+ * States: default, hover, focus, disabled, pending
  */
-import { Text } from '@/components/atoms'
-import { cx } from '@/utils/ClassNames'
+import { Button } from '@/components/atoms'
 import type { XProps } from './X.Types'
 import styles from './X.Styles.module.css'
 
-export function X({ children, disabled, onAction, className }: XProps) {
+export function X({ children, variant = 'primary', disabled, onAction, className }: XProps) {
+  const classes = [styles.root, className].filter(Boolean).join(' ')
   return (
-    <button type="button" className={cx(styles.root, className)} disabled={disabled} onClick={onAction}>
-      <Text>{children}</Text>
-    </button>
+    <div className={classes}>
+      <Button variant={variant === 'primary' ? 'primary' : 'secondary'} disabled={disabled} onClick={onAction}>
+        {children}
+      </Button>
+    </div>
   )
 }
 ```
@@ -56,20 +58,23 @@ export function X({ children, disabled, onAction, className }: XProps) {
 }
 ```
 
-## X.Tests.ts
+## X.Tests.tsx
 
-```ts
+```tsx
+import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { X } from './X.Component'
 
 describe('X', () => {
-  it.todo('fires onAction on click')
   it.todo('does not fire when disabled')
+  it.todo('shows pending state while action is pending')
 
-  it('renders children', () => {
-    render(<X>ok</X>)
-    expect(screen.getByText('ok')).toBeDefined()
+  it('fires onAction on click', async () => {
+    const onAction = vi.fn()
+    render(<X onAction={onAction}>ok</X>)
+    await userEvent.click(screen.getByRole('button', { name: 'ok' }))
+    expect(onAction).toHaveBeenCalledTimes(1)
   })
 })
 ```
@@ -81,4 +86,4 @@ export { X } from './X.Component'
 export type { XProps, XVariant } from './X.Types'
 ```
 
-Then add `export * from './X'` to `src/components/molecules/index.ts`.
+Then add `export * from './X'` to `src/components/molecules/index.ts` and add a row to `docs/04-components.md`.

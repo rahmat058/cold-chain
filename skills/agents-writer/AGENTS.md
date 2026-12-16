@@ -32,7 +32,8 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 | `rules/scoped/frontend.md` | Frontend layers, naming, tokens, accessibility, screens, guardrails |
 | `rules/scoped/backend.md` | Backend feature pattern, invariants, testing and commands |
 | `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) beside `SKILL.md`. Frontend/design guardrail skills and assets live under `frontend/docs/skills/` |
-| `frontend/docs/01..14-*.md` | Frontend conventions and registries |
+| `frontend/docs/01..14-*.md`, `frontend/docs/templates/` | Frontend conventions, registries, guardrails and copy-paste templates |
+| `backend/docs/README.md`, `backend/docs/templates/` | Backend feature templates and done checklist |
 
 ### Generated adapters (never edit by hand)
 

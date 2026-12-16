@@ -8,7 +8,10 @@ Every AI editor must read the same rules. There is one source and generated adap
 |---|---|
 | Source guards | `rules/always/*.md` (repo root) |
 | Scoped guards | `rules/scoped/frontend.md`, `rules/scoped/backend.md` |
-| Source skills | `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` (writer skills keep their output doc beside `SKILL.md`) |
+| Source skills | `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` |
+| Writer output docs | beside each writer `SKILL.md` (`PRD.md`, `DESIGN.md`, `API.md`, `DATABASE.md`, `PLAN.md`, ...) |
+| Frontend docs | `frontend/docs/01..14-*.md`, `frontend/docs/templates/`, `frontend/docs/skills/` |
+| Backend docs/templates | `backend/README.md`, `backend/docs/README.md`, `backend/docs/templates/` |
 | Generated adapters | do not edit by hand |
 | Regenerate | `scripts/sync-agent-rules.sh` from the repo root |
 
@@ -29,13 +32,13 @@ Additional tool-specific adapters (Claude Code, Qoder, Cursor, Copilot, etc.) ar
 
 From the repo root:
 
-```
+```bash
 scripts/sync-agent-rules.sh
 ```
 
 ## Check for drift
 
-```
+```bash
 scripts/sync-agent-rules.sh --check
 ```
 
@@ -64,4 +67,6 @@ Read only. Exits 1 when any adapter is out of date. Run it before a push if you 
 | Command Code | `.commandcode/skills/<skill-name>/SKILL.md` |
 | Other tools | `AGENTS.md` points to `skills/` and `frontend/docs/skills/` |
 
-The frontend feature skill is a pointer. The step list it enforces is `docs/12-contributing.md`. The backend feature skill points to `rules/scoped/backend.md` and `backend/README.md`.
+The frontend feature skill (`frontend/docs/skills/frontend-feature/SKILL.md`) is the executable workflow; its docs checklist is `docs/12-contributing.md` and its visual guardrail is `docs/skills/design-system-writer/DESIGN.md` + `docs/03-design-tokens.md`. The backend feature skill (`skills/backend-feature/SKILL.md`) points to `rules/scoped/backend.md`, `backend/docs/README.md` and `backend/docs/templates/`.
+
+Assignment requirement content is embedded inside the skill output docs (`skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`) so agents do not depend on any external requirements folder.

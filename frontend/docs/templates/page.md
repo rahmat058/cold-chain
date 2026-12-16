@@ -1,131 +1,142 @@
 # Template: page
 
-Path: `src/components/pages/<area>/X/`
+Path: `src/components/pages/operations/X/` + route entry `src/app/<segment>/page.tsx`
 
-## Full file set
+## File set
 
 ```
-X/
+components/pages/operations/X/
 ├── X.Layout.tsx
 ├── X.Styles.module.css
 ├── X.Types.ts
-├── X.Tests.ts
-├── X.Services.ts
-├── X.Slice.ts
-├── X.Saga.ts
-├── Parts/
-├── index.ts
+├── X.Tests.tsx
+├── X.Services.ts          (only when the screen loads/mutates data)
+├── Parts/                 (only when the screen has page-local parts)
+└── index.ts
 ```
 
-Drop `Slice` and `Saga` when the page has no state.
+Do **not** create `X.Slice.ts` or `X.Saga.ts`; use TanStack Query + local state per `docs/07-state-management.md`. Pages never import other pages. Pages render screen content; route entries in `src/app/` stay thin and follow `docs/08-routing.md`.
 
 ## X.Types.ts
 
 ```ts
-export interface XState {
-  status: 'idle' | 'loading' | 'ready' | 'error'
-  error?: string
+export interface XQuery {
+  search?: string
+  page?: number
+  limit?: number
 }
+```
+
+## X.Services.ts (when data is needed)
+
+```ts
+/**
+ * Page-level wrapper over services/<domain>.
+ * Keep this thin; HTTP lives in services/<domain> -> services/http.
+ */
+export { listX as loadX } from '@/services/x'
 ```
 
 ## X.Layout.tsx
 
 ```tsx
+'use client'
+
 /**
  * Layer: pages
  * Purpose: TODO one line
  * Route: TODO path
- * TODO: loading, empty, error, filled
+ * States: loading, empty, error, filled, pending, conflict
  */
-import { MainLayout } from '@/components/templates'
+import { useQuery } from '@tanstack/react-query'
+import { Button } from '@/components/atoms'
+import { loadX } from './X.Services'
 import styles from './X.Styles.module.css'
 
 export function X() {
+  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
+    queryKey: ['x', 'list'],
+    queryFn: loadX,
+    retry: false,
+  })
+
+  if (isPending) {
+    return <section className={styles.root} aria-busy="true" aria-live="polite">Loading…</section>
+  }
+
+  if (isError) {
+    return (
+      <section className={styles.root}>
+        <h1>X</h1>
+        <div role="alert">
+          <p>{error instanceof Error ? error.message : 'Unable to load X.'}</p>
+          <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
+            {isFetching ? 'Retrying…' : 'Retry'}
+          </Button>
+        </div>
+      </section>
+    )
+  }
+
+  if (!data || (Array.isArray(data) && data.length === 0)) {
+    return (
+      <section className={styles.root}>
+        <h1>X</h1>
+        <p>No data yet.</p>
+      </section>
+    )
+  }
+
   return (
-    <MainLayout>
-      <div className={styles.root}>{/* TODO: organisms and Parts */}</div>
-    </MainLayout>
+    <section className={styles.root}>
+      <h1>X</h1>
+      {/* render organisms/tables/forms with real API data; invalidate queries after mutations */}
+    </section>
   )
 }
 ```
 
-## X.Services.ts
+Drop the query snippet when the page has no data; keep local state for form input. Mark the file `"use client"` only when it uses hooks/state/query.
 
-```ts
-/**
- * Page level API. Wraps services/.
- * TODO: replace with the real call.
- */
-export async function loadXPage() {
-  // TODO: return productService.list()
-  return null
-}
-```
+## X.Tests.tsx
 
-## X.Slice.ts
+```tsx
+import { describe, it } from 'vitest'
 
-```ts
-import { createSlice } from '@reduxjs/toolkit'
-import type { XState } from './X.Types'
-
-const initialState: XState = { status: 'idle' }
-
-const slice = createSlice({
-  name: 'x',
-  initialState,
-  reducers: {
-    // TODO: setLoading, setReady, setError
-  },
-})
-
-export const xActions = slice.actions
-export const xReducer = slice.reducer
-```
-
-## X.Saga.ts
-
-```ts
-import { takeLatest } from 'redux-saga/effects'
-
-// TODO: worker calls X.Services.ts, then dispatches slice actions
-function* loadXWorker() {
-  yield
-}
-
-export function* xSaga() {
-  yield takeLatest('x/load', loadXWorker)
-}
-```
-
-## X.Tests.ts
-
-```ts
 describe('X page', () => {
   it.todo('shows the loading state')
   it.todo('shows the empty state')
-  it.todo('shows the error state')
-  it.todo('renders data')
+  it.todo('shows the error state and retry action')
+  it.todo('renders data from the service')
+  it.todo('disables mutation actions while pending and shows conflict messages')
 })
 ```
-
-## Parts
-
-A part is a piece only this page uses. Same five file pattern, folder inside `Parts/`.
-
-If a second page needs the part, move it to `components/organisms/` instead.
-
-## Route
-
-Add to `src/routes/routes.config.ts`:
-
-```ts
-{ path: '/x', element: <X />, role: 'customer', lazy: true }
-```
-
-Add the lazy import in `src/routes/AppRouter.tsx`.
 
 ## index.ts
 
 ```ts
 export { X } from './X.Layout'
 ```
+
+## Route entry
+
+Add `src/app/<segment>/page.tsx` following `docs/08-routing.md`:
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import { X } from '@/components/pages/operations/X'
+import { MainLayout, type OperationsSection } from '@/components/templates'
+
+export default function XPage() {
+  const [active, setActive] = useState<OperationsSection>('trucks')
+  return (
+    <MainLayout active={active} onNavigate={setActive}>
+      <X />
+    </MainLayout>
+  )
+}
+```
+
+Adapt the shell/active section to the segment you are wiring; do not duplicate the shell inside page `Parts/`. Register the page in `docs/04-components.md` and update `docs/08-routing.md`, `docs/11-roadmap.md`.

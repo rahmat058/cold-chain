@@ -53,6 +53,7 @@ cold-chain/
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/              # schema.prisma + migrations
+│   ├── docs/                # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 │   ├── src/                 # bootstrap, shared, features/*, seed
 │   ├── tests/               # unit + integration
 │   └── Dockerfile

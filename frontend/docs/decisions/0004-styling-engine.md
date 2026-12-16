@@ -5,30 +5,34 @@ Date: 2026-12-12
 
 ## Context
 
-Every component owns its styles in a file next to it. The app needs hover, focus, disabled, media queries and a dark theme. It must also stay cheap at runtime and easy for a new person or an agent to copy.
+Every ColdChain Pro component owns its styles next to it. The operations console needs hover, focus, disabled, pending and responsive states plus the token-driven visual direction from the assignment style guide (`docs/skills/design-system-writer/DESIGN.md`). Styling must stay cheap at runtime, accessible and copyable by a new person or agent.
 
 ## Decision
 
-CSS Modules, file name `X.Styles.module.css`, imported as a default object.
+CSS Modules, file name `X.Styles.module.css`, imported as a default object. Values come from CSS custom properties and/or TS tokens in `src/styles/tokens/`; **never hardcoded hex or magic spacing**.
 
 ```tsx
-import { cx } from '@/utils/ClassNames'
+import type { ButtonProps } from './Button.Types'
 import styles from './Button.Styles.module.css'
 
-export function Button({ children, className }: ButtonProps) {
-  return <span className={cx(styles.root, className)}>{children}</span>
+export function Button({ variant = 'primary', className, ...props }: ButtonProps) {
+  const classes = [styles.root, styles[variant], className].filter(Boolean).join(' ')
+  return <button className={classes} {...props} />
 }
 ```
 
 ```css
 .root {
   display: inline-flex;
+  align-items: center;
   gap: var(--space-2);
-  color: var(--color-text);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-md);
 }
 
-.root:hover {
-  color: var(--color-brand);
+.primary {
+  background: var(--color-brand-600);
+  color: var(--color-surface);
 }
 ```
 
@@ -36,33 +40,34 @@ export function Button({ children, className }: ButtonProps) {
 |---|---|
 | file name | `X.Styles.module.css`, same prefix as the folder |
 | class names | camelCase inside the file, `root` is the outer element |
-| values | CSS variables from `globals.css`, or numbers from a token |
+| values | tokens from `src/styles/tokens` or CSS variables from `globals.css` |
 | hex | never in a `.Styles.module.css`, `pnpm check:structure` fails |
-| composition | `cx` from `@/utils/ClassNames`, never string concatenation |
 | global css | only `src/styles/globals.css` and `src/index.css` |
+| status | pair color with readable label and/or icon (never color alone) |
+| layout | use the 4 px spacing scale and responsive breakpoints from `docs/03-design-tokens.md` |
 
 ## Why this over the others
 
 | Option | Why not now |
 |---|---|
-| typed style objects | no hover, focus, media query or pseudo element. Does not scale past a button |
-| Tailwind v4 | fast to write, but `.Styles` layer dies, JSX fills with class strings, and the design system stops being visible in one file |
-| styled-components | runtime cost, extra provider, class generation on every render |
-| vanilla-extract | good, but adds a build plugin before the app has its first page |
+| typed style objects | no hover, focus, media query or pseudo-element; hard to keep tokens visible |
+| Tailwind v4 | `.Styles` layer dies, JSX fills with class strings, design system stops being visible in one file |
+| styled-components | runtime cost, extra provider, class generation every render |
+| vanilla-extract | good, but adds a build plugin before the first screen exists |
 
 ## Consequences
 
 | Good | Cost |
 |---|---|
 | real CSS: hover, focus, media, animation | no TS type check on class names |
-| zero runtime, Next.js handles CSS Modules | one extra file per component |
+| zero runtime; Next.js handles CSS Modules | one extra file per component |
 | scoped hashed names, no collisions | reading a class in devtools gives a hash |
-| dark theme through `data-theme` and variables | theme values live in two files, tokens and globals |
+| theme tokens switch via `data-theme` | tokens live in TS + `globals.css` (keep in sync) |
 
 ## Revisit when
 
 | Signal | Then |
 |---|---|
-| a value must come from JS at runtime, like a chart height | keep it in `style` for that one element only |
-| the same 4 declaration block repeats in 10 files | add a mixin class in `src/styles`, not a component |
-| a design token needs a variant per component | add the variable in `globals.css`, do not copy the value |
+| a value must come from JS at runtime, like a chart height | keep it in `style` for that element only |
+| the same rule repeats in many files | add a shared class/token, not another component |
+| a design token needs a variant per component | add the variable to tokens + `globals.css`, do not copy the value |

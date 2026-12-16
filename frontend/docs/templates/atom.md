@@ -2,7 +2,9 @@
 
 Path: `src/components/atoms/X/`
 
-Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts`, `index.ts`
+Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`
+
+Before creating: read `docs/03-design-tokens.md`, `docs/04-components.md`, `docs/05-naming-conventions.md` and `docs/12-contributing.md`. Check whether an existing atom (`Button`, `Badge`) can be reused. Atoms have no API, state or service imports.
 
 ## X.Types.ts
 
@@ -22,14 +24,13 @@ export interface XProps {
  * Layer: atoms
  * Purpose: TODO one line
  * Used by: TODO
- * TODO: variants, sizes, states
  */
-import { cx } from '@/utils/ClassNames'
 import type { XProps } from './X.Types'
 import styles from './X.Styles.module.css'
 
 export function X({ children, className }: XProps) {
-  return <span className={cx(styles.root, className)}>{children}</span>
+  const classes = [styles.root, className].filter(Boolean).join(' ')
+  return <span className={classes}>{children}</span>
 }
 ```
 
@@ -39,20 +40,22 @@ export function X({ children, className }: XProps) {
 /* Tokens only. No hex, no magic numbers. */
 .root {
   display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
 }
 ```
 
-## X.Tests.ts
+## X.Tests.tsx
 
-```ts
+```tsx
+import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { X } from './X.Component'
 
 describe('X', () => {
-  it.todo('renders children')
+  it.todo('renders each supported variant')
 
-  it('renders a node', () => {
+  it('renders children', () => {
     render(<X>hello</X>)
     expect(screen.getByText('hello')).toBeDefined()
   })
@@ -66,4 +69,4 @@ export { X } from './X.Component'
 export type { XProps } from './X.Types'
 ```
 
-Then add `export * from './X'` to `src/components/atoms/index.ts`.
+Then add `export * from './X'` to `src/components/atoms/index.ts` and add a row to `docs/04-components.md` (`| atoms | X | purpose | components/atoms/X | built |`).

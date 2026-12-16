@@ -2,7 +2,9 @@
 
 Path: `src/services/<domain>/`
 
-Files: `<domain>.service.ts`, `<domain>.types.ts`, `<domain>.mapper.ts`, `index.ts`
+Files: `<domain>.types.ts`, `<domain>.service.ts`, optional `<domain>.mapper.ts`, `index.ts`
+
+Rules: only `services/http` calls axios; domain services are React-free; types align with `skills/api-spec-writer/API.md`; no `any`; do not put mocks inside services/http. Add a test (`<domain>.Tests.ts`) per `docs/09-testing.md`.
 
 ## <domain>.types.ts
 
@@ -10,6 +12,7 @@ Files: `<domain>.service.ts`, `<domain>.types.ts`, `<domain>.mapper.ts`, `index.
 export interface XQuery {
   page?: number
   limit?: number
+  search?: string
 }
 
 export interface XItem {
@@ -17,42 +20,40 @@ export interface XItem {
   name: string
 }
 
-export interface XPage {
+export interface XListResponse {
   items: XItem[]
-  totalCount: number
-}
-
-export interface XApiItem {
-  _id: string
-  name: string
-}
-```
-
-## <domain>.mapper.ts
-
-```ts
-import type { XApiItem, XItem } from './<domain>.types'
-
-export function toXItem(api: XApiItem): XItem {
-  return { id: api._id, name: api.name }
+  total: number
 }
 ```
 
 ## <domain>.service.ts
 
 ```ts
-/**
- * Domain: <domain>
- * TODO: replace the mock with http once the API exists.
- */
 import { http } from '@/services/http'
-import { toXItem } from './<domain>.mapper'
-import type { XPage, XQuery } from './<domain>.types'
+import type { XItem, XListResponse, XQuery } from './<domain>.types'
 
-export async function listX(query: XQuery = {}): Promise<XPage> {
-  // TODO: const { data } = await http.get<XPage>('/x', { params: query })
-  // TODO: return { items: data.items.map(toXItem), totalCount: data.totalCount }
-  return { items: [], totalCount: 0 }
+export function listX(query: XQuery = {}): Promise<XListResponse> {
+  return http.get<XListResponse>('/x', { params: query })
+}
+
+export function getX(id: string): Promise<XItem> {
+  return http.get<XItem>(`/x/${id}`)
+}
+
+export function createX(payload: Omit<XItem, 'id'>): Promise<XItem> {
+  return http.post<XItem>('/x', payload)
+}
+```
+
+The `http` wrapper already prepends `/api`, unwraps `{ data, meta? }` and throws typed `ApiError` for `{ error: { code, message, details } }`. Never return raw axios errors.
+
+## <domain>.mapper.ts (only when API/app shapes differ)
+
+```ts
+import type { XItem } from './<domain>.types'
+
+export function toXItem(api: XItem): XItem {
+  return { ...api, name: api.name.trim() }
 }
 ```
 
@@ -63,14 +64,14 @@ export * from './<domain>.service'
 export type * from './<domain>.types'
 ```
 
-Then add `export * from './<domain>'` to `src/services/index.ts`.
+Then add `export * from './<domain>'` to `src/services/index.ts` and add a row to `docs/06-services.md`.
 
 ## Rules
 
 | Rule | Why |
 |---|---|
-| axios only in `services/http` | one base URL, one refresh path |
-| return typed data | no `any` escapes |
-| mock lives in `src/mocks/` | one switch point |
-| no React import | the module stays testable |
-| no store import | the caller decides |
+| `http` only in `services/http` | one base URL, timeout, envelope/error mapping |
+| return typed domain data | no `any`/raw axios response leaks |
+| no React/JSX or store import | module stays testable |
+| mock lives behind page `X.Services.ts` only if temporary | one switch point; deleted with real call |
+| tests mock `@/services/http`, never network | deterministic service tests |

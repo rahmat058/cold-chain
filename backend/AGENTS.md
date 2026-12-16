@@ -29,10 +29,11 @@ These rules apply to every coding agent and every folder in this repository.
 
 1. Read the task source of truth before changing code:
    - Requirement docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`.
-   - Frontend conventions: `frontend/docs/README.md` and the docs it links.
-   - Backend conventions: `backend/README.md` and `rules/scoped/backend.md`.
+   - Frontend conventions: `frontend/docs/README.md`, `frontend/docs/01-architecture.md` through `frontend/docs/14-agent-setup.md`, `frontend/docs/03-design-tokens.md`, and `frontend/docs/templates/`.
+   - Backend conventions: `backend/README.md`, `backend/docs/README.md`, `backend/docs/templates/`, and `rules/scoped/backend.md`.
+   - Skills: `skills/README.md` maps requirement content to skill output docs; frontend/design skills live under `frontend/docs/skills/`.
 2. Read the existing file before editing it. Never propose changes to code you have not read.
-3. For multi-file features, follow the phase order in `IMPLEMENTATION-PLAN.md`. Do not jump ahead of unfinished invariants.
+3. For multi-file features, follow the phase order in `skills/plan-writer/PLAN.md`. Do not jump ahead of unfinished invariants; use the matching template from `frontend/docs/templates/` or `backend/docs/templates/`.
 4. Do not invent requirements, endpoints, fields, states or UI screens. If something is unclear, flag the assumption instead of silently choosing a new behaviour.
 
 ## Scope boundaries
@@ -46,15 +47,16 @@ These rules apply to every coding agent and every folder in this repository.
 
 Run the checks for the folder you changed:
 
-- Frontend: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`.
-- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build`.
+- Frontend: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure` (or `pnpm check`).
+- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build` (or `pnpm check`); use `backend/docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging.
 - Concurrency and transaction behaviour must be verified against PostgreSQL, never SQLite or mocks.
 - Do not claim a feature works unless it was actually run and verified.
 - A UI mutation must call the real backend. No fake success states.
 
 ## Safety
 
-- Never commit `.env`, `.env.test`, secrets, credentials or local database volumes.
+- Never commit `.env`, `.env.test`, secrets, credentials or local database volumes. Only `.env.example` with safe placeholders may be committed.
+- Never push or commit `.env`; backend database links stay in the ignored local `.env`.
 - Never expose stack traces, SQL, secrets or raw database errors to clients.
 - Do not use destructive git or filesystem actions without explicit approval.
 - Do not create git commits unless the user asks.
@@ -78,6 +80,7 @@ Run the checks for the folder you changed:
 ## Structure and style
 
 - Follow the folder and naming conventions of the area you are editing. Do not rename established patterns.
+- Start new frontend/backend file sets from the matching template in `frontend/docs/templates/` or `backend/docs/templates/`, then update the relevant registry.
 - Keep controllers/components/screens thin. Business invariants live in services and the database.
 - Avoid over-engineering: no abstraction for a single use, no speculative feature flags, no unused code or backward-compatibility shims.
 - Add comments only where the logic is not self-evident. Do not add comments to code you did not change.
@@ -86,7 +89,7 @@ Run the checks for the folder you changed:
 ## Agent adapters
 
 - `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/**` are the current generated adapters.
-- Never edit generated adapters by hand. Edit the source in `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.
+- Never edit generated adapters by hand. Edit the source in `rules/`, `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.
 
 # Shared security and persistence rules
 
@@ -102,12 +105,12 @@ Run the checks for the folder you changed:
 
 # Backend rules (`backend/**`)
 
-Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md` and `backend/README.md`.
+Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `backend/README.md`, and `backend/docs/README.md`. Templates live in `backend/docs/templates/` with the done checklist in `backend/docs/templates/checklist.md`.
 
 ## Structure
 
 - Express + TypeScript (strict) + Prisma + PostgreSQL. Zod at the HTTP boundary. Vitest + Supertest. tsup build. Docker Compose from repo root.
-- Every feature lives in `src/features/<feature>/` and follows the same file pattern:
+- Every feature lives in `src/features/<feature>/` and follows the same file pattern (start from `backend/docs/templates/`):
   - `<feature>.router.ts` — route wiring only.
   - `<feature>.controller.ts` — parse/validate input, call service, send `{ data, meta? }`; stay thin.
   - `<feature>.validation.ts` — Zod schemas; reject unknown fields.
@@ -116,6 +119,7 @@ Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `s
   - `<feature>.types.ts` — module types.
 - Cross-cutting primitives live in `src/shared/`: `error.ts` (AppError + error middleware), `http.ts` (success envelope), `async.ts`, `pagination.ts`, `idempotency.ts`, `request.ts`. Bootstrap (env, logger, Prisma client, shutdown) lives in `src/bootstrap/`.
 - Mount every new router in `src/app.ts` under `/api` (or root for `/health`). Keep `/health` and `/health/ready` working.
+- For any new/changed API feature, follow `skills/backend-feature/SKILL.md`, use backend templates, verify with `backend/docs/templates/checklist.md`, and use `skills/testing-writer/TESTING.md` and `skills/debugging-writer/DEBUGGING.md` for tests/debugging.
 
 ## Non-negotiable invariants
 
@@ -135,7 +139,8 @@ Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `s
 - Integration tests against real PostgreSQL for booking, split allocation, rollback, idempotency replay/reuse, concurrent last-slot booking, emergency creation, rescue planning, concurrent approvals and duplicate-reservation prevention.
 - Do not use SQLite as a substitute for PostgreSQL concurrency tests. Do not use in-memory state for idempotency or capacity. Do not use mock data as the final backend.
 - Seed data must be deterministic and idempotent (`src/seed/seed.ts`).
-- Verify with `pnpm typecheck`, `pnpm test`, `pnpm build` in `backend/` (and `pnpm check`).
+- Verify with `pnpm typecheck`, `pnpm test`, `pnpm build` in `backend/` (or `pnpm check`). Keep `.env` local/ignored; only `.env.example` with safe placeholders is committed.
+- For debugging failures, follow `skills/debugging-writer/DEBUGGING.md` / `SKILL.md`; do not bypass checks or weaken tests.
 
 ## Available skills
 

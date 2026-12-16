@@ -6,70 +6,92 @@ Use this before a merge or before calling a task done.
 
 | Check | Fails when |
 |---|---|
-| layer folder correct | an atom lives in `molecules/` |
+| layer folder correct | an atom lives in `molecules/` or a page lives outside `pages/operations/` |
 | barrel present | folder has no `index.ts` |
 | layer barrel updated | new component not exported from `components/<layer>/index.ts` |
 | import direction | `atoms/` imports `organisms/` |
-| no page to page | `Cart` imports `Checkout` |
+| no page-to-page import | `Bookings` imports `Trucks` or `Dashboard` imports `Trucks` |
+| route entry exists for page | page folder has no `src/app/<segment>/page.tsx` when screen is wired |
 | structure script | `pnpm check:structure` exits 1 |
 
 ## Naming
 
 | Check | Fails when |
 |---|---|
-| component suffix | `Button.tsx` |
-| styles suffix | `Button.styles.ts` |
-| page files | `Signin.Layout.tsx`, not `Signin.tsx` |
-| service module | `services/http/http.service.ts` |
+| component suffix | `Button.tsx` instead of `Button.Component.tsx` |
+| styles suffix | `Button.styles.ts` instead of `Button.Styles.module.css` |
+| page files | `Trucks.tsx` instead of `Trucks.Layout.tsx` |
+| service module | `services/HttpService.ts` instead of `services/http/http.service.ts` |
 | folder casing | `Molecules/` instead of `molecules/` |
+| route segment | `TrucksPage.tsx` instead of `src/app/trucks/page.tsx` |
 
-## Typing
+## Typing and validation
 
 | Check | Fails when |
 |---|---|
 | props in types file | inline `{ title: string }` in the component |
-| no `any` | `any` in a prop or a return |
-| API types local | a service type defined in `types/` |
+| no `any` | `any` in a prop, service or test |
+| API types aligned | frontend contract differs from `skills/api-spec-writer/API.md` |
+| form validation | required fields/temperature/pallet rules not validated or error text not shown |
 
-## Styling
+## Styling and design guardrails
 
 | Check | Fails when |
 |---|---|
 | no hex | `#1a1a1a` in a `.Styles.module.css` |
-| tokens only | `padding: 13px` outside a token |
-| dark mode | text invisible in dark |
-| focus ring | keyboard focus has no visible outline |
+| tokens only | `padding: 13px` outside the 4 px token scale |
+| design guardrail followed | component ignores `docs/03-design-tokens.md` or assignment `DESIGN.md` |
+| status not color-only | temperature/operation status shown only by color, no label/icon |
+| theme/focus | dark variables break contrast or keyboard focus has no visible outline |
+| responsive behavior | critical capacity/temperature hidden on mobile |
 
-## State
+## Data and state
 
 | Check | Fails when |
 |---|---|
-| state home | an organism holds server data |
-| one owner | the same list lives in two slices |
-| states covered | loading, empty, error, filled not all handled |
+| server state home | server data stored in Redux/store/slice or copied into unrelated local state |
+| TanStack Query usage | page uses `useQuery`/`useMutation` with stable keys and invalidation on mutation |
+| real backend mutations | UI fakes success or returns mock data for failed backend mutation |
+| states covered | loading, empty, error, filled, pending, conflict not all handled |
+| conflict UX | API conflict message not shown in plain language or no refresh after conflict |
+| pending action | submit/approve/reject button not disabled while pending |
+| network boundary | component imports `http`/`axios` directly instead of service |
 
 ## Accessibility
 
 | Check | Fails when |
 |---|---|
-| image alt | `<img>` without `alt` |
-| icon button | no `aria-label` |
-| form label | input without a label |
-| keyboard | dialog cannot be closed with `Esc` |
+| image alt | `<img>` without `alt` or without empty-alt for decorative mark |
+| icon button | icon-only button has no accessible name/tooltip |
+| form label | input without label or error association |
+| keyboard | dialog/drawer cannot be closed by `Esc` or focus is trapped lost |
+| reduced motion/map | motion preference ignored or map has no non-map alternative |
 
 ## Tests
 
 | Check | Fails when |
 |---|---|
-| file exists | folder without `X.Tests.ts` |
-| states listed | only the happy path has `it.todo` |
+| file exists | component/page/service folder without `X.Tests.ts(x)` |
+| behavior covered | only happy-path `it.todo` remains for changed code |
+| states covered | loading/empty/error/filled/pending/conflict not tested |
 | suite green | `pnpm test` fails |
 
-## Docs
+## Docs and registries
 
 | Check | Fails when |
 |---|---|
-| registry | new folder has no row in `docs/04-components.md` |
-| services | new service has no row in `docs/06-services.md` |
-| mocks | new mock has no row in `docs/10-mocks.md` |
-| roadmap | a tier 2 folder filled but roadmap not updated |
+| registry | new component folder has no row in `docs/04-components.md` |
+| service registry | new service has no row in `docs/06-services.md` |
+| mocks | temporary mock not documented in `docs/10-mocks.md` |
+| roadmap | wired screen not updated in `docs/11-roadmap.md` |
+| route/docs | new route not reflected in `docs/08-routing.md` |
+| rules | doc/rule conflict not updated together in the same change |
+
+## Security and errors
+
+| Check | Fails when |
+|---|---|
+| secrets | `.env` or credentials committed/shown; only `.env.example` placeholders |
+| error exposure | raw stack traces, SQL, secrets or DB errors shown to user |
+| client trust | UI/client values treated as trusted capacity, totals, eligibility or scores |
+| structure | `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` not all run |

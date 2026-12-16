@@ -208,7 +208,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Scope:** `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from DB, never hardcoded.
 
--block.ah.
+- All values derived from database state; never hardcoded.
 
 **Backend steps:** `dashboard.model.ts` aggregate queries; `dashboard.service.ts` compose metrics using capacity helper; controller/router thin. Ensure numbers match truck capacity endpoint ledger.
 
@@ -225,7 +225,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 2. Trucks list + create/edit form.
 3. Bookings list + booking form.
 4. Emergencies list + create form.
-5. Emergency detail with affected cargoefa cargo + rescue plan generation.
+5. Emergency detail with affected cargo + rescue plan generation.
 6. Rescue plan detail with candidates + approve/reject actions.
 7. Audit log list.
 No login/signup/auth screens.

@@ -1,49 +1,136 @@
 # Design tokens
 
-Tokens are the only place a raw value lives. A component asks for a token, never for a number.
+Tokens are the only place a raw visual value lives. A component asks for a token or CSS variable, never for a hardcoded hex color or magic number.
+
+Design assignment source: the full Cold-Chain UI design style guide is embedded in `frontend/docs/skills/design-system-writer/DESIGN.md` (reference section) with assets in `frontend/docs/skills/design-system-writer/assets/`. This document is the frontend implementation guardrail for those tokens.
 
 ## Files
 
 | File | Holds |
 |---|---|
-| `src/styles/tokens/colors.ts` | brand, text, line, surface, state colors |
+| `src/styles/tokens/colors.ts` | brand, navy, text, surface, canvas, border, status colors |
 | `src/styles/tokens/theme.ts` | light and dark maps built from colors |
-| `src/styles/tokens/spacing.ts` | spacing scale, `1` is 4px |
-| `src/styles/tokens/typography.ts` | family, size, weight, line height |
-| `src/styles/tokens/radius.ts` | corner sizes |
+| `src/styles/tokens/spacing.ts` | 4 px spacing scale (`1` = 4 px) |
+| `src/styles/tokens/typography.ts` | font family, size, weight, line height |
+| `src/styles/tokens/radius.ts` | corner radii |
 | `src/styles/tokens/shadow.ts` | elevation levels |
 | `src/styles/tokens/breakpoints.ts` | mobile, tablet, desktop widths |
 | `src/styles/tokens/zIndex.ts` | stacking order |
 | `src/styles/tokens/index.ts` | one import point |
+| `src/styles/globals.css` | CSS custom properties for light/dark themes |
 
-`src/styles/globals.css` turns the light and dark maps into CSS variables.
+## Color tokens
 
-## Variable groups
+| Token | Hex | Usage |
+|---|---|---|
+| `color.brand.50` | `#EFF6FF` | Soft blue backgrounds |
+| `color.brand.100` | `#DBEAFE` | Selected states, subtle highlights |
+| `color.brand.500` | `#3B82F6` | Primary accent, links, chart highlights |
+| `color.brand.600` | `#2563EB` | Primary buttons and active controls |
+| `color.brand.700` | `#1D4ED8` | Hover / pressed primary |
+| `color.navy.900` | `#0F172A` | Sidebar, dark navigation |
+| `color.navy.800` | `#172554` | Dark surface variation |
+| `color.text.primary` | `#0F172A` | Main headings and values |
+| `color.text.secondary` | `#64748B` | Supporting text |
+| `color.text.muted` | `#94A3B8` | Hints, timestamps, placeholders |
+| `color.surface` | `#FFFFFF` | Cards and main surfaces |
+| `color.canvas` | `#F8FAFC` | Main dashboard background |
+| `color.border` | `#E2E8F0` | Card and input borders |
+| `color.success` | `#16A34A` | Normal / healthy state |
+| `color.warning` | `#D97706` | Attention required |
+| `color.danger` | `#DC2626` | Temperature breach / cooling failure |
+| `color.info` | `#0284C7` | Informational status |
 
-| Prefix | Examples |
-|---|---|
-| `--color-` | `--color-text`, `--color-brand`, `--color-success`, `--color-on-brand` |
-| `--space-` | `--space-1` to `--space-8` |
-| `--radius-` | `--radius-sm`, `--radius-md`, `--radius-pill` |
-| `--shadow-` | `--shadow-sm` to `--shadow-lg` |
-| `--font-` | `--font-body`, `--font-heading`, `--font-mono` |
-| `--text-` | `--text-xs` to `--text-xxl` |
-| `--weight-`, `--line-` | `--weight-medium`, `--line-tight` |
-| `--z-` | `--z-modal`, `--z-toast` |
+### Temperature and operational status mapping
+
+Use the same mapping in cards, tables, chips, alerts, map markers and charts:
+
+| State | Color | Label example | Icon concept |
+|---|---|---|---|
+| In range / healthy | `#16A34A` | Stable | snowflake / check |
+| Approaching limit / pending | `#D97706` | Warning / Pending | thermometer warning / clock |
+| Out of range / critical | `#DC2626` | Breach / Critical | alert triangle / fan alert |
+| Sensor unavailable | `#64748B` | No signal | thermometer-off |
+
+Status is never conveyed by color alone: pair it with a readable label and/or icon. Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`. For rescue candidates visually distinguish **recommended**, **eligible**, **requires approval** and **blocked/ineligible** with label + icon + color.
+
+## Typography
+
+```css
+font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+  "Segoe UI", sans-serif;
+```
+
+| Style | Size | Weight | Line height | Usage |
+|---|---:|---:|---:|---|
+| Display | 48–56 px | 700 | 1.05–1.1 | Landing hero headline (reference) |
+| H1 | 32 px | 700 | 1.2 | Page title |
+| H2 | 24 px | 650 | 1.3 | Section title |
+| H3 | 18–20 px | 600 | 1.35 | Card title |
+| Body | 14–16 px | 400 | 1.5 | Main content |
+| Label | 12–13 px | 500 | 1.4 | Form labels, table headers |
+| Caption | 11–12 px | 400 | 1.4 | Timestamps, helper text |
+| KPI value | 28–32 px | 700 | 1.1 | Dashboard metrics |
+
+Use sentence case for headings and navigation. Do not shrink critical operational statuses below readable body/caption sizes.
+
+## Spacing
+
+Use a 4 px base spacing scale only:
+
+| Token | Value |
+|---|---:|
+| `space.1` | 4 px |
+| `space.2` | 8 px |
+| `space.3` | 12 px |
+| `space.4` | 16 px |
+| `space.5` | 20 px |
+| `space.6` | 24 px |
+| `space.8` | 32 px |
+| `space.10` | 40 px |
+| `space.12` | 48 px |
+| `space.16` | 64 px |
+
+Dashboard shell: sidebar 240–256 px expanded / 72–80 px collapsed; top bar 64–72 px; main content 24–32 px outer padding; KPI grid 4 columns wide desktop, 2 tablet, 1 mobile; content 12-column grid; cards 16–24 px internal padding. Landing-page layout rules are reference-only for this prototype.
+
+## Shape, borders and elevation
+
+| Token | Value | Usage |
+|---|---|---|
+| `radius.sm` | 6 px | Inputs, compact chips |
+| `radius.md` | 10 px | Buttons, small panels |
+| `radius.lg` | 14 px | Dashboard cards |
+| `radius.xl` | 20 px | Hero panels, large cards |
+| `radius.full` | 9999 px | Pills and avatars |
+| `border.default` | 1 px solid `#E2E8F0` | Cards and controls |
+
+Prefer borders plus subtle shadows; use `--shadow-card` and `--shadow-popover` instead of heavy floating effects.
+
+## Responsive breakpoints
+
+| Breakpoint | Width | Behavior |
+|---|---:|---|
+| Mobile | < 640 px | Single-column layout; sidebar becomes drawer; tables scroll or stack |
+| Tablet | 640–1023 px | Two-column KPI grid; collapsible sidebar; simplified map panel |
+| Desktop | 1024–1439 px | Full dashboard shell; 2–3 content columns |
+| Wide | ≥ 1440 px | Four KPI cards; balanced multi-column dashboard |
+
+Preserve critical alerts and booking actions at every breakpoint. Never hide temperature status or available capacity on mobile.
 
 ## How a component reads a token
 
-A `X.Styles.module.css` file uses the variable:
+CSS Modules use CSS variables from `globals.css`:
 
 ```css
 .root {
   padding: var(--space-4);
-  color: var(--color-text);
+  color: var(--color-text-primary);
   border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
 }
 ```
 
-The token objects in `src/styles/tokens` stay the source. A TypeScript file imports them only when a value is computed, for example a chart width:
+TypeScript imports token objects only when computing a runtime value, for example a chart width:
 
 ```ts
 import { spacing } from '@/styles/tokens'
@@ -53,28 +140,33 @@ const barWidth = spacing[6]
 
 ## Theme switch
 
-The theme is chosen by the `data-theme` attribute on the root element.
+The theme is chosen by the `data-theme` attribute on the root element: absent or `light` uses light variables; `dark` uses dark variables. If theme switching is wired, one shared provider in `src/app/providers.tsx` owns the attribute; nothing else sets it.
 
-| Value | Result |
-|---|---|
-| absent or `light` | light variables |
-| `dark` | dark variables |
+## Typography, icons and accessibility
 
-`src/context/Theme` owns the value. Nothing else sets the attribute.
+- Font stack: Inter/system sans. Keep critical operational statuses readable.
+- Icons: one consistent outline icon family; sizes 16 px dense tables, 18 px buttons, 20 px navigation, 24 px feature callouts; stroke width 1.75–2 px; rounded caps/joins; monochrome by default with semantic colors only for status.
+- Logo variants live in `docs/skills/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Do not stretch/rotate/add shadows to the mark or mix filled/outline icon styles.
+- WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information.
+- Data tables: header background `#F8FAFC`, header text 11–12 px medium muted navy, row height 52–60 px, subtle dividers, numeric values right-aligned where useful, status chips in a consistent column.
+- Buttons: primary brand blue fill with white label; secondary white fill/navy text/subtle border; tertiary transparent/brand blue text; danger red fill or outline; heights 40–44 px standard, 32–36 px compact; visible hover/focus/disabled/loading states.
 
 ## Hard rules
 
 | Rule | Why |
 |---|---|
 | No hex in `X.Styles.module.css` | `pnpm check:structure` fails on it |
-| No magic numbers for spacing | use `spacing`, so the scale stays honest |
+| No magic numbers for spacing | use the 4 px token scale |
 | No new color without a token | one token change updates the whole app |
 | Inline `style` only for a runtime value | a width from data cannot live in a class |
-| A component never imports `globals.css` | only `src/index.css` imports it |
+| Component never imports `globals.css` | only `src/index.css` imports it |
+| Status never color-only | pair with readable label and/or icon |
+| Reuse existing components/tokens | no one-off styling or duplicate primitives |
 
 ## Add a token
 
 1. Add the value to the matching file in `src/styles/tokens`.
 2. Export it from `src/styles/tokens/index.ts`.
 3. If it must react to the theme, add a CSS variable in `globals.css` for both themes.
-4. Run `pnpm check:structure`.
+4. Update this doc and `DESIGN.md` if the design guardrail changes.
+5. Run `pnpm check:structure`.

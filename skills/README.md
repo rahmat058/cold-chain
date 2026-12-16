@@ -36,6 +36,14 @@ Every skill lives in its own folder: general skills under `skills/<name>/SKILL.m
 | `frontend-feature` | `frontend/docs/skills/frontend-feature/SKILL.md` | Frontend feature files, registry updates, tests |
 | `backend-feature` | `skills/backend-feature/SKILL.md` | Backend feature module files, Prisma changes, tests |
 
+## Project guardrails and templates
+
+| Area | Guardrails | Templates / registries |
+| --- | --- | --- |
+| Frontend | `frontend/docs/README.md`, `frontend/docs/01..14-*.md`, `frontend/docs/03-design-tokens.md`, `frontend/docs/skills/design-system-writer/DESIGN.md` + assets, `rules/scoped/frontend.md` | `frontend/docs/templates/` (`atom`, `molecule`, `organism`, `page`, `service`, `query-state`, `form`, `test`), `04-components.md`, `06-services.md`, `08-routing.md`, `11-roadmap.md`, `13-review-checklist.md` |
+| Backend | `backend/README.md`, `backend/docs/README.md`, `rules/scoped/backend.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md` | `backend/docs/templates/` (`router`, `controller`, `validation`, `service`, `model`, `types`, `test`, `checklist`) |
+| Testing / debugging | `skills/testing-writer/TESTING.md`, `skills/debugging-writer/DEBUGGING.md`, `skills/plan-writer/PLAN.md` §6, `backend/docs/templates/checklist.md` | Unit + real PostgreSQL integration tests, command checklists |
+
 ## How any agent uses them
 
 The source of truth stays under `skills/` and `frontend/docs/skills/`. `scripts/sync-agent-rules.sh` copies every skill into the tool-specific skill directory (`.commandcode/skills/`) so Command Code reads the same instructions. The frontend/design guardrail skills (`frontend-feature`, `design-system-writer`) live under `frontend/docs/skills/` with their design doc and assets beside them.
