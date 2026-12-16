@@ -135,7 +135,7 @@ None. Authentication, signup, login, JWT, RBAC and user management are explicitl
 | `POSTGRES_PORT` | Compose | `5432` | Host DB port |
 | `NODE_ENV` | `backend/.env` | `development` | Runtime mode |
 | `PORT` | `backend/.env` | `4000` | API listen port |
-| `DATABASE_URL` | `backend/.env` | `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` | Prisma connection string (Compose injects internal `db` URL) |
+| `DATABASE_URL` | `backend/.env` | `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` | PostgreSQL connection URL consumed by Prisma from Docker Compose PostgreSQL image (`postgres:16-alpine`); Compose injects internal `db` host URL |
 | `CORS_ORIGIN` | `backend/.env` | `http://localhost:3000` | Comma-separated browser allowlist |
 | `LOG_LEVEL` | `backend/.env` | `info` | `error`/`warn`/`info`/`http`/`debug` |
 | `NEXT_PUBLIC_API_URL` | `frontend/.env` | `http://localhost:4000` | API base URL consumed by `services/http/http.config.ts` |

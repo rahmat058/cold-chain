@@ -26,4 +26,4 @@
 ## Agent adapters
 
 - `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/**` are the current generated adapters.
-- Never edit generated adapters by hand. Edit the source in `rules/`, `skills/<name>/SKILL.md` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.
+- Never edit generated adapters by hand. Edit the source in `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.

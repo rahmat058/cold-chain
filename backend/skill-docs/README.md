@@ -53,8 +53,8 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 
 ## Environment and database
 
-- `backend/.env` is local only and ignored by git; never commit or push it. Put the database connection in `backend/.env` as `DATABASE_URL=...`.
-- Only `backend/.env.example` is committed, with safe placeholder `DATABASE_URL=<Add_YOUR_PRISMA_DATABASE_URL>` and non-secret defaults.
+- `backend/.env` is local only and ignored by git; never commit or push it. For host-run development, use the Docker Compose PostgreSQL image (`postgres:16-alpine`) URL: `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`.
+- Only `backend/.env.example` is committed, with safe placeholder `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` and non-secret defaults.
 - Start Postgres with `docker compose up -d db` (repo root), then `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm db:seed`, `pnpm dev` in `backend/`.
 - Migrations and seed must work from an empty database; seed is deterministic/idempotent.
 

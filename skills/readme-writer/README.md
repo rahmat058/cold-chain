@@ -14,7 +14,7 @@ Run this single command from the repository root after `git pull` to build and s
 
 Agents used to build this project: **Command Code** (list any additional tool here before submission, e.g., Claude Code, Cursor, Codex, Windsurf, Gemini).
 
-All coding agents read shared sources and generated adapters. Edit only `rules/`, `skills/<name>/SKILL.md` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run:
+All coding agents read shared sources and generated adapters. Edit only `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
 scripts/sync-agent-rules.sh
@@ -79,31 +79,31 @@ cold-chain/
 ├── skills/                      # skills: <name>/SKILL.md + writer output docs (PRD.md ... DEBUGGING.md)
 ├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
 ├── frontend/
-│   ├── docs/                    # frontend guardrails (01..14 docs, skills/ + design assets, templates)
+│   ├── skill-docs/              # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                     # Next.js App Router (app/), styles/tokens, components, services, config, test
 │   ├── next.config.ts, vitest.config.ts
 │   ├── scripts/check-structure.mjs
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/                  # schema.prisma + migrations
+│   ├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 │   ├── src/                     # bootstrap, shared, features/*, seed, app/server
 │   ├── tests/                   # unit + integration
 │   ├── Dockerfile, docker-entrypoint.sh
 │   └── README.md
-└── skills/                      # all remaining skills and self-contained requirement docs
 ```
 
 ## Setup and installation (local development without Docker)
 
-Prerequisites: Node 20+, pnpm 11+, PostgreSQL 16 (or `docker compose up -d db`), and Docker Desktop for the one-command path. Full guide: `skills/setup-guide-writer/SETUP.md`.
+Prerequisites: Node 20+, pnpm 11+, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`). Full guide: `skills/setup-guide-writer/SETUP.md`.
 
-Database service only:
+Start the Docker PostgreSQL service:
 
 ```bash
 docker compose up -d db
 ```
 
-Or point `backend/.env` `DATABASE_URL` at your PostgreSQL connection string (including Prisma Postgres). Keep connection strings only in `.env` (ignored, never committed).
+For host-run backend development, keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` in ignored `backend/.env`; Compose injects the internal `@db:5432` URL automatically. Never commit `.env` or credentials.
 
 Backend:
 
@@ -130,7 +130,7 @@ Full stack (from repo root): `docker compose up --build` -> web at `http://local
 
 ## How to run the project
 
-- **Development without Docker:** run Postgres (or Prisma Postgres), backend `pnpm dev`, frontend `pnpm dev`.
+- **Development without Docker:** start Docker PostgreSQL (`docker compose up -d db`), backend `pnpm dev`, frontend `pnpm dev`.
 - **Full stack with Docker:** `docker compose up --build` from repo root.
 - **Production-like container check:** use the same Compose command from a clean checkout; verify `GET /health/ready` returns `ready` and open the operations console.
 

@@ -17,7 +17,7 @@ description: Write DESIGN.md (frontend/skill-docs/design-system-writer/DESIGN.md
 | `frontend/skill-docs/design-system-writer/assets/public/icons/` | Navigation and status icon set (dashboard, shipments, truck, bookings, rescue-planner, alerts, reports, settings, snowflake, temperature-warning, map-pin). |
 
 Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/04-components.md`.
-Output: `frontend/skill-docs/design-system-writer/DESIGN.md` (this folder).
+Output: `frontend/skill-docs/design-system-writer/DESIGN.md` (design guardrail folder).
 
 You are a senior Product Designer and UX/UI Design Systems expert specializing in production web applications.
 

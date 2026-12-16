@@ -10,7 +10,7 @@
 | Node.js | 20 or newer (`backend` and `frontend` `engines.node >= 20`) |
 | pnpm | Repository uses pnpm; README references pnpm 11+ (install/enable with `corepack enable` if needed) |
 | Docker Desktop / Docker Engine + Compose v2 | Required for the one-command `docker compose up --build` path and local PostgreSQL container |
-| PostgreSQL 16 | Optional alternative to Docker DB, or use a Prisma Postgres connection string in `backend/.env` |
+| PostgreSQL 16 | Provided by the Docker image `postgres:16-alpine` via `docker compose up -d db` |
 | Git | Required to clone/pull the repository |
 
 No paid API keys, external SaaS accounts, Kafka, Redis or MCP servers are required.
@@ -80,8 +80,8 @@ CORS_ORIGIN=http://localhost:3000
 LOG_LEVEL=info
 ```
 
-- Use a PostgreSQL 16 connection string matching your database.
-- If you use a Prisma Postgres connection string instead of localhost/Docker PostgreSQL, put it only in `backend/.env` as `DATABASE_URL` (not in `.env.example` or docs). Keep `sslmode=require` as provided. Never send the credential in chat output or commit it.
+- `DATABASE_URL` must point to the Docker PostgreSQL service (`postgres:16-alpine`): use `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` for host-run backend against `docker compose up -d db`; Compose injects `postgresql://coldchain:coldchain@db:5432/coldchain?schema=public` internally.
+- Keep database credentials only in ignored `backend/.env` or root `.env` Compose overrides; never commit or send credentials in chat.
 - `CORS_ORIGIN` is a comma-separated allowlist; include the frontend origin you use.
 
 ### Frontend `.env`
@@ -95,7 +95,7 @@ NEXT_PUBLIC_APP_ENV=development
 
 ## 5. Database Setup and Initial Migration
 
-### Option A: local PostgreSQL container (recommended with local dev)
+### Database service: Docker PostgreSQL image (postgres:16-alpine)
 
 From repo root:
 
@@ -103,11 +103,7 @@ From repo root:
 docker compose up -d db
 ```
 
-This starts PostgreSQL 16 on `localhost:5432` (healthcheck included). Use the `DATABASE_URL` from `backend/.env`.
-
-### Option B: existing PostgreSQL 16
-
-Create a database/user matching your `DATABASE_URL` (or a Prisma Postgres database) and ensure connectivity from the host.
+This starts PostgreSQL 16 from the Docker image `postgres:16-alpine` on `localhost:5432` (healthcheck included). Use the `DATABASE_URL` from `backend/.env` matching these Compose defaults (`coldchain` / `coldchain` / `coldchain`). No managed/external database connection string is required.
 
 ### Apply schema and seed
 
@@ -190,7 +186,7 @@ scripts/sync-agent-rules.sh --check
 
 ## 10. External Integrations Setup
 
-None required: no ERP, IoT, GPS, payments, notifications, email, analytics, cloud storage, Kafka, Redis or paid LLM APIs. See `skills/integrations-writer/INTEGRATIONS.md`. Only local services (browser, API, PostgreSQL) are configured here. The database can be local Docker PostgreSQL, local PostgreSQL 16 or a Prisma Postgres connection string in `backend/.env`.
+None required: no ERP, IoT, GPS, payments, notifications, email, analytics, cloud storage, Kafka, Redis or paid LLM APIs. See `skills/integrations-writer/INTEGRATIONS.md`. Only local services (browser, API, PostgreSQL) are configured here. The database is the local Docker PostgreSQL 16 service (`postgres:16-alpine`) from `docker-compose.yml`, connected via `DATABASE_URL` from `backend/.env` (or Compose-injected env).
 
 ## 11. Verify Everything Works
 
@@ -214,7 +210,7 @@ cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure
 cd .. && scripts/sync-agent-rules.sh --check
 ```
 
-6. Integration tests for concurrency/transactions require real PostgreSQL; set `DATABASE_URL` to a test database (never commit `.env.test`).
+6. Integration tests for concurrency/transactions require real PostgreSQL; use a test database in the Docker PostgreSQL container and set `DATABASE_URL` accordingly (never commit `.env.test`).
 
 ## 12. Common Setup Issues and Troubleshooting
 
@@ -222,7 +218,7 @@ cd .. && scripts/sync-agent-rules.sh --check
 |---|---|---|
 | `docker compose` command not found | Docker/Compose not installed or not running | Install Docker Desktop/Compose v2 and start Docker |
 | Port 3000/4000/5432 in use | Another process uses port | Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in root `.env`, or stop conflicting process |
-| Backend can't connect to database | Wrong `DATABASE_URL`, DB not ready, or missing `sslmode=require` for Prisma Postgres | Confirm DB is running/healthy; check credentials/host/port/ssl; for Compose use internal host `db` (injected automatically) |
+| Backend can't connect to database | Wrong `DATABASE_URL`, Docker PostgreSQL container not ready, or host/port mismatch | Run `docker compose up -d db` and confirm healthy; for host-run backend use `localhost:5432`, inside Compose use injected host `db:5432`; verify credentials/port and run migrations |
 | Prisma client errors | Client not generated after install/schema change | Run `pnpm prisma:generate`; regenerate after schema edits |
 | Migration drift or missing tables | Migrations not applied | `pnpm prisma:migrate` locally or `pnpm prisma:deploy` in deploy/container; inspect migration state with `pnpm prisma status` (prisma migrate status) |
 | Seed duplicates or fails on rerun | Seed not idempotent or stale DB state | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion |

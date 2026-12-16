@@ -21,8 +21,8 @@ No in-memory state for idempotency or capacity; no SQLite substitute for Postgre
 
 ### Local backend tests
 
-1. Start PostgreSQL: `docker compose up -d db` from repo root (or use local PostgreSQL 16).
-2. Copy `backend/.env.example` to `backend/.env` and set `DATABASE_URL` (local secret; never commit `.env` or `.env.test`).
+1. Start the Docker PostgreSQL 16 image (`postgres:16-alpine`): `docker compose up -d db` from repo root.
+2. Copy `backend/.env.example` to `backend/.env` and keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` for host-run tests against the Docker PostgreSQL service (local secret; never commit `.env` or `.env.test`).
 3. For test runs, use a dedicated test database URL via ignored `backend/.env.test` / environment; run migrations on it before integration tests.
 4. Run:
    ```bash

@@ -70,7 +70,7 @@ pnpm install
 pnpm prisma:generate
 ```
 
-Start PostgreSQL (from repo root: `docker compose up -d db`), then:
+Start PostgreSQL from the Docker image `postgres:16-alpine` (from repo root: `docker compose up -d db`), then:
 
 ```bash
 pnpm prisma:migrate        # create/apply migrations locally
@@ -101,7 +101,7 @@ Full stack from the repo root: `docker compose up --build`.
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `development` \| `production` \| `test` |
 | `PORT` | `4000` | API port |
-| `DATABASE_URL` | local compose URL | PostgreSQL connection string |
+| `DATABASE_URL` | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL |
 | `CORS_ORIGIN` | `http://localhost:3000` | comma-separated allowlist |
 | `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `http` \| `debug` |
 

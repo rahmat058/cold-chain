@@ -72,7 +72,13 @@ scripts/sync-agent-rules.sh --check
 
 ## Local development (without Docker)
 
-Prerequisites: Node 20+, pnpm 11+, PostgreSQL 16 (or `docker compose up -d db`).
+Prerequisites: Node 20+, pnpm 11+, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`).
+
+Start the Docker PostgreSQL service first:
+
+```bash
+docker compose up -d db
+```
 
 Backend:
 
@@ -106,7 +112,7 @@ cd frontend && pnpm check
 
 Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`).
 
-Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`.
+Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`. PostgreSQL is the local Docker Compose `db` service using image `postgres:16-alpine`; host-run backend connects with `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, while Compose injects the internal `@db:5432` URL.
 
 Frontend (`frontend/.env.example`): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`.
 

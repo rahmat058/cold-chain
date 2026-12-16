@@ -17,7 +17,7 @@
 | Cloud storage / file upload | Not integrated (out of scope) | — |
 | Analytics / error tracking (Sentry, etc.) | Not integrated | Logs only; no analytics SDK |
 | Kafka / Redis / message brokers / microservices | Not integrated (out of scope) | Modular monolith + one PostgreSQL |
-| PostgreSQL / Prisma Postgres database | Local internal service | Runtime database connection via `DATABASE_URL` |
+| PostgreSQL 16 database (Docker image `postgres:16-alpine`) | Local Docker Compose service `db` | Runtime database connection via Compose-injected `DATABASE_URL` (`db:5432`) or local `localhost:5432` |
 
 All application integrations are local: browser -> HTTP API, API -> PostgreSQL through Prisma, Docker Compose service networking. AI coding agents are development tooling only and interact with repo files/rules; they are not application runtime integrations.
 
@@ -35,7 +35,7 @@ All application integrations are local: browser -> HTTP API, API -> PostgreSQL t
 ### 2.2 Backend -> PostgreSQL via Prisma
 
 - **Purpose:** transactional persistence, capacity/idempotency/rescue invariants, audit.
-- **Configuration:** `DATABASE_URL` in `backend/.env` or Compose-injected env (`postgresql://...db:5432/...` inside Compose network). Connection string may be a local PostgreSQL 16 URL or a Prisma Postgres URL; keep credentials in `.env` only (never commit).
+- **Configuration:** `DATABASE_URL` in `backend/.env` or Compose-injected env (`postgresql://...@db:5432/...` inside Compose network). Use the Docker Compose PostgreSQL image (`postgres:16-alpine`) with default local database `coldchain`/`coldchain`/`coldchain`; no external/managed database URL is used. Keep local credentials in ignored `.env` only (never commit).
 - **Migrations/seed:** `pnpm prisma:migrate` locally, `pnpm prisma:deploy` in containers, idempotent `pnpm db:seed`.
 - **Usage:** services use Prisma client from `bootstrap/database.ts`; capacity derived from active rows; transactions with sorted `SELECT ... FOR UPDATE` locks; durable `IdempotencyRecord` unique key.
 - **Error handling:** `GET /health/ready` checks DB and returns `503 DATABASE_UNAVAILABLE`; never expose raw DB/SQL errors; log structured errors.
@@ -76,13 +76,13 @@ Rules:
 - Keep `.env.example` updated with safe placeholders only.
 - Never commit real `.env`, `.env.test`, connection strings, credentials or local volumes.
 - Production secrets (if ever added) live only in environment variables/secret managers, never in code or docs.
-- The Prisma Postgres credential should live only in the ignored `backend/.env`; do not place it in README, docs, tests or Dockerfiles.
+- Database credentials should live only in the ignored `backend/.env` or root `.env` Compose overrides; do not place real credentials in README, docs, tests or Dockerfiles.
 
 ## 4. Rate Limits, Quotas and Cost
 
 - No paid services, quotas or per-call costs in the prototype.
 - No API rate limiting implemented (no auth/infra scope). A future public deployment would add rate limiting and document limits, `429` behavior and budget/quotas here.
-- Prisma Postgres free-tier plan may have connection/storage quotas depending on the provider account; monitor database usage outside the repository.
+- The database runs locally from the Docker PostgreSQL image (`postgres:16-alpine`) with a named volume (`coldchain-postgres`); monitor local disk usage. No paid database service or provider quota exists in this prototype.
 
 ## 5. Error Handling, Retries and Fallback
 
@@ -140,7 +140,7 @@ Only add integrations if project scope changes and the human approves. Recommend
 | Problem | Likely cause | Solution |
 |---|---|---|
 | Frontend gets CORS error | Origin missing in `CORS_ORIGIN` or `NEXT_PUBLIC_API_URL` wrong | Update backend `CORS_ORIGIN`, set frontend `NEXT_PUBLIC_API_URL`, restart/rebuild |
-| `503 DATABASE_UNAVAILABLE` | DB not running, wrong `DATABASE_URL`, missing SSL (`sslmode=require`) for Prisma Postgres | Check DB status/health; validate URL/credentials/SSL; test connectivity migrate/apply migrations |
+| `503 DATABASE_UNAVAILABLE` | DB container not running/healthy, wrong `DATABASE_URL`/host/port, or migrations not applied | Run `docker compose up -d db`; for Compose use injected host `db:5432`, for host-run backend use `localhost:5432`; verify credentials; apply migrations |
 | Prisma connection works locally but not Compose | Using `localhost` inside container | Let Compose inject `db` host URL; don't override with localhost in container env |
 | `501 NOT_IMPLEMENTED` | Feature module not implemented yet | Expected scaffold behavior; implement per `skills/plan-writer/PLAN.md`; no fake UI success |
 | `409 IDEMPOTENCY_KEY_REUSED` | Same key sent with changed booking payload | Use a new key for a new logical request; inspect canonical hash/payload |
