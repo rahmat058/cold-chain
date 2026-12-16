@@ -34,6 +34,24 @@ docker compose ps
 - Backend API: `http://localhost:4000`
 - Health check: `http://localhost:4000/health`
 - Swagger UI: `http://localhost:4000/api-docs`
+- PostgreSQL dashboard (Adminer): `http://localhost:8081`
+
+| Service | URL | Purpose |
+| --- | --- | --- |
+| Frontend | `http://localhost:3000` | Operations console |
+| Backend API | `http://localhost:4000` | REST API |
+| Health check | `http://localhost:4000/health` | API liveness |
+| Swagger UI | `http://localhost:4000/api-docs` | Interactive API documentation |
+| PostgreSQL dashboard | `http://localhost:8081` | Adminer — inspect tables and verify seeded data |
+
+Adminer login: System `PostgreSQL`, Server `db`, Username `coldchain`, Password `coldchain`, Database `coldchain`. After login, open tables such as `Truck` (5 seeded rows), `Shipment` (3), and `BookingAllocation` (2 active) to confirm the database was seeded.
+
+You can also verify data from the terminal:
+
+```bash
+docker compose exec db psql -U coldchain -d coldchain -c "\dt"
+docker compose exec db psql -U coldchain -d coldchain -c 'SELECT * FROM "Truck";'
+```
 
 Useful commands:
 
@@ -143,7 +161,7 @@ cd frontend && pnpm check
 
 ## Environment variables
 
-Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`).
+Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`).
 
 Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`. PostgreSQL is the local Docker Compose `db` service using image `postgres:16-alpine`; host-run backend connects with `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, while Compose injects the internal `@db:5432` URL.
 

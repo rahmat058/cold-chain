@@ -40,5 +40,15 @@ services:
     depends_on:
       - backend
 
+  adminer:
+    image: adminer:latest
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      - "${ADMINER_PORT:-8081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   coldchain-postgres:
