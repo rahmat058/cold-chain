@@ -150,11 +150,10 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 
 ## Available skills
 
-- `agent-refactor-skill` — Reference bundle of the original 15 documentation-writer prompt blocks for ColdChain Pro. Use when refactoring or regenerating the doc-writing skills and their output docs under skills/.
+- `agent-refactor-skill` — Reference bundle of the original 13 documentation-writer prompt blocks for ColdChain Pro. Use when refactoring or regenerating the doc-writing skills and their output docs under skills/.
 - `agents-writer` — Write AGENTS.md (skills/agents-writer/AGENTS.md) defining the coding-agent system design for ColdChain Pro from the migrated project docs, rules/ and skills/. Use for agent roles, tools, triggers, prompts, handoff, memory, guardrails and observability.
 - `api-spec-writer` — Write API.md (skills/api-spec-writer/API.md) defining the complete REST API specification from the migrated ColdChain Pro requirements. Use for endpoints, schemas, validation, errors, pagination and conventions.
 - `architecture-writer` — Write ARCHITECTURE.md (skills/architecture-writer/ARCHITECTURE.md) describing how ColdChain Pro is built from the migrated requirement docs. Use for stack choices, module boundaries, data flow, API, env, errors, security, testing and deployment.
-- `authentication-writer` — Out of scope for ColdChain Pro; authentication is excluded by the migrated requirements in skills/prd-writer/PRD.md and skills/api-spec-writer/API.md. Use only if authentication scope is explicitly approved.
 - `backend-feature` — Add or change a backend feature module following the backend feature file pattern, Zod validation, service-owned invariants, Prisma transactions and real PostgreSQL tests. Use for any work under backend/.
 - `backend-writer` — Write DATABASE.md (skills/backend-writer/DATABASE.md) with the database schema, migrations, seed data, backend modules and implementation guide from the migrated backend requirements. Use when designing or documenting the backend and database layer.
 - `debugging-writer` — Write DEBUGGING.md (skills/debugging-writer/DEBUGGING.md) with a troubleshooting playbook from the migrated ColdChain Pro requirements and project docs. Use for frontend/backend/database/Docker errors, logs and checklists.
@@ -162,7 +161,6 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 - `features-writer` — Write FEATURES.md (skills/features-writer/FEATURES.md) with a feature-by-feature build guide from the migrated ColdChain Pro requirements and project docs. Use for scope, frontend, backend, database, API usage, file structure, testing and dependencies.
 - `frontend-feature` — Add or change a frontend feature following the frontend docs layering, naming, tokens, services and registry rules in frontend/skill-docs. Use for any UI component, page, service, mock or hook under frontend/ (Next.js latest App Router).
 - `integrations-writer` — Write INTEGRATIONS.md (skills/integrations-writer/INTEGRATIONS.md) documenting the no-external-integrations boundary and safe future integration steps from the migrated ColdChain Pro requirements.
-- `mcp-writer` — Out of scope for ColdChain Pro; no MCP servers, no runtime AI agents and no paid LLM APIs per the migrated requirements in skills/prd-writer/PRD.md and skills/plan-writer/PLAN.md. Use only if MCP scope is explicitly approved.
 - `plan-writer` — Write PLAN.md (skills/plan-writer/PLAN.md) with a phased implementation plan from the migrated ColdChain Pro project docs. Use for phases, task breakdown, dependencies, milestones, priorities and testing/deployment steps.
 - `prd-writer` — Write PRD.md (skills/prd-writer/PRD.md) product requirements for ColdChain Pro. Use when planning product scope, user journeys, roles, data and MVP boundaries.
 - `readme-writer` — Write README.md (skills/readme-writer/README.md) for ColdChain Pro with overview, features, stack, setup, configuration, API summary, agents overview, usage, roadmap and license. Use the migrated requirements under skills/.

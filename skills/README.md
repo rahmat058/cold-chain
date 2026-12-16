@@ -6,10 +6,10 @@ Every skill lives in its own folder under `skills/<name>/SKILL.md` (documentatio
 
 | Requirement content | Stored in | Used by skills |
 | --- | --- | --- |
-| Client brief, business idea, problems, scope/constraints, submission requirements + product requirements PRD | `skills/prd-writer/PRD.md` | `prd-writer`, `design-system-writer`, `architecture-writer`, `backend-writer`, `api-spec-writer`, `agents-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `authentication-writer`, `mcp-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature`, `frontend-feature` |
+| Client brief, business idea, problems, scope/constraints, submission requirements + product requirements PRD | `skills/prd-writer/PRD.md` | `prd-writer`, `design-system-writer`, `architecture-writer`, `backend-writer`, `api-spec-writer`, `agents-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature`, `frontend-feature` |
 | API conventions, health, all endpoint contracts, validation rules, error code catalogue, implementation notes | `skills/api-spec-writer/API.md` | `architecture-writer`, `backend-writer`, `api-spec-writer`, `agents-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature`, `frontend-feature` |
 | Database entities, relations, capacity accounting, Prisma blueprint, check constraints, capacity query, indexes, transaction/locking requirements | `skills/backend-writer/DATABASE.md` | `prd-writer`, `architecture-writer`, `backend-writer`, `api-spec-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature` |
-| Implementation phases 0–7, time budget, testing plan, seed data, observability, AI coding workflow, submission checklist, limitations | `skills/plan-writer/PLAN.md` | `prd-writer`, `design-system-writer`, `architecture-writer`, `backend-writer`, `agents-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `mcp-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature`, `frontend-feature` |
+| Implementation phases 0–7, time budget, testing plan, seed data, observability, AI coding workflow, submission checklist, limitations | `skills/plan-writer/PLAN.md` | `prd-writer`, `design-system-writer`, `architecture-writer`, `backend-writer`, `agents-writer`, `readme-writer`, `plan-writer`, `setup-guide-writer`, `features-writer`, `integrations-writer`, `testing-writer`, `debugging-writer`, `backend-feature`, `frontend-feature` |
 | Visual direction, brand, color tokens, typography, spacing, components, states, accessibility + landing page brand/copy content | `frontend/skill-docs/design-system-writer/DESIGN.md` | `design-system-writer`, `architecture-writer`, `features-writer`, `frontend-feature` |
 | Brand logos/mark, navigation/status icons, UI mockup screenshots | `frontend/skill-docs/design-system-writer/assets/` | `design-system-writer`, `frontend-feature` |
 
@@ -27,8 +27,6 @@ Every skill lives in its own folder under `skills/<name>/SKILL.md` (documentatio
 | `plan-writer` | `skills/plan-writer/SKILL.md` | `skills/plan-writer/PLAN.md` |
 | `setup-guide-writer` | `skills/setup-guide-writer/SKILL.md` | `skills/setup-guide-writer/SETUP.md` |
 | `features-writer` | `skills/features-writer/SKILL.md` | `skills/features-writer/FEATURES.md` |
-| `authentication-writer` | `skills/authentication-writer/SKILL.md` | Out of scope for this project; do not generate `AUTHENTICATION.md` |
-| `mcp-writer` | `skills/mcp-writer/SKILL.md` | Out of scope for this project; do not generate `MCP.md` |
 | `integrations-writer` | `skills/integrations-writer/SKILL.md` | `skills/integrations-writer/INTEGRATIONS.md` |
 | `testing-writer` | `skills/testing-writer/SKILL.md` | `skills/testing-writer/TESTING.md` |
 | `debugging-writer` | `skills/debugging-writer/SKILL.md` | `skills/debugging-writer/DEBUGGING.md` |

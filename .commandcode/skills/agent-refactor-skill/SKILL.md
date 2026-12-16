@@ -1,6 +1,6 @@
 ---
 name: agent-refactor-skill
-description: Reference bundle of the original 15 documentation-writer prompt blocks for ColdChain Pro. Use when refactoring or regenerating the doc-writing skills and their output docs under skills/.
+description: Reference bundle of the original 13 documentation-writer prompt blocks for ColdChain Pro. Use when refactoring or regenerating the doc-writing skills and their output docs under skills/.
 ---
 
 # 1. skills/prd-writer/PRD.md — Product requirements
@@ -334,82 +334,12 @@ Return only clean Markdown ready to save as FEATURES.md.
 
 ---
 
-# 11. AUTHENTICATION.md — Authentication and security
-
-You are a senior Full-Stack Developer and Security expert with deep expertise in implementing authentication and authorization for modern web applications following industry best practices.
-
-CONTEXT:
-Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md, FEATURES.md and BACKEND.md as the source of truth.
-
-TASK:
-Create AUTHENTICATION.md with a detailed implementation guide for user authentication, authorization and user management for this project.
-
-Include:
-- Overview of authentication and authorization approach (e.g., JWT, OAuth, session-based)
-- User roles and permissions (e.g., student, pro user, admin)
-- User registration flow (step-by-step with API endpoints)
-- Email verification (if required)
-- Login flow (with request/response examples)
-- Password reset flow
-- Social login integration (e.g., Google, GitHub) if applicable
-- Token management (access token, refresh token, expiry, storage)
-- Protected routes and middleware (frontend and backend)
-- Role-based access control (RBAC) implementation
-- User profile management (update profile, change password)
-- Account deletion / deactivation flow
-- Security best practices (password hashing, rate limiting, CSRF protection, etc.)
-- Environment variables and configuration
-- Testing checklist for authentication flows
-- Common issues and troubleshooting tips
-
-RULES:
-Make the document practical, detailed and easy to follow for a developer. Use clear headings, diagrams or flow descriptions where helpful, and code examples for key API requests/responses or configurations. Do not include full project code, only the implementation guide and key logic. Keep it aligned with all previous documents and ensure consistency across frontend, backend, database and architecture.
-
-OUTPUT:
-Return only clean Markdown ready to save as AUTHENTICATION.md.
-
----
-
-# 12. MCP.md — MCP connections
-
-You are a senior Full-Stack Developer and AI/MCP integration expert with deep experience in connecting and configuring Model Context Protocol (MCP) servers, AI agents and tools for modern web applications.
-
-CONTEXT:
-Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md, FEATURES.md and AUTHENTICATION.md as the source of truth.
-
-TASK:
-Create MCP.md with a detailed step-by-step implementation guide for MCP connection and integration in this project.
-
-Include:
-- Overview of MCP and how it works in this project
-- List of MCP servers to be used and their purpose (e.g., file access, web search, database queries, custom tools)
-- Step-by-step setup and installation of each MCP server
-- Configuration details (environment variables, credentials, permissions)
-- Connection setup between the application and MCP servers (with example code snippets/commands)
-- How AI agents will use MCP tools (reference from AGENTS.md)
-- Tools and capabilities exposed by each MCP server
-- Example MCP requests and responses
-- Error handling and logging strategy
-- Security considerations (API keys, access control, rate limits)
-- Testing steps to verify MCP integration
-- Troubleshooting common issues
-- Scalability and performance tips
-- How to add new MCP tools or servers in the future
-
-RULES:
-Make the document practical, detailed and easy to follow for a developer. Use clear headings, code examples, configuration snippets and diagrams where helpful. Do not include full implementation code (only setup, configuration and integration guidance). Keep it aligned with all previous documents and ensure consistency in naming, environment variables and architecture.
-
-OUTPUT:
-Return only clean Markdown ready to save as MCP.md.
-
----
-
-# 13. skills/integrations-writer/INTEGRATIONS.md — External integrations
+# 11. skills/integrations-writer/INTEGRATIONS.md — External integrations
 
 You are a senior Full-Stack Developer and Integration expert with deep experience in connecting external APIs, third-party services and tools for modern web applications.
 
 CONTEXT:
-Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md, FEATURES.md and MCP.md as the source of truth.
+Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md and FEATURES.md as the source of truth.
 
 TASK:
 Create INTEGRATIONS.md with a detailed implementation guide for all external integrations used in this project.
@@ -438,7 +368,7 @@ Return only clean Markdown ready to save as INTEGRATIONS.md.
 
 ---
 
-# 14. skills/testing-writer/TESTING.md — Testing and QA
+# 12. skills/testing-writer/TESTING.md — Testing and QA
 
 You are a senior Full-Stack Developer and QA expert with deep expertise in testing modern web applications, including functional, integration, performance and security testing following industry best practices.
 
@@ -476,23 +406,22 @@ Return only clean Markdown ready to save as TESTING.md.
 
 ---
 
-# 15. skills/debugging-writer/DEBUGGING.md — Debugging playbook
+# 13. skills/debugging-writer/DEBUGGING.md — Debugging playbook
 
 You are a senior Full-Stack Developer and Debugging expert with deep experience in identifying and fixing issues in modern web applications, including frontend, backend, database, integrations and deployment environments.
 
 CONTEXT:
-Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md, FEATURES.md, AUTHENTICATION.md, MCP.md, INTEGRATIONS.md and TESTING.md as the source of truth.
+Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md, FEATURES.md, INTEGRATIONS.md and TESTING.md as the source of truth.
 
 TASK:
 Create DEBUGGING.md with a detailed guide for debugging and troubleshooting common issues in this project.
 
 Include:
-- Common issues and errors (frontend, backend, database, authentication, MCP, integrations, deployment)
+- Common issues and errors (frontend, backend, database, integrations, deployment)
 - Error messages with causes and step-by-step solutions
 - How to read and interpret logs (app logs, database logs, API logs, server logs)
 - Debugging tools and techniques (browser dev tools, API testing tools, database tools, IDE debugging, etc.)
 - Environment-specific debugging (local, staging, production)
-- How to debug MCP connections and AI agent issues
 - How to debug external API integrations (rate limits, authentication, timeouts, etc.)
 - Database debugging (query errors, connection issues, migrations)
 - Performance debugging (slow queries, high memory/CPU, API latency)
