@@ -50,6 +50,6 @@ To enable it:
 1. Install `@reduxjs/toolkit`, `react-redux`, `redux-saga`.
 2. Fill `src/store/index.ts`, `rootReducer.ts`, `rootSaga.ts`.
 3. Turn one page slice on and move its mock read into `X.Services.ts`.
-4. Wrap the app with the provider in `src/main.tsx`.
+4. Wrap the app with the provider in `src/app/providers.tsx`.
 
 Do one page first. Do not convert every page in one change.

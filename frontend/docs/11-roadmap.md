@@ -1,50 +1,41 @@
 # Roadmap
 
-The skeleton is in place. Wiring order is bottom to top.
+The frontend runs on **Next.js latest (16.5.2) App Router** + React 19. Wiring order is bottom to top.
+
+## Configured now
+
+| Need | Tool | Location |
+| --- | --- | --- |
+| Framework / routing | Next.js latest App Router | `src/app/` |
+| Server state | TanStack Query | `src/app/providers.tsx`, `services/*` |
+| Styling | CSS Modules + design tokens | `src/styles/`, `X.Styles.module.css` |
+| Tests | vitest, @testing-library/react | `vitest.config.ts`, `src/test/*` |
 
 ## Blocked on packages
 
 | Need | Package | Files waiting |
 | --- | --- | --- |
-| Store | @reduxjs/toolkit, react-redux | `src/store/*`, `*.Slice.ts` |
+| Store | @reduxjs/toolkit, react-redux | `*.Slice.ts` |
 | Side effects | redux-saga | `*.Saga.ts` |
-| Routing | react-router | `src/routes/*` |
-| Tests | vitest, @testing-library/react | `*.Tests.ts`, `src/test/*` |
-| Forms | react-hook-form | `AuthForm`, form pages |
-| i18n | i18next, react-i18next | `services/i18n`, `useI18N` |
+| Forms | react-hook-form | form pages |
+| i18n | i18next, react-i18next | i18n services |
 
 ## Built end to end
 
-| Page | Shell | Data |
-| --- | --- | --- |
-| `public/Home` | MainLayout | `Home.Services.ts` |
-| `customer/Catalog/ProductList` | MainLayout | `ProductList.Services.ts` |
-| `customer/Cart` | MainLayout | `Cart.Services.ts` |
-| `customer/Checkout` | MainLayout | `Checkout.Services.ts` |
-| `admin/Dashboard` | AdminLayout | `Dashboard.Services.ts` |
+| Route | Component | Shell | Data |
+| --- | --- | --- | --- |
+| `/` | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → `services/dashboard` |
 
-`src/App.tsx` switches between these five with local state until a router lands.
+`src/app/page.tsx` renders the operations console shell with local section state until each screen route is added.
 
-## Not scaffolded yet
+## Operations screens still to wire
 
-- `customer/Orders/OrderSuccess`
-- `customer/Orders/OrderTracking`
-- `customer/Orders/OrderSupport`
-- `customer/Orders/ReturnRequest`
-- `customer/account/Addresses`
-- `customer/account/PaymentMethods`
-- `customer/Catalog/ProductDetails`
-- `customer/Catalog/SearchResults`
-- `customer/Catalog/Wishlist`
-- `admin/Settings`
-- `admin/Inventory`
-- `admin/Coupons`
-- `admin/Reviews`
-- `seller/Orders`
-- `seller/Payouts`
-- `seller/Settings`
-- `public/NotFound`
-- `public/Forbidden`
+- Trucks list + create/edit
+- Bookings list + booking form
+- Emergencies list + create form
+- Emergency detail + affected cargo + rescue plan generation
+- Rescue plan detail + approve/reject
+- Audit log list
 
 ## Order to wire
 

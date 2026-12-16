@@ -1,0 +1,235 @@
+# ColdChain Pro — Local Setup Guide (skills/setup-guide-writer/SETUP.md)
+
+> Step-by-step setup from `skills/prd-writer/PRD.md`, `frontend/docs/skills/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, and `skills/plan-writer/PLAN.md`.
+> All commands run inside this repository folder; never commit real `.env` files, secrets or credentials.
+
+## 1. Prerequisites
+
+| Tool | Version / notes |
+|---|---|
+| Node.js | 20 or newer (`backend` and `frontend` `engines.node >= 20`) |
+| pnpm | Repository uses pnpm; README references pnpm 11+ (install/enable with `corepack enable` if needed) |
+| Docker Desktop / Docker Engine + Compose v2 | Required for the one-command `docker compose up --build` path and local PostgreSQL container |
+| PostgreSQL 16 | Optional alternative to Docker DB, or use a Prisma Postgres connection string in `backend/.env` |
+| Git | Required to clone/pull the repository |
+
+No paid API keys, external SaaS accounts, Kafka, Redis or MCP servers are required.
+
+## 2. Recommended Development Environment
+
+- Editor: VS Code (or any TypeScript-aware IDE) with ESLint/TypeScript support (use workspace settings; no committed secrets).
+- Recommended extensions: TypeScript, Prisma, Docker, Vitest, CSS Modules support, PostgreSQL client.
+- Terminal: use repo root for Compose/scripts; run package commands inside `backend/` and `frontend/`.
+- Browser dev tools for frontend/network checks; `curl` or an API client for backend checks.
+- Git: do not commit `.env`, `.env.test`, `node_modules`, `dist`, logs or volumes (already ignored).
+
+## 3. Clone and Folder Structure
+
+```bash
+git clone <repository-url>
+cd cold-chain
+```
+
+```text
+cold-chain/
+├── docker-compose.yml              # postgres + backend + frontend
+├── .env.example                    # Compose overrides (safe placeholders)
+├── backend/                        # Express + Prisma + PostgreSQL API
+├── frontend/                       # Next.js (latest) + React 19 operations console
+├── rules/                          # agent guardrails (source of truth)
+├── skills/                         # skills: <name>/SKILL.md + writer output docs (PRD.md ...)
+├── frontend/docs/                  # frontend guardrails (01..14 docs, skills/design-system-writer + assets, templates)
+├── scripts/                        # agent adapter sync and helper scripts
+└── git-log.md                      # required raw AI agent logs
+```
+
+## 4. Environment Variables Setup
+
+Copy examples to local `.env` files (never commit them):
+
+```bash
+# repo root (optional Compose overrides)
+cp .env.example .env
+
+# backend
+cd backend && cp .env.example .env
+
+# frontend
+cd frontend && cp .env.example .env
+```
+
+### Root `.env` (Compose)
+
+```env
+POSTGRES_DB=coldchain
+POSTGRES_USER=coldchain
+POSTGRES_PASSWORD=coldchain
+API_PORT=4000
+WEB_PORT=3000
+```
+
+Optional `POSTGRES_PORT` overrides the host port mapping (default 5432).
+
+### Backend `.env`
+
+```env
+NODE_ENV=development
+PORT=4000
+DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public
+CORS_ORIGIN=http://localhost:3000
+LOG_LEVEL=info
+```
+
+- Use a PostgreSQL 16 connection string matching your database.
+- If you use a Prisma Postgres connection string instead of localhost/Docker PostgreSQL, put it only in `backend/.env` as `DATABASE_URL` (not in `.env.example` or docs). Keep `sslmode=require` as provided. Never send the credential in chat output or commit it.
+- `CORS_ORIGIN` is a comma-separated allowlist; include the frontend origin you use.
+
+### Frontend `.env`
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_APP_ENV=development
+```
+
+`frontend/src/config/env.ts` validates these once; do not read `import.meta.env` elsewhere.
+
+## 5. Database Setup and Initial Migration
+
+### Option A: local PostgreSQL container (recommended with local dev)
+
+From repo root:
+
+```bash
+docker compose up -d db
+```
+
+This starts PostgreSQL 16 on `localhost:5432` (healthcheck included). Use the `DATABASE_URL` from `backend/.env`.
+
+### Option B: existing PostgreSQL 16
+
+Create a database/user matching your `DATABASE_URL` (or a Prisma Postgres database) and ensure connectivity from the host.
+
+### Apply schema and seed
+
+```bash
+cd backend
+pnpm install
+pnpm prisma:generate
+pnpm prisma:migrate        # create/apply migrations locally (dev)
+pnpm db:seed               # deterministic, idempotent demo data
+```
+
+- In deployment/container startup, use `pnpm prisma:deploy` to apply committed migrations without creating new ones (`docker-entrypoint.sh` runs it).
+- `pnpm db:seed` is safe to run repeatedly; it must not duplicate seed rows.
+- Seed: 5 trucks, 3 shipments, active allocations from `skills/backend-writer/DATABASE.md`. `TRUCK-001` has exactly 2 free slots for the concurrent last-slot demo.
+
+## 6. Backend Setup and Run
+
+```bash
+cd backend
+pnpm install
+cp .env.example .env     # if not already created
+pnpm prisma:generate
+pnpm prisma:migrate
+pnpm db:seed
+pnpm dev                 # http://localhost:4000
+```
+
+Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check`.
+
+Current scaffold status: health endpoints (`GET /health`, `GET /api/health`, `GET /health/ready`) work. Feature routes/controllers are wired; unimplemented services return `501 NOT_IMPLEMENTED` until their implementation phases land.
+
+## 7. Frontend Setup and Run
+
+```bash
+cd frontend
+pnpm install
+cp .env.example .env     # if not already created
+pnpm dev                 # http://localhost:3000
+```
+
+Useful frontend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm test`, `pnpm check:structure`, `pnpm check`.
+
+The Next.js App Router entry lives at `src/app/layout.tsx` + `src/app/page.tsx` (with `providers.tsx`). The frontend reads `NEXT_PUBLIC_API_URL` through `services/http/http.config.ts`; only `services/http` talks to the network. The present shell renders the operations layout and dashboard; other screens are placeholders until the frontend phase.
+
+## 8. Full Stack with Docker Compose
+
+From repo root:
+
+```bash
+docker compose up --build
+```
+
+Services:
+- `db`: PostgreSQL 16 with healthcheck and persistent volume `coldchain-postgres`.
+- `backend`: builds `./backend`, waits for `db` healthy, injects production env/`DATABASE_URL`, runs `prisma migrate deploy` and idempotent seed in `docker-entrypoint.sh`, serves API on container port 4000 mapped to `API_PORT` (default 4000).
+- `frontend`: builds `./frontend` with `NEXT_PUBLIC_API_URL` build arg, runs the Next.js standalone server on port 3000 mapped to `WEB_PORT` (default 3000).
+
+URLs: console `http://localhost:3000`, API `http://localhost:4000`, health `http://localhost:4000/health`, readiness `http://localhost:4000/health/ready`.
+
+Stop: Ctrl+C or `docker compose down`. To test a fresh install, remove the old containers and volume (this deletes local DB data — only do this when intended):
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+## 9. AI Agents and MCP Setup
+
+- No MCP servers and no runtime AI agents are configured or required.
+- Coding agents read shared rules/skills. Sources live in `rules/`, `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` (each writer skill keeps its output doc beside `SKILL.md`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/`.
+- After changing rule/skill sources, run from repo root:
+
+```bash
+scripts/sync-agent-rules.sh
+scripts/sync-agent-rules.sh --check
+```
+
+- Never edit generated adapter files by hand.
+- Preserve raw agent logs in `git-log.md`.
+
+## 10. External Integrations Setup
+
+None required: no ERP, IoT, GPS, payments, notifications, email, analytics, cloud storage, Kafka, Redis or paid LLM APIs. See `skills/integrations-writer/INTEGRATIONS.md`. Only local services (browser, API, PostgreSQL) are configured here. The database can be local Docker PostgreSQL, local PostgreSQL 16 or a Prisma Postgres connection string in `backend/.env`.
+
+## 11. Verify Everything Works
+
+1. Build/start with Docker Compose or run backend and frontend locally.
+2. Health checks:
+
+```bash
+curl http://localhost:4000/health
+curl http://localhost:4000/health/ready
+```
+
+Expected: `{ "data": { "status": "ok", "service": "rajtech-api" } }` and `{ "data": { "status": "ready", "database": "up" } }`.
+
+3. Open `http://localhost:3000` and confirm the console loads, dashboard requests the backend, and no network errors occur.
+4. Database has seed data (counts from `skills/backend-writer/DATABASE.md` §9); `pnpm db:seed` can run twice without duplicates.
+5. Run checks:
+
+```bash
+cd backend && pnpm typecheck && pnpm test && pnpm build
+cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure
+cd .. && scripts/sync-agent-rules.sh --check
+```
+
+6. Integration tests for concurrency/transactions require real PostgreSQL; set `DATABASE_URL` to a test database (never commit `.env.test`).
+
+## 12. Common Setup Issues and Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `docker compose` command not found | Docker/Compose not installed or not running | Install Docker Desktop/Compose v2 and start Docker |
+| Port 3000/4000/5432 in use | Another process uses port | Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in root `.env`, or stop conflicting process |
+| Backend can't connect to database | Wrong `DATABASE_URL`, DB not ready, or missing `sslmode=require` for Prisma Postgres | Confirm DB is running/healthy; check credentials/host/port/ssl; for Compose use internal host `db` (injected automatically) |
+| Prisma client errors | Client not generated after install/schema change | Run `pnpm prisma:generate`; regenerate after schema edits |
+| Migration drift or missing tables | Migrations not applied | `pnpm prisma:migrate` locally or `pnpm prisma:deploy` in deploy/container; inspect migration state with `pnpm prisma status` (prisma migrate status) |
+| Seed duplicates or fails on rerun | Seed not idempotent or stale DB state | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion |
+| `501 NOT_IMPLEMENTED` from feature route | Route scaffold not yet implemented | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success |
+| CORS errors in browser | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL` | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart |
+| Frontend `check:structure` fails | Naming/layer/import violation or hex color in module CSS | Follow `frontend/docs/05-naming-conventions.md`, use tokens only, fix imports |
+| Adapter check fails | Generated agent files out of date | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters |
+| Agent/Prisma credential accidentally staged | `.env` committed or force-added | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files |
+
+Full troubleshooting: `skills/debugging-writer/DEBUGGING.md`.

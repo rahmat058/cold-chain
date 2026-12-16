@@ -1,25 +1,22 @@
-export const MAX_LIMIT = 100;
-export const DEFAULT_LIMIT = 20;
+export interface Pagination {
+  page: number;
+  limit: number;
+  skip: number;
+}
 
-export const parseLimit = (raw: unknown): number => {
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return DEFAULT_LIMIT;
-  return Math.min(Math.trunc(n), MAX_LIMIT);
+const toPositiveInt = (value: unknown, fallback: number): number => {
+  if (typeof value !== "string" || value.trim() === "") return fallback;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 };
 
-// cursor = last _id of previous page; ObjectId is monotonically increasing so it's a stable sort key
-export const buildCursorFilter = (cursor: unknown): Record<string, unknown> => {
-  if (typeof cursor !== "string" || !cursor) return {};
-  return { _id: { $gt: cursor } };
-};
-
-export const buildNextCursor = <T extends { _id: unknown }>(items: T[], limit: number): string | null => {
-  if (items.length < limit) return null;
-  return String(items[items.length - 1]._id);
-};
-
-export const parsePage = (raw: unknown): number => {
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n < 1) return 1;
-  return Math.trunc(n);
+export const parsePagination = (
+  query: Record<string, unknown>,
+  options: { defaultLimit?: number; maxLimit?: number } = {},
+): Pagination => {
+  const defaultLimit = options.defaultLimit ?? 20;
+  const maxLimit = options.maxLimit ?? 100;
+  const page = Math.max(1, toPositiveInt(query.page, 1));
+  const limit = Math.min(maxLimit, Math.max(1, toPositiveInt(query.limit, defaultLimit)));
+  return { page, limit, skip: (page - 1) * limit };
 };

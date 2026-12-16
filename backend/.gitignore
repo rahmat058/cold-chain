@@ -1,6 +1,7 @@
 node_modules/
 dist/
 logs/
-public/uploads/
+coverage/
 .env
+.env.test
 *.log

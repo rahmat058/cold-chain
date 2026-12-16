@@ -1,9 +1,6 @@
 import type { Server } from "node:http";
 import { logger } from "./logger.js";
 import { disconnectDatabase } from "./database.js";
-import { disconnectRedis } from "./redis.js";
-import { disconnectKafka } from "./kafka.js";
-import { flushIngestOnShutdown } from "../features/products/products.ingest.js";
 
 export const registerProcessHandlers = (): void => {
   process.on("uncaughtException", (err: Error) => {
@@ -21,14 +18,11 @@ export const registerGracefulShutdown = (server: Server): void => {
   const shutdown = (signal: string): void => {
     logger.info(`${signal} received, shutting down gracefully`);
     server.close(() => {
-      void (async () => {
-        try {
-          await flushIngestOnShutdown();
-        } catch (err) {
-          logger.error(`ingest shutdown flush failed: ${err instanceof Error ? err.message : String(err)}`);
-        }
-        await Promise.all([disconnectDatabase(), disconnectRedis(), disconnectKafka()]);
-      })().finally(() => process.exit(0));
+      void disconnectDatabase()
+        .catch((err: unknown) => {
+          logger.error(`Database disconnect failed: ${err instanceof Error ? err.message : String(err)}`);
+        })
+        .finally(() => process.exit(0));
     });
   };
 

@@ -3,10 +3,7 @@ import { defineConfig } from "tsup";
 export default defineConfig({
   entry: {
     server: "src/server.ts",
-    consumers: "src/consumers.ts",
-    "seed-products": "src/seed/seed-products.ts",
-    "seed-insta": "src/seed/seed-insta.ts",
-    boost: "src/seed/boost.ts",
+    seed: "src/seed/seed.ts",
   },
   format: ["esm"],
   target: "node20",
@@ -14,4 +11,5 @@ export default defineConfig({
   outDir: "dist",
   sourcemap: true,
   bundle: true,
+  clean: true,
 });

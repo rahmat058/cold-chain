@@ -12,7 +12,6 @@ const devFormat = combine(
 
 const prodFormat = combine(timestamp(), errors({ stack: true }), json());
 
-// winston transports write off the event loop (async I/O), so this never blocks request handling
 export const logger = winston.createLogger({
   level: env.logLevel,
   format: env.isProd ? prodFormat : devFormat,

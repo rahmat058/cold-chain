@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TruckStatus {
+  AVAILABLE
+  IN_TRANSIT
+  OUT_OF_SERVICE
+  MAINTENANCE
+}
+
+enum ShipmentStatus {
+  DRAFT
+  BOOKED
+  DISRUPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  DISRUPTED
+  COMPLETED
+}
+
+enum AllocationStatus {
+  ACTIVE
+  RELEASED
+  TRANSFERRED
+}
+
+enum EmergencyType {
+  COOLING_FAILURE
+  TEMPERATURE_BREACH
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum EmergencyStatus {
+  DETECTED
+  PLANNING
+  PENDING_APPROVAL
+  APPROVED
+  DISPATCHED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  FAILED
+}
+
+enum RescuePlanStatus {
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  DISPATCHED
+  FAILED
+  CANCELLED
+}
+
+enum RescueAllocationStatus {
+  PROPOSED
+  RESERVED
+  DISPATCHED
+  CANCELLED
+}
+
+enum IdempotencyStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model Truck {
+  id             String      @id @default(uuid()) @db.Uuid
+  truckNumber    String      @unique
+  status         TruckStatus @default(AVAILABLE)
+  totalCapacity  Int
+  origin         String?
+  destination    String?
+  region         String?
+  latitude       Decimal?    @db.Decimal(9, 6)
+  longitude      Decimal?    @db.Decimal(9, 6)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(6)
+
+  temperatureZones  TruckTemperatureZone[]
+  allocations       BookingAllocation[]
+  rescueAllocations RescueAllocation[]
+  emergencies       Emergency[]
+
+  @@index([status])
+}
+
+model TruckTemperatureZone {
+  id      String  @id @default(uuid()) @db.Uuid
+  truckId String  @db.Uuid
+  minTemp Decimal @db.Decimal(5, 2)
+  maxTemp Decimal @db.Decimal(5, 2)
+  truck   Truck   @relation(fields: [truckId], references: [id], onDelete: Cascade)
+
+  @@index([truckId])
+}
+
+model Shipment {
+  id              String         @id @default(uuid()) @db.Uuid
+  reference       String         @unique
+  palletCount     Int
+  requiredMinTemp Decimal        @db.Decimal(5, 2)
+  requiredMaxTemp Decimal        @db.Decimal(5, 2)
+  origin          String
+  destination     String
+  urgency         Severity       @default(MEDIUM)
+  status          ShipmentStatus @default(DRAFT)
+  deliveryBy      DateTime?      @db.Timestamptz(6)
+  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
+
+  bookings          Booking[]
+  rescueAllocations RescueAllocation[]
+
+  @@index([status])
+  @@index([origin, destination])
+}
+
+model Booking {
+  id         String        @id @default(uuid()) @db.Uuid
+  shipmentId String        @db.Uuid
+  status     BookingStatus @default(CONFIRMED)
+  createdAt  DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime      @updatedAt @db.Timestamptz(6)
+
+  shipment    Shipment            @relation(fields: [shipmentId], references: [id])
+  allocations BookingAllocation[]
+
+  @@index([shipmentId, status])
+}
+
+model BookingAllocation {
+  id          String           @id @default(uuid()) @db.Uuid
+  bookingId   String           @db.Uuid
+  truckId     String           @db.Uuid
+  palletCount Int
+  status      AllocationStatus @default(ACTIVE)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  releasedAt  DateTime?        @db.Timestamptz(6)
+
+  booking               Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  truck                 Truck             @relation(fields: [truckId], references: [id])
+  sourceRescueAllocations RescueAllocation[] @relation("RescueSourceAllocation")
+
+  @@index([truckId, status])
+  @@index([bookingId])
+}
+
+model Emergency {
+  id           String          @id @default(uuid()) @db.Uuid
+  truckId      String          @db.Uuid
+  type         EmergencyType
+  severity     Severity
+  status       EmergencyStatus @default(DETECTED)
+  description  String
+  observedTemp Decimal?        @db.Decimal(5, 2)
+  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+
+  truck       Truck        @relation(fields: [truckId], references: [id])
+  rescuePlans RescuePlan[]
+
+  @@index([truckId, status])
+  @@index([status, severity])
+}
+
+model RescuePlan {
+  id             String           @id @default(uuid()) @db.Uuid
+  emergencyId    String           @db.Uuid
+  status         RescuePlanStatus @default(PENDING_APPROVAL)
+  version        Int              @default(1)
+  plannerVersion String           @default("heuristic-v1")
+  score          Decimal?         @db.Decimal(6, 2)
+  explanation    Json
+  approvedBy     String?
+  decisionReason String?
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(6)
+
+  emergency   Emergency          @relation(fields: [emergencyId], references: [id])
+  allocations RescueAllocation[]
+
+  @@index([emergencyId, status])
+}
+
+model RescueAllocation {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  rescuePlanId       String                 @db.Uuid
+  truckId            String                 @db.Uuid
+  shipmentId         String                 @db.Uuid
+  palletCount        Int
+  status             RescueAllocationStatus @default(PROPOSED)
+  sourceAllocationId String?                @db.Uuid
+  createdAt          DateTime               @default(now()) @db.Timestamptz(6)
+
+  rescuePlan       RescuePlan         @relation(fields: [rescuePlanId], references: [id], onDelete: Cascade)
+  truck            Truck              @relation(fields: [truckId], references: [id])
+  shipment         Shipment           @relation(fields: [shipmentId], references: [id])
+  sourceAllocation BookingAllocation? @relation("RescueSourceAllocation", fields: [sourceAllocationId], references: [id])
+
+  @@index([truckId, status])
+  @@index([rescuePlanId])
+  @@index([shipmentId, status])
+}
+
+model IdempotencyRecord {
+  id          String            @id @default(uuid()) @db.Uuid
+  key         String            @unique
+  requestHash String
+  status      IdempotencyStatus @default(PROCESSING)
+  response    Json?
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actor      String
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+}

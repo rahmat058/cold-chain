@@ -1,0 +1,39 @@
+import { z } from "zod";
+
+export const emergencyTypeSchema = z.enum(["COOLING_FAILURE", "TEMPERATURE_BREACH"]);
+export const severitySchema = z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+export const emergencyStatusSchema = z.enum([
+  "DETECTED",
+  "PLANNING",
+  "PENDING_APPROVAL",
+  "APPROVED",
+  "DISPATCHED",
+  "COMPLETED",
+  "REJECTED",
+  "CANCELLED",
+  "FAILED",
+]);
+
+export const createEmergencySchema = z
+  .object({
+    truckId: z.string().uuid(),
+    type: emergencyTypeSchema,
+    severity: severitySchema,
+    description: z.string().trim().min(1).max(1000),
+    observedTemp: z.number().finite().optional(),
+  })
+  .strict();
+
+export const listEmergenciesQuerySchema = z
+  .object({
+    status: emergencyStatusSchema.optional(),
+    severity: severitySchema.optional(),
+    type: emergencyTypeSchema.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+  })
+  .strict();
+
+export const emergencyIdParamSchema = z.object({
+  emergencyId: z.string().uuid(),
+});

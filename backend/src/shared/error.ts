@@ -1,74 +1,94 @@
-import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
-import mongoose from "mongoose";
+import { ZodError } from "zod";
+import type { ErrorRequestHandler, RequestHandler } from "express";
 import { logger } from "../bootstrap/logger.js";
-import { noteMongoInfraFailure, sendMongoUnavailable } from "./mongo-gate.js";
 
-export interface HttpError extends Error {
-  status: number;
+export type ErrorCode =
+  | "VALIDATION_ERROR"
+  | "IDEMPOTENCY_KEY_REQUIRED"
+  | "NOT_FOUND"
+  | "IDEMPOTENCY_KEY_REUSED"
+  | "INSUFFICIENT_CAPACITY"
+  | "SHIPMENT_ALREADY_BOOKED"
+  | "RESCUE_PLAN_ALREADY_PROCESSED"
+  | "RESCUE_CAPACITY_CHANGED"
+  | "TRUCK_NOT_ELIGIBLE"
+  | "INTERNAL_ERROR"
+  | "DATABASE_UNAVAILABLE"
+  | "NOT_IMPLEMENTED";
+
+const STATUS_BY_CODE: Record<ErrorCode, number> = {
+  VALIDATION_ERROR: 400,
+  IDEMPOTENCY_KEY_REQUIRED: 400,
+  NOT_FOUND: 404,
+  IDEMPOTENCY_KEY_REUSED: 409,
+  INSUFFICIENT_CAPACITY: 409,
+  SHIPMENT_ALREADY_BOOKED: 409,
+  RESCUE_PLAN_ALREADY_PROCESSED: 409,
+  RESCUE_CAPACITY_CHANGED: 409,
+  TRUCK_NOT_ELIGIBLE: 422,
+  INTERNAL_ERROR: 500,
+  DATABASE_UNAVAILABLE: 503,
+  NOT_IMPLEMENTED: 501,
+};
+
+export class AppError extends Error {
+  readonly code: ErrorCode;
+  readonly status: number;
+  readonly details: unknown;
+
+  constructor(code: ErrorCode, message: string, details: unknown = []) {
+    super(message);
+    this.name = "AppError";
+    this.code = code;
+    this.status = STATUS_BY_CODE[code];
+    this.details = details;
+  }
 }
 
-export const httpError = (status: number, message: string): HttpError =>
-  Object.assign(new Error(message), { status });
+export const appError = (code: ErrorCode, message: string, details?: unknown): AppError =>
+  new AppError(code, message, details);
 
-const PUBLIC_INTERNAL = "Something went wrong. Please try again later.";
+export const notImplemented = (feature: string): AppError =>
+  appError("NOT_IMPLEMENTED", `${feature} is scaffolded but not implemented yet.`);
 
-const isMongoInfraError = (err: Error): boolean => {
-  const name = err.name;
-  const msg = err.message;
-  const code = (err as { code?: string | number }).code;
-
-  if (
-    name === "MongoServerSelectionError" ||
-    name === "MongooseServerSelectionError" ||
-    name === "MongoNetworkError" ||
-    name === "MongoNetworkTimeoutError" ||
-    name === "MongoTimeoutError" ||
-    name === "MongoNotConnectedError"
-  ) {
-    return true;
+export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
+  if (err instanceof AppError) {
+    res.status(err.status).json({
+      error: { code: err.code, message: err.message, details: err.details },
+    });
+    return;
   }
 
-  // NotWritablePrimary / PrimarySteppedDown / ShutdownInProgress
-  if (code === 10107 || code === 189 || code === 91 || code === 11600) return true;
+  if (err instanceof ZodError) {
+    res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "The request is invalid.",
+        details: err.issues,
+      },
+    });
+    return;
+  }
 
-  return /ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ReplicaSetNoPrimary|not primary|not writable/i.test(msg);
+  if (err instanceof SyntaxError && "type" in err && (err as { type?: string }).type === "entity.parse.failed") {
+    res.status(400).json({
+      error: { code: "VALIDATION_ERROR", message: "The request body is not valid JSON.", details: [] },
+    });
+    return;
+  }
+
+  logger.error(err instanceof Error ? (err.stack ?? err.message) : String(err));
+  res.status(500).json({
+    error: { code: "INTERNAL_ERROR", message: "Unexpected server error.", details: [] },
+  });
 };
 
-const statusOf = (err: HttpError | FastifyError): number => {
-  if ("status" in err && typeof err.status === "number") return err.status;
-  if ("statusCode" in err && typeof err.statusCode === "number") return err.statusCode;
-  return 500;
-};
-
-// A response can already be sent before its handler's promise settles (request timeout
-// while a slow query is still running). Writing again throws.
-export const errorHandler = (
-  err: HttpError | FastifyError | mongoose.Error.CastError,
-  req: FastifyRequest,
-  reply: FastifyReply,
-): void => {
-  void req;
-
-  if (reply.sent) return;
-
-  if (err instanceof mongoose.Error.CastError) {
-    reply.code(400).send({ error: `Invalid ${err.path}` });
-    return;
-  }
-
-  if (isMongoInfraError(err)) {
-    logger.error(err.stack ?? err.message);
-    noteMongoInfraFailure();
-    sendMongoUnavailable(reply);
-    return;
-  }
-
-  const status = statusOf(err as HttpError | FastifyError);
-  if (status >= 500) {
-    logger.error(err.stack ?? err.message);
-    reply.code(status).send({ error: PUBLIC_INTERNAL });
-    return;
-  }
-
-  reply.code(status).send({ error: err.message });
+export const notFoundHandler: RequestHandler = (req, res) => {
+  res.status(404).json({
+    error: {
+      code: "NOT_FOUND",
+      message: `Route ${req.method} ${req.originalUrl} not found.`,
+      details: [],
+    },
+  });
 };

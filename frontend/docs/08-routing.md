@@ -1,63 +1,46 @@
 # Routing
 
-One page folder per route. One row per route in `src/routes/routes.config.ts`.
+Routing uses the **Next.js latest App Router**. There is no separate route table and no react-router dependency.
 
-## Row shape
+## Route files
 
-```ts
-{ path: '/cart', role: 'customer', lazy: true }
-```
-
-| Field | Meaning |
+| File | Job |
 |---|---|
-| `path` | URL path, lowercase, kebab-case |
-| `role` | who may open it: `public`, `customer`, `admin`, `seller` |
-| `lazy` | load the page chunk on first visit |
-| `element` | the page component, added when react-router is installed |
+| `src/app/layout.tsx` | root HTML, metadata, global CSS and providers |
+| `src/app/providers.tsx` | client-side TanStack Query provider (`"use client"`) |
+| `src/app/page.tsx` | `/` operations console entry |
+| `src/app/<segment>/page.tsx` | future route entry for an operations screen |
 
-## Guards
+Server Components are the default. Add `"use client"` only to files that need hooks, local state or browser APIs (as `page.tsx` and `providers.tsx` do today).
 
-| Guard | Job |
-|---|---|
-| `ProtectedRoute` | signed out user goes to `/signin` |
-| `RoleRoute` | a role that may not open the page goes to `/forbidden` |
+## Screens
 
-Guards wrap a route. A page never checks the role itself, and never redirects on its own.
+Operations console routes map to component folders under `src/components/pages/operations/`:
 
-## Path map
-
-| Area | Prefix | Example |
+| URL | Screen | Component folder |
 |---|---|---|
-| public | `/` | `/`, `/not-found` |
-| customer | `/` | `/cart`, `/orders`, `/account/profile` |
-| admin | `/admin` | `/admin/products` |
-| seller | `/seller` | `/seller/payouts` |
+| `/` | Operations overview | `pages/operations/Dashboard` |
+| `/trucks` | Trucks list + create/edit | `pages/operations/Trucks` (planned) |
+| `/bookings` | Bookings list + booking form | `pages/operations/Bookings` (planned) |
+| `/emergencies` | Emergency list + create | `pages/operations/Emergencies` (planned) |
+| `/emergencies/[emergencyId]` | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail` (planned) |
+| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject | `pages/operations/RescuePlanDetail` (planned) |
+| `/audit-logs` | Audit log list | `pages/operations/AuditLog` (planned) |
 
 ## Adding a route
 
-1. Create the page folder under `src/components/pages/<area>/<Name>`.
-2. Add the row to `routes.config.ts`.
-3. Wrap it with `ProtectedRoute` or `RoleRoute`, never both.
-4. Add the folder name to `docs/04-components.md`.
-5. Run `pnpm check:structure`.
-
-## Current state
-
-react-router is not installed. `AppRouter.tsx`, `ProtectedRoute.tsx` and `RoleRoute.tsx` are comment only, so the app still builds. `appRoutes` holds the paths without elements.
-
-Until then `src/App.tsx` keeps a local `path` state and renders one of the five built pages from a `PAGES` map. The demo nav comes from `navLinks` in `src/mocks/site.mock.ts`.
-
-To enable it:
-
-1. Install `react-router`.
-2. Fill `AppRouter.tsx` from `appRoutes`.
-3. Mount `AppRouter` in `App.tsx`.
-4. Remove `element` from the type once every row has one.
+1. Create or reuse the page folder under `src/components/pages/operations/<Name>`.
+2. Add `src/app/<segment>/page.tsx` importing that page's Layout component.
+3. Mark the route entry `"use client"` only when it owns interactive state; otherwise keep it a Server Component.
+4. Keep all data calls in services; route entries never call `http` or `axios` directly.
+5. Add the component registry row in `docs/04-components.md`.
+6. Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ## Hard rules
 
 | Rule | Why |
 |---|---|
-| A page never imports another page | pages stay independent and lazy |
-| A page never reads the URL for role | the guard does it |
-| One page per file | a route must be loadable alone |
+| A page never imports another page | pages stay independent |
+| One route entry per screen | routes and page components stay clear |
+| No data fetching in layouts | layouts own the shell only |
+| No react-router or manual route maps | Next.js App Router is the routing layer |

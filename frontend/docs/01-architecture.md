@@ -1,5 +1,15 @@
 # Architecture
 
+Framework: **Next.js latest (16.5.2) App Router** with React 19 + TypeScript. Route entries live in `src/app/`; reusable UI follows the one-way layer order below. Design guardrails live in `docs/skills/design-system-writer/DESIGN.md` and `assets/`.
+
+## Next.js entry points
+
+| File | Job |
+|---|---|
+| `src/app/layout.tsx` | root HTML, metadata, global CSS and providers |
+| `src/app/providers.tsx` | client TanStack Query provider |
+| `src/app/page.tsx` | `/` operations console entry |
+
 ## One direction only
 
 ```
@@ -8,7 +18,7 @@ styles/tokens
     v
   atoms  ->  molecules  ->  organisms  ->  templates  ->  pages
                                                 |
-                                          routes, store
+                                          app Router, store
     ^                                           ^
     |                                           |
   utils  <----------------------------------  services
@@ -64,11 +74,10 @@ No `.env` file is committed. Create one locally when a backend exists.
 
 | Variable | Used by | Default |
 |---|---|---|
-| `VITE_API_URL` | `services/http/http.config.ts` | empty, mocks are used |
-| `VITE_SOCKET_URL` | `services/socket` | empty, socket stays off |
-| `VITE_APP_ENV` | `config/env.ts` | `development` |
+| `NEXT_PUBLIC_API_URL` | `services/http/http.config.ts` | `http://localhost:4000` |
+| `NEXT_PUBLIC_APP_ENV` | `config/env.ts` | `development` |
 
-`config/env.ts` validates the values once and exports a typed object. Nothing else reads `import.meta.env`.
+`config/env.ts` validates `process.env.NEXT_PUBLIC_*` once and exports a typed object. Nothing else reads those env vars directly. Only `NEXT_PUBLIC_*` values are exposed to the browser; never put secrets in them.
 
 ## Error handling
 

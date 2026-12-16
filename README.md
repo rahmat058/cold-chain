@@ -1,0 +1,145 @@
+# ColdChain Pro — RajTech Cold-Chain Cargo Capacity & Emergency Re-allocation Platform
+
+## Quick start
+
+```bash
+docker compose up --build
+```
+
+Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health`.
+
+> This repository is at the project-setup phase: the full stack, database schema, migrations, seed data, guardrails and agent adapters are in place. Feature routes are wired and intentionally return `501 NOT_IMPLEMENTED` until the booking engine and rescue planner phases are implemented. Health endpoints, seed data and the frontend shell work today.
+
+## What this project is
+
+A B2B cold-chain logistics operations platform that allocates individual pallet slots across refrigerated trucks and coordinates emergency cargo rescue when a truck breaks down or its cooling becomes unsafe.
+
+Core goals from `skills/prd-writer/PRD.md`:
+
+- Prevent capacity overselling under concurrent booking requests.
+- Make multi-truck shipment booking atomic (all pallets or none).
+- Replay duplicate booking requests by `Idempotency-Key`; reject key reuse with a different payload.
+- Find temperature-compatible rescue trucks with deterministic eligibility and scoring.
+- Prevent concurrent dispatcher approvals from creating duplicate dispatches.
+- Expose an operations console and an append-only audit trail.
+- Start everything with one Docker Compose command.
+
+Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications, real IoT/ERP, live GPS, paid AI APIs, Kafka, Redis and microservices.
+
+## Tech stack
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, CSS Modules with design tokens |
+| Backend | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup |
+| Database | PostgreSQL 16 |
+| Tests | Vitest, Supertest (backend), Testing Library (frontend) |
+| Runtime | Docker Compose from the repo root |
+
+## Folder structure
+
+```text
+cold-chain/
+├── docker-compose.yml       # postgres + backend + frontend
+├── AGENTS.md                # generated agent rules (source: rules/)
+├── rules/                   # shared + scoped guardrails (single source of truth)
+├── skills/                  # skills: <name>/SKILL.md + writer output docs (PRD.md, ...)
+├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
+├── frontend/
+│   ├── docs/                # Next.js/frontend guardrails (01..14 docs, design skill + assets, templates)
+│   ├── src/                 # Next.js App Router (app/), styles/tokens, components, services, config, test
+│   ├── next.config.ts, vitest.config.ts
+│   ├── scripts/check-structure.mjs
+│   └── Dockerfile
+├── backend/
+│   ├── prisma/              # schema.prisma + migrations
+│   ├── src/                 # bootstrap, shared, features/*, seed
+│   ├── tests/               # unit + integration
+│   └── Dockerfile
+```
+
+## AI coding agents
+
+Agents used to build this project: **Command Code**.
+
+Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/`, `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (and each writer skill's output doc beside it), then run:
+
+```bash
+scripts/sync-agent-rules.sh
+scripts/sync-agent-rules.sh --check
+```
+
+## Local development (without Docker)
+
+Prerequisites: Node 20+, pnpm 11+, PostgreSQL 16 (or `docker compose up -d db`).
+
+Backend:
+
+```bash
+cd backend
+cp .env.example .env
+pnpm install
+pnpm prisma:generate
+pnpm prisma:migrate
+pnpm db:seed
+pnpm dev
+```
+
+Frontend:
+
+```bash
+cd frontend
+cp .env.example .env
+pnpm install
+pnpm dev
+```
+
+Checks:
+
+```bash
+cd backend && pnpm check
+cd frontend && pnpm check
+```
+
+## Environment variables
+
+Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`).
+
+Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`.
+
+Frontend (`frontend/.env.example`): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`.
+
+Never commit a real `.env` file.
+
+## API summary
+
+Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract: `skills/api-spec-writer/API.md`.
+
+- `GET /health`, `GET /api/health`, `GET /health/ready`
+- `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`
+- `POST/GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`
+- `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`
+- `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans`
+- `GET /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
+- `GET /api/audit-logs`
+- `GET /api/dashboard/overview`
+
+## Seed data
+
+`backend/src/seed/seed.ts` is deterministic and idempotent:
+
+- Fleet: TRUCK-001 (10 slots, frozen), TRUCK-002 (8, chilled), TRUCK-003 (12, frozen), TRUCK-004 (10, chilled), TRUCK-005 (8, frozen, MAINTENANCE).
+- Shipments: SHIP-SEED-1001 (frozen, 8 pallets, active booking on TRUCK-001), SHIP-SEED-1002 (chilled, 4 pallets, active booking on TRUCK-002), SHIP-SEED-1003 (frozen, 6 pallets, DRAFT for split booking).
+- TRUCK-001 has 2 free slots left for the concurrent last-slot scenario.
+
+## Demo scenarios (target acceptance)
+
+A split booking, atomic rollback, concurrent last-slot booking, idempotency replay, idempotency key reuse conflict, cooling failure rescue plan, and conflicting dispatcher approvals. Requirements and acceptance criteria: `skills/prd-writer/PRD.md` and `skills/plan-writer/PLAN.md`.
+
+## Known prototype limitations
+
+No authentication/authorization; no real IoT/ERP; no live GPS or road ETA; deterministic heuristic planner, not a trained AI model; no real dispatch provider; single PostgreSQL database and modular monolith. See `skills/plan-writer/PLAN.md` §11.
+
+## License
+
+Private interview assignment prototype.

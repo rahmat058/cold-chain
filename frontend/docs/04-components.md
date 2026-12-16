@@ -93,6 +93,7 @@ Every component is one row. A new folder without a row fails review.
 | pages | Cart | customer/Cart | MainLayout | mock | built |
 | pages | Checkout | customer/Checkout | MainLayout | mock | built |
 | pages | Dashboard | admin/Dashboard | AdminLayout | mock | built |
+| pages | Dashboard | operations/Dashboard | MainLayout | live | built |
 | pages | Signin | customer/account/Signin | AuthLayout | state | planned |
 | pages | Signup | customer/account/Signup | AuthLayout | state | planned |
 | pages | ResetPassword | customer/account/ResetPassword | AuthLayout | state | planned |

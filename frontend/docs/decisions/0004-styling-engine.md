@@ -55,7 +55,7 @@ export function Button({ children, className }: ButtonProps) {
 | Good | Cost |
 |---|---|
 | real CSS: hover, focus, media, animation | no TS type check on class names |
-| zero runtime, Vite handles it | one extra file per component |
+| zero runtime, Next.js handles CSS Modules | one extra file per component |
 | scoped hashed names, no collisions | reading a class in devtools gives a hash |
 | dark theme through `data-theme` and variables | theme values live in two files, tokens and globals |
 

@@ -7,6 +7,7 @@ Pages never call http or socket. They call `X.Services.ts` or a domain service.
 | auth | getSession | stub |
 | user | getProfile | stub |
 | product | listProducts | stub |
+| dashboard | getOverview | ready |
 | search | listSuggestions | stub |
 | cart | listCartLines | stub |
 | order | listOrders | stub |

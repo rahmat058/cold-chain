@@ -1,0 +1,28 @@
+import { asyncHandler } from "../../shared/async.js";
+import { sendSuccess } from "../../shared/http.js";
+import { requestQuery } from "../../shared/request.js";
+import * as service from "./emergencies.service.js";
+import {
+  createEmergencySchema,
+  emergencyIdParamSchema,
+  listEmergenciesQuerySchema,
+} from "./emergencies.validation.js";
+import type { CreateEmergencyInput, EmergencyListFilters } from "./emergencies.types.js";
+
+export const create = asyncHandler(async (req, res) => {
+  const input = createEmergencySchema.parse(req.body) as CreateEmergencyInput;
+  const result = await service.createEmergency(input);
+  sendSuccess(res, result, undefined, 201);
+});
+
+export const list = asyncHandler(async (req, res) => {
+  const filters = listEmergenciesQuerySchema.parse(requestQuery(req)) as EmergencyListFilters;
+  const result = await service.listEmergencies(filters);
+  sendSuccess(res, result);
+});
+
+export const getById = asyncHandler(async (req, res) => {
+  const { emergencyId } = emergencyIdParamSchema.parse(req.params);
+  const result = await service.getEmergency(emergencyId);
+  sendSuccess(res, result);
+});

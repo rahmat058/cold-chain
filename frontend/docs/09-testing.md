@@ -24,15 +24,13 @@ Tests sit next to the file they test, same folder, same prefix. Use `.ts` and re
 
 ## Current state
 
-vitest is not installed. Every `X.Tests.ts` file exists as a marker with `export {}`, so the app builds and the naming contract holds. They are not run yet.
+Vitest and Testing Library are installed and configured in `vitest.config.ts` (jsdom, setup file, `@/` alias, JSX transform). Run tests with `pnpm test`. Marker test files use `it.todo` until each component/page is wired.
 
-To enable it:
+To extend coverage:
 
-1. Install `vitest`, `@testing-library/react`, `@testing-library/user-event`, `jsdom`.
-2. Fill `src/test/setup.ts` with the jest-dom matchers.
-3. Fill `src/test/render.tsx` to wrap a page with the providers.
-4. Add a `test` script to `package.json`.
-5. Replace the markers page by page, starting with atoms.
+1. Fill `src/test/render.tsx` to wrap a page with the providers (TanStack Query is already wrapped).
+2. Add behavior tests page by page, starting with atoms.
+3. Keep all tests green as part of `pnpm check`.
 
 ## Definition of done
 

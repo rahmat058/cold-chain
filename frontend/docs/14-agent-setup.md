@@ -1,29 +1,29 @@
 # Agent setup
 
-Every AI editor must read the same rules. There is one source and many adapters.
+Every AI editor must read the same rules. There is one source and generated adapters.
 
 ## The rule
 
 | Layer | Location |
 |---|---|
-| Source rules | `rules/always/*.md`, `rules/scoped/*.md` |
-| Source skill | `skills/frontend-feature/` |
+| Source guards | `rules/always/*.md` (repo root) |
+| Scoped guards | `rules/scoped/frontend.md`, `rules/scoped/backend.md` |
+| Source skills | `skills/<name>/SKILL.md` and `frontend/docs/skills/<name>/SKILL.md` (writer skills keep their output doc beside `SKILL.md`) |
 | Generated adapters | do not edit by hand |
 | Regenerate | `scripts/sync-agent-rules.sh` from the repo root |
+
+Generated adapters are copies, not symlinks, so they behave the same on Windows, macOS and Linux.
 
 ## Tool matrix
 
 | Tool | File it reads | Delivery |
 |---|---|---|
-| Claude Code | `CLAUDE.md` | symlink to `AGENTS.md` |
-| Gemini CLI | `GEMINI.md` | symlink to `AGENTS.md` |
-| Antigravity, Codex, Zed | `AGENTS.md` | generated |
-| GitHub Copilot | `.github/copilot-instructions.md` | generated |
-| GitHub Copilot | `.github/instructions/frontend.instructions.md` | generated, `applyTo: season-1/7.Frontend/**` |
-| Cursor | `.cursor/rules/*.mdc` | symlink per rule |
-| Qoder | `.qoder/rules/*.md` | symlink per rule |
-| Qoder, Claude | `.qoder/skills/`, `.claude/skills/` | symlink to `skills/frontend-feature` |
-| Windsurf | `.windsurf/rules/*.md` | symlink per rule |
+| Command Code | `AGENTS.md`, nested `AGENTS.md`, `.commandcode/skills/` | generated copies |
+| Other tools | `AGENTS.md` | generated copy |
+
+Additional tool-specific adapters (Claude Code, Qoder, Cursor, Copilot, etc.) are not generated currently. Add them to `scripts/sync-agent-rules.mjs` later when needed.
+
+`scripts/sync-agent-rules.mjs` (called by `scripts/sync-agent-rules.sh`) rewrites `AGENTS.md`, the nested `frontend/AGENTS.md` and `backend/AGENTS.md`, and copies each skill into `.commandcode/skills/`.
 
 ## Regenerate
 
@@ -33,20 +33,18 @@ From the repo root:
 scripts/sync-agent-rules.sh
 ```
 
-It rewrites `AGENTS.md`, `.github/copilot-instructions.md`, `.github/instructions/frontend.instructions.md`, and relinks every rule and skill into each tool folder.
-
 ## Check for drift
 
 ```
 scripts/sync-agent-rules.sh --check
 ```
 
-Read only. Exits 1 when any adapter is out of date. Run it before a push if you changed a rule.
+Read only. Exits 1 when any adapter is out of date. Run it before a push if you changed a rule or skill.
 
 ## Adding a new tool
 
-1. Add the tool folder to the `DIRS` list in the script if it reads plain markdown rules.
-2. Or add a small builder function if the tool needs a combined file or frontmatter.
+1. Add a builder for the tool's rule file in `scripts/sync-agent-rules.mjs`.
+2. Add its adapter paths (and skill folder if it supports skills) to the expected map.
 3. Run the script.
 4. Add a row to the matrix above.
 
@@ -55,16 +53,15 @@ Read only. Exits 1 when any adapter is out of date. Run it before a push if you 
 | Never | Why |
 |---|---|
 | edit a generated adapter | it is overwritten |
-| edit a symlink target expecting a per tool copy | other tools share the same file |
-| edit `hooks/`, `.githooks/`, `.cursor/hooks.json`, `.claude/settings.json` | safety rules own those |
 | add a rule in two places | drift starts on day one |
+| edit `rules/always/*.md` expecting one tool only | every tool reads the same source |
+| edit a `skills/<name>/SKILL.md` or `frontend/docs/skills/<name>/SKILL.md` (or its output doc) expecting one tool only | change the source and run the script |
 
 ## Skill loading
 
 | Tool | How the skill is found |
 |---|---|
-| Qoder | `.qoder/skills/frontend-feature/SKILL.md` |
-| Claude Code | `.claude/skills/frontend-feature/SKILL.md` |
-| Other tools | `AGENTS.md` points to `skills/frontend-feature/SKILL.md` |
+| Command Code | `.commandcode/skills/<skill-name>/SKILL.md` |
+| Other tools | `AGENTS.md` points to `skills/` and `frontend/docs/skills/` |
 
-The skill is a pointer. The step list it enforces is `docs/12-contributing.md`.
+The frontend feature skill is a pointer. The step list it enforces is `docs/12-contributing.md`. The backend feature skill points to `rules/scoped/backend.md` and `backend/README.md`.
