@@ -1,3 +1,14 @@
+FROM node:22-alpine AS dev
+RUN apk add --no-cache openssl && corepack enable
+WORKDIR /app
+ENV NODE_ENV=development
+COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml ./
+RUN pnpm install --no-frozen-lockfile
+COPY . .
+RUN pnpm prisma:generate
+EXPOSE 4000
+CMD ["sh", "-c", "pnpm prisma:deploy && pnpm db:seed && pnpm dev"]
+
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app

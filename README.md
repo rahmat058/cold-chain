@@ -61,6 +61,21 @@ docker compose down         # stop containers, keep the database volume
 docker compose down -v      # stop containers and remove the database volume
 ```
 
+### Live reload in Docker
+
+Both app containers run in dev mode with their folders bind-mounted into `/app`, so source edits hot-reload automatically without rebuilding:
+
+- `frontend` runs `next dev` with `./frontend` mounted — edits to `frontend/src` and `frontend/public` refresh in the browser.
+- `backend` runs `tsx watch src/server.ts` with `./backend` mounted — edits under `backend/src` restart the API. On startup it applies Prisma migrations and runs the idempotent seed before watching.
+
+After changing `package.json` in either app, rebuild that container so its `node_modules` volume picks up the new dependencies:
+
+```bash
+docker compose up --build frontend backend
+```
+
+After changing `backend/prisma/schema.prisma`, regenerate the client by rebuilding the backend container. Both Dockerfiles still contain `build` and `runtime` stages for production images (for example `docker build --target runtime ./frontend` and `docker build --target runtime ./backend`).
+
 ## What this project is
 
 A B2B cold-chain logistics operations platform that allocates individual pallet slots across refrigerated trucks and coordinates emergency cargo rescue when a truck breaks down or its cooling becomes unsafe.
