@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { listAuditLogs, type AuditLog as AuditLogEntry } from '@/services/audit'
@@ -42,8 +42,10 @@ describe('Audit log page', () => {
     await userEvent.type(screen.getByLabelText('Entity type'), 'TRUCK')
     await userEvent.click(screen.getByRole('button', { name: 'Apply Filters' }))
 
-    expect(mockedListAuditLogs).toHaveBeenLastCalledWith(
-      expect.objectContaining({ entityType: 'TRUCK', page: 1, limit: 10 }),
+    await waitFor(() =>
+      expect(mockedListAuditLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ entityType: 'TRUCK', page: 1, limit: 10 }),
+      ),
     )
   })
 })

@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Input, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
-import { MainLayout } from '@/components/templates'
+import { MainLayout, Modal } from '@/components/templates'
 import {
   cancelBooking,
   createBooking,
@@ -14,10 +14,17 @@ import {
 } from '@/services/bookings'
 import { formatTemperatureRange } from '@/utils/Format.Utils'
 import { BookingForm } from './Parts/BookingForm.Component'
-import { emptyBookingForm, formatBookingDate, parseBookingForm } from './Bookings.Services'
-import type { BookingFormValues } from './Bookings.Types'
+import { emptyBookingForm, formatBookingDate } from './Bookings.Services'
 
 const PAGE_LIMIT = 10
+
+const statusFilterOptions = [
+  { value: '', label: 'All statuses' },
+  { value: 'CONFIRMED', label: 'Confirmed' },
+  { value: 'DISRUPTED', label: 'Disrupted' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
 
 const statusMeta: Record<BookingStatus, { label: string; tone: BadgeTone }> = {
   CONFIRMED: { label: 'Confirmed', tone: 'success' },
@@ -100,11 +107,9 @@ export function Bookings() {
     setMutationError(null)
   }
 
-  const handleSubmit = (values: BookingFormValues) => {
-    const parsed = parseBookingForm(values)
-    if (!parsed.success) return
+  const handleSubmit = (payload: Parameters<typeof createBooking>[0], idempotencyKey: string) => {
     setMutationError(null)
-    createMutation.mutate({ payload: parsed.data, idempotencyKey: values.idempotencyKey })
+    createMutation.mutate({ payload, idempotencyKey })
   }
 
   const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / Math.max(1, data.meta.limit))) : 1
@@ -168,14 +173,22 @@ export function Bookings() {
         ) : null}
 
         {isFormOpen ? (
-          <BookingForm
-            key={formVersion}
-            initialValues={emptyBookingForm()}
-            pending={createMutation.isPending}
-            serverError={mutationError}
-            onCancel={closeForm}
-            onSubmit={handleSubmit}
-          />
+          <Modal
+            open
+            title="New Booking"
+            description="Allocate pallet slots atomically across eligible trucks."
+            size="lg"
+            closeDisabled={createMutation.isPending}
+            onClose={closeForm}>
+            <BookingForm
+              key={formVersion}
+              initialValues={emptyBookingForm()}
+              pending={createMutation.isPending}
+              serverError={mutationError}
+              onCancel={closeForm}
+              onSubmit={handleSubmit}
+            />
+          </Modal>
         ) : null}
 
         <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card" aria-label="Bookings list">
@@ -201,16 +214,13 @@ export function Bookings() {
               <Select
                 id="bookings-status-filter"
                 value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value as BookingStatus | '')
+                onValueChange={(value) => {
+                  setStatusFilter(value as BookingStatus | '')
                   setPage(1)
-                }}>
-                <option value="">All statuses</option>
-                <option value="CONFIRMED">Confirmed</option>
-                <option value="DISRUPTED">Disrupted</option>
-                <option value="COMPLETED">Completed</option>
-                <option value="CANCELLED">Cancelled</option>
-              </Select>
+                }}
+                options={statusFilterOptions}
+                className="bg-white"
+              />
             </div>
           </div>
 

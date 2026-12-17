@@ -16,57 +16,50 @@ const navItems: Array<{ key: OperationsSection; label: string; href: string; ico
 ]
 
 export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 
   return (
     <div className="flex min-h-screen overflow-x-hidden bg-canvas font-sans text-text-primary antialiased">
       <div
         className={cn(
           'fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs lg:hidden',
-          isSidebarOpen ? 'block' : 'hidden',
+          isMobileSidebarOpen ? 'block' : 'hidden',
         )}
         aria-hidden="true"
-        onClick={() => setIsSidebarOpen(false)}
+        onClick={() => setIsMobileSidebarOpen(false)}
       />
 
       <aside
         id="sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[250px] shrink-0 -translate-x-full flex-col bg-navy-900 text-white transition-transform duration-300 ease-in-out lg:static lg:translate-x-0',
-          isSidebarOpen && 'translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-[250px] shrink-0 flex-col bg-navy-900 text-white transition-all duration-300 ease-in-out lg:static lg:translate-x-0',
+          isSidebarCollapsed && 'lg:w-[76px]',
+          isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}>
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/5 px-6">
+        <div
+          className={cn(
+            'flex h-16 shrink-0 items-center justify-between border-b border-white/5 px-6',
+            isSidebarCollapsed && 'lg:justify-center lg:px-0',
+          )}>
           <Link href="/" className="flex items-center gap-2.5 focus:outline-none" aria-label="ColdChain Pro home">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 40 40"
-              className="h-8 w-8 shrink-0"
-              fill="none"
-              aria-hidden="true">
-              <g stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="20" y1="5" x2="20" y2="35" />
-                <line x1="7.01" y1="12.5" x2="32.99" y2="27.5" />
-                <line x1="32.99" y1="12.5" x2="7.01" y2="27.5" />
-                <polyline points="15.8,9.8 20,14 24.2,9.8" />
-                <polyline points="15.8,30.2 20,26 24.2,30.2" />
-                <polyline points="9.4,17.8 14,16 12.2,11.4" />
-                <polyline points="27.8,28.6 26,24 30.6,22.2" />
-                <polyline points="27.8,11.4 26,16 30.6,17.8" />
-                <polyline points="9.4,22.2 14,24 12.2,28.6" />
-              </g>
-            </svg>
-            <span className="text-lg font-bold tracking-tight text-white">ColdChain</span>
+            <Icon name="snowflake" size={30} strokeWidth={2.2} className="text-white" />
+            <span className={cn('text-lg font-bold tracking-tight text-white', isSidebarCollapsed && 'lg:sr-only')}>
+              ColdChain
+            </span>
           </Link>
           <button
             type="button"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:hidden"
             aria-label="Close sidebar"
-            onClick={() => setIsSidebarOpen(false)}>
+            onClick={() => setIsMobileSidebarOpen(false)}>
             <Icon name="x" size={20} strokeWidth={2} />
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-5" aria-label="Sidebar Navigation">
+        <nav
+          className={cn('flex-1 space-y-1.5 overflow-y-auto py-5', isSidebarCollapsed ? 'px-3.5 lg:px-3' : 'px-3.5')}
+          aria-label="Sidebar Navigation">
           {navItems.map((item) => {
             const isActive = active === item.key
             const showBadge = item.key === 'emergencies' && alertCount > 0
@@ -74,21 +67,26 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
               <Link
                 key={item.key}
                 href={item.href}
+                title={isSidebarCollapsed ? item.label : undefined}
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
                   isActive
                     ? 'bg-gradient-to-r from-brand-500 to-brand-450 text-white shadow-nav-active'
                     : 'text-slate-400 transition-colors hover:bg-white/5 hover:text-white',
-                  showBadge && 'justify-between',
+                  isSidebarCollapsed && 'lg:justify-center lg:px-2.5',
                 )}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => setIsSidebarOpen(false)}>
-                <span className="flex items-center gap-3">
+                onClick={() => setIsMobileSidebarOpen(false)}>
+                <span className={cn('flex items-center gap-3', isSidebarCollapsed && 'lg:gap-0')}>
                   <Icon name={item.icon} size={20} strokeWidth={isActive ? 1.9 : 1.8} />
-                  <span>{item.label}</span>
+                  <span className={cn(isSidebarCollapsed && 'lg:sr-only')}>{item.label}</span>
                 </span>
                 {showBadge ? (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent-red px-1.5 text-2xs font-semibold text-white">
+                  <span
+                    className={cn(
+                      'ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent-red px-1.5 text-2xs font-semibold text-white',
+                      isSidebarCollapsed && 'lg:hidden',
+                    )}>
                     {alertCount}
                   </span>
                 ) : null}
@@ -97,13 +95,21 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
           })}
         </nav>
 
-        <div className="shrink-0 p-4">
-          <div className="rounded-xl border border-white/5 bg-navy-800 p-3.5">
+        <div className={cn('shrink-0 p-4', isSidebarCollapsed && 'lg:px-3')}>
+          <div
+            className={cn(
+              'rounded-xl border border-white/5 bg-navy-800 p-3.5',
+              isSidebarCollapsed && 'lg:flex lg:justify-center lg:border-0 lg:bg-transparent lg:p-0',
+            )}>
             <div className="flex items-center gap-2.5">
               <span className="dot-online h-2.5 w-2.5 shrink-0 rounded-full bg-accent-online" aria-hidden="true" />
-              <span className="text-xs font-semibold text-accent-online">System Online</span>
+              <span className={cn('text-xs font-semibold text-accent-online', isSidebarCollapsed && 'lg:sr-only')}>
+                System Online
+              </span>
             </div>
-            <p className="mt-1.5 text-xs text-slate-400">All services are running.</p>
+            <p className={cn('mt-1.5 text-xs text-slate-400', isSidebarCollapsed && 'lg:hidden')}>
+              All services are running.
+            </p>
           </div>
         </div>
       </aside>
@@ -115,10 +121,21 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
               type="button"
               className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:hidden"
               aria-label="Open sidebar"
-              aria-expanded={isSidebarOpen}
+              aria-expanded={isMobileSidebarOpen}
               aria-controls="sidebar"
-              onClick={() => setIsSidebarOpen(true)}>
+              onClick={() => setIsMobileSidebarOpen(true)}>
               <Icon name="menu" size={20} strokeWidth={2} />
+            </button>
+
+            <button
+              type="button"
+              className="hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:inline-flex"
+              aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!isSidebarCollapsed}
+              aria-controls="sidebar"
+              onClick={() => setIsSidebarCollapsed((current) => !current)}>
+              <Icon name={isSidebarCollapsed ? 'panel-left-open' : 'panel-left-close'} size={20} strokeWidth={2} />
             </button>
 
             <div className="relative w-full max-w-80">

@@ -79,12 +79,13 @@ describe('Emergencies page', () => {
     renderWithProviders(<Emergencies />)
     await screen.findByText('TRUCK-001')
     await userEvent.click(screen.getByRole('button', { name: 'New Emergency' }))
+    expect(screen.getByRole('dialog', { name: 'Report Emergency' })).toBeInTheDocument()
     const truckSelect = await screen.findByLabelText('Truck')
-    await waitFor(() => expect(truckSelect).toHaveValue('11111111-1111-4111-8111-111111111111'))
+    await waitFor(() => expect(truckSelect).toHaveTextContent('TRUCK-001'))
     await userEvent.type(screen.getByLabelText('Description'), 'Compressor failed')
     await userEvent.click(screen.getByRole('button', { name: 'Create Emergency' }))
 
-    expect(mockedCreateEmergency).toHaveBeenCalledOnce()
+    await waitFor(() => expect(mockedCreateEmergency).toHaveBeenCalledOnce())
     expect(mockedCreateEmergency.mock.calls[0]?.[0]).toMatchObject({
       truckId: '11111111-1111-4111-8111-111111111111',
       type: 'COOLING_FAILURE',

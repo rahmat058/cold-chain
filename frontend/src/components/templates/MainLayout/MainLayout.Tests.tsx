@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MainLayout } from './MainLayout.Component'
 
 describe('MainLayout', () => {
@@ -37,6 +38,22 @@ describe('MainLayout', () => {
     expect(screen.getByRole('link', { name: 'ColdChain Pro home' })).toHaveAttribute('href', '/')
     expect(screen.getByText('System Online')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: /Search shipments/ })).toBeInTheDocument()
+  })
+
+  it('toggles the sidebar collapsed state from the header button', async () => {
+    render(
+      <MainLayout active="overview">
+        <p>Console content</p>
+      </MainLayout>,
+    )
+
+    const collapseButton = screen.getByRole('button', { name: 'Collapse sidebar' })
+    expect(collapseButton).toHaveAttribute('aria-expanded', 'true')
+
+    await userEvent.click(collapseButton)
+
+    const expandButton = screen.getByRole('button', { name: 'Expand sidebar' })
+    expect(expandButton).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('shows the active alert count on the emergencies link and notification bell', () => {

@@ -211,8 +211,8 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 ## Typography, icons and accessibility
 
 - Font stack: Inter via `next/font/google` in `src/app/layout.tsx` (`--font-inter`). Keep critical operational statuses readable.
-- Icons: inline SVG mark/feature badges copied from the mockups where bespoke; shared `Icon` atom uses a consistent Lucide-style outline family at 12/14/16/20/24 px with stroke width 1.8–2.2, rounded caps/joins. Monochrome by default with semantic colors only for status.
-- Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. The landing and sidebar brand marks match the mockup SVGs.
+- Icons: inline SVG mark/feature badges copied from the mockups where bespoke; shared `Icon` atom wraps `lucide-react` icons at 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colors only for status.
+- Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Landing brand marks use the supplied mockup SVGs; the operations sidebar uses the `Icon` atom (`lucide-react`).
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).
 - Data tables: subtle dividers, header text 11–12 px uppercase muted, row padding `py-3.5`, status chips in a consistent column, horizontal scroll via `.custom-scroll`.
 - Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/blue-tinted border; ghost transparent with dark label; danger red fill; visible hover/focus/disabled/loading states; disable while requests are pending.

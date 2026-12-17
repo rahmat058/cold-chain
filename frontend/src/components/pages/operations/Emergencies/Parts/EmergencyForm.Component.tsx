@@ -1,49 +1,55 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect } from 'react'
+import { Controller, useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Input, Select, Textarea } from '@/components/atoms'
 import { FormField } from '@/components/molecules'
-import { parseEmergencyForm } from '../Emergencies.Services'
+import { emergencyFormSchema, emptyEmergencyForm, toEmergencyPayload } from '../Emergencies.Services'
 import type { EmergencyFormProps, EmergencyFormValues } from '../Emergencies.Types'
 
+const typeOptions = [
+  { value: 'COOLING_FAILURE', label: 'Cooling failure' },
+  { value: 'TEMPERATURE_BREACH', label: 'Temperature breach' },
+]
+
+const severityOptions = [
+  { value: 'LOW', label: 'Low' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'CRITICAL', label: 'Critical' },
+]
+
 export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit }: EmergencyFormProps) {
-  const [values, setValues] = useState<EmergencyFormValues>({
-    truckId: trucks[0]?.id ?? '',
-    type: 'COOLING_FAILURE',
-    severity: 'HIGH',
-    description: '',
-    observedTemp: '',
+  const {
+    register,
+    control,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors },
+  } = useForm<EmergencyFormValues>({
+    resolver: zodResolver(emergencyFormSchema),
+    defaultValues: {
+      ...emptyEmergencyForm(),
+      truckId: trucks[0]?.id ?? '',
+    },
+    mode: 'onSubmit',
   })
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const effectiveTruckId = values.truckId || trucks[0]?.id || ''
 
-  const updateField = <K extends keyof EmergencyFormValues>(key: K, value: EmergencyFormValues[K]) => {
-    setValues((current) => ({ ...current, [key]: value }))
-  }
-
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const parsed = parseEmergencyForm({ ...values, truckId: effectiveTruckId })
-    if (!parsed.success) {
-      setErrors(parsed.errors)
-      return
+  useEffect(() => {
+    if (getValues('truckId') === '' && trucks[0]) {
+      setValue('truckId', trucks[0].id, { shouldValidate: true })
     }
-    setErrors({})
-    onSubmit({ ...values, truckId: effectiveTruckId })
-  }
+  }, [trucks, getValues, setValue])
+
+  const truckOptions = trucks.map((truck) => ({
+    value: truck.id,
+    label: `${truck.truckNumber} · ${truck.status}`,
+  }))
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="space-y-5 rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-      noValidate>
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-text-primary">Report Emergency</h2>
-        <Button variant="ghost" size="sm" onClick={onCancel} disabled={pending}>
-          Close
-        </Button>
-      </div>
-
+    <form onSubmit={handleSubmit((values) => onSubmit(toEmergencyPayload(values)))} className="space-y-5" noValidate>
       {serverError ? (
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
           {serverError}
@@ -54,78 +60,91 @@ export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit
         <FormField
           label="Truck"
           htmlFor="emergency-truck"
-          error={errors.truckId}
+          error={errors.truckId?.message}
           hint="Cooling failure sets the truck out of service.">
-          <Select
-            id="emergency-truck"
-            value={effectiveTruckId}
-            onChange={(event) => updateField('truckId', event.target.value)}
-            invalid={Boolean(errors.truckId)}
-            disabled={trucks.length === 0 || pending}>
-            {trucks.length === 0 ? <option value="">No trucks available</option> : null}
-            {trucks.map((truck) => (
-              <option key={truck.id} value={truck.id}>
-                {truck.truckNumber} · {truck.status}
-              </option>
-            ))}
-          </Select>
+          <Controller
+            control={control}
+            name="truckId"
+            render={({ field }) => (
+              <Select
+                id="emergency-truck"
+                value={field.value}
+                onValueChange={field.onChange}
+                options={truckOptions}
+                placeholder={trucks.length === 0 ? 'No trucks available' : 'Select a truck'}
+                invalid={Boolean(errors.truckId)}
+                disabled={trucks.length === 0 || pending}
+              />
+            )}
+          />
         </FormField>
 
-        <FormField label="Emergency type" htmlFor="emergency-type">
-          <Select
-            id="emergency-type"
-            value={values.type}
-            onChange={(event) => updateField('type', event.target.value as EmergencyFormValues['type'])}>
-            <option value="COOLING_FAILURE">Cooling failure</option>
-            <option value="TEMPERATURE_BREACH">Temperature breach</option>
-          </Select>
+        <FormField label="Emergency type" htmlFor="emergency-type" error={errors.type?.message}>
+          <Controller
+            control={control}
+            name="type"
+            render={({ field }) => (
+              <Select
+                id="emergency-type"
+                value={field.value}
+                onValueChange={field.onChange}
+                options={typeOptions}
+                invalid={Boolean(errors.type)}
+                disabled={pending}
+              />
+            )}
+          />
         </FormField>
 
-        <FormField label="Severity" htmlFor="emergency-severity">
-          <Select
-            id="emergency-severity"
-            value={values.severity}
-            onChange={(event) => updateField('severity', event.target.value as EmergencyFormValues['severity'])}>
-            <option value="LOW">Low</option>
-            <option value="MEDIUM">Medium</option>
-            <option value="HIGH">High</option>
-            <option value="CRITICAL">Critical</option>
-          </Select>
+        <FormField label="Severity" htmlFor="emergency-severity" error={errors.severity?.message}>
+          <Controller
+            control={control}
+            name="severity"
+            render={({ field }) => (
+              <Select
+                id="emergency-severity"
+                value={field.value}
+                onValueChange={field.onChange}
+                options={severityOptions}
+                invalid={Boolean(errors.severity)}
+                disabled={pending}
+              />
+            )}
+          />
         </FormField>
 
         <FormField
           label="Observed temperature (°C)"
           htmlFor="emergency-temp"
-          error={errors.observedTemp}
+          error={errors.observedTemp?.message}
           hint="Optional">
           <Input
             id="emergency-temp"
             type="number"
             step="0.1"
-            value={values.observedTemp}
-            onChange={(event) => updateField('observedTemp', event.target.value)}
             placeholder="-8.5"
             invalid={Boolean(errors.observedTemp)}
+            disabled={pending}
+            {...register('observedTemp')}
           />
         </FormField>
 
         <FormField
           label="Description"
           htmlFor="emergency-description"
-          error={errors.description}
+          error={errors.description?.message}
           className="md:col-span-2">
           <Textarea
             id="emergency-description"
-            value={values.description}
-            onChange={(event) => updateField('description', event.target.value)}
             placeholder="Describe the failure and current conditions."
             invalid={Boolean(errors.description)}
-            required
+            disabled={pending}
+            {...register('description')}
           />
         </FormField>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
         <Button type="submit" disabled={pending || trucks.length === 0}>
           {pending ? 'Reporting…' : 'Create Emergency'}
         </Button>

@@ -2,22 +2,38 @@ import { z } from 'zod'
 import type { CreateBookingPayload } from '@/services/bookings'
 import type { BookingFormValues } from './Bookings.Types'
 
-const bookingFormSchema = z
+const temperatureValue = z
+  .string()
+  .trim()
+  .min(1, 'Temperature is required.')
+  .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
+
+export const bookingFormSchema: z.ZodType<BookingFormValues> = z
   .object({
     reference: z.string().trim().min(1, 'Shipment reference is required.').max(100, 'Reference is too long.'),
     palletCount: z
-      .number()
-      .int('Use a whole number.')
-      .positive('Pallet count must be greater than zero.')
-      .refine((value) => Number.isFinite(value), 'Enter a valid number.'),
-    requiredMinTemp: z.number().refine((value) => Number.isFinite(value), 'Enter a valid number.'),
-    requiredMaxTemp: z.number().refine((value) => Number.isFinite(value), 'Enter a valid number.'),
+      .string()
+      .trim()
+      .min(1, 'Pallet count is required.')
+      .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
+      .refine(
+        (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+        'Pallet count must be a positive whole number.',
+      ),
+    requiredMinTemp: temperatureValue,
+    requiredMaxTemp: temperatureValue,
     origin: z.string().trim().min(1, 'Origin is required.').max(100, 'Origin is too long.'),
     destination: z.string().trim().min(1, 'Destination is required.').max(100, 'Destination is too long.'),
     urgency: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
-    deliveryBy: z.string().optional(),
+    deliveryBy: z
+      .string()
+      .refine(
+        (value) => value.trim() === '' || !Number.isNaN(new Date(value).getTime()),
+        'Enter a valid delivery deadline.',
+      ),
+    idempotencyKey: z.string().min(1, 'Idempotency key is required.'),
   })
-  .refine((value) => value.requiredMinTemp <= value.requiredMaxTemp, {
+  .refine((value) => Number(value.requiredMinTemp) <= Number(value.requiredMaxTemp), {
     message: 'Minimum temperature must be lower than maximum.',
     path: ['requiredMaxTemp'],
   })
@@ -25,56 +41,34 @@ const bookingFormSchema = z
 export type BookingFormParseResult =
   { success: true; data: CreateBookingPayload } | { success: false; errors: Record<string, string> }
 
-const parseNumber = (value: string): number => {
-  const trimmed = value.trim()
-  return trimmed === '' ? Number.NaN : Number(trimmed)
+export function toBookingPayload(values: BookingFormValues): CreateBookingPayload {
+  const deliveryBy = values.deliveryBy.trim()
+  return {
+    shipment: {
+      reference: values.reference.trim(),
+      palletCount: Number(values.palletCount.trim()),
+      requiredMinTemp: Number(values.requiredMinTemp.trim()),
+      requiredMaxTemp: Number(values.requiredMaxTemp.trim()),
+      origin: values.origin.trim(),
+      destination: values.destination.trim(),
+      urgency: values.urgency,
+      ...(deliveryBy ? { deliveryBy: new Date(deliveryBy).toISOString() } : {}),
+    },
+  }
 }
 
 export function parseBookingForm(values: BookingFormValues): BookingFormParseResult {
-  const result = bookingFormSchema.safeParse({
-    reference: values.reference.trim(),
-    palletCount: parseNumber(values.palletCount),
-    requiredMinTemp: parseNumber(values.requiredMinTemp),
-    requiredMaxTemp: parseNumber(values.requiredMaxTemp),
-    origin: values.origin.trim(),
-    destination: values.destination.trim(),
-    urgency: values.urgency,
-    deliveryBy: values.deliveryBy.trim(),
-  })
-
-  if (!result.success) {
-    const errors: Record<string, string> = {}
-    for (const issue of result.error.issues) {
-      const key = String(issue.path[0] ?? 'form')
-      if (!errors[key]) errors[key] = issue.message
-    }
-    return { success: false, errors }
+  const result = bookingFormSchema.safeParse(values)
+  if (result.success) {
+    return { success: true, data: toBookingPayload(result.data) }
   }
 
-  let deliveryBy: string | undefined
-  if (result.data.deliveryBy) {
-    const date = new Date(result.data.deliveryBy)
-    if (Number.isNaN(date.getTime())) {
-      return { success: false, errors: { deliveryBy: 'Enter a valid delivery deadline.' } }
-    }
-    deliveryBy = date.toISOString()
+  const errors: Record<string, string> = {}
+  for (const issue of result.error.issues) {
+    const key = String(issue.path[0] ?? 'form')
+    if (!errors[key]) errors[key] = issue.message
   }
-
-  return {
-    success: true,
-    data: {
-      shipment: {
-        reference: result.data.reference,
-        palletCount: result.data.palletCount,
-        requiredMinTemp: result.data.requiredMinTemp,
-        requiredMaxTemp: result.data.requiredMaxTemp,
-        origin: result.data.origin,
-        destination: result.data.destination,
-        urgency: result.data.urgency,
-        ...(deliveryBy ? { deliveryBy } : {}),
-      },
-    },
-  }
+  return { success: false, errors }
 }
 
 export function generateIdempotencyKey(): string {

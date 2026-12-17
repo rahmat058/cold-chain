@@ -1,4 +1,4 @@
-import type { Urgency } from '@/services/bookings'
+import type { CreateBookingPayload, Urgency } from '@/services/bookings'
 
 export interface BookingFormValues {
   reference: string
@@ -17,5 +17,5 @@ export interface BookingFormProps {
   pending: boolean
   serverError: string | null
   onCancel: () => void
-  onSubmit: (values: BookingFormValues) => void
+  onSubmit: (payload: CreateBookingPayload, idempotencyKey: string) => void
 }

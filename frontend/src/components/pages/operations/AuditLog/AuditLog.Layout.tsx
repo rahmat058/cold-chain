@@ -1,22 +1,32 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input } from '@/components/atoms'
 import { FormField, StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
 import { listAuditLogs } from '@/services/audit'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
-import { emptyAuditFilters, parseAuditFilters, summarizeMetadata } from './AuditLog.Services'
+import { auditFilterFormSchema, emptyAuditFilters, summarizeMetadata, toAuditFilterQuery } from './AuditLog.Services'
 import type { AuditFilterDraft, AuditFilterQuery } from './AuditLog.Types'
 
 const PAGE_LIMIT = 10
 
 export function AuditLog() {
-  const [draft, setDraft] = useState<AuditFilterDraft>(emptyAuditFilters())
   const [applied, setApplied] = useState<AuditFilterQuery>({})
-  const [errors, setErrors] = useState<Record<string, string>>({})
   const [page, setPage] = useState(1)
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AuditFilterDraft>({
+    resolver: zodResolver(auditFilterFormSchema),
+    defaultValues: emptyAuditFilters(),
+    mode: 'onSubmit',
+  })
 
   const query = { ...applied, page, limit: PAGE_LIMIT }
 
@@ -26,25 +36,13 @@ export function AuditLog() {
     retry: false,
   })
 
-  const updateDraft = (key: keyof AuditFilterDraft, value: string) => {
-    setDraft((current) => ({ ...current, [key]: value }))
-  }
-
-  const handleApply = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const parsed = parseAuditFilters(draft)
-    if (!parsed.success) {
-      setErrors(parsed.errors)
-      return
-    }
-    setErrors({})
-    setApplied(parsed.query)
+  const handleApply = handleSubmit((values) => {
+    setApplied(toAuditFilterQuery(values))
     setPage(1)
-  }
+  })
 
   const handleReset = () => {
-    setDraft(emptyAuditFilters())
-    setErrors({})
+    reset(emptyAuditFilters())
     setApplied({})
     setPage(1)
   }
@@ -67,50 +65,35 @@ export function AuditLog() {
           aria-label="Audit log filters"
           noValidate>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <FormField label="Entity type" htmlFor="audit-entity-type" error={errors.entityType}>
+            <FormField label="Entity type" htmlFor="audit-entity-type" error={errors.entityType?.message}>
               <Input
                 id="audit-entity-type"
-                value={draft.entityType}
-                onChange={(event) => updateDraft('entityType', event.target.value)}
                 placeholder="TRUCK"
                 invalid={Boolean(errors.entityType)}
+                {...register('entityType')}
               />
             </FormField>
-            <FormField label="Entity ID" htmlFor="audit-entity-id" error={errors.entityId}>
+            <FormField label="Entity ID" htmlFor="audit-entity-id" error={errors.entityId?.message}>
               <Input
                 id="audit-entity-id"
-                value={draft.entityId}
-                onChange={(event) => updateDraft('entityId', event.target.value)}
                 placeholder="UUID"
                 invalid={Boolean(errors.entityId)}
+                {...register('entityId')}
               />
             </FormField>
-            <FormField label="Action" htmlFor="audit-action" error={errors.action}>
+            <FormField label="Action" htmlFor="audit-action" error={errors.action?.message}>
               <Input
                 id="audit-action"
-                value={draft.action}
-                onChange={(event) => updateDraft('action', event.target.value)}
                 placeholder="BOOKING_CREATED"
                 invalid={Boolean(errors.action)}
+                {...register('action')}
               />
             </FormField>
-            <FormField label="From" htmlFor="audit-from" error={errors.from}>
-              <Input
-                id="audit-from"
-                type="datetime-local"
-                value={draft.from}
-                onChange={(event) => updateDraft('from', event.target.value)}
-                invalid={Boolean(errors.from)}
-              />
+            <FormField label="From" htmlFor="audit-from" error={errors.from?.message}>
+              <Input id="audit-from" type="datetime-local" invalid={Boolean(errors.from)} {...register('from')} />
             </FormField>
-            <FormField label="To" htmlFor="audit-to" error={errors.to}>
-              <Input
-                id="audit-to"
-                type="datetime-local"
-                value={draft.to}
-                onChange={(event) => updateDraft('to', event.target.value)}
-                invalid={Boolean(errors.to)}
-              />
+            <FormField label="To" htmlFor="audit-to" error={errors.to?.message}>
+              <Input id="audit-to" type="datetime-local" invalid={Boolean(errors.to)} {...register('to')} />
             </FormField>
           </div>
           <div className="flex flex-wrap items-center gap-3">

@@ -8,10 +8,10 @@ Server state belongs to **TanStack Query**. Local UI state belongs to the compon
 | ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | server list/detail data | TanStack Query query in page/component using `X.Services.ts`     | dashboard overview, trucks, bookings, emergencies, rescue plans, audit logs |
 | mutation state          | TanStack Query `useMutation` + query invalidation                | create truck, create booking, approve/reject plan                           |
-| form input              | local component state + Zod validation                           | truck create/edit, booking form, emergency form                             |
+| form input              | react-hook-form + Zod validation                                 | truck create/edit, booking form, emergency form                             |
 | filters/search/sort     | local state; URL search params when the view should be shareable | trucks/booking/audit filters                                                |
 | dispatcher/actor label  | local demo state or simple input                                 | audit attribution; never a security boundary                                |
-| modal/drawer open state | local component state                                            | confirm dialog, create form drawer                                          |
+| modal/drawer open state | local component state                                            | confirm dialog, create/edit form modals                                     |
 
 Ask: does another unrelated screen need this value? If yes, share the query key and service (server data) or a feature hook; do not copy server data into a global client store.
 

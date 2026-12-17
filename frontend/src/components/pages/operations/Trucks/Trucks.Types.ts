@@ -1,4 +1,4 @@
-import type { TruckStatus } from '@/services/trucks'
+import type { CreateTruckPayload, TruckStatus } from '@/services/trucks'
 
 export interface TruckZoneFormValue {
   minTemp: string
@@ -23,5 +23,5 @@ export interface TruckFormProps {
   pending: boolean
   serverError: string | null
   onCancel: () => void
-  onSubmit: (values: TruckFormValues) => void
+  onSubmit: (payload: CreateTruckPayload) => void
 }

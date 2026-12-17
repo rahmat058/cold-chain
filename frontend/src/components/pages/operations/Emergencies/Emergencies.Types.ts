@@ -1,4 +1,4 @@
-import type { EmergencyType, Severity } from '@/services/emergencies'
+import type { CreateEmergencyPayload, EmergencyType, Severity } from '@/services/emergencies'
 import type { Truck } from '@/services/trucks'
 
 export interface EmergencyFormValues {
@@ -14,5 +14,5 @@ export interface EmergencyFormProps {
   pending: boolean
   serverError: string | null
   onCancel: () => void
-  onSubmit: (values: EmergencyFormValues) => void
+  onSubmit: (payload: CreateEmergencyPayload) => void
 }

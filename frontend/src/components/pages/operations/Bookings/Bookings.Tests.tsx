@@ -83,9 +83,10 @@ describe('Bookings page', () => {
     renderWithProviders(<Bookings />)
     await screen.findByText('SHIP-1001')
     await userEvent.click(screen.getByRole('button', { name: 'New Booking' }))
+    expect(screen.getByRole('dialog', { name: 'New Booking' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Confirm Booking' }))
 
-    expect(screen.getByText('Shipment reference is required.')).toBeInTheDocument()
+    expect(await screen.findByText('Shipment reference is required.')).toBeInTheDocument()
     expect(mockedCreateBooking).not.toHaveBeenCalled()
   })
 })

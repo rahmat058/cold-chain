@@ -91,7 +91,7 @@ No login, signup or authentication screens are built; authentication is out of s
 | State                                | Home                                          | Reason                                                |
 | ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
 | server lists, detail data, mutations | TanStack Query via page/domain service        | cache, refetch and invalidation for real API data     |
-| form inputs                          | local component state (Zod validation)        | one screen owns the draft                             |
+| form inputs                          | react-hook-form + Zod validation              | one screen owns the draft                             |
 | filters/search/sort                  | local state; URL search params when shareable | list screen owns it                                   |
 | dispatcher/actor label               | local demo state or simple field              | UI is not a security boundary; audit attribution only |
 | modal/drawer open state              | local state                                   | one interaction owns it                               |

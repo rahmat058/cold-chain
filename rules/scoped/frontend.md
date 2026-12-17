@@ -16,7 +16,7 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 - Only `services/http` talks to the network (axios). Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
 - Components never hold mock objects. A temporary mock lives behind the service seam per `frontend/skill-docs/10-mocks.md`; final UI mutations call the real backend.
 - Every component/service folder has an `index.ts` barrel and exports through the layer barrel. Cross-layer imports use the `@/` alias; relative imports stay inside one folder.
-- Use TanStack Query for server state, local state for forms/UI; no Redux/store/slices/sagas in this prototype.
+- Use TanStack Query for server state, `react-hook-form` with Zod (`@hookform/resolvers/zod`) for forms, and local state for UI state; no Redux/store/slices/sagas in this prototype.
 
 ## Naming
 
@@ -28,6 +28,7 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 - Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`, matching the root HTML mockups `landing.html` and `dashboard.html` (Inter, Tailwind radii, mockup shadows/spacing). Never create `*.module.css` files; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-xl`, `shadow-card`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes. Mockup-specified arbitrary sizes and inline-SVG hex attributes lifted directly from the HTML are allowed.
 - Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
+- Use the shared `Icon` atom backed by `lucide-react` for icons, the Radix-based `Select` atom for dropdowns, and the centered `Modal` template for create/edit forms.
 - Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
 - Refresh/invalidate affected TanStack Query data after mutations.
 - Accessibility: semantic markup, visible keyboard focus, labels on inputs, `alt` on images, accessible names on icon-only buttons, no status conveyed by color alone, keyboard-operable dialogs, reduced-motion support.

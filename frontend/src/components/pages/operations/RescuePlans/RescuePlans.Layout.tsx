@@ -11,6 +11,16 @@ import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { emergencyTypeLabels, rescuePlanStatusMeta } from '@/utils/Status.Utils'
 import { loadRescuePlans } from './RescuePlans.Services'
 
+const statusFilterOptions = [
+  { value: '', label: 'All statuses' },
+  { value: 'PENDING_APPROVAL', label: 'Pending approval' },
+  { value: 'DISPATCHED', label: 'Dispatched' },
+  { value: 'APPROVED', label: 'Approved' },
+  { value: 'REJECTED', label: 'Rejected' },
+  { value: 'FAILED', label: 'Failed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
+
 export function RescuePlans() {
   const [statusFilter, setStatusFilter] = useState<RescuePlanStatus | ''>('')
 
@@ -51,15 +61,10 @@ export function RescuePlans() {
               <Select
                 id="rescue-plans-status-filter"
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as RescuePlanStatus | '')}>
-                <option value="">All statuses</option>
-                <option value="PENDING_APPROVAL">Pending approval</option>
-                <option value="DISPATCHED">Dispatched</option>
-                <option value="APPROVED">Approved</option>
-                <option value="REJECTED">Rejected</option>
-                <option value="FAILED">Failed</option>
-                <option value="CANCELLED">Cancelled</option>
-              </Select>
+                onValueChange={(value) => setStatusFilter(value as RescuePlanStatus | '')}
+                options={statusFilterOptions}
+                className="bg-white"
+              />
             </div>
           </div>
 

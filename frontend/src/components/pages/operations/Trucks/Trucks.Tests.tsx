@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { createTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
@@ -65,6 +65,7 @@ describe('Trucks page', () => {
     renderWithProviders(<Trucks />)
     await screen.findByText('TRUCK-001')
     await userEvent.click(screen.getByRole('button', { name: 'Add Truck' }))
+    expect(screen.getByRole('dialog', { name: 'Add Truck' })).toBeInTheDocument()
 
     await userEvent.type(screen.getByLabelText('Truck number'), 'TRUCK-010')
     await userEvent.type(screen.getByLabelText('Total capacity (pallets)'), '12')
@@ -72,7 +73,7 @@ describe('Trucks page', () => {
     await userEvent.type(screen.getByLabelText('Max °C'), '-15')
     await userEvent.click(screen.getByRole('button', { name: 'Create Truck' }))
 
-    expect(mockedCreateTruck).toHaveBeenCalledOnce()
+    await waitFor(() => expect(mockedCreateTruck).toHaveBeenCalledOnce())
     expect(mockedCreateTruck.mock.calls[0]?.[0]).toMatchObject({
       truckNumber: 'TRUCK-010',
       totalCapacity: 12,

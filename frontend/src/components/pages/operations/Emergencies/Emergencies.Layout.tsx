@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
-import { MainLayout } from '@/components/templates'
+import { MainLayout, Modal } from '@/components/templates'
 import {
   createEmergency,
   listEmergencies,
@@ -17,8 +17,6 @@ import {
 import { listTrucks } from '@/services/trucks'
 import { formatDateTime } from '@/utils/Format.Utils'
 import { EmergencyForm } from './Parts/EmergencyForm.Component'
-import { parseEmergencyForm } from './Emergencies.Services'
-import type { EmergencyFormValues } from './Emergencies.Types'
 
 const PAGE_LIMIT = 10
 
@@ -56,6 +54,25 @@ const emergencyStatuses: EmergencyStatus[] = [
   'REJECTED',
   'CANCELLED',
   'FAILED',
+]
+
+const statusFilterOptions = [
+  { value: '', label: 'All statuses' },
+  ...emergencyStatuses.map((status) => ({ value: status, label: statusMeta[status].label })),
+]
+
+const severityFilterOptions = [
+  { value: '', label: 'All severities' },
+  { value: 'LOW', label: 'Low' },
+  { value: 'MEDIUM', label: 'Medium' },
+  { value: 'HIGH', label: 'High' },
+  { value: 'CRITICAL', label: 'Critical' },
+]
+
+const typeFilterOptions = [
+  { value: '', label: 'All types' },
+  { value: 'COOLING_FAILURE', label: 'Cooling failure' },
+  { value: 'TEMPERATURE_BREACH', label: 'Temperature breach' },
 ]
 
 export function Emergencies() {
@@ -118,11 +135,9 @@ export function Emergencies() {
     setMutationError(null)
   }
 
-  const handleSubmit = (values: EmergencyFormValues) => {
-    const parsed = parseEmergencyForm(values)
-    if (!parsed.success) return
+  const handleSubmit = (payload: Parameters<typeof createEmergency>[0]) => {
     setMutationError(null)
-    createMutation.mutate(parsed.data)
+    createMutation.mutate(payload)
   }
 
   const { data, isPending, isError, error, refetch, isFetching } = emergenciesQuery
@@ -189,14 +204,22 @@ export function Emergencies() {
         ) : null}
 
         {isFormOpen ? (
-          <EmergencyForm
-            key={formVersion}
-            trucks={trucks}
-            pending={createMutation.isPending}
-            serverError={mutationError}
-            onCancel={closeForm}
-            onSubmit={handleSubmit}
-          />
+          <Modal
+            open
+            title="Report Emergency"
+            description="Report cooling failures and temperature breaches for immediate rescue planning."
+            size="lg"
+            closeDisabled={createMutation.isPending}
+            onClose={closeForm}>
+            <EmergencyForm
+              key={formVersion}
+              trucks={trucks}
+              pending={createMutation.isPending}
+              serverError={mutationError}
+              onCancel={closeForm}
+              onSubmit={handleSubmit}
+            />
+          </Modal>
         ) : null}
 
         <section
@@ -210,17 +233,13 @@ export function Emergencies() {
               <Select
                 id="emergencies-status-filter"
                 value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value as EmergencyStatus | '')
+                onValueChange={(value) => {
+                  setStatusFilter(value as EmergencyStatus | '')
                   setPage(1)
-                }}>
-                <option value="">All statuses</option>
-                {emergencyStatuses.map((status) => (
-                  <option key={status} value={status}>
-                    {statusMeta[status].label}
-                  </option>
-                ))}
-              </Select>
+                }}
+                options={statusFilterOptions}
+                className="bg-white"
+              />
             </div>
             <div className="w-full sm:w-40">
               <label htmlFor="emergencies-severity-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -229,16 +248,13 @@ export function Emergencies() {
               <Select
                 id="emergencies-severity-filter"
                 value={severityFilter}
-                onChange={(event) => {
-                  setSeverityFilter(event.target.value as Severity | '')
+                onValueChange={(value) => {
+                  setSeverityFilter(value as Severity | '')
                   setPage(1)
-                }}>
-                <option value="">All severities</option>
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="CRITICAL">Critical</option>
-              </Select>
+                }}
+                options={severityFilterOptions}
+                className="bg-white"
+              />
             </div>
             <div className="w-full sm:w-52">
               <label htmlFor="emergencies-type-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
@@ -247,14 +263,13 @@ export function Emergencies() {
               <Select
                 id="emergencies-type-filter"
                 value={typeFilter}
-                onChange={(event) => {
-                  setTypeFilter(event.target.value as EmergencyType | '')
+                onValueChange={(value) => {
+                  setTypeFilter(value as EmergencyType | '')
                   setPage(1)
-                }}>
-                <option value="">All types</option>
-                <option value="COOLING_FAILURE">Cooling failure</option>
-                <option value="TEMPERATURE_BREACH">Temperature breach</option>
-              </Select>
+                }}
+                options={typeFilterOptions}
+                className="bg-white"
+              />
             </div>
           </div>
 

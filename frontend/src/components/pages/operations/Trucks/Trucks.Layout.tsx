@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Input, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
-import { MainLayout } from '@/components/templates'
+import { MainLayout, Modal } from '@/components/templates'
 import {
   createTruck,
   listTrucks,
@@ -14,10 +14,17 @@ import {
   type TruckStatus,
 } from '@/services/trucks'
 import { TruckForm } from './Parts/TruckForm.Component'
-import { emptyTruckForm, formatTemperatureZones, parseTruckForm, truckToFormValues } from './Trucks.Services'
-import type { TruckFormValues } from './Trucks.Types'
+import { emptyTruckForm, formatTemperatureZones, truckToFormValues } from './Trucks.Services'
 
 const PAGE_LIMIT = 10
+
+const statusFilterOptions = [
+  { value: '', label: 'All statuses' },
+  { value: 'AVAILABLE', label: 'Available' },
+  { value: 'IN_TRANSIT', label: 'In transit' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'OUT_OF_SERVICE', label: 'Out of service' },
+]
 
 const statusMeta: Record<TruckStatus, { label: string; tone: BadgeTone }> = {
   AVAILABLE: { label: 'Available', tone: 'success' },
@@ -82,13 +89,11 @@ export function Trucks() {
     mutation.reset()
   }
 
-  const handleSubmit = (values: TruckFormValues) => {
-    const parsed = parseTruckForm(values)
-    if (!parsed.success) return
+  const handleSubmit = (payload: CreateTruckPayload) => {
     if (formMode === 'edit' && editingTruck) {
-      mutation.mutate({ mode: 'edit', truckId: editingTruck.id, payload: parsed.data })
+      mutation.mutate({ mode: 'edit', truckId: editingTruck.id, payload })
     } else {
-      mutation.mutate({ mode: 'create', payload: parsed.data })
+      mutation.mutate({ mode: 'create', payload })
     }
   }
 
@@ -119,22 +124,30 @@ export function Trucks() {
         ) : null}
 
         {formMode ? (
-          <TruckForm
-            key={editingTruck?.id ?? 'create'}
-            mode={formMode}
-            truckNumber={editingTruck?.truckNumber}
-            initialValues={editingTruck ? truckToFormValues(editingTruck) : emptyTruckForm()}
-            pending={mutation.isPending}
-            serverError={
-              mutation.isError
-                ? mutation.error instanceof Error
-                  ? mutation.error.message
-                  : 'Unable to save truck.'
-                : null
-            }
-            onCancel={closeForm}
-            onSubmit={handleSubmit}
-          />
+          <Modal
+            open
+            title={formMode === 'create' ? 'Add Truck' : `Edit ${editingTruck?.truckNumber ?? 'Truck'}`}
+            description="Manage fleet status, routes, temperature zones and derived pallet capacity."
+            size="lg"
+            closeDisabled={mutation.isPending}
+            onClose={closeForm}>
+            <TruckForm
+              key={editingTruck?.id ?? 'create'}
+              mode={formMode}
+              truckNumber={editingTruck?.truckNumber}
+              initialValues={editingTruck ? truckToFormValues(editingTruck) : emptyTruckForm()}
+              pending={mutation.isPending}
+              serverError={
+                mutation.isError
+                  ? mutation.error instanceof Error
+                    ? mutation.error.message
+                    : 'Unable to save truck.'
+                  : null
+              }
+              onCancel={closeForm}
+              onSubmit={handleSubmit}
+            />
+          </Modal>
         ) : null}
 
         <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card" aria-label="Fleet list">
@@ -161,16 +174,13 @@ export function Trucks() {
                 <Select
                   id="trucks-status-filter"
                   value={statusFilter}
-                  onChange={(event) => {
-                    setStatusFilter(event.target.value as TruckStatus | '')
+                  onValueChange={(value) => {
+                    setStatusFilter(value as TruckStatus | '')
                     setPage(1)
-                  }}>
-                  <option value="">All statuses</option>
-                  <option value="AVAILABLE">Available</option>
-                  <option value="IN_TRANSIT">In transit</option>
-                  <option value="MAINTENANCE">Maintenance</option>
-                  <option value="OUT_OF_SERVICE">Out of service</option>
-                </Select>
+                  }}
+                  options={statusFilterOptions}
+                  className="bg-white"
+                />
               </div>
             </div>
           </div>
