@@ -165,7 +165,7 @@ export function BookingForm({ initialValues, pending, serverError, onCancel, onS
         <Button type="submit" disabled={pending}>
           {pending ? 'Booking…' : 'Confirm Booking'}
         </Button>
-        <Button type="button" variant="secondary" onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="danger" onClick={onCancel} disabled={pending}>
           Cancel
         </Button>
       </div>

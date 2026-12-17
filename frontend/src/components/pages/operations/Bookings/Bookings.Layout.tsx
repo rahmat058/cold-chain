@@ -306,7 +306,7 @@ export function Bookings() {
                                 </div>
                               ) : (
                                 <Button
-                                  variant="secondary"
+                                  variant="danger"
                                   size="sm"
                                   disabled={cancelMutation.isPending}
                                   onClick={() => setConfirmCancelId(booking.bookingId)}>

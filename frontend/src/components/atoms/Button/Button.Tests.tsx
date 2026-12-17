@@ -28,7 +28,10 @@ describe('Button', () => {
     )
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('text-brand-600')
     expect(screen.getByRole('button', { name: 'Login' })).toHaveClass('bg-transparent')
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('bg-danger')
+    const dangerButton = screen.getByRole('button', { name: 'Delete' })
+    expect(dangerButton).toHaveClass('text-danger')
+    expect(dangerButton).toHaveClass('border-danger/40')
+    expect(dangerButton).toHaveClass('hover:shadow-danger')
   })
 
   it('renders the disabled state', () => {

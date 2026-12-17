@@ -266,7 +266,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
                     {decisionMutation.isPending ? 'Approving…' : 'Confirm approve'}
                   </Button>
                   <Button
-                    variant="secondary"
+                    variant="danger"
                     disabled={decisionMutation.isPending}
                     onClick={() => setIsConfirmingApprove(false)}>
                     Cancel

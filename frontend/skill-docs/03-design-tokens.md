@@ -149,6 +149,7 @@ Shadows are tokenised from the mockup values:
 | `shadow-tile-green`  | `0 4px 12px rgb(16 185 129 / 0.3)`  | Trucks KPI icon tile                  |
 | `shadow-tile-purple` | `0 4px 12px rgb(124 58 237 / 0.3)`  | Pallets KPI icon tile                 |
 | `shadow-tile-red`    | `0 4px 12px rgb(239 68 68 / 0.3)`   | Alerts KPI icon tile                  |
+| `shadow-danger`      | `0 4px 12px rgb(220 38 38 / 0.25)`  | Danger outline button hover           |
 | `shadow-popover`     | `0 8px 24px rgb(15 23 42 / 0.12)`   | Floating map overlay card             |
 
 Tailwind's default colored shadows are used on landing CTAs and feature cards exactly as in `landing.html` (`shadow-md shadow-blue-500/25`, `shadow-lg shadow-blue-600/25`, `shadow-xl shadow-slate-900/10`, `hover:shadow-lg hover:shadow-blue-500/5`). Borders use `border-slate-200`, `border-slate-200/70`, `border-white/80` and `border-white/5` as shown in the mockups.
@@ -191,7 +192,7 @@ Common token utility mapping:
 
 - Colors: `bg-surface`, `bg-canvas`, `bg-brand-600`, `text-text-primary`, `text-text-secondary`, `text-success`, `text-warning`, `text-danger`, `border-border`, `bg-navy-900`
 - Radius: `rounded-sm`..`rounded-3xl`, `rounded-full`
-- Shadows: `shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-popover` plus mockup colored shadows
+- Shadows: `shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-danger`, `shadow-popover` plus mockup colored shadows
 - Typography: `text-2xs`, `text-xs`, `text-sm`, `text-base`, `text-lg`, `text-2xl`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`
 
 Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwind-merge`) so conflicting utilities resolve correctly.

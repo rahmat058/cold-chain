@@ -5,7 +5,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary: 'border border-transparent bg-brand-600 text-text-on-brand hover:bg-brand-700',
   secondary: 'border border-brand-600/40 bg-white/90 text-brand-600 hover:bg-white',
   ghost: 'border border-transparent bg-transparent text-text-primary hover:text-brand-600',
-  danger: 'border border-transparent bg-danger text-text-on-brand hover:brightness-90',
+  danger: 'border border-danger/40 bg-white/90 text-danger hover:border-danger hover:bg-rose-50 hover:shadow-danger',
 }
 
 const sizeClasses: Record<ButtonSize, string> = {

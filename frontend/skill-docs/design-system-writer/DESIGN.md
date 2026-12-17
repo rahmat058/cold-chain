@@ -153,6 +153,7 @@ Elevation tokens (from the mockups):
 | `shadow-card-hover` | `0 6px 18px rgb(15 23 42 / 0.05)`   | KPI card hover                          |
 | `shadow-nav-active` | `0 4px 12px rgb(22 119 255 / 0.35)` | Active sidebar item                     |
 | `shadow-tile-*`     | `0 4px 12px rgb(<tile> / 0.3)`      | KPI icon tiles (brand/green/purple/red) |
+| `shadow-danger`     | `0 4px 12px rgb(220 38 38 / 0.25)`  | Danger outline button hover             |
 | `shadow-popover`    | `0 8px 24px rgb(15 23 42 / 0.12)`   | Floating map overlay                    |
 
 Landing CTAs and feature cards use the mockup's Tailwind colored shadows (`shadow-md shadow-blue-500/25`, `shadow-lg shadow-blue-600/25`, `shadow-xl shadow-slate-900/10`, `hover:shadow-lg hover:shadow-blue-500/5`). Default border `1px solid #E2E8F0` or mockup opacity variants (`border-slate-200/70`, `border-white/80`, `border-white/5`).

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Icon, type IconName } from '@/components/atoms'
+import { Button, Icon, type IconName } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { MainLayoutProps, OperationsSection } from './MainLayout.Types'
 
@@ -48,13 +48,15 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
               ColdChain
             </span>
           </Link>
-          <button
+          <Button
             type="button"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 lg:hidden"
+            variant="danger"
+            size="sm"
+            className="h-8 w-8 shrink-0 p-0 lg:hidden"
             aria-label="Close sidebar"
             onClick={() => setIsMobileSidebarOpen(false)}>
-            <Icon name="x" size={20} strokeWidth={2} />
-          </button>
+            <Icon name="x" size={18} strokeWidth={2} />
+          </Button>
         </div>
 
         <nav

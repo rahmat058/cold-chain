@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef } from 'react'
-import { Icon } from '@/components/atoms'
+import { Button, Icon } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { ModalProps, ModalSize } from './Modal.Types'
 
@@ -124,14 +124,16 @@ export function Modal({ open, title, description, size = 'md', closeDisabled = f
               </p>
             ) : null}
           </div>
-          <button
+          <Button
             type="button"
+            variant="danger"
+            size="sm"
             onClick={onClose}
             disabled={closeDisabled}
             aria-label="Close dialog"
-            className="-mr-1.5 cursor-pointer rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50">
+            className="h-9 w-9 shrink-0 p-0">
             <Icon name="x" size={18} strokeWidth={2} />
-          </button>
+          </Button>
         </div>
         <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
           {children}
