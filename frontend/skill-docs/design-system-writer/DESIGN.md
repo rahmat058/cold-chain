@@ -146,7 +146,7 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 ### Buttons
 
 - Primary: brand blue fill, white label, 10 px radius.
-- Secondary: white fill, navy text, subtle border.
+- Secondary: white fill, brand blue text, thin blue-tinted border.
 - Tertiary: transparent background, brand blue text.
 - Danger: red fill or red outline depending on severity.
 - Height 40–44 px standard; 32–36 px compact table actions.
@@ -455,7 +455,7 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 ##### Buttons
 
 - Primary: brand blue fill, white label, 10 px radius.
-- Secondary: white fill, navy text, subtle border.
+- Secondary: white fill, brand blue text, thin blue-tinted border.
 - Tertiary: transparent background, brand blue text.
 - Danger: red fill or red outline depending on action severity.
 - Height: 40–44 px for standard actions; 32–36 px for compact table actions.

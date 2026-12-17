@@ -12,9 +12,18 @@ describe('LinkButton', () => {
   it('applies the secondary variant classes', () => {
     render(
       <LinkButton href="/dashboard" variant="secondary">
-        Sign In
+        Learn More
       </LinkButton>,
     )
-    expect(screen.getByRole('link', { name: 'Sign In' })).toHaveClass('border-border')
+    expect(screen.getByRole('link', { name: 'Learn More' })).toHaveClass('text-brand-600')
+  })
+
+  it('renders the ghost variant without a filled background', () => {
+    render(
+      <LinkButton href="/dashboard" variant="ghost">
+        Login
+      </LinkButton>,
+    )
+    expect(screen.getByRole('link', { name: 'Login' })).toHaveClass('bg-transparent')
   })
 })

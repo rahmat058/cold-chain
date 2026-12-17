@@ -149,7 +149,7 @@ Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwin
 ```tsx
 const variantClasses = {
   primary: 'bg-brand-600 text-text-on-brand hover:bg-brand-700',
-  secondary: 'border-border bg-surface text-text-primary hover:border-brand-500',
+  secondary: 'border-brand-500/30 bg-surface text-brand-600 hover:border-brand-500 hover:bg-brand-50',
 } as const
 
 <button className={cn('rounded-md px-4 py-2 font-semibold', variantClasses[variant], className)} />
@@ -174,7 +174,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Do not stretch/rotate/add shadows to the mark or mix filled/outline icon styles.
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information.
 - Data tables: header background `#F8FAFC`, header text 11–12 px medium muted navy, row height 52–60 px, subtle dividers, numeric values right-aligned where useful, status chips in a consistent column.
-- Buttons: primary brand blue fill with white label; secondary white fill/navy text/subtle border; tertiary transparent/brand blue text; danger red fill or outline; heights 40–44 px standard, 32–36 px compact; visible hover/focus/disabled/loading states.
+- Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/thin blue-tinted border; ghost transparent with dark label; danger red fill or outline; heights 40–44 px standard, 32–36 px compact; visible hover/focus/disabled/loading states.
 
 ## Hard rules
 

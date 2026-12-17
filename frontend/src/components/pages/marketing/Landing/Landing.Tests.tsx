@@ -23,6 +23,6 @@ describe('Landing page', () => {
 
   it('renders the hero image with descriptive alt text', () => {
     render(<Landing />)
-    expect(screen.getByAltText(/refrigerated truck/i)).toBeInTheDocument()
+    expect(screen.getByAltText(/refrigerated semi-truck/i)).toBeInTheDocument()
   })
 })

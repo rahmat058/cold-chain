@@ -11,7 +11,7 @@ const navLinks = [
 
 export function LandingNav() {
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur">
+    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur">
       <div className="mx-auto flex h-20 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex shrink-0 items-center" aria-label="ColdChain Pro home">
           <img src="/brand/coldchain-logo.svg" alt="ColdChain Pro" className="h-10 w-auto" />
@@ -31,9 +31,9 @@ export function LandingNav() {
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-3">
-          <LinkButton href="/dashboard" variant="secondary" className="hidden sm:inline-flex">
-            Sign In
+        <div className="flex items-center gap-2 sm:gap-4">
+          <LinkButton href="/dashboard" variant="ghost" className="hidden px-2 sm:inline-flex">
+            Login
           </LinkButton>
           <LinkButton href="/dashboard">Get Started</LinkButton>
         </div>

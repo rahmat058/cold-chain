@@ -9,22 +9,25 @@ describe('Button', () => {
     render(<Button onClick={onClick}>Save</Button>)
     const button = screen.getByRole('button', { name: 'Save' })
     expect(button).toHaveClass('bg-brand-600')
+    expect(button).toHaveClass('text-text-on-brand')
     await userEvent.click(button)
     expect(onClick).toHaveBeenCalledOnce()
   })
 
-  it('supports secondary and danger variants plus sizes', () => {
+  it('supports secondary, ghost and danger variants plus sizes', () => {
     render(
       <>
         <Button variant="secondary" size="sm">
           Cancel
         </Button>
+        <Button variant="ghost">Login</Button>
         <Button variant="danger" size="lg">
           Delete
         </Button>
       </>,
     )
-    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('border-border')
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('text-brand-600')
+    expect(screen.getByRole('button', { name: 'Login' })).toHaveClass('bg-transparent')
     expect(screen.getByRole('button', { name: 'Delete' })).toHaveClass('bg-danger')
   })
 

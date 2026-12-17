@@ -5,4 +5,6 @@
 - Formatting scripts should cover all markdown in the repo recursively (`../**/*.md`), not just root-level files — a script that leaves nested skill/doc markdown untouched counts as "not formatting the md files". Confidence: 0.6
 - Rules and regulations should live as documentation in the relevant `skill-docs` markdown file rather than being enforced by a repo script — a rules-checking script (e.g. `check-structure.mjs` + its npm script) is unwanted; fold its rules into the matching doc and drop the script. Confidence: 0.7
 - Styling preference is Tailwind CSS: CSS Module patterns (`X.Styles.module.css`) should not appear in code or in skill/doc/template patterns — those must be replaced with Tailwind utility class patterns. Confidence: 0.8
+- Prefers real stock photography (e.g. Unsplash images) over hand-drawn SVG illustrations for landing/marketing imagery such as hero truck images. Confidence: 0.7
+- When a mockup/reference design is provided, match it closely (button primary/secondary variants, colors, hero composition) instead of inventing own styling — deviations get corrected. Confidence: 0.75
 - Prefers taking the latest version of a framework ("nextjs latest") rather than whatever older stack is already scaffolded, and prefers the docs describing the current stack to be updated to match. Confidence: 0.55
