@@ -17,7 +17,7 @@ Every component folder is one row. A new folder without a row fails review (see 
 | molecules | StateBlock       | loading / empty / error-with-retry block shared by data screens                                       | `components/molecules/StateBlock`              | built  |
 | molecules | RouteMap         | accessible stylized route map with marker tones and a screen-reader list alternative                  | `components/molecules/RouteMap`                | built  |
 | templates | MainLayout       | operations shell: navy sidebar with route links, mobile drawer, status card, search top bar and slot  | `components/templates/MainLayout`              | built  |
-| pages     | Landing          | marketing landing page converted from `landing.html`: nav, hero widgets, features, industries, footer | `components/pages/marketing/Landing`           | built  |
+| pages     | Landing          | marketing landing page converted from `landing.html`: nav, hero widgets, features, visibility, industries, leaders, footer | `components/pages/marketing/Landing`           | built  |
 | pages     | Dashboard        | operations overview converted from `dashboard.html`: KPIs, Recharts donut, shipments, fleet map       | `components/pages/operations/Dashboard`        | built  |
 | pages     | Trucks           | fleet table with search/status filters, pagination and create/edit form                               | `components/pages/operations/Trucks`           | built  |
 | pages     | Bookings         | bookings table with filters, cancel confirmation and idempotent booking form                          | `components/pages/operations/Bookings`         | built  |

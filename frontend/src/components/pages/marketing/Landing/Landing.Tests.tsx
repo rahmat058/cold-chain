@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { Landing } from './Landing.Layout'
 
 describe('Landing page', () => {
@@ -17,13 +17,48 @@ describe('Landing page', () => {
     expect(screen.getByRole('heading', { name: 'Key Features' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Dynamic Slot Allocation' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Supported Industries' })).toBeInTheDocument()
-    expect(screen.getByText('Pharmaceuticals')).toBeInTheDocument()
-    expect(screen.getByText('Seafood Exporters')).toBeInTheDocument()
-    expect(screen.getByText('Perishable Foods')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Pharmaceuticals' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Seafood Exporters' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Perishable Foods' })).toBeInTheDocument()
+  })
+
+  it('renders the real-time visibility section and live fleet preview', () => {
+    render(<Landing />)
+    const visibility = screen.getByRole('region', { name: 'Track. Allocate. Rescue.' })
+    expect(within(visibility).getByText('Real-Time Visibility')).toBeInTheDocument()
+    expect(within(visibility).getByRole('heading', { name: 'Live Fleet' })).toBeInTheDocument()
+    expect(within(visibility).getByText('Truck T-001')).toBeInTheDocument()
+    expect(within(visibility).getByText('Truck T-004')).toBeInTheDocument()
+    expect(within(visibility).getByText('At Risk')).toBeInTheDocument()
+    expect(within(visibility).getByRole('img', { name: 'Live fleet route map' })).toBeInTheDocument()
+    expect(within(visibility).getByRole('link', { name: /Explore Dashboard/ })).toHaveAttribute('href', '/dashboard')
+  })
+
+  it('renders the trusted industry leaders strip', () => {
+    render(<Landing />)
+    const leaders = screen.getByRole('region', { name: 'Trusted by Industry Leaders' })
+    expect(within(leaders).getByText('Pharmaceuticals')).toBeInTheDocument()
+    expect(within(leaders).getByText('Seafood Exporters')).toBeInTheDocument()
+    expect(within(leaders).getByText('Food Suppliers')).toBeInTheDocument()
   })
 
   it('renders the hero image with descriptive alt text', () => {
     render(<Landing />)
     expect(screen.getByAltText(/White refrigerated ColdChain cargo truck/i)).toBeInTheDocument()
+  })
+
+  it('renders the footer brand, call to action and legal links', () => {
+    render(<Landing />)
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByText('ColdChain Pro')).toBeInTheDocument()
+    expect(within(footer).getByText('Your cold chain, our priority.')).toBeInTheDocument()
+    expect(within(footer).getByRole('heading', { name: 'Ready to optimize your cold chain?' })).toBeInTheDocument()
+    expect(within(footer).getByRole('link', { name: 'Get Started' })).toHaveAttribute('href', '/dashboard')
+    expect(within(footer).getByText('© 2026 ColdChain Pro. All rights reserved.')).toBeInTheDocument()
+
+    const legalNav = within(footer).getByRole('navigation', { name: 'Footer' })
+    expect(within(legalNav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '#home')
+    expect(within(legalNav).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '#home')
+    expect(within(legalNav).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact')
   })
 })

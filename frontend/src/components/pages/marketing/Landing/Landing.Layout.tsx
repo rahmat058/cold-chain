@@ -2,7 +2,9 @@ import { LandingFeatures } from './Parts/LandingFeatures.Component'
 import { LandingFooter } from './Parts/LandingFooter.Component'
 import { LandingHero } from './Parts/LandingHero.Component'
 import { LandingIndustries } from './Parts/LandingIndustries.Component'
+import { LandingLeaders } from './Parts/LandingLeaders.Component'
 import { LandingNav } from './Parts/LandingNav.Component'
+import { LandingVisibility } from './Parts/LandingVisibility.Component'
 
 export function Landing() {
   return (
@@ -11,7 +13,9 @@ export function Landing() {
       <main>
         <LandingHero />
         <LandingFeatures />
+        <LandingVisibility />
         <LandingIndustries />
+        <LandingLeaders />
       </main>
       <LandingFooter />
     </div>

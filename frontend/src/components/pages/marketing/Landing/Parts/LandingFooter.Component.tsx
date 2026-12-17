@@ -1,70 +1,86 @@
 import { LinkButton } from '@/components/atoms'
 
+const footerLinks = [
+  { label: 'Privacy', href: '#home' },
+  { label: 'Terms', href: '#home' },
+  { label: 'Contact', href: '#contact' },
+]
+
 export function LandingFooter() {
   return (
     <footer id="contact" className="bg-navy-950 text-white">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
-        <div className="mx-auto flex max-w-4xl flex-col items-center justify-center gap-8 md:flex-row md:gap-14">
-          <div className="shrink-0">
+        <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+          <div className="flex shrink-0 items-center gap-3.5">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 180 110"
-              className="h-auto w-40 sm:w-48"
+              viewBox="0 0 40 40"
+              className="h-10 w-10 shrink-0"
               fill="none"
               aria-hidden="true">
-              <g stroke="#3B82F6" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="14" y="22" width="102" height="58" rx="6" stroke="#60A5FA" />
-                <path d="M116 38h24l18 22v20a4 4 0 0 1-4 4h-38V38z" />
-                <path d="M124 46h13l12 14h-25V46z" stroke="#93C5FD" strokeWidth="2" />
-                <line x1="20" y1="84" x2="150" y2="84" stroke="#60A5FA" />
-                <circle cx="46" cy="84" r="11" fill="#081C36" stroke="#93C5FD" strokeWidth="2.6" />
-                <circle cx="46" cy="84" r="4" />
-                <circle cx="132" cy="84" r="11" fill="#081C36" stroke="#93C5FD" strokeWidth="2.6" />
-                <circle cx="132" cy="84" r="4" />
-                <g transform="translate(65, 51)" stroke="#93C5FD" strokeWidth="2.2">
-                  <line x1="0" y1="-16" x2="0" y2="16" />
-                  <line x1="-13.86" y1="-8" x2="13.86" y2="8" />
-                  <line x1="13.86" y1="-8" x2="-13.86" y2="8" />
-                  <polyline points="-4,-11 0,-7 4,-11" />
-                  <polyline points="-4,11 0,7 4,11" />
-                  <polyline points="-11.5,-2 -7,-3.5 -8.5,-8" />
-                  <polyline points="8.5,8 7,3.5 11.5,2" />
-                  <polyline points="8.5,-8 7,-3.5 11.5,-2" />
-                  <polyline points="-11.5,2 -7,3.5 -8.5,8" />
-                </g>
+              <defs>
+                <linearGradient id="footerLogoGrad" x1="5" y1="5" x2="35" y2="35" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#38BDF8" />
+                  <stop offset="100%" stopColor="#2B7FFF" />
+                </linearGradient>
+                <filter id="footerSnowGlow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3.5" floodColor="#38BDF8" floodOpacity="0.35" />
+                </filter>
+              </defs>
+              <g
+                filter="url(#footerSnowGlow)"
+                stroke="url(#footerLogoGrad)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round">
+                <line x1="20" y1="5" x2="20" y2="35" />
+                <line x1="7.01" y1="12.5" x2="32.99" y2="27.5" />
+                <line x1="32.99" y1="12.5" x2="7.01" y2="27.5" />
+                <polyline points="16,9.5 20,13.5 24,9.5" />
+                <polyline points="16,30.5 20,26.5 24,30.5" />
+                <polyline points="9.2,17.8 13.8,16 12,11.4" />
+                <polyline points="28,28.6 26.2,24 30.8,22.2" />
+                <polyline points="28,11.4 26.2,16 30.8,17.8" />
+                <polyline points="9.2,22.2 13.8,24 12,28.6" />
+                <polygon
+                  points="20,16.25 23.25,18.125 23.25,21.875 20,23.75 16.75,21.875 16.75,18.125"
+                  fill="#38BDF8"
+                  fillOpacity="0.45"
+                />
               </g>
             </svg>
+            <div>
+              <p className="m-0 text-xl leading-tight font-bold tracking-tight text-white">ColdChain Pro</p>
+              <p className="mt-0.5 text-xs text-slate-400">Your cold chain, our priority.</p>
+            </div>
           </div>
 
-          <div className="text-center md:text-left">
-            <h2 className="mb-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Ready to optimize your cold chain?
-            </h2>
-            <p className="mb-6 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
-              Join leading businesses and start booking temperature-controlled pallet slots today.
+          <div className="max-w-md">
+            <h2 className="text-lg leading-snug font-bold text-white sm:text-xl">Ready to optimize your cold chain?</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-300">
+              Join leading businesses that trust us for reliable, real-time cold-chain logistics.
             </p>
+          </div>
+
+          <div className="shrink-0">
             <LinkButton
               href="/dashboard"
-              size="lg"
-              className="px-7 shadow-lg shadow-blue-600/30 hover:-translate-y-0.5 motion-reduce:transform-none">
-              Get Started Now
+              size="md"
+              className="shadow-md shadow-blue-600/30 hover:-translate-y-0.5 motion-reduce:transform-none">
+              Get Started
             </LinkButton>
           </div>
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row">
           <p>© 2026 ColdChain Pro. All rights reserved.</p>
-          <div className="flex items-center gap-6">
-            <a href="#home" className="transition-colors hover:text-white">
-              Privacy
-            </a>
-            <a href="#home" className="transition-colors hover:text-white">
-              Terms
-            </a>
-            <a href="#contact" className="transition-colors hover:text-white">
-              Contact
-            </a>
-          </div>
+          <nav aria-label="Footer" className="flex items-center gap-6">
+            {footerLinks.map((link) => (
+              <a key={link.label} href={link.href} className="transition-colors hover:text-white">
+                {link.label}
+              </a>
+            ))}
+          </nav>
         </div>
       </div>
     </footer>
