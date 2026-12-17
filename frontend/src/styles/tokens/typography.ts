@@ -1,14 +1,20 @@
 export const typography = {
   family: {
-    body: 'Poppins, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    body: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
     mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
   },
   size: {
-    xs: 11,
-    sm: 12,
+    '2xs': 11,
+    xs: 12,
+    sm: 14,
+    base: 16,
     md: 14,
-    lg: 16,
+    lg: 18,
     xl: 20,
+    '2xl': 24,
+    '3xl': 30,
+    '4xl': 36,
+    '5xl': 48,
     xxl: 24,
     kpi: 28,
     display: 32,
@@ -19,10 +25,11 @@ export const typography = {
     medium: 500,
     semibold: 600,
     bold: 700,
+    extrabold: 800,
   },
   lineHeight: {
     tight: 1.2,
-    hero: 1.08,
+    hero: 1.12,
     normal: 1.5,
   },
 } as const

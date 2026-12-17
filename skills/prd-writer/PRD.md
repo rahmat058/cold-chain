@@ -327,7 +327,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - The local planner is heuristic-based and must not be described as a trained AI model.
 - **Decided prototype policies:** `COOLING_FAILURE` sets the affected truck to `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` sets it to `MAINTENANCE` until cleared. Rescue route policy requires the candidate truck's full origin/destination route to match the affected truck when both routes are present; missing route data uses a neutral score with a limitation exposed. Missing location or ETA uses neutral 50 scores with a limitation exposed.
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
-- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration tests. Frontend domain services are aligned with the API contract; the operations console currently ships the dashboard screen while the remaining FR-08 screens are pending.
+- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration tests. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
 
 ---
 

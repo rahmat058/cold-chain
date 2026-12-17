@@ -6,7 +6,7 @@ import { LandingNav } from './Parts/LandingNav.Component'
 
 export function Landing() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-surface font-body text-text-secondary antialiased">
+    <div className="min-h-screen overflow-x-hidden bg-white font-sans text-slate-600 antialiased">
       <LandingNav />
       <main>
         <LandingHero />

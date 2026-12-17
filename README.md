@@ -8,7 +8,7 @@ docker compose up --build
 
 Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health` and interactive API documentation (Swagger UI) at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
-> The backend feature APIs (trucks, atomic bookings with durable idempotency, emergencies, deterministic rescue planning, concurrent-safe approvals, audit log and dashboard overview) are implemented and covered by unit and real PostgreSQL integration tests. The frontend domain service layer is aligned with the API contract; the operations console currently ships the live dashboard screen, while the remaining screens are still to wire.
+> The backend feature APIs (trucks, atomic bookings with durable idempotency, emergencies, deterministic rescue planning, concurrent-safe approvals, audit log and dashboard overview) are implemented and covered by unit and real PostgreSQL integration tests. The frontend is wired to the real API for every operations screen: landing page, dashboard overview with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log. The seed populates every table so the dashboard and all routes show live data immediately after `docker compose up --build`.
 
 ## Run the stack
 
@@ -44,7 +44,7 @@ docker compose ps
 | Swagger UI           | `http://localhost:4000/api-docs` | Interactive API documentation                   |
 | PostgreSQL dashboard | `http://localhost:8081`          | Adminer — inspect tables and verify seeded data |
 
-Adminer login: System `PostgreSQL`, Server `db`, Username `coldchain`, Password `coldchain`, Database `coldchain`. After login, open tables such as `Truck` (5 seeded rows), `Shipment` (3), and `BookingAllocation` (2 active) to confirm the database was seeded.
+Adminer login: System `PostgreSQL`, Server `db`, Username `coldchain`, Password `coldchain`, Database `coldchain`. After login, open tables such as `Truck` (5 seeded rows), `Shipment` (3), `Booking` (2), `BookingAllocation` (2 active), `Emergency` (2), `RescuePlan` (1 pending), `RescueAllocation` (1 proposed), `AuditLog` (13) and `IdempotencyRecord` (1) to confirm the database was seeded.
 
 You can also verify data from the terminal:
 
@@ -203,11 +203,14 @@ Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message
 
 ## Seed data
 
-`backend/src/seed/seed.ts` is deterministic and idempotent:
+`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table:
 
-- Fleet: TRUCK-001 (10 slots, frozen), TRUCK-002 (8, chilled), TRUCK-003 (12, frozen), TRUCK-004 (10, chilled), TRUCK-005 (8, frozen, MAINTENANCE).
+- Fleet: TRUCK-001 (10 slots, frozen, OUT_OF_SERVICE), TRUCK-002 (8, chilled, MAINTENANCE), TRUCK-003 (12, frozen, AVAILABLE), TRUCK-004 (10, chilled, AVAILABLE), TRUCK-005 (8, frozen, MAINTENANCE). All trucks include origin/destination coordinates for the planner and map.
 - Shipments: SHIP-SEED-1001 (frozen, 8 pallets, active booking on TRUCK-001), SHIP-SEED-1002 (chilled, 4 pallets, active booking on TRUCK-002), SHIP-SEED-1003 (frozen, 6 pallets, DRAFT for split booking).
-- TRUCK-001 has 2 free slots left for the concurrent last-slot scenario.
+- Emergencies: cooling failure on TRUCK-001 (CRITICAL, PENDING_APPROVAL) with a generated pending rescue plan proposing 8 pallets on TRUCK-003, plus a temperature breach on TRUCK-002 (HIGH, DETECTED).
+- Rescue data: one `RescuePlan` (heuristic-v1, complete) with one proposed `RescueAllocation` linked to the source booking allocation.
+- Audit + idempotency: 13 append-only audit events across trucks, bookings, allocations, emergencies and the rescue plan, plus one completed `IdempotencyRecord` for the seeded booking.
+- Re-running `pnpm db:seed` resets the demo emergency/plan state and keeps every row deterministic.
 
 ## Demo scenarios (target acceptance)
 

@@ -58,7 +58,8 @@ function MarkerGlyph({ tone }: { tone: RouteMapMarkerTone }) {
 
 export function RouteMap({ markers, mapLabel = 'Fleet route map', className }: RouteMapProps) {
   return (
-    <div className={cn('relative h-full overflow-hidden rounded-xl border border-border/60 bg-map-canvas', className)}>
+    <div
+      className={cn('relative h-full overflow-hidden rounded-xl border border-slate-200/60 bg-map-canvas', className)}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 380 230"
@@ -67,9 +68,9 @@ export function RouteMap({ markers, mapLabel = 'Fleet route map', className }: R
         className="block h-full w-full"
         fill="none">
         <rect width="380" height="230" className="fill-map-canvas" />
-        <path d="M0 40 L90 25 L140 85 L40 120 Z" className="fill-slate-200 opacity-55" />
-        <path d="M230 10 L380 0 L380 95 L265 110 Z" className="fill-slate-200 opacity-50" />
-        <path d="M100 165 L240 140 L270 230 L80 230 Z" className="fill-slate-200 opacity-45" />
+        <path d="M0 40 L90 25 L140 85 L40 120 Z" className="fill-slate-200" opacity="0.55" />
+        <path d="M230 10 L380 0 L380 95 L265 110 Z" className="fill-slate-200" opacity="0.5" />
+        <path d="M100 165 L240 140 L270 230 L80 230 Z" className="fill-slate-200" opacity="0.45" />
 
         <path d="M0 60 Q100 50, 190 95 T380 80" className="stroke-surface" strokeWidth="5" />
         <path d="M0 155 Q120 130, 220 160 T380 135" className="stroke-surface" strokeWidth="4" />

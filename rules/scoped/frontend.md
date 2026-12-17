@@ -26,8 +26,8 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 ## Styling and UX
 
-- Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`. Never create `*.module.css` files or arbitrary hex/spacing utilities; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-lg`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes.
-- Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Poppins/system sans, status colors paired with labels/icons, temperature status mapping.
+- Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`, matching the root HTML mockups `landing.html` and `dashboard.html` (Inter, Tailwind radii, mockup shadows/spacing). Never create `*.module.css` files; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-xl`, `shadow-card`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes. Mockup-specified arbitrary sizes and inline-SVG hex attributes lifted directly from the HTML are allowed.
+- Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
 - Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
 - Refresh/invalidate affected TanStack Query data after mutations.
 - Accessibility: semantic markup, visible keyboard focus, labels on inputs, `alt` on images, accessible names on icon-only buttons, no status conveyed by color alone, keyboard-operable dialogs, reduced-motion support.

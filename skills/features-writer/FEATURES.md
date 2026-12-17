@@ -2,7 +2,7 @@
 
 > Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
-> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. Operations console screens beyond the dashboard remain to be wired.
+> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
 
 ## 1. Feature Map and Dependencies
 

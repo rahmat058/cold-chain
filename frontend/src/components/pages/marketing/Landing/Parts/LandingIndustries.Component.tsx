@@ -28,20 +28,20 @@ const industries: LandingIndustry[] = [
 
 export function LandingIndustries() {
   return (
-    <section id="industries" className="bg-surface pt-4 pb-20">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="industries" className="bg-white pt-4 pb-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10">
-          <h2 className="text-xxl font-bold tracking-tight text-text-heading sm:text-display">Supported Industries</h2>
-          <p className="mt-2 text-md text-text-secondary">
+          <h2 className="text-2xl font-bold tracking-tight text-text-heading sm:text-3xl">Supported Industries</h2>
+          <p className="mt-2 text-sm text-slate-500 sm:text-base">
             Trusted by businesses that can&apos;t afford to lose time or product quality.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {industries.map((industry) => (
-            <article
+            <div
               key={industry.id}
-              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none">
+              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5 motion-reduce:transform-none motion-reduce:transition-none">
               <div className="h-44 overflow-hidden bg-slate-100">
                 <img
                   src={industry.image}
@@ -51,17 +51,17 @@ export function LandingIndustries() {
               </div>
               <div className="flex flex-1 items-center justify-between gap-4 p-5">
                 <div>
-                  <h3 className="text-lg leading-tight font-bold text-text-heading">{industry.title}</h3>
-                  <p className="mt-1 text-sm text-text-secondary sm:text-md">{industry.description}</p>
+                  <h3 className="text-[15px] font-bold text-text-heading">{industry.title}</h3>
+                  <p className="mt-1 text-xs text-slate-500 sm:text-sm">{industry.description}</p>
                 </div>
                 <Link
-                  href="/dashboard"
+                  href="/bookings"
                   aria-label={`Explore ${industry.title}`}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-brand-600 transition-colors hover:border-brand-600 hover:bg-brand-600 hover:text-text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-brand-600 transition-colors hover:border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
                   <Icon name="arrow-right" size={16} strokeWidth={2} />
                 </Link>
               </div>
-            </article>
+            </div>
           ))}
         </div>
       </div>

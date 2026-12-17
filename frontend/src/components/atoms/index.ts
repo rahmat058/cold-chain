@@ -1,4 +1,7 @@
 export * from './Badge'
 export * from './Button'
 export * from './Icon'
+export * from './Input'
 export * from './LinkButton'
+export * from './Select'
+export * from './Textarea'

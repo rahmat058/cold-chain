@@ -1,4 +1,5 @@
-import { Button, Icon } from '@/components/atoms'
+import Link from 'next/link'
+import { Icon } from '@/components/atoms'
 import { RouteMap, type RouteMapMarker, type RouteMapMarkerTone } from '@/components/molecules'
 import type { Emergency, EmergencyType } from '@/services/emergencies'
 import type { TruckStatus } from '@/services/trucks'
@@ -17,7 +18,7 @@ const emergencyTypeLabels: Record<EmergencyType, string> = {
   TEMPERATURE_BREACH: 'Temperature breach',
 }
 
-export function DashboardFleetMap({ trucks, emergencies = [], onViewAll, onViewDetails }: DashboardFleetMapProps) {
+export function DashboardFleetMap({ trucks, emergencies = [] }: DashboardFleetMapProps) {
   const markers: RouteMapMarker[] = trucks.map((truck) => {
     const meta = statusMeta[truck.status]
     return {
@@ -50,57 +51,52 @@ export function DashboardFleetMap({ trucks, emergencies = [], onViewAll, onViewD
     Boolean(activeEmergency) ||
     highlightedTruck?.status === 'OUT_OF_SERVICE' ||
     highlightedTruck?.status === 'MAINTENANCE'
+  const detailsHref = activeEmergency ? `/emergencies/${activeEmergency.id}` : '/trucks'
 
   return (
-    <article
-      className="flex flex-col rounded-xl border border-border bg-surface p-5 shadow-card lg:col-span-4"
+    <section
+      className="flex flex-col rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card lg:col-span-4"
       aria-labelledby="live-fleet-map-title">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 id="live-fleet-map-title" className="text-lg font-bold text-text-heading">
+      <div className="mb-4 flex items-center justify-between">
+        <h2 id="live-fleet-map-title" className="text-base font-bold text-text-primary">
           Live Fleet Map
         </h2>
-        <DashboardSectionLink label="View All" onClick={onViewAll} disabled={!onViewAll} />
+        <DashboardSectionLink label="View All" href="/trucks" />
       </div>
 
       {trucks.length === 0 ? (
-        <p className="rounded-md border border-border bg-surface-subtle p-4 text-md text-text-secondary">
+        <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
           No trucks are in the fleet yet.
         </p>
       ) : (
-        <div className="relative min-h-64 flex-1 overflow-hidden">
-          <RouteMap
-            markers={markers}
-            mapLabel="Live fleet route map"
-            className="h-full min-h-64 rounded-xl border-border/60"
-          />
+        <div className="relative min-h-[210px] flex-1 overflow-hidden rounded-xl border border-slate-200/60 bg-map-canvas">
+          <RouteMap markers={markers} mapLabel="Live fleet route map" className="min-h-[210px] rounded-xl border-0" />
 
           {overlayTruckNumber && overlayDetail ? (
-            <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-xl border border-border bg-surface/95 p-3 shadow-popover backdrop-blur">
+            <div className="absolute right-3 bottom-3 left-3 flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white/95 p-3.5 shadow-popover backdrop-blur">
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   className={
                     isAlert
-                      ? 'flex size-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-accent-red'
-                      : 'flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600'
+                      ? 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-accent-red'
+                      : 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-brand-500'
                   }>
                   <Icon name={isAlert ? 'alert-triangle' : 'truck'} size={20} strokeWidth={2} />
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-bold text-text-heading">Truck #{overlayTruckNumber}</p>
-                  <p className="truncate text-xs text-text-secondary">{overlayDetail}</p>
+                  <p className="truncate text-xs font-bold text-text-primary">Truck #{overlayTruckNumber}</p>
+                  <p className="truncate text-2xs text-slate-500">{overlayDetail}</p>
                 </div>
               </div>
-              <Button
-                size="sm"
-                onClick={onViewDetails}
-                disabled={!onViewDetails}
-                className="shrink-0 rounded-lg bg-brand-500 px-3 text-xs shadow-sm hover:bg-brand-600">
+              <Link
+                href={detailsHref}
+                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-brand-500 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
                 View Details
-              </Button>
+              </Link>
             </div>
           ) : null}
         </div>
       )}
-    </article>
+    </section>
   )
 }

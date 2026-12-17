@@ -297,24 +297,27 @@ Decimal caution: convert Prisma `Decimal` values to validated numbers at service
 
 ## 9. Seed Data
 
-`backend/src/seed/seed.ts` is deterministic and idempotent. Fleet:
+`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table. Fleet (all with coordinates):
 
-| Truck     | Capacity | Temperature zone | Status      | Route               |
-| --------- | -------: | ---------------- | ----------- | ------------------- |
-| TRUCK-001 |       10 | -25 to -15°C     | AVAILABLE   | Dhaka -> Chattogram |
-| TRUCK-002 |        8 | 2 to 8°C         | AVAILABLE   | Dhaka -> Chattogram |
-| TRUCK-003 |       12 | -25 to -15°C     | AVAILABLE   | Dhaka -> Chattogram |
-| TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE   | Dhaka -> Sylhet     |
-| TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE | Dhaka -> Khulna     |
+| Truck     | Capacity | Temperature zone | Status         | Route               |
+| --------- | -------: | ---------------- | -------------- | ------------------- |
+| TRUCK-001 |       10 | -25 to -15°C     | OUT_OF_SERVICE | Dhaka -> Chattogram |
+| TRUCK-002 |        8 | 2 to 8°C         | MAINTENANCE    | Dhaka -> Chattogram |
+| TRUCK-003 |       12 | -25 to -15°C     | AVAILABLE      | Dhaka -> Chattogram |
+| TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE      | Dhaka -> Sylhet     |
+| TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE    | Dhaka -> Khulna     |
 
-Shipments:
+Shipments and operational data:
 
 - `SHIP-SEED-1001`: frozen, 8 pallets, -22..-18°C, BOOKED, active allocation 8 on TRUCK-001 (2 free slots remain for concurrency demo), HIGH urgency, deliveryBy 2026-12-26T12:00:00Z.
 - `SHIP-SEED-1002`: chilled, 4 pallets, 2..8°C, BOOKED, active allocation 4 on TRUCK-002, MEDIUM urgency.
 - `SHIP-SEED-1003`: frozen, 6 pallets, -22..-18°C, DRAFT, Dhaka -> Khulna, HIGH urgency (split-booking demo).
+- Emergencies: `COOLING_FAILURE` CRITICAL PENDING_APPROVAL on TRUCK-001 (fixed ID) and `TEMPERATURE_BREACH` HIGH DETECTED on TRUCK-002 (fixed ID).
+- Rescue plan: one deterministic `RescuePlan` for the TRUCK-001 emergency built with `buildRescuePlanDraft` (PENDING_APPROVAL, version 1, heuristic-v1, complete) with one PROPOSED `RescueAllocation` on TRUCK-003 linked to the source booking allocation.
+- Audit + idempotency: 13 deterministic `AuditLog` events (truck created, booking/allocation created, emergency created, truck status changed, rescue plan generated) and one COMPLETED `IdempotencyRecord` for the seeded booking.
 - TRUCK-001 leaves exactly 2 free slots for the concurrent last-slot scenario.
 - TRUCK-005 (MAINTENANCE, frozen-compatible) and TRUCK-004 (chilled, different temperature range and route) support exclusion/route-policy demonstrations.
-- Seed runs with `pnpm db:seed`; must remain safe to run repeatedly (guard/upsert-style).
+- Seed runs with `pnpm db:seed`; safe to run repeatedly (upsert/fixed-ID style; resets seeded emergency/plan state).
 
 ## 10. Backend Stack and Setup
 

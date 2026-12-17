@@ -13,7 +13,7 @@ export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs leading-tight font-semibold whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs leading-tight font-semibold whitespace-nowrap',
         toneClasses[tone],
       )}>
       {label}

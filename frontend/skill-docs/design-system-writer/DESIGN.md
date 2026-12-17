@@ -1,6 +1,8 @@
 # ColdChain Pro — Product Design System (frontend/skill-docs/design-system-writer/DESIGN.md)
 
 > Visual and UX source of truth. Derived from the migrated ColdChain Pro design requirements below and `skills/prd-writer/PRD.md`, aligned with `frontend/skill-docs/03-design-tokens.md` and `frontend/skill-docs/04-components.md`.
+>
+> **Canonical visual reference:** the root HTML mockups `landing.html` and `dashboard.html` were converted into the React screens. Their typography (Inter), Tailwind radii, spacing, shadows, button treatments and card recipes are authoritative; the values in sections 2–5 and 7 below mirror those mockups. The archival "Cold-Chain Logistics UI Design Style Guide" at the bottom is historical context only and is superseded wherever it differs.
 
 ## 1. Visual Direction and Principles
 
@@ -19,7 +21,7 @@ Brand: `ColdChain Pro`, geometric sans-serif wordmark with a simple snowflake ma
 
 ## 2. Color Tokens
 
-These are the implementation-ready starting tokens. Source files: `frontend/src/styles/tokens/colors.ts` and the `@theme` block in `frontend/src/styles/globals.css` (consumed by Tailwind CSS v4). Components must use Tailwind token utilities only; no `*.module.css` files or arbitrary hex utilities (enforced by review per `frontend/skill-docs/13-review-checklist.md`).
+These implementation tokens mirror the HTML mockups. Source files: `frontend/src/styles/tokens/colors.ts` and the `@theme` block in `frontend/src/styles/globals.css` (consumed by Tailwind CSS v4). Components use Tailwind token utilities for brand/status colors and the mockup's own Tailwind palette utilities (`slate-*`, `emerald-*`, `amber-*`, `rose-*`, `blue-*`) for borders, chips and icon tints; no `*.module.css` files.
 
 | Token                  | Hex       | Usage                                   |
 | ---------------------- | --------- | --------------------------------------- |
@@ -76,11 +78,11 @@ For rescue candidates visually distinguish **recommended**, **eligible**, **requ
 
 ## 3. Typography
 
-Font stack:
+Font stack (loaded in `src/app/layout.tsx` as `--font-inter` and mapped to `font-sans`/`font-body`):
 
 ```css
 font-family:
-  Poppins,
+  Inter,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -89,60 +91,71 @@ font-family:
   sans-serif;
 ```
 
-| Style     |     Size | Weight | Line height | Usage                      |
-| --------- | -------: | -----: | ----------: | -------------------------- |
-| Display   | 48–56 px |    700 |    1.05–1.1 | Landing hero headline      |
-| H1        |    32 px |    700 |         1.2 | Page title                 |
-| H2        |    24 px |    650 |         1.3 | Section title              |
-| H3        | 18–20 px |    600 |        1.35 | Card title                 |
-| Body      | 14–16 px |    400 |         1.5 | Main content               |
-| Label     | 12–13 px |    500 |         1.4 | Form labels, table headers |
-| Caption   | 11–12 px |    400 |         1.4 | Timestamps, helper text    |
-| KPI value | 28–32 px |    700 |         1.1 | Dashboard metrics          |
+| Style            | Size            |  Weight | Line height | Usage                                         |
+| ---------------- | --------------- | ------: | ----------: | --------------------------------------------- |
+| Landing hero     | 36 / 48 / 46 px |     800 |        1.12 | `text-4xl sm:text-5xl lg:text-[46px]`         |
+| Section heading  | 24 / 30 px      |     700 |         1.2 | `text-2xl sm:text-3xl`                        |
+| Page title / KPI | 24 px / 28 px   |     700 |         1.2 | Dashboard `h1`, KPI values `text-[28px]`      |
+| Card title       | 15–16 px        |     700 |         1.2 | Landing feature titles, dashboard card titles |
+| Body             | 14 / 16–17 px   |     400 |         1.5 | Buttons, nav, paragraphs                      |
+| Label / meta     | 11–12 px        | 500–600 |        1.35 | Form labels, captions, badges, table headers  |
+| Micro            | 10–11 px        | 500–600 |        1.35 | Widget captions (`text-[10px]`, `text-2xs`)   |
 
 Use sentence case for headings and navigation. Never shrink critical operational statuses below readable body/caption sizes.
 
 ## 4. Spacing and Layout System
 
-Use the 4 px base spacing scale only through Tailwind spacing utilities (`p-1`, `p-2`, `p-4`, `gap-4`, ...); no arbitrary spacing values.
+Use Tailwind's 4 px spacing scale (`p-4`, `gap-5`, `space-y-6`, ...) including the half steps in the mockups (`gap-2.5`, `py-3.5`). Exact mockup dimensions are allowed as arbitrary values (`h-[76px]`, `w-[250px]`, `max-w-[235px]`, `w-[340px]`, `min-h-[210px]`, `text-[15px]`).
 
-| Token      | Value |
-| ---------- | ----: |
-| `space.1`  |  4 px |
-| `space.2`  |  8 px |
-| `space.3`  | 12 px |
-| `space.4`  | 16 px |
-| `space.5`  | 20 px |
-| `space.6`  | 24 px |
-| `space.8`  | 32 px |
-| `space.10` | 40 px |
-| `space.12` | 48 px |
-| `space.16` | 64 px |
+| Token     | Value | Token      | Value |
+| --------- | ----: | ---------- | ----: |
+| `space.1` |  4 px | `space.6`  | 24 px |
+| `space.2` |  8 px | `space.8`  | 32 px |
+| `space.3` | 12 px | `space.10` | 40 px |
+| `space.4` | 16 px | `space.12` | 48 px |
+| `space.5` | 20 px | `space.16` | 64 px |
 
-Dashboard shell:
+Dashboard shell (from `dashboard.html`):
 
-- Sidebar: 240–256 px expanded; 72–80 px collapsed.
-- Top bar: 64–72 px high.
-- Main content: 24–32 px outer padding.
-- KPI grid: 4 columns wide desktop, 2 tablet, 1 mobile.
-- Content grid: 12-column css grid or equivalent.
-- Cards: 16–24 px internal padding.
-- Tables and map panels align to the shared grid.
+- Sidebar: `w-[250px]`, `h-16` brand header, nav `px-3.5 py-5 space-y-1.5`, items `px-3.5 py-2.5 rounded-lg`.
+- Top bar: `h-16`, `px-4 sm:px-6`, search `max-w-80`.
+- Main content: `p-4 sm:p-6`, `space-y-6`.
+- KPI grid: `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5`.
+- Content grid: `lg:grid-cols-12 gap-5` with spans 3 / 5 / 4.
+- Cards: `p-5`; landing feature/industry cards `p-5`–`p-6`.
 
-The prototype's required screens use the operations shell; landing-page layout guidance from the style guide is preserved for reference but is not a required MVP screen.
+Landing page (from `landing.html`):
+
+- Nav: `h-[76px]`, container `max-w-7xl px-4 sm:px-6 lg:px-8`.
+- Hero: `py-14 sm:py-16 lg:py-20`, 12-col grid with 6/6 split; right column `min-h-[340px] lg:min-h-[420px]`.
+- Sections: features `py-16 sm:py-20`, industries `pt-4 pb-20`, footer `py-14 sm:py-16`.
 
 ## 5. Shape, Borders and Elevation
 
-| Token            | Value                | Usage                    |
-| ---------------- | -------------------- | ------------------------ |
-| `radius.sm`      | 6 px                 | Inputs, compact chips    |
-| `radius.md`      | 10 px                | Buttons, small panels    |
-| `radius.lg`      | 14 px                | Dashboard cards          |
-| `radius.xl`      | 20 px                | Hero panels, large cards |
-| `radius.full`    | 9999 px              | Pills and avatars        |
-| `border.default` | 1 px solid `#E2E8F0` | Cards and controls       |
+Radii follow the Tailwind defaults the mockups were built with (and are mirrored in `globals.css`/`tokens/radius.ts`):
 
-Prefer subtle shadows; most cards use border plus very light shadow instead of floating. CSS variables: `--shadow-card`, `--shadow-popover` as defined in `frontend/src/styles/tokens/shadow.ts` and `globals.css`.
+| Utility        | Value  | Usage in mockups                                                      |
+| -------------- | ------ | --------------------------------------------------------------------- |
+| `rounded-sm`   | 4 px   | Compact inline elements                                               |
+| `rounded-md`   | 6 px   | Code tags, tiny controls                                              |
+| `rounded-lg`   | 8 px   | Landing nav CTA, sidebar items, inputs, dashboard "View Details"      |
+| `rounded-xl`   | 12 px  | Hero CTAs, icon tiles, map overlays, small widgets                    |
+| `rounded-2xl`  | 16 px  | Dashboard cards/chart/table/map cards, landing feature/industry cards |
+| `rounded-3xl`  | 24 px  | Large marketing surfaces if needed                                    |
+| `rounded-full` | 9999px | Pills, avatars, status dots, icon circles                             |
+
+Elevation tokens (from the mockups):
+
+| Utility             | Value                               | Usage                                   |
+| ------------------- | ----------------------------------- | --------------------------------------- |
+| `shadow-soft`       | `0 1px 2px rgb(15 23 42 / 0.03)`    | Date pill, compact dashboard controls   |
+| `shadow-card`       | `0 2px 10px rgb(15 23 42 / 0.03)`   | Dashboard cards                         |
+| `shadow-card-hover` | `0 6px 18px rgb(15 23 42 / 0.05)`   | KPI card hover                          |
+| `shadow-nav-active` | `0 4px 12px rgb(22 119 255 / 0.35)` | Active sidebar item                     |
+| `shadow-tile-*`     | `0 4px 12px rgb(<tile> / 0.3)`      | KPI icon tiles (brand/green/purple/red) |
+| `shadow-popover`    | `0 8px 24px rgb(15 23 42 / 0.12)`   | Floating map overlay                    |
+
+Landing CTAs and feature cards use the mockup's Tailwind colored shadows (`shadow-md shadow-blue-500/25`, `shadow-lg shadow-blue-600/25`, `shadow-xl shadow-slate-900/10`, `hover:shadow-lg hover:shadow-blue-500/5`). Default border `1px solid #E2E8F0` or mockup opacity variants (`border-slate-200/70`, `border-white/80`, `border-white/5`).
 
 ## 6. Icon System
 
@@ -163,18 +176,20 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 
 ### Buttons
 
-- Primary: brand blue fill, white label, 10 px radius.
-- Secondary: white fill, brand blue text, thin blue-tinted border.
-- Tertiary: transparent background, brand blue text.
-- Danger: red fill or red outline depending on severity.
-- Height 40–44 px standard; 32–36 px compact table actions.
+- Primary: `bg-brand-600` fill (#1665FF), white label, `hover:bg-brand-700`; landing nav uses `rounded-lg px-6 py-2.5 text-sm` with `shadow-md shadow-blue-500/25`; hero/footer use `rounded-xl px-6 py-3` (footer `px-7`) with `shadow-lg shadow-blue-600/25` (`/30` footer) and `hover:-translate-y-0.5`.
+- Secondary: white/90 fill, brand blue text, thin blue-tinted border (`border-brand-600/40`), `rounded-xl px-6 py-3 text-sm`, `shadow-sm`; maps "View Details" uses `rounded-lg bg-brand-500 px-3 py-1.5 text-xs shadow-sm`.
+- Tertiary/ghost: transparent background, dark label.
+- Danger: red fill (`bg-danger`) or outline depending on severity.
+- Compact table actions: `size="sm"` (`rounded-lg px-3 py-1.5 text-xs`).
 - Visible hover, focus, disabled and loading states; disable while mutation pending.
 
 ### Cards and KPI metrics
 
-- White surface on light gray-blue canvas; 1 px cool-gray border; 14 px radius; 20–24 px padding.
-- Title/helper text on top, key value or content below.
-- Dashboard KPI cards show metric label, value, unit (pallets, trucks, bookings) and state.
+- White surface on light gray-blue canvas; dashboard cards `rounded-2xl border border-slate-200/70 p-5 shadow-card`; landing feature cards `rounded-2xl border border-slate-200 p-6` with `hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/5`.
+- KPI cards: icon tile `h-11 w-11 rounded-xl text-white shadow-tile-*` with 20 px icon, label `text-xs text-slate-500`, value `text-[28px] leading-tight font-bold`, helper `text-xs text-brand-500`, right-aligned meta; `hover:shadow-card-hover`.
+- Chart/table/map cards sit in the 12-column grid as spans 3 / 5 / 4 with `rounded-2xl p-5 shadow-card`; table rows use `py-3.5` and `divide-y divide-slate-100`.
+- Status pills: `rounded-full px-2.5 py-1 text-2xs font-semibold` with Tailwind tinted surfaces from the mockups (`bg-emerald-50 text-emerald-600`, `bg-amber-50 text-amber-600`, `bg-rose-50 text-rose-600`, `bg-blue-50 text-blue-600`, `bg-slate-100 text-slate-600`).
+- Charts use Recharts: temperature donut with `colors.temperature` fills, center total label, visible legend with pallets + percent, and `role="img"` wrapper label.
 
 ### Status chips / badges
 
@@ -215,7 +230,7 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 
 ## 8. Navigation and Page Layouts
 
-Navigation shell: deep navy sidebar with brand mark, section links (`Overview`, `Trucks`, `Bookings`, `Emergencies`, `Rescue plans`, `Audit log`) and the active section highlighted. Top bar shows page title, actor/dispatcher label input (for audit attribution) and no authentication UI.
+Navigation shell (from `dashboard.html`): deep navy `w-[250px]` sidebar (`bg-[#0A1D37]`) with brand mark, section links (`Dashboard`, `Trucks`, `Bookings`, `Emergencies`, `Rescue Operations`, `Audit log`) and the active section highlighted with the `#1677FF`→`#1E88FF` gradient + `shadow-nav-active`. White sticky `h-16` top bar with search, notifications bell and "Operations Team" profile; no authentication UI.
 
 Responsive:
 
@@ -264,7 +279,9 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 
 ## 11. Implementation Guardrails
 
-- Keep design tokens in `frontend/src/styles/tokens/*` and the Tailwind `@theme` block in `frontend/src/styles/globals.css`; style components with Tailwind token utilities, never CSS Modules or arbitrary hex values.
+- Convert the HTML mockups (`landing.html`, `dashboard.html`) to React with their exact button, shadow, spacing and radius classes; design tokens in `frontend/src/styles/globals.css` mirror those values (Inter, Tailwind default radii, mockup shadows, mockup animations).
+- Keep design tokens in `frontend/src/styles/tokens/*` and the Tailwind `@theme` block in `globals.css`; style components with Tailwind utilities, never CSS Modules. Mockup-specified arbitrary sizes (`h-[76px]`, `w-[250px]`, `text-[15px]`) and inline-SVG mockup hex attributes are allowed when lifted directly from the HTML.
+- Use Recharts (`recharts`) for dashboard charts; the temperature distribution donut also exposes center total and a legend list.
 - Build reusable components instead of one-off styling; register component folders in `frontend/skill-docs/04-components.md`.
 - Follow layer import direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages` and the `@/` alias.
 - Use real backend data; show loading/empty/error/success/warning/critical states from real API responses.
@@ -275,7 +292,7 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 
 ## Reference: Cold-Chain Design Style Guide
 
-> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ; where this archival guide conflicts with `landing.html` / `dashboard.html` (font family, radii, shadows, colors), the HTML mockups and primary sections win.
 
 ### Cold-Chain Logistics UI Design Style Guide
 
@@ -629,7 +646,7 @@ public/
 
 ## Reference: Landing Page Content & Copy
 
-> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ; where this archival guide conflicts with `landing.html` / `dashboard.html` (font family, radii, shadows, colors), the HTML mockups and primary sections win.
 
 ### ColdChain Pro — Landing Page Content & Copy Extraction
 

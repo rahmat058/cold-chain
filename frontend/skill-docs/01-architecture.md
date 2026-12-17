@@ -10,8 +10,8 @@ Requirement sources: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`
 | ---------------------------- | ----------------------------------------------- |
 | `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers   |
 | `src/app/providers.tsx`      | client TanStack Query provider (`"use client"`) |
-| `src/app/page.tsx`           | `/` operations console entry                    |
-| `src/app/<segment>/page.tsx` | route entry for an operations screen (planned)  |
+| `src/app/page.tsx`           | `/` marketing landing entry                     |
+| `src/app/<segment>/page.tsx` | route entry for each operations screen (built)  |
 
 Server Components are the default. Add `"use client"` only where hooks, local state, TanStack Query or browser APIs are needed.
 
@@ -76,12 +76,13 @@ Rules:
 | ----------------------------------------------------- | ------------------------------ | ----------------------------------- | -------------------- |
 | Landing page (marketing)                              | `/`                            | `pages/marketing/Landing`           | built                |
 | Dashboard overview                                    | `/dashboard`                   | `pages/operations/Dashboard`        | built (live summary) |
-| Trucks list + create/edit                             | `/trucks`                      | `pages/operations/Trucks`           | planned              |
-| Bookings list + booking form                          | `/bookings`                    | `pages/operations/Bookings`         | planned              |
-| Emergencies list + create                             | `/emergencies`                 | `pages/operations/Emergencies`      | planned              |
-| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]`   | `pages/operations/EmergencyDetail`  | planned              |
-| Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `pages/operations/RescuePlanDetail` | planned              |
-| Audit log list                                        | `/audit-logs`                  | `pages/operations/AuditLog`         | planned              |
+| Trucks list + create/edit                             | `/trucks`                      | `pages/operations/Trucks`           | built                |
+| Bookings list + booking form                          | `/bookings`                    | `pages/operations/Bookings`         | built                |
+| Emergencies list + create                             | `/emergencies`                 | `pages/operations/Emergencies`      | built                |
+| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]`   | `pages/operations/EmergencyDetail`  | built                |
+| Rescue operations list                                | `/rescue-plans`                | `pages/operations/RescuePlans`      | built                |
+| Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `pages/operations/RescuePlanDetail` | built                |
+| Audit log list                                        | `/audit-logs`                  | `pages/operations/AuditLog`         | built                |
 
 No login, signup or authentication screens are built; authentication is out of scope.
 

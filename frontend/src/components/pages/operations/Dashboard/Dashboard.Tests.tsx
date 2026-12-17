@@ -13,6 +13,9 @@ vi.mock('./Dashboard.Services', async (importOriginal) => {
 
 const mockedLoadDashboardData = vi.mocked(loadDashboardData)
 
+const recent = new Date().toISOString()
+const upcoming = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString()
+
 const sampleData: DashboardData = {
   overview: {
     totalTrucks: 5,
@@ -44,8 +47,8 @@ const sampleData: DashboardData = {
       bookingId: 'booking-1',
       shipmentId: 'shipment-1',
       status: 'CONFIRMED',
-      createdAt: '2026-12-20T10:00:00.000Z',
-      updatedAt: '2026-12-20T10:00:00.000Z',
+      createdAt: recent,
+      updatedAt: recent,
       shipment: {
         id: 'shipment-1',
         reference: 'SHIP-1001',
@@ -56,7 +59,7 @@ const sampleData: DashboardData = {
         destination: 'Chattogram',
         urgency: 'HIGH',
         status: 'BOOKED',
-        deliveryBy: '2026-12-20T16:50:00.000Z',
+        deliveryBy: upcoming,
       },
       allocations: [
         {
@@ -80,8 +83,8 @@ const sampleData: DashboardData = {
       status: 'DETECTED',
       description: 'Cooling unit failed en route',
       observedTemp: null,
-      createdAt: '2026-12-20T12:45:00.000Z',
-      updatedAt: '2026-12-20T12:45:00.000Z',
+      createdAt: recent,
+      updatedAt: recent,
       affectedShipments: [
         {
           shipmentId: 'shipment-1',
@@ -113,8 +116,7 @@ describe('Dashboard page', () => {
 
   it('renders KPI metrics, the temperature distribution, shipments and fleet map from API data', async () => {
     mockedLoadDashboardData.mockResolvedValue(sampleData)
-    const onNavigate = vi.fn()
-    renderWithProviders(<Dashboard onNavigate={onNavigate} />)
+    renderWithProviders(<Dashboard />)
 
     expect(await screen.findByText('SHIP-1001')).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
@@ -144,12 +146,13 @@ describe('Dashboard page', () => {
     expect(screen.getByText('Cooling unit failure')).toBeInTheDocument()
 
     const shipmentsSection = screen.getByRole('region', { name: 'Recent Shipments' })
-    await userEvent.click(within(shipmentsSection).getByRole('button', { name: 'View All' }))
-    expect(onNavigate).toHaveBeenCalledWith('bookings')
+    expect(within(shipmentsSection).getByRole('link', { name: 'View All' })).toHaveAttribute('href', '/bookings')
 
-    const fleetSection = screen.getByRole('article', { name: 'Live Fleet Map' })
-    await userEvent.click(within(fleetSection).getByRole('button', { name: 'View Details' }))
-    expect(onNavigate).toHaveBeenCalledWith('emergencies')
+    const fleetSection = screen.getByRole('region', { name: 'Live Fleet Map' })
+    expect(within(fleetSection).getByRole('link', { name: 'View Details' })).toHaveAttribute(
+      'href',
+      '/emergencies/emergency-1',
+    )
   })
 
   it('shows the empty state when there is no fleet data', async () => {

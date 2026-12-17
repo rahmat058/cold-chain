@@ -1,18 +1,15 @@
-import type { OperationsSection } from '@/components/templates'
 import type { Booking } from '@/services/bookings'
 import type { DashboardOverview } from '@/services/dashboard'
 import type { Emergency } from '@/services/emergencies'
 import type { Truck } from '@/services/trucks'
+
+export type DashboardRange = '24h' | '7d' | '30d'
 
 export interface DashboardData {
   overview: DashboardOverview
   trucks: Truck[]
   bookings: Booking[]
   emergencies: Emergency[]
-}
-
-export interface DashboardProps {
-  onNavigate?: (section: OperationsSection) => void
 }
 
 export type TemperatureBucketKey = 'frozen' | 'chilled' | 'ambient'
@@ -22,6 +19,11 @@ export interface TemperatureBucket {
   label: string
   pallets: number
   percent: number
+}
+
+export interface DashboardHeaderProps {
+  range: DashboardRange
+  onRangeChange: (range: DashboardRange) => void
 }
 
 export interface DashboardKpiRowProps {
@@ -34,18 +36,14 @@ export interface DashboardChartsProps {
 
 export interface DashboardShipmentsProps {
   bookings: Booking[]
-  onViewAll?: () => void
 }
 
 export interface DashboardFleetMapProps {
   trucks: Truck[]
   emergencies?: Emergency[]
-  onViewAll?: () => void
-  onViewDetails?: () => void
 }
 
 export interface DashboardSectionLinkProps {
   label: string
-  onClick?: () => void
-  disabled?: boolean
+  href: string
 }

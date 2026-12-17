@@ -41,16 +41,18 @@ Use this before a merge or before calling a task done.
 
 ## Styling and design guardrails
 
-| Check                     | Fails when                                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------------------- |
-| Tailwind only             | a `*.module.css` file, inline `<style>`, or separate stylesheet is used                       |
-| no arbitrary hex          | `bg-[#1a1a1a]` or `text-[#333]` instead of a theme token utility                              |
-| tokens only               | arbitrary spacing like `p-[13px]` outside the 4 px token scale                                |
-| class merging             | conditional classes joined by string concat instead of `cn()` from `@/utils/ClassNames.Utils` |
-| design guardrail followed | component ignores `frontend/skill-docs/03-design-tokens.md` or assignment `DESIGN.md`         |
-| status not color-only     | temperature/operation status shown only by color, no label/icon                               |
-| theme/focus               | dark variables break contrast or keyboard focus has no visible outline                        |
-| responsive behavior       | critical capacity/temperature hidden on mobile                                                |
+| Check                     | Fails when                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Tailwind only             | a `*.module.css` file, inline `<style>`, or separate stylesheet is used                                      |
+| mockup fidelity           | landing/dashboard button, shadow, spacing or radius differs from `landing.html` / `dashboard.html`           |
+| mockup hexes              | brand/status colors use raw hex utilities instead of theme tokens (inline-SVG mockup attributes are allowed) |
+| mockup sizing             | arbitrary sizes are invented instead of lifted from the HTML mockups                                         |
+| class merging             | conditional classes joined by string concat instead of `cn()` from `@/utils/ClassNames.Utils`                |
+| design guardrail followed | component ignores `frontend/skill-docs/03-design-tokens.md` or assignment `DESIGN.md`                        |
+| charts                    | dashboard chart does not use Recharts or exposes no label/legend alternative                                 |
+| status not color-only     | temperature/operation status shown only by color, no label/icon                                              |
+| theme/focus               | dark variables break contrast or keyboard focus has no visible outline                                       |
+| responsive behavior       | critical capacity/temperature hidden on mobile                                                               |
 
 ## Data and state
 

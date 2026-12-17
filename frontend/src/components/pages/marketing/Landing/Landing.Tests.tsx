@@ -9,7 +9,7 @@ describe('Landing page', () => {
     const startLinks = screen.getAllByRole('link', { name: 'Get Started' })
     expect(startLinks.length).toBeGreaterThan(0)
     startLinks.forEach((link) => expect(link).toHaveAttribute('href', '/dashboard'))
-    expect(screen.getByRole('link', { name: /Start Booking/ })).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: /Start Booking/ })).toHaveAttribute('href', '/bookings')
   })
 
   it('renders the key feature and industry sections', () => {

@@ -129,8 +129,8 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 ## Styling and UX
 
-- Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`. Never create `*.module.css` files or arbitrary hex/spacing utilities; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-lg`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes.
-- Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Poppins/system sans, status colors paired with labels/icons, temperature status mapping.
+- Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`, matching the root HTML mockups `landing.html` and `dashboard.html` (Inter, Tailwind radii, mockup shadows/spacing). Never create `*.module.css` files; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-xl`, `shadow-card`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes. Mockup-specified arbitrary sizes and inline-SVG hex attributes lifted directly from the HTML are allowed.
+- Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
 - Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
 - Refresh/invalidate affected TanStack Query data after mutations.
 - Accessibility: semantic markup, visible keyboard focus, labels on inputs, `alt` on images, accessible names on icon-only buttons, no status conveyed by color alone, keyboard-operable dialogs, reduced-motion support.
@@ -166,21 +166,3 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 - `testing-writer` — Write TESTING.md (skills/testing-writer/TESTING.md) covering test strategy, unit/API/integration/concurrency/UI/database testing from the migrated ColdChain Pro requirements and project docs.
 
 Skill sources live in `skills/<name>/SKILL.md`; each writer skill keeps its output doc (without numeric prefix) beside `SKILL.md`, and the design-system writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`. Generated copies live in `.commandcode/skills/<name>/SKILL.md` and contain only `SKILL.md`; never edit generated copies.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->

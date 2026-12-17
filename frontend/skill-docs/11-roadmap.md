@@ -4,39 +4,32 @@ The frontend runs on **Next.js latest (16.5.2) App Router** + React 19 + TypeScr
 
 ## Configured now
 
-| Need                | Tool                                                     | Location                                                                                                                             |
-| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Framework / routing | Next.js latest App Router                                | `src/app/`                                                                                                                           |
-| Server state        | TanStack Query                                           | `src/app/providers.tsx`, page/domain services                                                                                        |
-| Styling             | Tailwind CSS v4 + design tokens + assignment style guide | `src/styles/`, `postcss.config.mjs`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
-| Tests               | Vitest + Testing Library                                 | `vitest.config.ts`, `src/test/*`                                                                                                     |
-| HTTP boundary       | Axios `http` wrapper with typed `ApiError`               | `src/services/http/`                                                                                                                 |
+| Need                | Tool                                                        | Location                                                                                                                             |
+| ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework / routing | Next.js latest App Router                                   | `src/app/`                                                                                                                           |
+| Server state        | TanStack Query                                              | `src/app/providers.tsx`, page/domain services                                                                                        |
+| Styling             | Tailwind CSS v4 + design tokens matched to the HTML mockups | `src/styles/`, `postcss.config.mjs`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
+| Charts              | Recharts                                                    | `src/components/pages/operations/Dashboard/Parts/DashboardCharts.Component.tsx`                                                      |
+| Tests               | Vitest + Testing Library                                    | `vitest.config.ts`, `src/test/*`                                                                                                     |
+| HTTP boundary       | Axios `http` wrapper with typed `ApiError`                  | `src/services/http/`                                                                                                                 |
 
 No Redux/store/saga is planned. Forms use local state + Zod validation and the service/TanStack Query mutation pattern.
 
 ## Built end to end
 
-| Route        | Component              | Shell      | Data                                                                                                                           |
-| ------------ | ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `/`          | `marketing/Landing`    | none       | static marketing content from `DESIGN.md` (links to `/dashboard`)                                                              |
-| `/dashboard` | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → dashboard overview + trucks + bookings + emergencies services (`GET /api/dashboard/overview`, lists) |
+| Route                          | Component                     | Shell      | Data                                                                                                                                    |
+| ------------------------------ | ----------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                            | `marketing/Landing`           | none       | static marketing page converted from `landing.html` (links to `/dashboard`, `/bookings`, `/emergencies`)                                |
+| `/dashboard`                   | `operations/Dashboard`        | MainLayout | `Dashboard.Services.ts` → overview + trucks + bookings + emergencies (`GET /api/dashboard/overview`, lists); Recharts temperature donut |
+| `/trucks`                      | `operations/Trucks`           | MainLayout | `services/trucks` list/create/update with filters, pagination and form validation                                                       |
+| `/bookings`                    | `operations/Bookings`         | MainLayout | `services/bookings` list/create (Idempotency-Key)/cancel with filters, pagination and conflict handling                                 |
+| `/emergencies`                 | `operations/Emergencies`      | MainLayout | `services/emergencies` list/create + `services/trucks` picker                                                                           |
+| `/emergencies/[emergencyId]`   | `operations/EmergencyDetail`  | MainLayout | `services/emergencies` detail + `services/rescue` plan generation                                                                       |
+| `/rescue-plans`                | `operations/RescuePlans`      | MainLayout | aggregates `GET /api/emergencies` + `GET /api/emergencies/:id` plan summaries                                                           |
+| `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | MainLayout | `services/rescue` detail + approve/reject with version conflict refresh                                                                 |
+| `/audit-logs`                  | `operations/AuditLog`         | MainLayout | `services/audit` filter bar, pagination and metadata summary                                                                            |
 
-`src/app/dashboard/page.tsx` renders the operations console shell with local section state until each screen route is added. `src/app/page.tsx` renders the landing page designed from the supplied mockups.
-
-## Operations screens still to wire
-
-Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`:
-
-| Screen                                                | Route                          | Component folder              | Backend services                          |
-| ----------------------------------------------------- | ------------------------------ | ----------------------------- | ----------------------------------------- |
-| Trucks list + create/edit                             | `/trucks`                      | `operations/Trucks`           | `services/trucks`                         |
-| Bookings list + booking form                          | `/bookings`                    | `operations/Bookings`         | `services/bookings`                       |
-| Emergencies list + create                             | `/emergencies`                 | `operations/Emergencies`      | `services/emergencies`                    |
-| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]`   | `operations/EmergencyDetail`  | `services/emergencies`, `services/rescue` |
-| Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | `services/rescue`                         |
-| Audit log list                                        | `/audit-logs`                  | `operations/AuditLog`         | `services/audit`                          |
-
-All domain services (`services/trucks`, `services/bookings`, `services/emergencies`, `services/rescue`, `services/audit`, `services/dashboard`) are implemented and tested against the API contract; wiring the remaining screens onto them is the next step.
+All PRD FR-08 operations screens are wired to the real backend APIs; mutations invalidate affected queries and show loading/empty/error/pending/conflict states.
 
 ## Order to wire
 

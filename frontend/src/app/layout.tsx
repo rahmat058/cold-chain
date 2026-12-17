@@ -1,18 +1,18 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
-import { Poppins } from 'next/font/google'
+import { Inter } from 'next/font/google'
 import { Providers } from './providers'
 import '../index.css'
 
-const poppins = Poppins({
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-poppins',
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-inter',
   display: 'swap',
 })
 
 export const metadata: Metadata = {
-  title: 'ColdChain Pro — Cold-Chain Logistics Platform',
+  title: 'ColdChain — Smart Capacity. Safe Deliveries.',
   description:
     'B2B cold-chain cargo capacity and emergency re-allocation platform for temperature-sensitive shipments.',
   icons: { icon: '/brand/coldchain-mark.svg' },
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={`${inter.variable} scroll-smooth`}>
       <body>
         <Providers>{children}</Providers>
       </body>

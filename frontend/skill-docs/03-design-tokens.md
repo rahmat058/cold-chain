@@ -1,8 +1,8 @@
 # Design tokens
 
-Tokens are the only place a raw visual value lives. Tailwind CSS v4 reads these tokens from the `@theme` block in `src/styles/globals.css`, so components use token-backed Tailwind utility classes (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-lg`) instead of CSS Modules, hardcoded hex colors or magic numbers.
+Tokens are the only place a shared visual value lives. Tailwind CSS v4 reads these tokens from the `@theme` block in `src/styles/globals.css`, so components use token-backed Tailwind utility classes (`bg-brand-600`, `text-text-secondary`, `rounded-xl`, `shadow-card`, ...) instead of CSS Modules or hardcoded hex colors.
 
-Design assignment source: the full Cold-Chain UI design style guide is embedded in `frontend/skill-docs/design-system-writer/DESIGN.md` (reference section) with assets in `frontend/skill-docs/design-system-writer/assets/`. This document is the frontend implementation guardrail for those tokens.
+**Visual source of truth:** the root HTML mockups `landing.html` and `dashboard.html` are the canonical reference for typography, spacing, buttons, radii, borders and shadows. `frontend/skill-docs/design-system-writer/DESIGN.md` summarises the same direction. When a mockup differs from older guidance in the archival reference sections, the mockups win.
 
 ## Files
 
@@ -17,52 +17,53 @@ Design assignment source: the full Cold-Chain UI design style guide is embedded 
 | `src/styles/tokens/breakpoints.ts` | mobile, tablet, desktop widths                            |
 | `src/styles/tokens/zIndex.ts`      | stacking order                                            |
 | `src/styles/tokens/index.ts`       | one import point                                          |
-| `src/styles/globals.css`           | Tailwind import, `@theme` tokens and light/dark variables |
+| `src/styles/globals.css`           | Tailwind import, `@theme` tokens, keyframes and utilities |
 | `postcss.config.mjs`               | Tailwind v4 PostCSS plugin (`@tailwindcss/postcss`)       |
 
 ## Color tokens
 
-| Token                  | Hex       | Usage                                   |
-| ---------------------- | --------- | --------------------------------------- |
-| `color.brand.25`       | `#EBF3FF` | Hero badge icon backgrounds             |
-| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                   |
-| `color.brand.100`      | `#DBEAFE` | Selected states, subtle highlights      |
-| `color.brand.200`      | `#BFDBFE` | Feature icon borders                    |
-| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                |
-| `color.brand.450`      | `#1E88FF` | Active navigation gradient end          |
-| `color.brand.500`      | `#1677FF` | Dashboard accent and active navigation  |
-| `color.brand.600`      | `#1665FF` | Primary buttons and landing actions     |
-| `color.brand.700`      | `#1456D9` | Hover / pressed primary                 |
-| `color.navy.950`       | `#081C36` | Landing footer background               |
-| `color.navy.900`       | `#0A1D37` | Dashboard sidebar and dark navigation   |
-| `color.navy.800`       | `#102847` | Sidebar status card surface             |
-| `color.text.primary`   | `#0F172A` | Dashboard headings and values           |
-| `color.text.heading`   | `#0B192C` | Landing headings                        |
-| `color.text.secondary` | `#64748B` | Supporting text                         |
-| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders         |
-| `color.surface`        | `#FFFFFF` | Cards and main surfaces                 |
-| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers |
-| `color.canvas`         | `#F4F7FC` | Dashboard background                    |
-| `color.hero`           | `#F4F8FF` | Landing hero background                 |
-| `color.map.surface`    | `#EEF4FB` | Landing route widget surface            |
-| `color.map.land`       | `#E8F0FA` | Landing route map background            |
-| `color.map.canvas`     | `#EEF2F6` | Dashboard fleet map background          |
-| `color.border`         | `#E2E8F0` | Card and input borders                  |
-| `color.success`        | `#16A34A` | Normal / healthy state                  |
-| `color.warning`        | `#D97706` | Attention required                      |
-| `color.danger`         | `#DC2626` | Temperature breach / cooling failure    |
-| `color.info`           | `#0284C7` | Informational status                    |
-| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket               |
-| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket              |
-| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket              |
-| `color.accent.green`   | `#10B981` | Active trucks metric tile               |
-| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile           |
-| `color.accent.red`     | `#EF4444` | Alerts metric tile and map callouts     |
-| `color.accent.online`  | `#22C55E` | Live and system-online indicators       |
+| Token                  | Hex       | Usage                                                     |
+| ---------------------- | --------- | --------------------------------------------------------- |
+| `color.brand.25`       | `#EBF3FF` | Hero quick-feature icon circles                           |
+| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                                     |
+| `color.brand.100`      | `#DBEAFE` | Selected states, eyebrow pills                            |
+| `color.brand.200`      | `#BFDBFE` | Feature icon borders                                      |
+| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                                  |
+| `color.brand.450`      | `#1E88FF` | Active sidebar gradient end                               |
+| `color.brand.500`      | `#1677FF` | Dashboard actions, active sidebar start, chart highlights |
+| `color.brand.600`      | `#1665FF` | Landing primary buttons, links, hero accent               |
+| `color.brand.700`      | `#1456D9` | Hover / pressed primary                                   |
+| `color.navy.950`       | `#081C36` | Landing footer background                                 |
+| `color.navy.900`       | `#0A1D37` | Dashboard sidebar                                         |
+| `color.navy.800`       | `#102847` | Sidebar status card surface                               |
+| `color.text.primary`   | `#0F172A` | Dashboard headings and values                             |
+| `color.text.heading`   | `#0B192C` | Landing headings                                          |
+| `color.text.secondary` | `#64748B` | Supporting text                                           |
+| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders                           |
+| `color.surface`        | `#FFFFFF` | Cards and main surfaces                                   |
+| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers                   |
+| `color.canvas`         | `#F4F7FC` | Dashboard background                                      |
+| `color.hero`           | `#F4F8FF` | Landing hero background                                   |
+| `color.map.surface`    | `#EEF4FB` | Landing route widget surface                              |
+| `color.map.land`       | `#E8F0FA` | Landing route map background                              |
+| `color.map.canvas`     | `#EEF2F6` | Fleet map background                                      |
+| `color.map.road`       | `#D5E3F4` | Landing route widget road lines                           |
+| `color.border`         | `#E2E8F0` | Card and input borders                                    |
+| `color.success`        | `#16A34A` | Normal / healthy state                                    |
+| `color.warning`        | `#D97706` | Attention required                                        |
+| `color.danger`         | `#DC2626` | Temperature breach / cooling failure                      |
+| `color.info`           | `#0284C7` | Informational status                                      |
+| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket                                 |
+| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                |
+| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                |
+| `color.accent.green`   | `#10B981` | Active trucks metric tile                                 |
+| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                             |
+| `color.accent.red`     | `#EF4444` | Alerts metric tile, map callouts, notification badges     |
+| `color.accent.online`  | `#22C55E` | Live and system-online indicators                         |
 
-Status chips use the Tailwind palette surfaces from the dashboard mockup (`bg-emerald-50 text-emerald-600`, `bg-amber-50 text-amber-600`, `bg-blue-50 text-blue-600`, `bg-rose-50 text-rose-600`, `bg-slate-100 text-slate-600`) so alert, trend and map colors stay consistent across screens.
+The mockups also use standard Tailwind neutral/status palettes directly (`slate-*`, `emerald-*`, `amber-*`, `rose-*`, `blue-*`) for borders, table dividers, status chips and icon tints. Keep those exact utilities from the mockups rather than inventing new hex tokens.
 
-### Temperature and operational status mapping
+### Operational status mapping
 
 Use the same mapping in cards, tables, chips, alerts, map markers and charts:
 
@@ -73,13 +74,15 @@ Use the same mapping in cards, tables, chips, alerts, map markers and charts:
 | Out of range / critical     | `#DC2626` | Breach / Critical | alert triangle / fan alert  |
 | Sensor unavailable          | `#64748B` | No signal         | thermometer-off             |
 
-Status is never conveyed by color alone: pair it with a readable label and/or icon. Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; emergency types `COOLING_FAILURE`, `TEMPERATURE_BREACH`; emergency severity `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`; rescue allocation statuses `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`. For rescue candidates visually distinguish **recommended**, **eligible**, **requires approval** and **blocked/ineligible** with label + icon + color.
+Status is never conveyed by color alone: pair it with a readable label and/or icon. Label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; emergency types `COOLING_FAILURE`, `TEMPERATURE_BREACH`; emergency severity `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`; rescue allocation statuses `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`. Visually distinguish rescue candidates **recommended**, **eligible**, and **blocked/ineligible** with label + color.
 
 ## Typography
 
+The mockups load **Inter** (weights 400–800). `src/app/layout.tsx` loads it with `next/font/google` as `--font-inter`; `globals.css` maps it to `font-sans` and `font-body`.
+
 ```css
 font-family:
-  Poppins,
+  Inter,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -88,61 +91,89 @@ font-family:
   sans-serif;
 ```
 
-| Style     |     Size | Weight | Line height | Usage                                               |
-| --------- | -------: | -----: | ----------: | --------------------------------------------------- |
-| Display   | 48–56 px |    700 |    1.05–1.1 | Landing hero headline (`text-hero`, `leading-hero`) |
-| H1        |    32 px |    700 |         1.2 | Page title                                          |
-| H2        |    24 px |    650 |         1.3 | Section title                                       |
-| H3        | 18–20 px |    600 |        1.35 | Card title                                          |
-| Body      | 14–16 px |    400 |         1.5 | Main content                                        |
-| Label     | 12–13 px |    500 |         1.4 | Form labels, table headers                          |
-| Caption   | 11–12 px |    400 |         1.4 | Timestamps, helper text                             |
-| KPI value | 28–32 px |    700 |         1.1 | Dashboard metrics (`text-kpi`)                      |
+The Tailwind type scale matches the mockups' default scale:
 
-Use sentence case for headings and navigation. Do not shrink critical operational statuses below readable body/caption sizes.
+| Utility     | Size  | Usage in mockups                                       |
+| ----------- | ----- | ------------------------------------------------------ |
+| `text-2xs`  | 11 px | Custom token for `text-[11px]` micro labels / badges   |
+| `text-xs`   | 12 px | Table headers, captions, small meta                    |
+| `text-sm`   | 14 px | Nav links, buttons, body copy, form labels             |
+| `text-base` | 16 px | Hero paragraph (`sm:text-[17px]`), section subtitles   |
+| `text-lg`   | 18 px | Card/section titles                                    |
+| `text-xl`   | 20 px | Wordmark                                               |
+| `text-2xl`  | 24 px | Page titles, section headings (`sm:text-3xl`)          |
+| `text-3xl`  | 30 px | Section headings on desktop                            |
+| `text-4xl`  | 36 px | Hero headline on mobile (`sm:text-5xl lg:text-[46px]`) |
+| `text-5xl`  | 48 px | Hero headline on tablet                                |
+| `text-6xl`  | —     | Not used                                               |
 
-## Spacing
+Custom tokens `text-kpi` (28 px), `text-display` (32 px), `text-hero` (52 px), `text-xxl` (24 px) remain available, and custom sizes `text-[10px]`, `text-[15px]`, `text-[17px]`, `text-[28px]`, `text-[46px]` are allowed where they reproduce mockup classes exactly. Weights: `font-regular` 400, `font-medium` 500, `font-semibold` 600, `font-bold` 700, `font-extrabold` 800. Headings use `tracking-tight`. Landing hero uses `leading-[1.12]`; dashboard page titles use `leading-tight`.
 
-Use a 4 px base spacing scale only:
+Use sentence case for headings and navigation. Never shrink critical operational statuses below readable body/caption sizes.
 
-| Token      | Value |
-| ---------- | ----: |
-| `space.1`  |  4 px |
-| `space.2`  |  8 px |
-| `space.3`  | 12 px |
-| `space.4`  | 16 px |
-| `space.5`  | 20 px |
-| `space.6`  | 24 px |
-| `space.8`  | 32 px |
-| `space.10` | 40 px |
-| `space.12` | 48 px |
-| `space.16` | 64 px |
+## Spacing and layout
 
-Dashboard shell: sidebar 240–256 px expanded / 72–80 px collapsed; top bar 64–72 px; main content 24–32 px outer padding; KPI grid 4 columns wide desktop, 2 tablet, 1 mobile; content 12-column grid; cards 16–24 px internal padding. Landing-page layout rules are reference-only for this prototype.
+Use Tailwind's 4 px spacing scale (`1` = 4 px). The mockups also use half steps (`gap-2.5` = 10 px, `py-3.5` = 14 px, `gap-1.5` = 6 px). Exact mockup dimensions are allowed as arbitrary values:
+
+- Landing header: `h-[76px]`, page container `max-w-7xl px-4 sm:px-6 lg:px-8`.
+- Landing hero: `py-14 sm:py-16 lg:py-20`, right widget column `min-h-[340px] lg:min-h-[420px]`, floating cards `max-w-[235px]`, `w-[340px]`.
+- Dashboard shell: sidebar `w-[250px]`, top bar `h-16`, main padding `p-4 sm:p-6`, vertical rhythm `space-y-6` (24 px).
+- KPI grid: `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5`.
+- Content grid: `lg:grid-cols-12 gap-5` with spans 3 / 5 / 4.
+- Cards: `p-5` (20 px) for dashboard cards; landing feature/industry cards `p-5`/`p-6`.
+- Table row padding: `py-3.5` (14 px), header `pb-3`.
 
 ## Shape, borders and elevation
 
-| Token            | Value                | Usage                    |
-| ---------------- | -------------------- | ------------------------ |
-| `radius.sm`      | 6 px                 | Inputs, compact chips    |
-| `radius.md`      | 10 px                | Buttons, small panels    |
-| `radius.lg`      | 14 px                | Dashboard cards          |
-| `radius.xl`      | 20 px                | Hero panels, large cards |
-| `radius.full`    | 9999 px              | Pills and avatars        |
-| `border.default` | 1 px solid `#E2E8F0` | Cards and controls       |
+Radii use the Tailwind default scale the mockups were built with:
 
-Prefer borders plus subtle shadows; use `--shadow-card` and `--shadow-popover` instead of heavy floating effects.
+| Utility        | Value  | Usage in mockups                                                     |
+| -------------- | ------ | -------------------------------------------------------------------- |
+| `rounded-sm`   | 4 px   | Compact inline elements                                              |
+| `rounded-md`   | 6 px   | Code tags, tiny controls                                             |
+| `rounded-lg`   | 8 px   | Landing nav CTA, dashboard "View Details", inputs, sidebar nav items |
+| `rounded-xl`   | 12 px  | Hero CTA buttons, icon tiles, map overlays, small feature panels     |
+| `rounded-2xl`  | 16 px  | Dashboard KPI/chart/table/map cards, landing feature/industry cards  |
+| `rounded-3xl`  | 24 px  | Large marketing surfaces if needed                                   |
+| `rounded-full` | 9999px | Pills, avatars, status dots, icon circles                            |
 
-## Responsive breakpoints
+Shadows are tokenised from the mockup values:
 
-| Breakpoint |        Width | Behavior                                                             |
-| ---------- | -----------: | -------------------------------------------------------------------- |
-| Mobile     |     < 640 px | Single-column layout; sidebar becomes drawer; tables scroll or stack |
-| Tablet     |  640–1023 px | Two-column KPI grid; collapsible sidebar; simplified map panel       |
-| Desktop    | 1024–1439 px | Full dashboard shell; 2–3 content columns                            |
-| Wide       |    ≥ 1440 px | Four KPI cards; balanced multi-column dashboard                      |
+| Utility              | Value                               | Usage                                 |
+| -------------------- | ----------------------------------- | ------------------------------------- |
+| `shadow-soft`        | `0 1px 2px rgb(15 23 42 / 0.03)`    | Date pill, compact dashboard controls |
+| `shadow-card`        | `0 2px 10px rgb(15 23 42 / 0.03)`   | Dashboard cards                       |
+| `shadow-card-hover`  | `0 6px 18px rgb(15 23 42 / 0.05)`   | KPI card hover                        |
+| `shadow-nav-active`  | `0 4px 12px rgb(22 119 255 / 0.35)` | Active sidebar item                   |
+| `shadow-tile-brand`  | `0 4px 12px rgb(22 119 255 / 0.3)`  | Shipments KPI icon tile               |
+| `shadow-tile-green`  | `0 4px 12px rgb(16 185 129 / 0.3)`  | Trucks KPI icon tile                  |
+| `shadow-tile-purple` | `0 4px 12px rgb(124 58 237 / 0.3)`  | Pallets KPI icon tile                 |
+| `shadow-tile-red`    | `0 4px 12px rgb(239 68 68 / 0.3)`   | Alerts KPI icon tile                  |
+| `shadow-popover`     | `0 8px 24px rgb(15 23 42 / 0.12)`   | Floating map overlay card             |
 
-Preserve critical alerts and booking actions at every breakpoint. Never hide temperature status or available capacity on mobile.
+Tailwind's default colored shadows are used on landing CTAs and feature cards exactly as in `landing.html` (`shadow-md shadow-blue-500/25`, `shadow-lg shadow-blue-600/25`, `shadow-xl shadow-slate-900/10`, `hover:shadow-lg hover:shadow-blue-500/5`). Borders use `border-slate-200`, `border-slate-200/70`, `border-white/80` and `border-white/5` as shown in the mockups.
+
+### Component recipes from the mockups
+
+- **Primary buttons (landing nav):** `rounded-lg px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-blue-500/25 transition-all hover:-translate-y-0.5`.
+- **Primary buttons (landing hero/footer):** `rounded-xl px-6 py-3 (footer px-7) text-sm shadow-lg shadow-blue-600/25` (`/30` in footer).
+- **Secondary button (landing hero):** `rounded-xl px-6 py-3 text-sm text-brand-600 bg-white/90 border border-brand-600/40 shadow-sm`.
+- **Dashboard small action:** `rounded-lg px-3 py-1.5 text-xs font-medium bg-brand-500 text-white shadow-sm hover:bg-blue-700`.
+- **Sidebar item:** `rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white`; active `bg-gradient-to-r from-brand-500 to-brand-450 text-white shadow-nav-active`.
+- **Dashboard card:** `rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card`.
+- **Landing feature card:** `rounded-2xl border border-slate-200 bg-white p-6 hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/5`.
+- **Status pill:** `rounded-full px-2.5 py-1 text-2xs font-semibold` with `bg-emerald-50 text-emerald-600` / `bg-amber-50 text-amber-600` / `bg-rose-50 text-rose-600` / `bg-blue-50 text-blue-600` / `bg-slate-100 text-slate-600`.
+- **Form control:** `rounded-lg border border-slate-200 bg-surface-subtle px-3.5 py-2 text-sm` with `focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20`.
+- **Table:** card wrapper; header `border-b border-slate-100 text-2xs uppercase tracking-wider text-slate-400`; rows `divide-y divide-slate-100 text-xs`.
+
+## Motion and custom utilities
+
+`globals.css` defines the mockup animations and utilities:
+
+- `.pulse-dot` (landing Live Fleet dot), `.dot-online` (sidebar System Online dot) — both disabled under `prefers-reduced-motion`.
+- `.hero-fade` — landing hero white-to-transparent overlay; switches to the vertical mobile gradient below 1024 px.
+- `.custom-scroll` — thin table scrollbars.
+- Mockup icon bubbles use `feDropShadow` filters defined inline in the landing feature/logo SVGs.
 
 ## How a component reads a token
 
@@ -152,35 +183,25 @@ Use Tailwind utility classes generated from the `@theme` tokens in `globals.css`
 import { cn } from '@/utils/ClassNames.Utils'
 
 export function Card({ className }: { className?: string }) {
-  return <div className={cn('rounded-lg border border-border bg-surface p-4 text-text-primary', className)} />
+  return <div className={cn('rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card', className)} />
 }
 ```
 
 Common token utility mapping:
 
 - Colors: `bg-surface`, `bg-canvas`, `bg-brand-600`, `text-text-primary`, `text-text-secondary`, `text-success`, `text-warning`, `text-danger`, `border-border`, `bg-navy-900`
-- Spacing: `p-1`..`p-16` (4 px scale: `p-1` = 4 px, `p-4` = 16 px)
-- Radius: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-full`
-- Typography: `text-xs`, `text-sm`, `text-md`, `text-lg`, `text-xl`, `text-display`, `font-medium`, `font-semibold`, `font-bold`, `leading-tight`
-- Shadows: `shadow-card`, `shadow-popover`
+- Radius: `rounded-sm`..`rounded-3xl`, `rounded-full`
+- Shadows: `shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-popover` plus mockup colored shadows
+- Typography: `text-2xs`, `text-xs`, `text-sm`, `text-base`, `text-lg`, `text-2xl`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`
 
-Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwind-merge`) so conflicting utilities resolve correctly:
+Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwind-merge`) so conflicting utilities resolve correctly.
 
-```tsx
-const variantClasses = {
-  primary: 'bg-brand-600 text-text-on-brand hover:bg-brand-700',
-  secondary: 'border-brand-500/30 bg-surface text-brand-600 hover:border-brand-500 hover:bg-brand-50',
-} as const
-
-<button className={cn('rounded-md px-4 py-2 font-semibold', variantClasses[variant], className)} />
-```
-
-TypeScript imports token objects only when computing a runtime value, for example a chart width:
+TypeScript imports token objects only when computing a runtime value, for example a chart fill:
 
 ```ts
-import { spacing } from '@/styles/tokens'
+import { colors } from '@/styles/tokens'
 
-const barWidth = spacing[6]
+const chartColors = { frozen: colors.temperature.frozen }
 ```
 
 ## Theme switch
@@ -189,26 +210,28 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 
 ## Typography, icons and accessibility
 
-- Font stack: Poppins/system sans (loaded via `next/font/google` in `src/app/layout.tsx`, exposed as `--font-poppins`). Keep critical operational statuses readable.
-- Icons: one consistent outline icon family; sizes 16 px dense tables, 18 px buttons, 20 px navigation, 24 px feature callouts; stroke width 1.75–2 px; rounded caps/joins; monochrome by default with semantic colors only for status.
-- Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Do not stretch/rotate/add shadows to the mark or mix filled/outline icon styles.
-- WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information.
-- Data tables: header background `#F8FAFC`, header text 11–12 px medium muted navy, row height 52–60 px, subtle dividers, numeric values right-aligned where useful, status chips in a consistent column.
-- Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/thin blue-tinted border; ghost transparent with dark label; danger red fill or outline; heights 40–44 px standard, 32–36 px compact; visible hover/focus/disabled/loading states.
+- Font stack: Inter via `next/font/google` in `src/app/layout.tsx` (`--font-inter`). Keep critical operational statuses readable.
+- Icons: inline SVG mark/feature badges copied from the mockups where bespoke; shared `Icon` atom uses a consistent Lucide-style outline family at 12/14/16/20/24 px with stroke width 1.8–2.2, rounded caps/joins. Monochrome by default with semantic colors only for status.
+- Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. The landing and sidebar brand marks match the mockup SVGs.
+- WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).
+- Data tables: subtle dividers, header text 11–12 px uppercase muted, row padding `py-3.5`, status chips in a consistent column, horizontal scroll via `.custom-scroll`.
+- Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/blue-tinted border; ghost transparent with dark label; danger red fill; visible hover/focus/disabled/loading states; disable while requests are pending.
+- Charts: use **Recharts** (`recharts` dependency) for the dashboard temperature distribution donut with palette from `temperature` tokens, center total label and legend rows; never color-only.
 
 ## Hard rules
 
-| Rule                                      | Why                                                |
-| ----------------------------------------- | -------------------------------------------------- |
-| Tailwind utilities only; no `.module.css` | project styling pattern is Tailwind CSS v4         |
-| No arbitrary hex utilities (`bg-[#...]`)  | use token utilities from `@theme`                  |
-| No magic spacing (`p-[13px]`)             | use the 4 px token scale (`p-1`..`p-16`)           |
-| No new color without a token              | add it to `@theme` + TS tokens; one source updates |
-| Use `cn()` for conditional/merged classes | avoids conflicting utilities and manual joins      |
-| Inline `style` only for a runtime value   | a width from data cannot live in a utility class   |
-| Component never imports `globals.css`     | only `src/index.css` imports it                    |
-| Status never color-only                   | pair with readable label and/or icon               |
-| Reuse existing components/tokens          | no one-off styling or duplicate primitives         |
+| Rule                                                                | Why                                                                                                |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Reproduce `landing.html` / `dashboard.html` spacing, radii, shadows | the HTML mockups are the canonical visual reference                                                |
+| Tailwind utilities only; no `.module.css`                           | project styling pattern is Tailwind CSS v4                                                         |
+| Use token utilities for brand/status colors                         | `globals.css` `@theme` + TS tokens stay in sync                                                    |
+| Mockup-specified arbitrary sizes are allowed                        | e.g. `h-[76px]`, `w-[250px]`, `text-[15px]`, `shadow-[...]` only when lifted directly from mockups |
+| Inline SVG may keep mockup hex attributes                           | logos, feature badges and illustrations copied from mockups                                        |
+| Use `cn()` for conditional/merged classes                           | avoids conflicting utilities and manual joins                                                      |
+| Inline `style` only for a runtime value                             | progress widths and object positions from data                                                     |
+| Component never imports `globals.css`                               | only `src/index.css` imports it                                                                    |
+| Status never color-only                                             | pair with readable label and/or icon                                                               |
+| Reuse existing components/tokens                                    | no one-off styling or duplicate primitives                                                         |
 
 ## Add a token
 

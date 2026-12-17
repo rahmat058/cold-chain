@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderWithProviders } from '@/test/render'
+import { createTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
+import { Trucks } from './Trucks.Layout'
+
+vi.mock('@/services/trucks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/trucks')>()
+  return { ...actual, listTrucks: vi.fn(), createTruck: vi.fn(), updateTruck: vi.fn() }
+})
+
+const mockedListTrucks = vi.mocked(listTrucks)
+const mockedCreateTruck = vi.mocked(createTruck)
+const mockedUpdateTruck = vi.mocked(updateTruck)
+
+const sampleTruck: Truck = {
+  id: 'truck-1',
+  truckNumber: 'TRUCK-001',
+  status: 'AVAILABLE',
+  totalCapacity: 10,
+  allocatedPallets: 8,
+  availablePallets: 2,
+  temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
+  origin: 'Dhaka',
+  destination: 'Chattogram',
+  latitude: 23.81,
+  longitude: 90.41,
+}
+
+describe('Trucks page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedListTrucks.mockResolvedValue({ data: [sampleTruck], meta: { page: 1, limit: 10, total: 1 } })
+    mockedCreateTruck.mockResolvedValue(sampleTruck)
+    mockedUpdateTruck.mockResolvedValue(sampleTruck)
+  })
+
+  it('shows the loading state', () => {
+    mockedListTrucks.mockReturnValue(new Promise(() => undefined))
+    renderWithProviders(<Trucks />)
+    expect(screen.getByText('Loading trucks…')).toBeInTheDocument()
+  })
+
+  it('renders fleet rows with derived capacity and status', async () => {
+    renderWithProviders(<Trucks />)
+    const row = (await screen.findByText('TRUCK-001')).closest('tr')
+    expect(row).not.toBeNull()
+    if (!row) return
+    expect(within(row).getByText('Available')).toBeInTheDocument()
+    expect(within(row).getByText('Dhaka → Chattogram')).toBeInTheDocument()
+    expect(within(row).getByText(/8\/10/)).toBeInTheDocument()
+    expect(within(row).getByText('2 available')).toBeInTheDocument()
+  })
+
+  it('shows an error state with retry', async () => {
+    mockedListTrucks.mockRejectedValueOnce(new Error('Trucks unavailable'))
+    renderWithProviders(<Trucks />)
+    expect(await screen.findByText('Trucks unavailable')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByText('TRUCK-001')).toBeInTheDocument()
+  })
+
+  it('creates a truck through the form', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+    await userEvent.click(screen.getByRole('button', { name: 'Add Truck' }))
+
+    await userEvent.type(screen.getByLabelText('Truck number'), 'TRUCK-010')
+    await userEvent.type(screen.getByLabelText('Total capacity (pallets)'), '12')
+    await userEvent.type(screen.getByLabelText('Min °C'), '-25')
+    await userEvent.type(screen.getByLabelText('Max °C'), '-15')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Truck' }))
+
+    expect(mockedCreateTruck).toHaveBeenCalledOnce()
+    expect(mockedCreateTruck.mock.calls[0]?.[0]).toMatchObject({
+      truckNumber: 'TRUCK-010',
+      totalCapacity: 12,
+      temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
+    })
+  })
+})

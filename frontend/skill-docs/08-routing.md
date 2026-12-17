@@ -10,7 +10,7 @@ Routing uses the **Next.js latest App Router**. There is no separate route table
 | `src/app/providers.tsx`      | client-side TanStack Query provider (`"use client"`) |
 | `src/app/page.tsx`           | `/` marketing landing page entry                     |
 | `src/app/dashboard/page.tsx` | `/dashboard` operations console entry                |
-| `src/app/<segment>/page.tsx` | future route entry for an operations screen          |
+| `src/app/<segment>/page.tsx` | route entry for each operations screen               |
 
 Server Components are the default. Add `"use client"` only to files that need hooks, local state, TanStack Query or browser APIs.
 
@@ -18,16 +18,17 @@ Server Components are the default. Add `"use client"` only to files that need ho
 
 Operations console routes map to component folders under `src/components/pages/operations/`:
 
-| URL                            | Screen                                    | Component folder                    | Status  |
-| ------------------------------ | ----------------------------------------- | ----------------------------------- | ------- |
-| `/`                            | Marketing landing page                    | `pages/marketing/Landing`           | built   |
-| `/dashboard`                   | Operations overview                       | `pages/operations/Dashboard`        | built   |
-| `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | planned |
-| `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | planned |
-| `/emergencies`                 | Emergency list + create                   | `pages/operations/Emergencies`      | planned |
-| `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | planned |
-| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject       | `pages/operations/RescuePlanDetail` | planned |
-| `/audit-logs`                  | Audit log list                            | `pages/operations/AuditLog`         | planned |
+| URL                            | Screen                                    | Component folder                    | Status |
+| ------------------------------ | ----------------------------------------- | ----------------------------------- | ------ |
+| `/`                            | Marketing landing page                    | `pages/marketing/Landing`           | built  |
+| `/dashboard`                   | Operations overview                       | `pages/operations/Dashboard`        | built  |
+| `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | built  |
+| `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | built  |
+| `/emergencies`                 | Emergency list + create                   | `pages/operations/Emergencies`      | built  |
+| `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | built  |
+| `/rescue-plans`                | Rescue operations list                    | `pages/operations/RescuePlans`      | built  |
+| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject       | `pages/operations/RescuePlanDetail` | built  |
+| `/audit-logs`                  | Audit log list                            | `pages/operations/AuditLog`         | built  |
 
 Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching `frontend/skill-docs/05-naming-conventions.md`.
 
@@ -50,4 +51,4 @@ Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching
 | No react-router or manual route maps          | Next.js App Router is the routing layer         |
 | Dynamic segments stay out of the API contract | API paths and screen routes are separate layers |
 
-The `/` entry (`src/app/page.tsx`) renders the marketing `Landing` page and links to `/dashboard`. The `/dashboard` entry (`src/app/dashboard/page.tsx`) renders `MainLayout` with local section state and `Dashboard`; this shell switches to real route entries as screens are wired. See `frontend/skill-docs/01-architecture.md` and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` for screen layouts.
+The `/` entry (`src/app/page.tsx`) renders the marketing `Landing` page and links to `/dashboard` and `/bookings`. Each operations route renders its page Layout inside `MainLayout`; sidebar items link to the real routes above. See `frontend/skill-docs/01-architecture.md` and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` for screen layouts.

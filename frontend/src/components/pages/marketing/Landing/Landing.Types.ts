@@ -1,11 +1,3 @@
-import type { IconName } from '@/components/atoms'
-
-export interface LandingQuickFeature {
-  id: string
-  lines: readonly [string, string]
-  icon: IconName
-}
-
 export interface LandingFeature {
   id: 'allocation' | 'spoilage' | 'recovery' | 'visibility'
   title: string

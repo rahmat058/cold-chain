@@ -3,7 +3,15 @@ import type { Booking } from '@/services/bookings'
 import { getOverview } from '@/services/dashboard'
 import { listEmergencies } from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
-import type { DashboardData, TemperatureBucket, TemperatureBucketKey } from './Dashboard.Types'
+import type { DashboardData, DashboardRange, TemperatureBucket, TemperatureBucketKey } from './Dashboard.Types'
+
+export { formatDateTime, formatEta, formatTemperatureRange } from '@/utils/Format.Utils'
+
+const RANGE_HOURS: Record<DashboardRange, number> = {
+  '24h': 24,
+  '7d': 24 * 7,
+  '30d': 24 * 30,
+}
 
 export async function loadDashboardData(): Promise<DashboardData> {
   const [overview, trucksResult, bookingsResult, emergenciesResult] = await Promise.all([
@@ -21,9 +29,17 @@ export async function loadDashboardData(): Promise<DashboardData> {
   }
 }
 
-export function formatTemperatureRange(minTemp: number, maxTemp: number): string {
-  if (minTemp === maxTemp) return `${minTemp}°C`
-  return `${minTemp}°C to ${maxTemp}°C`
+export function filterByTimeRange<T extends { createdAt: string }>(
+  items: T[],
+  range: DashboardRange,
+  keepItem?: (item: T) => boolean,
+): T[] {
+  const cutoff = Date.now() - RANGE_HOURS[range] * 60 * 60 * 1000
+  return items.filter((item) => {
+    if (keepItem?.(item)) return true
+    const timestamp = new Date(item.createdAt).getTime()
+    return Number.isNaN(timestamp) || timestamp >= cutoff
+  })
 }
 
 export function categorizeTemperature(minTemp: number, maxTemp: number): TemperatureBucketKey {
@@ -54,18 +70,6 @@ export function buildTemperatureBuckets(bookings: Booking[]): TemperatureBucket[
     pallets: totals[key],
     percent: sum > 0 ? Math.round((totals[key] / sum) * 100) : 0,
   }))
-}
-
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return '—'
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
 }
 
 export function formatTime(iso: string): string {

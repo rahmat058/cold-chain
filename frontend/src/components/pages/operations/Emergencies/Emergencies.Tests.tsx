@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderWithProviders } from '@/test/render'
+import { createEmergency, listEmergencies, type Emergency } from '@/services/emergencies'
+import { listTrucks } from '@/services/trucks'
+import { Emergencies } from './Emergencies.Layout'
+
+vi.mock('@/services/emergencies', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/emergencies')>()
+  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn() }
+})
+
+vi.mock('@/services/trucks', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/trucks')>()
+  return { ...actual, listTrucks: vi.fn() }
+})
+
+const mockedListEmergencies = vi.mocked(listEmergencies)
+const mockedCreateEmergency = vi.mocked(createEmergency)
+const mockedListTrucks = vi.mocked(listTrucks)
+
+const sampleEmergency: Emergency = {
+  id: 'emergency-1',
+  truckId: '11111111-1111-4111-8111-111111111111',
+  truckNumber: 'TRUCK-001',
+  type: 'COOLING_FAILURE',
+  severity: 'CRITICAL',
+  status: 'PENDING_APPROVAL',
+  description: 'Compressor failed',
+  observedTemp: -8.5,
+  createdAt: '2026-12-17T08:40:00.000Z',
+  updatedAt: '2026-12-17T08:40:00.000Z',
+  affectedShipments: [
+    {
+      shipmentId: 'shipment-1',
+      shipmentReference: 'SHIP-1001',
+      affectedPallets: 8,
+      requiredMinTemp: -22,
+      requiredMaxTemp: -18,
+    },
+  ],
+}
+
+describe('Emergencies page', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedListEmergencies.mockResolvedValue({ data: [sampleEmergency], meta: { page: 1, limit: 10, total: 1 } })
+    mockedCreateEmergency.mockResolvedValue(sampleEmergency)
+    mockedListTrucks.mockResolvedValue({
+      data: [
+        {
+          id: '11111111-1111-4111-8111-111111111111',
+          truckNumber: 'TRUCK-001',
+          status: 'OUT_OF_SERVICE',
+          totalCapacity: 10,
+          allocatedPallets: 8,
+          availablePallets: 2,
+          temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
+          origin: 'Dhaka',
+          destination: 'Chattogram',
+          latitude: null,
+          longitude: null,
+        },
+      ],
+      meta: { page: 1, limit: 100, total: 1 },
+    })
+  })
+
+  it('lists emergencies with affected cargo summary', async () => {
+    renderWithProviders(<Emergencies />)
+    expect(await screen.findByText('TRUCK-001')).toBeInTheDocument()
+    expect(screen.getAllByText('Cooling failure').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Pending approval').length).toBeGreaterThan(0)
+    expect(screen.getByText('1 shipment · 8 pallets')).toBeInTheDocument()
+  })
+
+  it('creates an emergency and shows affected cargo', async () => {
+    renderWithProviders(<Emergencies />)
+    await screen.findByText('TRUCK-001')
+    await userEvent.click(screen.getByRole('button', { name: 'New Emergency' }))
+    const truckSelect = await screen.findByLabelText('Truck')
+    await waitFor(() => expect(truckSelect).toHaveValue('11111111-1111-4111-8111-111111111111'))
+    await userEvent.type(screen.getByLabelText('Description'), 'Compressor failed')
+    await userEvent.click(screen.getByRole('button', { name: 'Create Emergency' }))
+
+    expect(mockedCreateEmergency).toHaveBeenCalledOnce()
+    expect(mockedCreateEmergency.mock.calls[0]?.[0]).toMatchObject({
+      truckId: '11111111-1111-4111-8111-111111111111',
+      type: 'COOLING_FAILURE',
+      description: 'Compressor failed',
+    })
+  })
+})

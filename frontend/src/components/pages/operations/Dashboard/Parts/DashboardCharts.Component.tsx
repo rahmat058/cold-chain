@@ -1,94 +1,91 @@
+'use client'
+
+import { Cell, Pie, PieChart } from 'recharts'
 import { cn } from '@/utils/ClassNames.Utils'
+import { colors } from '@/styles/tokens'
 import { buildTemperatureBuckets } from '../Dashboard.Services'
 import type { DashboardChartsProps, TemperatureBucketKey } from '../Dashboard.Types'
 
-const chartToneClasses: Record<TemperatureBucketKey, { stroke: string; dot: string }> = {
-  frozen: { stroke: 'stroke-temp-frozen', dot: 'bg-temp-frozen' },
-  chilled: { stroke: 'stroke-temp-chilled', dot: 'bg-temp-chilled' },
-  ambient: { stroke: 'stroke-temp-ambient', dot: 'bg-temp-ambient' },
+const chartColors: Record<TemperatureBucketKey, string> = {
+  frozen: colors.temperature.frozen,
+  chilled: colors.temperature.chilled,
+  ambient: colors.temperature.ambient,
 }
 
-const DONUT_RADIUS = 54
-const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
+const dotClasses: Record<TemperatureBucketKey, string> = {
+  frozen: 'bg-temp-frozen',
+  chilled: 'bg-temp-chilled',
+  ambient: 'bg-temp-ambient',
+}
 
 export function DashboardCharts({ bookings }: DashboardChartsProps) {
   const buckets = buildTemperatureBuckets(bookings)
   const totalPallets = buckets.reduce((sum, bucket) => sum + bucket.pallets, 0)
-
-  const segments = buckets.map((bucket, index) => {
-    const length = (bucket.percent / 100) * DONUT_CIRCUMFERENCE
-    const offset = buckets
-      .slice(0, index)
-      .reduce((sum, previous) => sum + (previous.percent / 100) * DONUT_CIRCUMFERENCE, 0)
-    return { ...bucket, length, offset }
-  })
+  const chartData = buckets.map((bucket) => ({ ...bucket }))
 
   return (
-    <article
-      className="flex flex-col justify-between rounded-xl border border-border bg-surface p-5 shadow-card lg:col-span-3"
+    <div
+      className="flex flex-col justify-between rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card lg:col-span-3"
+      role="region"
       aria-labelledby="temperature-distribution-title">
-      <h2 id="temperature-distribution-title" className="mb-4 text-lg font-bold text-text-heading">
+      <h2 id="temperature-distribution-title" className="mb-4 text-base font-bold text-text-primary">
         Temperature Distribution
       </h2>
 
       {totalPallets > 0 ? (
         <>
-          <div className="flex flex-col items-center justify-center">
-            <div className="relative size-40">
-              <svg
-                viewBox="0 0 140 140"
-                className="size-full -rotate-90"
-                role="img"
-                aria-label="Temperature distribution donut chart">
-                <circle cx="70" cy="70" r={DONUT_RADIUS} fill="none" strokeWidth="18" className="stroke-slate-100" />
-                {segments.map((segment) =>
-                  segment.percent > 0 ? (
-                    <circle
-                      key={segment.key}
-                      cx="70"
-                      cy="70"
-                      r={DONUT_RADIUS}
-                      fill="none"
-                      strokeWidth="18"
-                      strokeDasharray={`${segment.length} ${DONUT_CIRCUMFERENCE}`}
-                      strokeDashoffset={-segment.offset}
-                      className={chartToneClasses[segment.key].stroke}
-                    />
-                  ) : null,
-                )}
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                <span className="text-xxl leading-none font-bold text-text-heading">
+          <div className="my-2 flex flex-col items-center justify-center">
+            <div className="relative h-40 w-40" role="img" aria-label="Temperature distribution donut chart">
+              <PieChart width={160} height={160} accessibilityLayer={false}>
+                <Pie
+                  data={chartData}
+                  dataKey="pallets"
+                  nameKey="label"
+                  cx={80}
+                  cy={80}
+                  innerRadius={51}
+                  outerRadius={72}
+                  startAngle={90}
+                  endAngle={-270}
+                  stroke="none"
+                  isAnimationActive={false}>
+                  {chartData.map((entry) => (
+                    <Cell key={entry.key} fill={chartColors[entry.key]} />
+                  ))}
+                </Pie>
+              </PieChart>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="text-2xl leading-none font-bold text-text-primary">
                   {totalPallets.toLocaleString()}
                 </span>
-                <span className="mt-1 text-xs font-medium text-text-muted">Pallets</span>
+                <span className="mt-1 text-xs font-medium text-slate-400">Pallets</span>
               </div>
             </div>
           </div>
 
-          <ul className="mt-5 flex list-none flex-col gap-2 text-xs" aria-label="Temperature distribution summary">
+          <ul className="mt-5 space-y-2.5 text-xs" aria-label="Temperature distribution summary">
             {buckets.map((bucket) => (
               <li key={bucket.key} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-text-secondary">
+                <span className="flex items-center gap-2 text-slate-600">
                   <span
-                    className={cn('size-2 shrink-0 rounded-full', chartToneClasses[bucket.key].dot)}
+                    className={cn('h-2.5 w-2.5 shrink-0 rounded-full', dotClasses[bucket.key])}
                     aria-hidden="true"
                   />
                   {bucket.label}
                 </span>
-                <span className="font-semibold text-text-heading">
+                <span className="font-semibold text-text-primary">
                   {bucket.pallets.toLocaleString()}{' '}
-                  <span className="font-normal text-text-muted">({bucket.percent}%)</span>
+                  <span className="font-normal text-slate-400">({bucket.percent}%)</span>
                 </span>
               </li>
             ))}
           </ul>
         </>
       ) : (
-        <p className="rounded-md border border-border bg-surface-subtle p-4 text-md text-text-secondary">
+        <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
           No allocated cargo yet. Book a shipment to see the temperature split.
         </p>
       )}
-    </article>
+    </div>
   )
 }

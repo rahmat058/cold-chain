@@ -1,33 +1,36 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MainLayout } from './MainLayout.Component'
 
 describe('MainLayout', () => {
   it('renders children inside the main slot', () => {
     render(
-      <MainLayout active="overview" onNavigate={() => undefined}>
+      <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
     )
     expect(screen.getByText('Console content')).toBeInTheDocument()
   })
 
-  it('marks the active navigation item and calls onNavigate on click', async () => {
-    const onNavigate = vi.fn()
+  it('marks the active navigation item and links to real routes', () => {
     render(
-      <MainLayout active="overview" onNavigate={onNavigate}>
+      <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
     )
-    expect(screen.getByRole('button', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
-    await userEvent.click(screen.getByRole('button', { name: 'Trucks' }))
-    expect(onNavigate).toHaveBeenCalledWith('trucks')
+    const dashboardLink = screen.getByRole('link', { name: 'Dashboard' })
+    expect(dashboardLink).toHaveAttribute('aria-current', 'page')
+    expect(dashboardLink).toHaveAttribute('href', '/dashboard')
+    expect(screen.getByRole('link', { name: 'Trucks' })).toHaveAttribute('href', '/trucks')
+    expect(screen.getByRole('link', { name: 'Bookings' })).toHaveAttribute('href', '/bookings')
+    expect(screen.getByRole('link', { name: /Emergencies/ })).toHaveAttribute('href', '/emergencies')
+    expect(screen.getByRole('link', { name: 'Rescue Operations' })).toHaveAttribute('href', '/rescue-plans')
+    expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/audit-logs')
   })
 
   it('links the brand back to the landing page and shows system status', () => {
     render(
-      <MainLayout active="overview" onNavigate={() => undefined}>
+      <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
     )
@@ -38,7 +41,7 @@ describe('MainLayout', () => {
 
   it('shows the active alert count on the emergencies link and notification bell', () => {
     render(
-      <MainLayout active="overview" onNavigate={() => undefined} alertCount={3}>
+      <MainLayout active="overview" alertCount={3}>
         <p>Console content</p>
       </MainLayout>,
     )
