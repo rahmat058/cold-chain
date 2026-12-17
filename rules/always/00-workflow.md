@@ -24,7 +24,7 @@ These rules apply to every coding agent and every folder in this repository.
 
 Run the checks for the folder you changed:
 
-- Frontend: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm check:structure`. `pnpm check` runs typecheck + lint + format:check + test + check:structure, but not `build`; run `pnpm build` too.
+- Frontend: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`. `pnpm check` runs typecheck + lint + format:check + test, but not `build`; run `pnpm build` too. Review `frontend/skill-docs/13-review-checklist.md` structure and token rules before calling frontend work done.
 - Backend: `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`; use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging. `pnpm check` runs typecheck + format:check + test, but not `build`; run `pnpm build` too.
 - Concurrency and transaction behaviour must be verified against PostgreSQL, never SQLite or mocks.
 - Do not claim a feature works unless it was actually run and verified.

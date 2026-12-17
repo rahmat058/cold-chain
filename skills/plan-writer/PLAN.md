@@ -144,7 +144,7 @@ Tasks:
 
 Dependencies: Phases 2–5 API contracts (contracts can be fixed earlier).
 Milestone/deliverable: Functional operations console exercising the real backend.
-Exit criteria: user can complete core demo workflows through UI; all mutations call real backend; `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass.
+Exit criteria: user can complete core demo workflows through UI; all mutations call real backend; `frontend/skill-docs/13-review-checklist.md` rules satisfied; `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` pass.
 
 ### Phase 7 — Docker, verification and submission readiness (Priority: High)
 
@@ -197,7 +197,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 ### Frontend and UI implementation
 
 - Follow `frontend/skill-docs/` and `frontend/skill-docs/design-system-writer/DESIGN.md`: layers, naming, tokens only, services boundary, TanStack Query, real backend mutations, loading/empty/error/conflict/success states, accessibility.
-- Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`.
+- Verify with `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and `frontend/skill-docs/13-review-checklist.md`.
 
 ### API development and integration
 
@@ -247,7 +247,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 ## 8. Definition of Done
 
 - All acceptance scenarios A–G demonstrable through UI and/or automated tests; backend enforces all invariants against real PostgreSQL.
-- All checks pass: backend `pnpm typecheck`, `pnpm test`, `pnpm build`; frontend `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`; adapter sync check if rules/skills changed.
+- All checks pass: backend `pnpm typecheck`, `pnpm test`, `pnpm build`; frontend `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` plus `frontend/skill-docs/13-review-checklist.md`; adapter sync check if rules/skills changed.
 - `docker compose up --build` works from a clean checkout and health/readiness are green.
 - No secrets, real `.env` files or local volumes committed.
 - Documentation consistent with implementation: `skills/prd-writer/PRD.md`..`skills/debugging-writer/DEBUGGING.md`, README single-command at top, agents used listed, limitations disclosed, `git-log.md` preserved.

@@ -161,7 +161,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 
 | Rule                                    | Why                                        |
 | --------------------------------------- | ------------------------------------------ |
-| No hex in `X.Styles.module.css`         | `pnpm check:structure` fails on it         |
+| No hex in `X.Styles.module.css`         | fails review (`13-review-checklist.md`)    |
 | No magic numbers for spacing            | use the 4 px token scale                   |
 | No new color without a token            | one token change updates the whole app     |
 | Inline `style` only for a runtime value | a width from data cannot live in a class   |
@@ -175,4 +175,4 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 2. Export it from `src/styles/tokens/index.ts`.
 3. If it must react to the theme, add a CSS variable in `globals.css` for both themes.
 4. Update this doc and `DESIGN.md` if the design guardrail changes.
-5. Run `pnpm check:structure`.
+5. Review `frontend/skill-docs/13-review-checklist.md` and run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.

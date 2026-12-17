@@ -22,11 +22,11 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 - Follow `frontend/skill-docs/05-naming-conventions.md`: `X.Component.tsx`, `X.Layout.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts(.tsx)`, `X.Services.ts`, `X.Service.ts`, `X.Utils.ts`, `index.ts`, Next.js route files (`page.tsx`, `layout.tsx`, `providers.tsx`).
 - Layer folders are lowercase; component/screen folders are PascalCase; service/util folders are lowercase; route segments are lowercase kebab-case.
-- A component folder without a registry row in `frontend/skill-docs/04-components.md` fails review and `pnpm check:structure`. New services go to `frontend/skill-docs/06-services.md`, new temporary mocks to `frontend/skill-docs/10-mocks.md`, and completed pages/routes update `frontend/skill-docs/08-routing.md` and `frontend/skill-docs/11-roadmap.md`.
+- A component folder without a registry row in `frontend/skill-docs/04-components.md` fails review. New services go to `frontend/skill-docs/06-services.md`, new temporary mocks to `frontend/skill-docs/10-mocks.md`, and completed pages/routes update `frontend/skill-docs/08-routing.md` and `frontend/skill-docs/11-roadmap.md`.
 
 ## Styling and UX
 
-- Use design tokens only (`src/styles/tokens/*` and CSS variables from `src/styles/globals.css`). No hex values in `*.Styles.module.css`; `pnpm check:structure` fails on them. No magic spacing; use the 4 px token scale.
+- Use design tokens only (`src/styles/tokens/*` and CSS variables from `src/styles/globals.css`). No hex values in `*.Styles.module.css`; review fails on them. No magic spacing; use the 4 px token scale.
 - Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
 - Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
 - Refresh/invalidate affected TanStack Query data after mutations.
@@ -38,7 +38,7 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 
 ## Guardrails
 
-- Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` before calling frontend work done.
+- Run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` and review `frontend/skill-docs/13-review-checklist.md` before calling frontend work done.
 - Do not use React code inside `services/`, `utils/`; no direct service/http imports inside atoms/molecules.
 - Use the matching template in `frontend/skill-docs/templates/` (`atom`, `molecule`, `organism`, `page`, `service`, `query-state`, `form`, `test`).
 - Never edit generated agent adapters; run `scripts/sync-agent-rules.sh` from the repo root.

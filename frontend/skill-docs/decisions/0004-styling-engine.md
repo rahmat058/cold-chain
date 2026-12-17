@@ -41,7 +41,7 @@ export function Button({ variant = 'primary', className, ...props }: ButtonProps
 | file name   | `X.Styles.module.css`, same prefix as the folder                                                     |
 | class names | camelCase inside the file, `root` is the outer element                                               |
 | values      | tokens from `src/styles/tokens` or CSS variables from `globals.css`                                  |
-| hex         | never in a `.Styles.module.css`, `pnpm check:structure` fails                                        |
+| hex         | never in a `.Styles.module.css`, review (`13-review-checklist.md`) fails on it                       |
 | global css  | only `src/styles/globals.css` and `src/index.css`                                                    |
 | status      | pair color with readable label and/or icon (never color alone)                                       |
 | layout      | use the 4 px spacing scale and responsive breakpoints from `frontend/skill-docs/03-design-tokens.md` |

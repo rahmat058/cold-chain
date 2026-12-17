@@ -43,11 +43,10 @@ pnpm typecheck
 pnpm lint
 pnpm format:check
 pnpm test
-pnpm check:structure
 pnpm build
 ```
 
-`pnpm check` runs typecheck + lint + format:check + test + check:structure in frontend, and typecheck + format:check + test in backend; it does not run `pnpm build`.
+`pnpm check` runs typecheck + lint + format:check + test in frontend, and typecheck + format:check + test in backend; it does not run `pnpm build`. Review `frontend/skill-docs/13-review-checklist.md` before calling frontend work done.
 
 Frontend config: `frontend/vitest.config.ts` (jsdom, setup `src/test/setup.ts`, `@/` alias, JSX transform); render helper `src/test/render.tsx` wraps TanStack Query.
 
@@ -196,7 +195,6 @@ pnpm build
 cd frontend
 pnpm lint
 pnpm format:check
-pnpm check:structure
 pnpm typecheck
 pnpm test
 pnpm build

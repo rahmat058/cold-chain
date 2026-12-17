@@ -24,7 +24,7 @@ styles/tokens -> atoms -> molecules -> organisms -> templates -> pages
 | templates                | atoms, molecules, organisms                                                 | data fetching, services                          |
 | pages                    | templates, organisms, hooks, own `X.Services.ts`, TanStack Query            | another page, `services/http` directly           |
 
-Data access is one-way too: page → `X.Services.ts` → `services/<domain>` → `services/http`. No layer may import a layer above it, and pages never import pages. `pnpm check:structure` checks folder/naming/registry rules; reviewers enforce import direction with this decision and `frontend/skill-docs/01-architecture.md`.
+Data access is one-way too: page → `X.Services.ts` → `services/<domain>` → `services/http`. No layer may import a layer above it, and pages never import pages. `frontend/skill-docs/13-review-checklist.md` lists folder/naming/registry rules; reviewers enforce import direction with this decision and `frontend/skill-docs/01-architecture.md`.
 
 ## Consequences
 

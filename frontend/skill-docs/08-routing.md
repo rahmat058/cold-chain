@@ -36,7 +36,7 @@ Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching
 3. Keep all data calls in services; route entries never call `http` or `axios` directly.
 4. Add the component registry row in `frontend/skill-docs/04-components.md` and update `frontend/skill-docs/11-roadmap.md`.
 5. Update the page frontend/skill-docs/route mapping in this document.
-6. Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+6. Review `frontend/skill-docs/13-review-checklist.md` and run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
 ## Hard rules
 

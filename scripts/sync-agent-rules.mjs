@@ -109,7 +109,7 @@ Project requirement docs live under \`skills/\`. Frontend conventions: \`fronten
 ## Commands
 
 - Repo root: \`docker compose up --build\`
-- Frontend (\`frontend/\`): \`pnpm dev\`, \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm format:check\`, \`pnpm test\`, \`pnpm build\`, \`pnpm check:structure\`
+- Frontend (\`frontend/\`): \`pnpm dev\`, \`pnpm typecheck\`, \`pnpm lint\`, \`pnpm format:check\`, \`pnpm test\`, \`pnpm build\`
 - Backend (\`backend/\`): \`pnpm dev\`, \`pnpm typecheck\`, \`pnpm format:check\`, \`pnpm test\`, \`pnpm build\`, \`pnpm prisma:migrate\`, \`pnpm db:seed\`
 - Agent adapter sync: \`scripts/sync-agent-rules.sh\` and \`scripts/sync-agent-rules.sh --check\``;
 

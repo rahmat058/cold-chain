@@ -102,7 +102,6 @@ cold-chain/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                 # Next.js App Router (app/), styles/tokens, components, services, config, test
 │   ├── next.config.ts, vitest.config.ts
-│   ├── scripts/check-structure.mjs
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/              # schema.prisma + migrations
@@ -157,11 +156,11 @@ pnpm dev
 
 Checks:
 
-`pnpm check` runs `typecheck`, `lint`, `format:check`, `test` and `check:structure` in frontend, and `typecheck`, `format:check` and `test` in backend; it does not run `pnpm build`, so run the explicit sets:
+`pnpm check` runs `typecheck`, `lint`, `format:check` and `test` in frontend, and `typecheck`, `format:check` and `test` in backend; it does not run `pnpm build`, so run the explicit sets (and review `frontend/skill-docs/13-review-checklist.md` for frontend structure/token rules):
 
 ```bash
 cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
-cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
 ```
 
 ## Environment variables

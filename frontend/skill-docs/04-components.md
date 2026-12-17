@@ -1,6 +1,6 @@
 # Component registry
 
-Every component folder is one row. A new folder without a row fails review and `pnpm check:structure`.
+Every component folder is one row. A new folder without a row fails review (see `frontend/skill-docs/13-review-checklist.md`).
 
 ## Existing components
 

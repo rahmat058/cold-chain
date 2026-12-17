@@ -42,6 +42,6 @@ Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/
 3. Templates and shell layouts.
 4. Pages, route by route, against real backend services; handle loading/empty/error/pending/conflict/filled states.
 5. Services and query invalidation per domain; remove temporary mocks in the same change.
-6. Tests and frontend/skill-docs/registries updated in the same change; finish with `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+6. Tests and frontend/skill-docs/registries updated in the same change; finish with `frontend/skill-docs/13-review-checklist.md`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
 See `skills/plan-writer/PLAN.md` Phase 6 and `skills/features-writer/FEATURES.md` F-10 for the cross-feature frontend checklist.

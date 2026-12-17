@@ -19,7 +19,7 @@ Brand: `ColdChain Pro`, geometric sans-serif wordmark with a simple snowflake ma
 
 ## 2. Color Tokens
 
-These are the implementation-ready starting tokens. Source file: `frontend/src/styles/tokens/colors.ts` and CSS custom properties in `frontend/src/styles/globals.css`. Components must use tokens/CSS variables only; no hex values in `*.Styles.module.css` (`pnpm check:structure` enforces).
+These are the implementation-ready starting tokens. Source file: `frontend/src/styles/tokens/colors.ts` and CSS custom properties in `frontend/src/styles/globals.css`. Components must use tokens/CSS variables only; no hex values in `*.Styles.module.css` (enforced by review per `frontend/skill-docs/13-review-checklist.md`).
 
 | Token                  | Hex       | Usage                                   |
 | ---------------------- | --------- | --------------------------------------- |
@@ -251,7 +251,7 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 - Follow layer import direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages` and the `@/` alias.
 - Use real backend data; show loading/empty/error/success/warning/critical states from real API responses.
 - Brand logos, icons and UI mockup screenshots are checked into `frontend/skill-docs/design-system-writer/assets/` (`public/brand/`, `public/icons/`, `website-mockup-images/`) and mirrored under `frontend/public/`; use those supplied files rather than regenerating them.
-- Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` before considering frontend work done.
+- Review `frontend/skill-docs/13-review-checklist.md` and run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` before considering frontend work done.
 
 ---
 

@@ -61,7 +61,7 @@ Only `frontend/src/services/http` talks over the network. Components/pages call 
 - **Barrels/imports:** every folder has `index.ts`; cross-layer imports use `@/`; relative imports stay within a folder.
 - **Data flow:** page/component -> page `X.Services.ts` -> `services/<domain>/<domain>.service.ts` -> `services/http/http.service.ts` -> backend. Mutations refresh TanStack Query data after success.
 - **State:** server state via TanStack Query; simple form/UI state local to the screen. No React code in `services/`, `utils/`, `store/`.
-- **Styling:** design tokens only; no hex in `*.Styles.module.css`; `pnpm check:structure` verifies structure/token discipline.
+- **Styling:** design tokens only; no hex in `*.Styles.module.css`; `frontend/skill-docs/13-review-checklist.md` verifies structure/token discipline.
 - **Screens:** Dashboard overview, Trucks list/create/edit, Bookings list/form, Emergencies list/create, Emergency detail + rescue generation, Rescue plan detail approve/reject, Audit log list. No auth screens.
 - **Routing/state note:** Next.js latest App Router entries live at `frontend/src/app/layout.tsx` (providers wrapper) and `frontend/src/app/page.tsx` (operations shell with local section state -> `MainLayout` -> `Dashboard`); other screens are placeholders awaiting the frontend implementation phase. No react-router; state libraries beyond TanStack Query are not wired yet.
 - **Docs:** detailed conventions live in `frontend/skill-docs/` (`01-architecture` through `14-agent-setup`); if summary rules conflict with docs, update both together in one change.
@@ -173,7 +173,7 @@ Secrets and connection strings live in environment variables only. Keep `.env.ex
 - **Integration tests against real PostgreSQL:** booking creation, split allocation, rollback, idempotency replay/reuse, concurrent last-slot booking, emergency creation, rescue planning, concurrent approvals, duplicate-reservation prevention.
 - **No SQLite/mocks for concurrency/transaction tests; no in-memory idempotency/capacity; no mock final backend.**
 - Backend checks: `pnpm typecheck`, `pnpm test`, `pnpm build` in `backend/`.
-- Frontend checks: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure` in `frontend/`.
+- Frontend checks: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` in `frontend/`, plus the structure/token rules in `frontend/skill-docs/13-review-checklist.md`.
 - Full guide: `skills/testing-writer/TESTING.md`. Do not claim a feature works unless actually run and verified.
 
 ## 14. Deployment Approach
@@ -206,7 +206,6 @@ cold-chain/
 │   │   ├── config/               # env parsing
 │   │   └── test/                 # setup + render helper
 │   ├── next.config.ts, vitest.config.ts
-│   ├── scripts/check-structure.mjs
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/

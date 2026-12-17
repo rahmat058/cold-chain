@@ -30,8 +30,8 @@ The step list every feature follows, human or agent.
 7. For data screens, use TanStack Query (`useQuery`/`useMutation`) and invalidate affected keys after mutations. No Redux/slices/sagas.
 8. For a route, add `src/app/<segment>/page.tsx` importing the page folder; mark it `"use client"` only when it needs hooks/state/query. Do not import another page.
 9. Style with tokens/CSS variables only (no hex/magic numbers). Handle loading, empty, error, pending, conflict and filled states; use design guardrail `frontend/skill-docs/design-system-writer/DESIGN.md`.
-10. Update registries (`frontend/skill-docs/04-components.md`, `06-services.md`, `10-mocks.md`, `11-roadmap.md`) and tests, then run:
-    `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+10. Update registries (`frontend/skill-docs/04-components.md`, `06-services.md`, `10-mocks.md`, `11-roadmap.md`) and tests, review `frontend/skill-docs/13-review-checklist.md`, then run:
+    `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
 ## Worked example: add the Trucks list screen
 
@@ -46,7 +46,7 @@ The step list every feature follows, human or agent.
 | 7    | `Trucks.Layout.tsx`                                                       | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states                  |
 | 8    | `src/app/trucks/page.tsx`                                                 | thin Next.js route entry importing `.Trucks` page                                                  |
 | 9    | `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` | add/update rows; use `Badge` with label+icon for status                                            |
-| 10   | checks                                                                    | run all four commands in `frontend/`                                                               |
+| 10   | checks                                                                    | review `13-review-checklist.md` and run checks in `frontend/`                                      |
 
 ## Suggestions for correct output
 
@@ -65,7 +65,7 @@ The step list every feature follows, human or agent.
 | call `axios`/`fetch` in a component            | only `services/http` owns the network boundary          |
 | import a page from a page                      | duplicated state, broken isolation                      |
 | add Redux/slices/sagas                         | TanStack Query + local state are the prototype standard |
-| hardcode a color or spacing                    | breaks design tokens and `pnpm check:structure`         |
+| hardcode a color or spacing                    | breaks design tokens and fails review                   |
 | return fake success on failed backend mutation | violates assignment accuracy requirements               |
 | skip a layer or registry row                   | next person builds a duplicate / review fails           |
 | add a folder without a barrel                  | imports get deep and brittle                            |
@@ -79,4 +79,4 @@ The step list every feature follows, human or agent.
 - [ ] row added/updated in registries and roadmap
 - [ ] design tokens and status/accessibility guardrails followed
 - [ ] test file present with all main states (loading/empty/error/filled/pending/conflict)
-- [ ] `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` pass
+- [ ] `frontend/skill-docs/13-review-checklist.md` reviewed and `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` pass

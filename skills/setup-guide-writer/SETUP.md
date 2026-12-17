@@ -147,7 +147,7 @@ cp .env.example .env     # if not already created
 pnpm dev                 # http://localhost:3000
 ```
 
-Useful frontend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm check:structure`, `pnpm check` (`pnpm check` does not run `pnpm build`).
+Useful frontend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm check` (`pnpm check` does not run `pnpm build`).
 
 The Next.js App Router entry lives at `src/app/layout.tsx` + `src/app/page.tsx` (with `providers.tsx`). The frontend reads `NEXT_PUBLIC_API_URL` through `services/http/http.config.ts`; only `services/http` talks to the network. The present shell renders the operations layout and dashboard; other screens are placeholders until the frontend phase.
 
@@ -211,7 +211,7 @@ Expected: `{ "data": { "status": "ok", "service": "rajtech-api" } }` and `{ "dat
 
 ```bash
 cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
-cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
 cd .. && scripts/sync-agent-rules.sh --check
 ```
 
@@ -229,7 +229,7 @@ cd .. && scripts/sync-agent-rules.sh --check
 | Seed duplicates or fails on rerun           | Seed not idempotent or stale DB state                                              | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion                                                                          |
 | `501 NOT_IMPLEMENTED` from feature route    | Route scaffold not yet implemented                                                 | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success                                                                           |
 | CORS errors in browser                      | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL`          | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart                                                                                     |
-| Frontend `check:structure` fails            | Naming/layer/import violation or hex color in module CSS                           | Follow `frontend/skill-docs/05-naming-conventions.md`, use tokens only, fix imports                                                                                                  |
+| Frontend structure/token rules fail review  | Naming/layer/import violation or hex color in module CSS                           | Follow `frontend/skill-docs/05-naming-conventions.md` and `frontend/skill-docs/13-review-checklist.md`, use tokens only, fix imports                                                 |
 | Adapter check fails                         | Generated agent files out of date                                                  | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters                                                                                                                |
 | Agent/Prisma credential accidentally staged | `.env` committed or force-added                                                    | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files                                                                                |
 

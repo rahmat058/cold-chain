@@ -9,7 +9,7 @@ Follow this order for any failure:
 1. **Identify:** reproduce with the exact command/request; capture status/error code, response body, logs and environment (local vs Compose).
 2. **Isolate:** narrow to frontend, API route, service/business rule, Prisma/DB, Docker/networking or planner.
 3. **Fix root cause:** keep invariants intact; never bypass validation, weaken tests or expose secrets.
-4. **Verify:** rerun the focused test, then `pnpm typecheck`, `pnpm test`, `pnpm build` (and `pnpm check:structure` for frontend); use real PostgreSQL for concurrency/transaction issues.
+4. **Verify:** rerun the focused test, then `pnpm typecheck`, `pnpm test`, `pnpm build` (and `pnpm lint`, `pnpm format:check`, plus `frontend/skill-docs/13-review-checklist.md` for frontend); use real PostgreSQL for concurrency/transaction issues.
 5. **Document:** note assumption/fix and update docs/registries if behavior changed; never rewrite `git-log.md`.
 
 Useful commands:
@@ -28,7 +28,7 @@ pnpm prisma:deploy
 pnpm db:seed
 
 # frontend
-cd frontend && pnpm check:structure && pnpm typecheck && pnpm test && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
 
 # adapters
 scripts/sync-agent-rules.sh --check
@@ -59,7 +59,7 @@ scripts/sync-agent-rules.sh --check
 | Incomplete rescue approved as complete                                                              | planner/output missing completeness marker                                                                      | Mark incomplete plans explicitly; block approval as complete; expose limitation in explanation                                                                                                                          |
 | Frontend `NEXT_PUBLIC_API_URL` undefined/wrong                                                      | `.env` not set or build-time arg missing                                                                        | Copy `frontend/.env.example` to `.env`; set `NEXT_PUBLIC_API_URL`; pass Docker build arg; restart/rebuild                                                                                                               |
 | Frontend build/type errors                                                                          | strict TS error, `any`, invalid route entry or wrong import                                                     | Run `pnpm typecheck`; fix types; follow naming/layer docs; no `any`                                                                                                                                                     |
-| `pnpm check:structure` fails                                                                        | bad component/page filename, missing barrel/tests/registry row, hex in module CSS, `any`                        | Follow error path list; use templates; add row to `frontend/skill-docs/04-components.md`; use tokens                                                                                                                    |
+| Frontend structure/token rules fail review                                                          | bad component/page filename, missing barrel/tests/registry row, hex in module CSS, `any`                        | Follow `frontend/skill-docs/13-review-checklist.md`; use templates; add row to `frontend/skill-docs/04-components.md`; use tokens                                                                                       |
 | Next.js dev server/static page issue                                                                | wrong `src/app` route file, missing `"use client"` on hook/query page, wrong port                               | Verify `src/app/layout.tsx`, `providers.tsx`, `page.tsx`; mark client components; run `next dev -p 3000`; check Docker `PORT=3000`                                                                                      |
 | Docker compose startup failure                                                                      | missing env/defaults, DB unhealthy, port conflicts, build/package issue                                         | Check `docker compose logs`; verify `.env.example` values; wait for DB healthy; check ports 3000/4000/5432/8081 (`WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `ADMINER_PORT`); clean-volume test carefully only if intended |
 | `sync-agent-rules.sh --check` fails                                                                 | rule/skill source changed without regenerating adapters                                                         | Run `scripts/sync-agent-rules.sh` (do not hand-edit `AGENTS.md`/`.commandcode`)                                                                                                                                         |

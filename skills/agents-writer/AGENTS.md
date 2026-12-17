@@ -114,7 +114,7 @@ in-memory state for idempotency/capacity; do not use SQLite or mocks for
 PostgreSQL concurrency tests; do not fake UI success states.
 
 Before finishing, run: backend `pnpm typecheck`, `pnpm test`, `pnpm build`;
-frontend `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`;
+frontend `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`;
 adapter sync check if rules/skills changed. Flag assumptions instead of silently
 choosing new behaviour. Do not create git commits unless the human asks. Preserve
 raw agent logs in git-log.md; never rewrite them to look cleaner.
@@ -206,7 +206,7 @@ Human approval is required for:
 2. Check `frontend/skill-docs/04-components.md` for reuse; create only needed cold-chain components with naming conventions, tokens and layer imports.
 3. Implement service + page wiring to the real backend; handle loading/empty/error/pending/conflict/success states; accessible labels/focus.
 4. Update registries/docs (`04-components.md`, `06-services.md`, `11-roadmap.md`) in the same change.
-5. Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+5. Review `frontend/skill-docs/13-review-checklist.md` and run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
 ### Workflow C — Rescue planner + approval
 

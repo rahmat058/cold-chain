@@ -4,15 +4,20 @@ Use this before a merge or before calling a task done.
 
 ## Structure
 
-| Check                       | Fails when                                                                |
-| --------------------------- | ------------------------------------------------------------------------- |
-| layer folder correct        | an atom lives in `molecules/` or a page lives outside `pages/operations/` |
-| barrel present              | folder has no `index.ts`                                                  |
-| layer barrel updated        | new component not exported from `components/<layer>/index.ts`             |
-| import direction            | `atoms/` imports `organisms/`                                             |
-| no page-to-page import      | `Bookings` imports `Trucks` or `Dashboard` imports `Trucks`               |
-| route entry exists for page | page folder has no `src/app/<segment>/page.tsx` when screen is wired      |
-| structure script            | `pnpm check:structure` exits 1                                            |
+| Check                       | Fails when                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| layer folder correct        | an atom lives in `molecules/` or a page lives outside `pages/operations/`     |
+| barrel present              | layer group, component, page area or page folder has no `index.ts`            |
+| layer barrel updated        | new component not exported from `components/<layer>/index.ts`                 |
+| import direction            | `atoms/` imports `organisms/`                                                 |
+| no page-to-page import      | `Bookings` imports `Trucks` or `Dashboard` imports `Trucks`                   |
+| route entry exists for page | page folder has no `src/app/<segment>/page.tsx` when screen is wired          |
+| component filenames         | a component `.tsx` file is not `X.Component.tsx` or `X.Layout.tsx`            |
+| page filenames              | a page `.tsx` file is not `X.Layout.tsx`                                      |
+| test file present           | component or page folder has no `X.Tests.ts(x)`                               |
+| no `any`                    | `.ts`/`.tsx` file contains `: any`, `as any` or `<any>`                       |
+| styles filename             | `*.styles.ts` exists instead of `X.Styles.module.css`                         |
+| registry row                | component or page folder has no row in `frontend/skill-docs/04-components.md` |
 
 ## Naming
 
@@ -89,9 +94,9 @@ Use this before a merge or before calling a task done.
 
 ## Security and errors
 
-| Check          | Fails when                                                                      |
-| -------------- | ------------------------------------------------------------------------------- |
-| secrets        | `.env` or credentials committed/shown; only `.env.example` placeholders         |
-| error exposure | raw stack traces, SQL, secrets or DB errors shown to user                       |
-| client trust   | UI/client values treated as trusted capacity, totals, eligibility or scores     |
-| structure      | `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` not all run |
+| Check          | Fails when                                                                             |
+| -------------- | -------------------------------------------------------------------------------------- |
+| secrets        | `.env` or credentials committed/shown; only `.env.example` placeholders                |
+| error exposure | raw stack traces, SQL, secrets or DB errors shown to user                              |
+| client trust   | UI/client values treated as trusted capacity, totals, eligibility or scores            |
+| structure      | this checklist not reviewed or `pnpm typecheck`, `pnpm test`, `pnpm build` not all run |

@@ -115,7 +115,7 @@ Rules:
   - Integration tests run against real PostgreSQL: `pnpm test:integration` (configure test `DATABASE_URL` locally, never commit).
 - **Frontend -> backend:**
   - Open console, dashboard fetches real `/api/dashboard/overview`; network tab shows requests to `NEXT_PUBLIC_API_URL`.
-  - Run `cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure`.
+  - Run `cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build` and review `frontend/skill-docs/13-review-checklist.md`.
 - **Compose networking:**
   - Clean-start test `docker compose down -v` then `docker compose up --build`; verify health/readiness, Swagger at `/api-docs`, Adminer at `http://localhost:8081`, and the console.
 - **Adminer:**

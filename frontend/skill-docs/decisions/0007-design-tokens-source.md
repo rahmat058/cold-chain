@@ -19,7 +19,7 @@ Use the assignment design style guide as the visual source of truth, embedded in
 - `src/styles/tokens/index.ts`: barrel
 - `src/styles/globals.css`: CSS custom properties for light/dark themes
 
-`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Components use tokens/CSS variables only; no hex values in `X.Styles.module.css` (`pnpm check:structure` enforces). Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
+`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Components use tokens/CSS variables only; no hex values in `X.Styles.module.css` (enforced by review per `frontend/skill-docs/13-review-checklist.md`). Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
 
 ## Consequences
 

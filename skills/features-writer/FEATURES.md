@@ -254,7 +254,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **UI refs:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `7. Reusable UI Components` through `10. Accessibility Requirements`; `frontend/skill-docs/04-components.md` existing registry; `frontend/skill-docs/06-services.md`.
 
-**Testing checklist per screen:** render loading/empty/error/filled; form validation and pending disable; mutation success refreshes data; conflict error displayed; keyboard navigation/focus; responsive breakpoints; no color-only status; `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
+**Testing checklist per screen:** render loading/empty/error/filled; form validation and pending disable; mutation success refreshes data; conflict error displayed; keyboard navigation/focus; responsive breakpoints; no color-only status; review `frontend/skill-docs/13-review-checklist.md`; `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
 **User flows:** End-to-end demo flows A–G from `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)` — exercised through the UI.
 

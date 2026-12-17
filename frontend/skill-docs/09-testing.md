@@ -44,7 +44,8 @@ To extend coverage:
 cd frontend
 pnpm test
 pnpm typecheck
-pnpm check:structure
+pnpm lint
+pnpm format:check
 pnpm build
 ```
 
