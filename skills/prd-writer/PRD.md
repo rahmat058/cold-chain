@@ -325,9 +325,9 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Distance uses deterministic calculation (e.g., Haversine) with coordinates, or neutral documented fallback when coordinates are absent; road distance/live ETA is not claimed.
 - No actual cargo movement or dispatch provider; approval records the prototype dispatch state.
 - The local planner is heuristic-based and must not be described as a trained AI model.
-- **Flag for approval:** explicit `TEMPERATURE_BREACH` truck-status policy (e.g., `OUT_OF_SERVICE` vs `MAINTENANCE`) and route policy default when origin/destination/location is missing must be fixed consistently before implementing those emergency/rescue modules.
+- **Decided prototype policies:** `COOLING_FAILURE` sets the affected truck to `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` sets it to `MAINTENANCE` until cleared. Rescue route policy requires the candidate truck's full origin/destination route to match the affected truck when both routes are present; missing route data uses a neutral score with a limitation exposed. Missing location or ETA uses neutral 50 scores with a limitation exposed.
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
-- **Documentation status note:** the repository is currently at the project-setup/documentation phase. Feature routes exist as scaffolds; health endpoints and seed work, while unimplemented feature services currently return `501 NOT_IMPLEMENTED` until their implementation phase lands. This document describes intended behavior, not a claim that all features are currently built or tested.
+- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration tests. Frontend domain services are aligned with the API contract; the operations console currently ships the dashboard screen while the remaining FR-08 screens are pending.
 
 ---
 

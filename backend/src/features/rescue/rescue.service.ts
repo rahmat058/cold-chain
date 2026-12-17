@@ -1,28 +1,606 @@
-import { notImplemented } from '../../shared/error.js'
-import type { RescuePlanGenerationInput } from './rescue.types.js'
+import { Prisma } from '@prisma/client'
+import { prisma } from '../../bootstrap/database.js'
+import { getTruckAllocatedPallets } from '../../shared/capacity.js'
+import { appError } from '../../shared/error.js'
+import { lockTruckRows } from '../../shared/locks.js'
+import { toNumber, toRequiredNumber } from '../../shared/numbers.js'
+import { zonesCoverRange } from '../../shared/temperature.js'
+import { recordAudit } from '../audit/audit.service.js'
+import * as emergenciesModel from '../emergencies/emergencies.model.js'
+import * as model from './rescue.model.js'
+import type { RescuePlanRecord, SourceAllocationRecord } from './rescue.model.js'
+import { PLANNER_VERSION, buildRescuePlanDraft } from './rescue.planner.js'
+import type {
+  AffectedCargoUnit,
+  AffectedShipmentSnapshot,
+  ApprovePlanDto,
+  ApprovePlanInput,
+  PlanningTruck,
+  RejectPlanDto,
+  RejectPlanInput,
+  RejectedCandidate,
+  RescueCandidate,
+  RescuePlanAllocationDto,
+  RescuePlanDetailDto,
+  RescuePlanDraft,
+  RescuePlanExplanationData,
+  RescuePlanGenerationDto,
+  RescuePlanGenerationInput,
+  RescueAllocationStatus,
+} from './rescue.types.js'
 
-export const generatePlan = async (_emergencyId: string, _input: RescuePlanGenerationInput): Promise<unknown> => {
-  throw notImplemented('Rescue plan generation')
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const parseStringArray = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
+
+const parseCandidate = (entry: unknown): RescueCandidate | null => {
+  if (
+    !isRecord(entry) ||
+    typeof entry.truckId !== 'string' ||
+    typeof entry.truckNumber !== 'string' ||
+    typeof entry.eligible !== 'boolean' ||
+    typeof entry.proposedPallets !== 'number' ||
+    typeof entry.score !== 'number' ||
+    !isRecord(entry.scoreBreakdown) ||
+    typeof entry.scoreBreakdown.distance !== 'number' ||
+    typeof entry.scoreBreakdown.eta !== 'number' ||
+    typeof entry.scoreBreakdown.capacityFit !== 'number' ||
+    typeof entry.scoreBreakdown.routeCompatibility !== 'number'
+  ) {
+    return null
+  }
+  return {
+    truckId: entry.truckId,
+    truckNumber: entry.truckNumber,
+    eligible: entry.eligible,
+    proposedPallets: entry.proposedPallets,
+    score: entry.score,
+    scoreBreakdown: {
+      distance: entry.scoreBreakdown.distance,
+      eta: entry.scoreBreakdown.eta,
+      capacityFit: entry.scoreBreakdown.capacityFit,
+      routeCompatibility: entry.scoreBreakdown.routeCompatibility,
+    },
+    reasons: parseStringArray(entry.reasons),
+  }
 }
 
-export const listPlans = async (_emergencyId: string): Promise<unknown> => {
-  throw notImplemented('Rescue plan history')
+const parseRejectedCandidate = (entry: unknown): RejectedCandidate | null => {
+  if (!isRecord(entry) || typeof entry.truckId !== 'string' || typeof entry.truckNumber !== 'string') {
+    return null
+  }
+  return {
+    truckId: entry.truckId,
+    truckNumber: entry.truckNumber,
+    reasons: parseStringArray(entry.reasons),
+  }
 }
 
-export const getPlan = async (_rescuePlanId: string): Promise<unknown> => {
-  throw notImplemented('Rescue plan details')
+const parseAffectedShipment = (entry: unknown): AffectedShipmentSnapshot | null => {
+  if (
+    !isRecord(entry) ||
+    typeof entry.shipmentId !== 'string' ||
+    typeof entry.shipmentReference !== 'string' ||
+    typeof entry.affectedPallets !== 'number' ||
+    typeof entry.requiredMinTemp !== 'number' ||
+    typeof entry.requiredMaxTemp !== 'number'
+  ) {
+    return null
+  }
+  return {
+    shipmentId: entry.shipmentId,
+    shipmentReference: entry.shipmentReference,
+    affectedPallets: entry.affectedPallets,
+    requiredMinTemp: entry.requiredMinTemp,
+    requiredMaxTemp: entry.requiredMaxTemp,
+  }
 }
 
-export const approvePlan = async (
-  _rescuePlanId: string,
-  _input: { expectedVersion: number; dispatcher: string },
-): Promise<unknown> => {
-  throw notImplemented('Rescue plan approval')
+const parseExplanation = (value: Prisma.JsonValue): RescuePlanExplanationData => {
+  const fallback: RescuePlanExplanationData = {
+    complete: false,
+    totalAffectedPallets: 0,
+    coveredPallets: 0,
+    candidates: [],
+    rejectedCandidates: [],
+    limitations: [],
+    affectedShipments: [],
+  }
+  if (!isRecord(value)) return fallback
+  return {
+    complete: value.complete === true,
+    totalAffectedPallets: typeof value.totalAffectedPallets === 'number' ? value.totalAffectedPallets : 0,
+    coveredPallets: typeof value.coveredPallets === 'number' ? value.coveredPallets : 0,
+    candidates: Array.isArray(value.candidates)
+      ? value.candidates.map(parseCandidate).filter((entry): entry is RescueCandidate => entry !== null)
+      : [],
+    rejectedCandidates: Array.isArray(value.rejectedCandidates)
+      ? value.rejectedCandidates
+          .map(parseRejectedCandidate)
+          .filter((entry): entry is RejectedCandidate => entry !== null)
+      : [],
+    limitations: parseStringArray(value.limitations),
+    affectedShipments: Array.isArray(value.affectedShipments)
+      ? value.affectedShipments
+          .map(parseAffectedShipment)
+          .filter((entry): entry is AffectedShipmentSnapshot => entry !== null)
+      : [],
+  }
 }
 
-export const rejectPlan = async (
-  _rescuePlanId: string,
-  _input: { expectedVersion: number; dispatcher: string; reason: string },
-): Promise<unknown> => {
-  throw notImplemented('Rescue plan rejection')
+const mapGeneration = (plan: RescuePlanRecord, draft: RescuePlanDraft): RescuePlanGenerationDto => ({
+  rescuePlanId: plan.id,
+  version: plan.version,
+  status: plan.status,
+  plannerVersion: plan.plannerVersion,
+  createdAt: plan.createdAt.toISOString(),
+  complete: draft.complete,
+  candidates: draft.candidates,
+  rejectedCandidates: draft.rejectedCandidates,
+  limitations: draft.limitations,
+})
+
+const mapPlanAllocation = (allocation: RescuePlanRecord['allocations'][number]): RescuePlanAllocationDto => ({
+  id: allocation.id,
+  truckId: allocation.truckId,
+  truckNumber: allocation.truck.truckNumber,
+  shipmentId: allocation.shipmentId,
+  shipmentReference: allocation.shipment.reference,
+  palletCount: allocation.palletCount,
+  status: allocation.status as RescueAllocationStatus,
+  sourceAllocationId: allocation.sourceAllocationId,
+})
+
+const mapPlanDetail = (plan: RescuePlanRecord): RescuePlanDetailDto => {
+  const explanation = parseExplanation(plan.explanation)
+  return {
+    rescuePlanId: plan.id,
+    emergencyId: plan.emergencyId,
+    version: plan.version,
+    status: plan.status,
+    plannerVersion: plan.plannerVersion,
+    createdAt: plan.createdAt.toISOString(),
+    updatedAt: plan.updatedAt.toISOString(),
+    approvedBy: plan.approvedBy,
+    decisionReason: plan.decisionReason,
+    complete: explanation.complete,
+    totalAffectedPallets: explanation.totalAffectedPallets,
+    coveredPallets: explanation.coveredPallets,
+    candidates: explanation.candidates,
+    rejectedCandidates: explanation.rejectedCandidates,
+    limitations: explanation.limitations,
+    affectedShipments: explanation.affectedShipments,
+    allocations: plan.allocations.map(mapPlanAllocation),
+  }
+}
+
+const toPlanningTruck = (truck: model.TruckWithZonesRecord, allocatedPallets: number): PlanningTruck => ({
+  id: truck.id,
+  truckNumber: truck.truckNumber,
+  status: truck.status,
+  origin: truck.origin,
+  destination: truck.destination,
+  latitude: toNumber(truck.latitude),
+  longitude: toNumber(truck.longitude),
+  temperatureZones: truck.temperatureZones.map((zone) => ({
+    minTemp: toRequiredNumber(zone.minTemp),
+    maxTemp: toRequiredNumber(zone.maxTemp),
+  })),
+  availablePallets: Math.max(0, truck.totalCapacity - allocatedPallets),
+})
+
+const toAffectedUnit = (allocation: emergenciesModel.AffectedAllocationRecord): AffectedCargoUnit => {
+  const shipment = allocation.booking.shipment
+  return {
+    sourceAllocationId: allocation.id,
+    shipmentId: shipment.id,
+    shipmentReference: shipment.reference,
+    palletCount: allocation.palletCount,
+    requiredMinTemp: toRequiredNumber(shipment.requiredMinTemp),
+    requiredMaxTemp: toRequiredNumber(shipment.requiredMaxTemp),
+    origin: shipment.origin,
+    destination: shipment.destination,
+  }
+}
+
+export const generatePlan = async (
+  emergencyId: string,
+  _input: RescuePlanGenerationInput,
+): Promise<RescuePlanGenerationDto> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const locked = await model.lockEmergencyRow(tx, emergencyId)
+      if (!locked) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+      const emergency = await model.findEmergencyWithTruck(emergencyId, tx)
+      if (!emergency) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+
+      const trucks = await model.listAllTrucksWithZones(tx)
+      await lockTruckRows(
+        tx,
+        trucks.map((truck) => truck.id),
+      )
+      const refreshedTrucks = await Promise.all(
+        trucks.map(async (truck) => {
+          const fresh = await model.findTruckWithZonesById(truck.id, tx)
+          if (!fresh) return null
+          const allocated = await getTruckAllocatedPallets(tx, truck.id)
+          return toPlanningTruck(fresh, allocated)
+        }),
+      )
+      const planningTrucks = refreshedTrucks.filter((truck): truck is PlanningTruck => truck !== null)
+      const affectedTruck = planningTrucks.find((truck) => truck.id === emergency.truckId)
+      if (!affectedTruck) {
+        throw appError('NOT_FOUND', 'Affected truck not found.')
+      }
+
+      const activeAllocations = await emergenciesModel.findActiveAllocationsForTruck(emergency.truckId, tx)
+      const affectedUnits = activeAllocations.map(toAffectedUnit)
+      const draft = buildRescuePlanDraft({
+        affectedTruck,
+        affectedUnits,
+        candidateTrucks: planningTrucks,
+      })
+
+      const explanation = {
+        complete: draft.complete,
+        totalAffectedPallets: draft.totalAffectedPallets,
+        coveredPallets: draft.coveredPallets,
+        candidates: draft.candidates,
+        rejectedCandidates: draft.rejectedCandidates,
+        limitations: draft.limitations,
+        affectedShipments: draft.affectedShipments,
+      } as unknown as Prisma.InputJsonValue
+
+      const plan = await model.createRescuePlanRecord(
+        {
+          emergencyId,
+          plannerVersion: PLANNER_VERSION,
+          score: draft.candidates[0]?.score ?? null,
+          explanation,
+          allocations: draft.allocations,
+        },
+        tx,
+      )
+
+      if (emergency.status !== 'PENDING_APPROVAL') {
+        await emergenciesModel.updateEmergencyStatus(emergencyId, 'PENDING_APPROVAL', tx)
+        await recordAudit(
+          {
+            actor: 'system',
+            action: 'EMERGENCY_STATUS_CHANGED',
+            entityType: 'EMERGENCY',
+            entityId: emergencyId,
+            metadata: { from: emergency.status, to: 'PENDING_APPROVAL', rescuePlanId: plan.id },
+          },
+          tx,
+        )
+      }
+
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'RESCUE_PLAN_GENERATED',
+          entityType: 'RESCUE_PLAN',
+          entityId: plan.id,
+          metadata: {
+            emergencyId,
+            complete: draft.complete,
+            totalAffectedPallets: draft.totalAffectedPallets,
+            coveredPallets: draft.coveredPallets,
+            candidateCount: draft.candidates.length,
+            rejectedCandidateCount: draft.rejectedCandidates.length,
+            plannerVersion: PLANNER_VERSION,
+          },
+        },
+        tx,
+      )
+
+      return mapGeneration(plan, draft)
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
+}
+
+export const listPlans = async (emergencyId: string): Promise<RescuePlanDetailDto[]> => {
+  const emergency = await model.findEmergencyWithTruck(emergencyId)
+  if (!emergency) {
+    throw appError('NOT_FOUND', 'Emergency not found.')
+  }
+  const plans = await model.listRescuePlansByEmergency(emergencyId)
+  return plans.map(mapPlanDetail)
+}
+
+export const getPlan = async (rescuePlanId: string): Promise<RescuePlanDetailDto> => {
+  const plan = await model.findRescuePlanById(rescuePlanId)
+  if (!plan) {
+    throw appError('NOT_FOUND', 'Rescue plan not found.')
+  }
+  return mapPlanDetail(plan)
+}
+
+export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput): Promise<ApprovePlanDto> => {
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!initialPlan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+        await model.lockEmergencyRow(tx, initialPlan.emergencyId)
+        const decidedAt = new Date()
+
+        const transition = await model.transitionPendingPlan(tx, rescuePlanId, input.expectedVersion, {
+          status: 'DISPATCHED',
+          version: { increment: 1 },
+          approvedBy: input.dispatcher,
+          updatedAt: decidedAt,
+        })
+        if (transition.count !== 1) {
+          throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this version.')
+        }
+
+        const plan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!plan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+        const explanation = parseExplanation(plan.explanation)
+        if (!explanation.complete) {
+          throw appError('TRUCK_NOT_ELIGIBLE', 'Incomplete rescue plans cannot be approved as complete.')
+        }
+
+        const involvedTruckIds = [...plan.allocations.map((allocation) => allocation.truckId), plan.emergency.truckId]
+        await lockTruckRows(tx, involvedTruckIds)
+        const lockedPlan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!lockedPlan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+
+        const allocationsByTruck = new Map<string, RescuePlanRecord['allocations']>()
+        for (const allocation of lockedPlan.allocations) {
+          if (allocation.truckId === lockedPlan.emergency.truckId) {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer eligible.')
+          }
+          const existing = allocationsByTruck.get(allocation.truckId) ?? []
+          existing.push(allocation)
+          allocationsByTruck.set(allocation.truckId, existing)
+        }
+
+        for (const [truckId, allocations] of allocationsByTruck) {
+          const truck = await model.findTruckWithZonesById(truckId, tx)
+          if (!truck || truck.status !== 'AVAILABLE') {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer available.')
+          }
+          const zones = truck.temperatureZones.map((zone) => ({
+            minTemp: toRequiredNumber(zone.minTemp),
+            maxTemp: toRequiredNumber(zone.maxTemp),
+          }))
+          let demandedPallets = 0
+          for (const allocation of allocations) {
+            demandedPallets += allocation.palletCount
+            const compatible = zonesCoverRange(zones, {
+              requiredMinTemp: toRequiredNumber(allocation.shipment.requiredMinTemp),
+              requiredMaxTemp: toRequiredNumber(allocation.shipment.requiredMaxTemp),
+            })
+            if (!compatible) {
+              throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer temperature compatible.')
+            }
+          }
+          const allocatedPallets = await getTruckAllocatedPallets(tx, truckId)
+          const availablePallets = Math.max(0, truck.totalCapacity - allocatedPallets)
+          if (availablePallets < demandedPallets) {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate no longer has enough capacity.')
+          }
+        }
+
+        if (lockedPlan.allocations.some((allocation) => allocation.sourceAllocationId === null)) {
+          throw appError('RESCUE_CAPACITY_CHANGED', 'A source allocation link is missing from the rescue plan.')
+        }
+        const sourceIds = [
+          ...new Set(lockedPlan.allocations.map((allocation) => allocation.sourceAllocationId as string)),
+        ]
+        const sourceAllocations = await model.findSourceAllocationsByIds(sourceIds, tx)
+        const sourceById = new Map<string, SourceAllocationRecord>(
+          sourceAllocations.map((source) => [source.id, source]),
+        )
+        const transferredBySource = new Map<string, number>()
+
+        for (const allocation of lockedPlan.allocations) {
+          const sourceId = allocation.sourceAllocationId as string
+          const source = sourceById.get(sourceId)
+          if (
+            !source ||
+            source.truckId !== lockedPlan.emergency.truckId ||
+            source.status !== 'ACTIVE' ||
+            (source.booking.status !== 'CONFIRMED' && source.booking.status !== 'DISRUPTED') ||
+            source.booking.shipmentId !== allocation.shipmentId
+          ) {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A source allocation is no longer active.')
+          }
+          const transferred = (transferredBySource.get(sourceId) ?? 0) + allocation.palletCount
+          if (transferred > source.palletCount) {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'The rescue plan exceeds the source allocation quantity.')
+          }
+          transferredBySource.set(sourceId, transferred)
+        }
+
+        await model.updatePlanAllocationStatuses(tx, rescuePlanId, 'PROPOSED', 'DISPATCHED')
+
+        for (const [sourceId, transferred] of transferredBySource) {
+          const source = sourceById.get(sourceId)
+          if (!source) continue
+          if (transferred >= source.palletCount) {
+            await model.updateSourceAllocation(tx, sourceId, { status: 'TRANSFERRED', releasedAt: decidedAt })
+          } else {
+            await model.updateSourceAllocation(tx, sourceId, { palletCount: { decrement: transferred } })
+          }
+          await recordAudit(
+            {
+              actor: input.dispatcher,
+              action: 'ALLOCATION_TRANSFERRED',
+              entityType: 'BOOKING_ALLOCATION',
+              entityId: sourceId,
+              metadata: {
+                rescuePlanId,
+                truckId: source.truckId,
+                palletCount: transferred,
+                remainingPallets: Math.max(0, source.palletCount - transferred),
+              },
+            },
+            tx,
+          )
+        }
+
+        for (const allocation of lockedPlan.allocations) {
+          await recordAudit(
+            {
+              actor: input.dispatcher,
+              action: 'RESCUE_ALLOCATION_DISPATCHED',
+              entityType: 'RESCUE_ALLOCATION',
+              entityId: allocation.id,
+              metadata: {
+                rescuePlanId,
+                truckId: allocation.truckId,
+                shipmentId: allocation.shipmentId,
+                palletCount: allocation.palletCount,
+              },
+            },
+            tx,
+          )
+        }
+
+        const previousEmergencyStatus = lockedPlan.emergency.status
+        if (previousEmergencyStatus !== 'DISPATCHED') {
+          await emergenciesModel.updateEmergencyStatus(lockedPlan.emergencyId, 'DISPATCHED', tx)
+          await recordAudit(
+            {
+              actor: input.dispatcher,
+              action: 'EMERGENCY_STATUS_CHANGED',
+              entityType: 'EMERGENCY',
+              entityId: lockedPlan.emergencyId,
+              metadata: { from: previousEmergencyStatus, to: 'DISPATCHED', rescuePlanId },
+            },
+            tx,
+          )
+        }
+
+        await recordAudit(
+          {
+            actor: input.dispatcher,
+            action: 'RESCUE_PLAN_APPROVED',
+            entityType: 'RESCUE_PLAN',
+            entityId: rescuePlanId,
+            metadata: {
+              emergencyId: lockedPlan.emergencyId,
+              dispatcher: input.dispatcher,
+              allocationCount: lockedPlan.allocations.length,
+            },
+          },
+          tx,
+        )
+        await recordAudit(
+          {
+            actor: input.dispatcher,
+            action: 'RESCUE_PLAN_DISPATCHED',
+            entityType: 'RESCUE_PLAN',
+            entityId: rescuePlanId,
+            metadata: { emergencyId: lockedPlan.emergencyId, dispatcher: input.dispatcher },
+          },
+          tx,
+        )
+
+        return {
+          rescuePlanId,
+          status: 'DISPATCHED',
+          approvedBy: input.dispatcher,
+          allocations: lockedPlan.allocations.map((allocation) => ({
+            truckId: allocation.truckId,
+            truckNumber: allocation.truck.truckNumber,
+            shipmentId: allocation.shipmentId,
+            palletCount: allocation.palletCount,
+          })),
+        }
+      },
+      { timeout: 15000, maxWait: 5000 },
+    )
+  } catch (error: unknown) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Another rescue plan for this emergency was already approved.')
+    }
+    throw error
+  }
+}
+
+export const rejectPlan = async (rescuePlanId: string, input: RejectPlanInput): Promise<RejectPlanDto> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
+      if (!initialPlan) {
+        throw appError('NOT_FOUND', 'Rescue plan not found.')
+      }
+      await model.lockEmergencyRow(tx, initialPlan.emergencyId)
+      const decidedAt = new Date()
+
+      const transition = await model.transitionPendingPlan(tx, rescuePlanId, input.expectedVersion, {
+        status: 'REJECTED',
+        version: { increment: 1 },
+        approvedBy: input.dispatcher,
+        decisionReason: input.reason,
+        updatedAt: decidedAt,
+      })
+      if (transition.count !== 1) {
+        throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this version.')
+      }
+
+      const updated = await model.findRescuePlanById(rescuePlanId, tx)
+      if (!updated) {
+        throw appError('NOT_FOUND', 'Rescue plan not found.')
+      }
+
+      const otherPendingPlans = await model.countPendingPlansForEmergency(updated.emergencyId, rescuePlanId, tx)
+      const emergencyStatusesToReject = ['DETECTED', 'PLANNING', 'PENDING_APPROVAL', 'APPROVED']
+      if (otherPendingPlans === 0 && emergencyStatusesToReject.includes(updated.emergency.status)) {
+        await emergenciesModel.updateEmergencyStatus(updated.emergencyId, 'REJECTED', tx)
+        await recordAudit(
+          {
+            actor: input.dispatcher,
+            action: 'EMERGENCY_STATUS_CHANGED',
+            entityType: 'EMERGENCY',
+            entityId: updated.emergencyId,
+            metadata: { from: updated.emergency.status, to: 'REJECTED', rescuePlanId },
+          },
+          tx,
+        )
+      }
+
+      await recordAudit(
+        {
+          actor: input.dispatcher,
+          action: 'RESCUE_PLAN_REJECTED',
+          entityType: 'RESCUE_PLAN',
+          entityId: rescuePlanId,
+          metadata: {
+            emergencyId: updated.emergencyId,
+            dispatcher: input.dispatcher,
+            reason: input.reason,
+          },
+        },
+        tx,
+      )
+
+      return {
+        rescuePlanId,
+        status: 'REJECTED',
+        dispatcher: input.dispatcher,
+        reason: input.reason,
+        rejectedAt: decidedAt.toISOString(),
+      }
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
 }

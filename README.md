@@ -8,7 +8,7 @@ docker compose up --build
 
 Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health` and interactive API documentation (Swagger UI) at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
-> This repository is at the project-setup phase: the full stack, database schema, migrations, seed data, guardrails and agent adapters are in place. Feature routes are wired and intentionally return `501 NOT_IMPLEMENTED` until the booking engine and rescue planner phases are implemented. Health endpoints, seed data and the frontend shell work today.
+> The backend feature APIs (trucks, atomic bookings with durable idempotency, emergencies, deterministic rescue planning, concurrent-safe approvals, audit log and dashboard overview) are implemented and covered by unit and real PostgreSQL integration tests. The frontend domain service layer is aligned with the API contract; the operations console currently ships the live dashboard screen, while the remaining screens are still to wire.
 
 ## Run the stack
 

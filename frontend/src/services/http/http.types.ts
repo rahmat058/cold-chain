@@ -12,3 +12,14 @@ export interface ApiErrorPayload {
 export interface ApiErrorBody {
   error: ApiErrorPayload
 }
+
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+}
+
+export interface PaginatedResult<T, M = PaginationMeta> {
+  data: T
+  meta: M
+}

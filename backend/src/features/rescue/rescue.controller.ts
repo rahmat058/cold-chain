@@ -8,7 +8,7 @@ import {
   rejectPlanSchema,
   rescuePlanParamSchema,
 } from './rescue.validation.js'
-import type { RescuePlanGenerationInput } from './rescue.types.js'
+import type { ApprovePlanInput, RejectPlanInput, RescuePlanGenerationInput } from './rescue.types.js'
 
 export const generate = asyncHandler(async (req, res) => {
   const { emergencyId } = emergencyPlanParamSchema.parse(req.params)
@@ -31,14 +31,14 @@ export const getById = asyncHandler(async (req, res) => {
 
 export const approve = asyncHandler(async (req, res) => {
   const { rescuePlanId } = rescuePlanParamSchema.parse(req.params)
-  const input = approvePlanSchema.parse(req.body)
+  const input = approvePlanSchema.parse(req.body) as ApprovePlanInput
   const result = await service.approvePlan(rescuePlanId, input)
   sendSuccess(res, result)
 })
 
 export const reject = asyncHandler(async (req, res) => {
   const { rescuePlanId } = rescuePlanParamSchema.parse(req.params)
-  const input = rejectPlanSchema.parse(req.body)
+  const input = rejectPlanSchema.parse(req.body) as RejectPlanInput
   const result = await service.rejectPlan(rescuePlanId, input)
   sendSuccess(res, result)
 })

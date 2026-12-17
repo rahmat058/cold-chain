@@ -35,3 +35,28 @@ export interface TruckListFilters {
   page: number
   limit: number
 }
+
+export interface TruckDto {
+  id: string
+  truckNumber: string
+  status: TruckStatus
+  totalCapacity: number
+  allocatedPallets: number
+  availablePallets: number
+  temperatureZones: TemperatureZoneInput[]
+  origin: string | null
+  destination: string | null
+  latitude: number | null
+  longitude: number | null
+}
+
+export interface PaginationMeta {
+  page: number
+  limit: number
+  total: number
+}
+
+export interface TruckListResult {
+  data: TruckDto[]
+  meta: PaginationMeta
+}

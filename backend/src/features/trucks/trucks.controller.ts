@@ -7,7 +7,7 @@ import type { CreateTruckInput, TruckListFilters, UpdateTruckInput } from './tru
 export const list = asyncHandler(async (req, res) => {
   const filters = listTrucksQuerySchema.parse(req.query) as TruckListFilters
   const result = await service.listTrucks(filters)
-  sendSuccess(res, result)
+  sendSuccess(res, result.data, { ...result.meta })
 })
 
 export const getById = asyncHandler(async (req, res) => {

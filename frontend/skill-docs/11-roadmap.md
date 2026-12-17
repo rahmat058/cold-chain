@@ -35,6 +35,8 @@ Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/
 | Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | `services/rescue`                         |
 | Audit log list                                        | `/audit-logs`                  | `operations/AuditLog`         | `services/audit`                          |
 
+All domain services (`services/trucks`, `services/bookings`, `services/emergencies`, `services/rescue`, `services/audit`, `services/dashboard`) are implemented and tested against the API contract; wiring the remaining screens onto them is the next step.
+
 ## Order to wire
 
 1. Tokens, atoms and shared status/badge primitives (no data).

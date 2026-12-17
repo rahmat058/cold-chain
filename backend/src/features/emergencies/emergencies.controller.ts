@@ -14,7 +14,7 @@ export const create = asyncHandler(async (req, res) => {
 export const list = asyncHandler(async (req, res) => {
   const filters = listEmergenciesQuerySchema.parse(requestQuery(req)) as EmergencyListFilters
   const result = await service.listEmergencies(filters)
-  sendSuccess(res, result)
+  sendSuccess(res, result.data, { ...result.meta })
 })
 
 export const getById = asyncHandler(async (req, res) => {

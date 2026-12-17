@@ -10,6 +10,7 @@ export type EmergencyStatus =
   | 'REJECTED'
   | 'CANCELLED'
   | 'FAILED'
+export type RescuePlanStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'DISPATCHED' | 'FAILED' | 'CANCELLED'
 
 export interface CreateEmergencyInput {
   truckId: string
@@ -25,4 +26,48 @@ export interface EmergencyListFilters {
   type?: EmergencyType
   page: number
   limit: number
+}
+
+export interface AffectedShipmentDto {
+  shipmentId: string
+  shipmentReference: string
+  affectedPallets: number
+  requiredMinTemp: number
+  requiredMaxTemp: number
+}
+
+export interface EmergencyDto {
+  id: string
+  truckId: string
+  truckNumber: string
+  type: EmergencyType
+  severity: Severity
+  status: EmergencyStatus
+  description: string
+  observedTemp: number | null
+  createdAt: string
+  updatedAt: string
+  affectedShipments: AffectedShipmentDto[]
+}
+
+export interface RescuePlanSummaryDto {
+  rescuePlanId: string
+  status: RescuePlanStatus
+  version: number
+  plannerVersion: string
+  complete: boolean
+  createdAt: string
+}
+
+export interface EmergencyDetailDto extends EmergencyDto {
+  rescuePlans: RescuePlanSummaryDto[]
+}
+
+export interface EmergencyListResult {
+  data: EmergencyDto[]
+  meta: {
+    page: number
+    limit: number
+    total: number
+  }
 }

@@ -1,4 +1,7 @@
 export type Urgency = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+export type BookingStatus = 'CONFIRMED' | 'CANCELLED' | 'DISRUPTED' | 'COMPLETED'
+export type AllocationStatus = 'ACTIVE' | 'RELEASED' | 'TRANSFERRED'
+export type ShipmentStatus = 'DRAFT' | 'BOOKED' | 'DISRUPTED' | 'COMPLETED' | 'CANCELLED'
 
 export interface ShipmentInput {
   reference: string
@@ -16,8 +19,63 @@ export interface CreateBookingInput {
 }
 
 export interface BookingListFilters {
-  status?: string
+  status?: BookingStatus
   shipmentReference?: string
   page: number
   limit: number
+}
+
+export interface BookingAllocationDto {
+  id: string
+  truckId: string
+  truckNumber: string
+  palletCount: number
+  status: AllocationStatus
+}
+
+export interface BookingShipmentDto {
+  id: string
+  reference: string
+  palletCount: number
+  requiredMinTemp: number
+  requiredMaxTemp: number
+  origin: string
+  destination: string
+  urgency: Urgency
+  status: ShipmentStatus
+  deliveryBy: string | null
+}
+
+export interface BookingDto {
+  bookingId: string
+  shipmentId: string
+  status: BookingStatus
+  createdAt: string
+  updatedAt: string
+  shipment: BookingShipmentDto
+  allocations: BookingAllocationDto[]
+  totalAllocated: number
+}
+
+export interface BookingCreationAllocationDto {
+  truckId: string
+  truckNumber: string
+  palletCount: number
+}
+
+export interface BookingCreationDto {
+  bookingId: string
+  shipmentId: string
+  status: 'CONFIRMED'
+  allocations: BookingCreationAllocationDto[]
+  totalAllocated: number
+}
+
+export interface BookingListResult {
+  data: BookingDto[]
+  meta: {
+    page: number
+    limit: number
+    total: number
+  }
 }

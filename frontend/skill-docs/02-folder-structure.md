@@ -52,14 +52,14 @@ A page without data drops `Services`; a page without named parts drops `Parts/`.
 
 ## Current build status
 
-| Area       | Location                              | State                                                           |
-| ---------- | ------------------------------------- | --------------------------------------------------------------- |
-| App Router | `src/app/`                            | root layout, providers and `/` operations console entry         |
-| tokens     | `src/styles/tokens`                   | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex |
-| atoms      | `components/atoms`                    | `Button`, `Badge` with token styles and test markers            |
-| templates  | `components/templates`                | `MainLayout`                                                    |
-| pages      | `components/pages/operations`         | `Dashboard` wired to the live overview service                  |
-| services   | `services/http`, `services/dashboard` | real HTTP wrapper and dashboard overview                        |
-| tests      | `vitest.config.ts`, `src/test`        | Vitest + Testing Library configured                             |
+| Area       | Location                                                                                                                                   | State                                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| App Router | `src/app/`                                                                                                                                 | root layout, providers and `/` operations console entry         |
+| tokens     | `src/styles/tokens`                                                                                                                        | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex |
+| atoms      | `components/atoms`                                                                                                                         | `Button`, `Badge` with token styles and test markers            |
+| templates  | `components/templates`                                                                                                                     | `MainLayout`                                                    |
+| pages      | `components/pages/operations`                                                                                                              | `Dashboard` wired to the live overview service                  |
+| services   | `services/http`, `services/trucks`, `services/bookings`, `services/emergencies`, `services/rescue`, `services/audit`, `services/dashboard` | real HTTP wrapper and typed API integration for all PRD domains |
+| tests      | `vitest.config.ts`, `src/test`                                                                                                             | Vitest + Testing Library configured                             |
 
 `frontend/skill-docs/11-roadmap.md` lists what is still to wire, and `frontend/skill-docs/04-components.md` has the component registry rows.

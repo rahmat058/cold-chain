@@ -8,5 +8,5 @@ import type { AuditListFilters } from './audit.types.js'
 export const list = asyncHandler(async (req, res) => {
   const filters = listAuditLogsQuerySchema.parse(requestQuery(req)) as AuditListFilters
   const result = await service.listAuditLogs(filters)
-  sendSuccess(res, result)
+  sendSuccess(res, result.data, { ...result.meta })
 })

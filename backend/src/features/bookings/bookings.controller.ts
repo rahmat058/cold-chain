@@ -19,7 +19,7 @@ export const create = asyncHandler(async (req, res) => {
 export const list = asyncHandler(async (req, res) => {
   const filters = listBookingsQuerySchema.parse(requestQuery(req)) as BookingListFilters
   const result = await service.listBookings(filters)
-  sendSuccess(res, result)
+  sendSuccess(res, result.data, { ...result.meta })
 })
 
 export const getById = asyncHandler(async (req, res) => {

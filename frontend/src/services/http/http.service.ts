@@ -1,6 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 import { httpClient } from './http.config'
-import type { ApiEnvelope, ApiErrorBody } from './http.types'
+import type { ApiEnvelope, ApiErrorBody, PaginatedResult, PaginationMeta } from './http.types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -16,10 +16,10 @@ export class ApiError extends Error {
   }
 }
 
-const request = async <T>(config: AxiosRequestConfig): Promise<T> => {
+const requestEnvelope = async <T>(config: AxiosRequestConfig): Promise<ApiEnvelope<T>> => {
   try {
     const response = await httpClient.request<ApiEnvelope<T>>(config)
-    return response.data.data
+    return response.data
   } catch (error: unknown) {
     if (axios.isAxiosError(error)) {
       const body = error.response?.data as ApiErrorBody | undefined
@@ -33,8 +33,20 @@ const request = async <T>(config: AxiosRequestConfig): Promise<T> => {
   }
 }
 
+const request = async <T>(config: AxiosRequestConfig): Promise<T> => {
+  const envelope = await requestEnvelope<T>(config)
+  return envelope.data
+}
+
+const requestPaginated = async <T, M>(config: AxiosRequestConfig): Promise<PaginatedResult<T, M>> => {
+  const envelope = await requestEnvelope<T>(config)
+  return { data: envelope.data, meta: envelope.meta as M }
+}
+
 export const http = {
   get: <T>(url: string, config?: AxiosRequestConfig) => request<T>({ ...config, method: 'GET', url }),
+  getWithMeta: <T, M = PaginationMeta>(url: string, config?: AxiosRequestConfig) =>
+    requestPaginated<T, M>({ ...config, method: 'GET', url }),
   post: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
     request<T>({ ...config, method: 'POST', url, data }),
   patch: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>

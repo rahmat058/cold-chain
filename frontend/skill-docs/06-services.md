@@ -2,21 +2,21 @@
 
 Pages and components never call `http` or `axios` directly. They call their page `X.Services.ts` or a domain service under `src/services/<domain>/`.
 
-| Folder                 | Entry                                                               | Endpoints                                                                                                                             | Status  |
-| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `services/http`        | `http.get/post/patch`, axios client, `ApiError`                     | base `/api` network boundary                                                                                                          | ready   |
-| `services/dashboard`   | `getOverview`                                                       | `GET /api/dashboard/overview`                                                                                                         | ready   |
-| `services/trucks`      | `listTrucks`, `getTruck`, `createTruck`, `updateTruck`              | `/api/trucks`, `/api/trucks/:truckId`                                                                                                 | planned |
-| `services/bookings`    | `createBooking`, `listBookings`, `getBooking`, `cancelBooking`      | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel`                                                        | planned |
-| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency`                | `/api/emergencies`, `/api/emergencies/:emergencyId`                                                                                   | planned |
-| `services/rescue`      | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan` | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject` | planned |
-| `services/audit`       | `listAuditLogs`                                                     | `GET /api/audit-logs`                                                                                                                 | planned |
+| Folder                 | Entry                                                               | Endpoints                                                                                                                             | Status |
+| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `services/http`        | `http.get/getWithMeta/post/patch`, axios client, `ApiError`         | base `/api` network boundary                                                                                                          | ready  |
+| `services/dashboard`   | `getOverview`                                                       | `GET /api/dashboard/overview`                                                                                                         | ready  |
+| `services/trucks`      | `listTrucks`, `getTruck`, `createTruck`, `updateTruck`              | `/api/trucks`, `/api/trucks/:truckId`                                                                                                 | ready  |
+| `services/bookings`    | `createBooking`, `listBookings`, `getBooking`, `cancelBooking`      | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel`                                                        | ready  |
+| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency`                | `/api/emergencies`, `/api/emergencies/:emergencyId`                                                                                   | ready  |
+| `services/rescue`      | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan` | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject` | ready  |
+| `services/audit`       | `listAuditLogs`                                                     | `GET /api/audit-logs`                                                                                                                 | ready  |
 
 ## Service boundary rules
 
 - `services/http` is the only module that calls the network (axios). It sets the base URL from `config/env.ts` (`${NEXT_PUBLIC_API_URL}/api`), timeout, JSON headers and unwraps the success envelope `{ data, meta? }`.
 - `services/http/http.service.ts` throws typed `ApiError` with `{ code, message, details }` from the standard error envelope. Never return raw axios/DB errors to components.
-- Domain services use `http.get/post/patch` (endpoint path without `/api`), map API types to app types only when needed (`<domain>.mapper.ts`), and return typed promises — no `any`.
+- Domain services use `http.get/getWithMeta/post/patch` (endpoint path without `/api`; `getWithMeta` returns `{ data, meta }` for paginated lists), map API types to app types only when needed (`<domain>.mapper.ts`), and return typed promises — no `any`.
 - Request/response types must stay aligned with `skills/api-spec-writer/API.md`. Types live beside the service (`<domain>.types.ts`), not in a catch-all folder.
 - A page creates a thin `X.Services.ts` wrapper when it needs page-specific loading/mapping; it delegates to `services/<domain>`.
 - Mutations must call the real backend. After success, the page/component invalidates or refetches affected TanStack Query keys; after failure, show a plain-language message/conflict and never fake success.

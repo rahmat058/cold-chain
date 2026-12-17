@@ -1,0 +1,20 @@
+import { http, type PaginationMeta } from '@/services/http'
+import type {
+  CreateEmergencyPayload,
+  Emergency,
+  EmergencyDetail,
+  EmergencyListResult,
+  EmergencyQuery,
+} from './emergencies.types'
+
+export function createEmergency(payload: CreateEmergencyPayload): Promise<Emergency> {
+  return http.post<Emergency>('/emergencies', payload)
+}
+
+export function listEmergencies(query: EmergencyQuery = {}): Promise<EmergencyListResult> {
+  return http.getWithMeta<Emergency[], PaginationMeta>('/emergencies', { params: query })
+}
+
+export function getEmergency(emergencyId: string): Promise<EmergencyDetail> {
+  return http.get<EmergencyDetail>(`/emergencies/${emergencyId}`)
+}

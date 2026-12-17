@@ -1,20 +1,116 @@
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
-import type { EmergencyListFilters } from './emergencies.types.js'
+import type { DatabaseClient } from '../../shared/capacity.js'
+import type {
+  CreateEmergencyInput,
+  EmergencyListFilters,
+  EmergencyStatus,
+  EmergencyType,
+  Severity,
+} from './emergencies.types.js'
 
-export const findEmergencyById = (id: string) =>
-  prisma.emergency.findUnique({
+const emergencyInclude = {
+  truck: true,
+  rescuePlans: {
+    orderBy: { createdAt: 'desc' },
+    include: {
+      allocations: { include: { truck: true } },
+    },
+  },
+} satisfies Prisma.EmergencyInclude
+
+export type EmergencyRecord = Prisma.EmergencyGetPayload<{ include: { truck: true } }>
+export type EmergencyDetailRecord = Prisma.EmergencyGetPayload<{ include: typeof emergencyInclude }>
+
+export const affectedAllocationInclude = {
+  booking: { include: { shipment: true } },
+} satisfies Prisma.BookingAllocationInclude
+
+export type AffectedAllocationRecord = Prisma.BookingAllocationGetPayload<{
+  include: typeof affectedAllocationInclude
+}>
+
+const buildEmergencyWhere = (filters: EmergencyListFilters): Prisma.EmergencyWhereInput => ({
+  ...(filters.status ? { status: filters.status } : {}),
+  ...(filters.severity ? { severity: filters.severity } : {}),
+  ...(filters.type ? { type: filters.type } : {}),
+})
+
+export const findEmergencyById = (id: string, client: DatabaseClient = prisma) =>
+  client.emergency.findUnique({
     where: { id },
-    include: { rescuePlans: { include: { allocations: true } } },
+    include: emergencyInclude,
   })
 
-export const listEmergencyRecords = (filters: EmergencyListFilters) =>
-  prisma.emergency.findMany({
-    where: {
-      ...(filters.status ? { status: filters.status } : {}),
-      ...(filters.severity ? { severity: filters.severity } : {}),
-      ...(filters.type ? { type: filters.type } : {}),
-    },
+export const listEmergencyRecords = (filters: EmergencyListFilters, client: DatabaseClient = prisma) =>
+  client.emergency.findMany({
+    where: buildEmergencyWhere(filters),
     skip: (filters.page - 1) * filters.limit,
     take: filters.limit,
     orderBy: { createdAt: 'desc' },
+    include: { truck: true },
+  })
+
+export const countEmergencyRecords = (filters: EmergencyListFilters, client: DatabaseClient = prisma) =>
+  client.emergency.count({ where: buildEmergencyWhere(filters) })
+
+export const findTruckForEmergency = (truckId: string, client: DatabaseClient = prisma) =>
+  client.truck.findUnique({
+    where: { id: truckId },
+    include: { temperatureZones: true },
+  })
+
+export const updateTruckStatus = (
+  truckId: string,
+  status: 'OUT_OF_SERVICE' | 'MAINTENANCE',
+  client: DatabaseClient = prisma,
+) => client.truck.update({ where: { id: truckId }, data: { status } })
+
+export const createEmergencyRecord = (
+  input: CreateEmergencyInput,
+  status: EmergencyStatus,
+  client: DatabaseClient = prisma,
+) =>
+  client.emergency.create({
+    data: {
+      truckId: input.truckId,
+      type: input.type as EmergencyType,
+      severity: input.severity as Severity,
+      status,
+      description: input.description,
+      observedTemp: input.observedTemp,
+    },
+    include: { truck: true },
+  })
+
+export const findActiveAllocationsForTruck = (truckId: string, client: DatabaseClient = prisma) =>
+  client.bookingAllocation.findMany({
+    where: {
+      truckId,
+      status: 'ACTIVE',
+      booking: { status: { in: ['CONFIRMED', 'DISRUPTED'] } },
+    },
+    include: affectedAllocationInclude,
+    orderBy: { id: 'asc' },
+  })
+
+export const updateEmergencyStatus = (emergencyId: string, status: EmergencyStatus, client: DatabaseClient = prisma) =>
+  client.emergency.update({ where: { id: emergencyId }, data: { status } })
+
+export const updateEmergencyStatusIfCurrent = (
+  emergencyId: string,
+  fromStatuses: EmergencyStatus[],
+  status: EmergencyStatus,
+  client: DatabaseClient = prisma,
+) =>
+  client.emergency.updateMany({
+    where: { id: emergencyId, status: { in: fromStatuses } },
+    data: { status },
+  })
+
+export const findRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
+  client.rescueAllocation.findMany({
+    where: { rescuePlan: { emergencyId } },
+    include: { shipment: true },
+    orderBy: { id: 'asc' },
   })

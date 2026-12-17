@@ -60,7 +60,7 @@ Every feature folder follows the same convention: `<name>.router.ts` wires route
 
 ## Status
 
-This is the project-setup phase. Infrastructure, Prisma model, seed data, validation, error envelope, module boundaries, Swagger API documentation and tests are in place. Feature endpoints are wired and explicitly return `501 NOT_IMPLEMENTED` until the booking engine, capacity accounting and rescue planner phases are implemented. The health endpoints, API docs and seed work now.
+The backend feature APIs are implemented and tested against PostgreSQL: trucks with derived capacity, atomic split booking with durable idempotency, emergency creation with affected cargo and truck-status policy, deterministic two-stage rescue planning, concurrent-safe approval/rejection, append-only audit logs and dashboard overview. Unit and real PostgreSQL integration tests cover the PRD demo scenarios. The frontend domain service layer is aligned with the API contract; operations console screens beyond the dashboard remain to be wired.
 
 ## API documentation
 
