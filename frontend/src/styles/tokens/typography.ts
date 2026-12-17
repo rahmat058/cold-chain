@@ -10,6 +10,7 @@ export const typography = {
     lg: 16,
     xl: 20,
     xxl: 24,
+    kpi: 28,
     display: 32,
     hero: 52,
   },

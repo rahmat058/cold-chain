@@ -11,9 +11,9 @@ Every component folder is one row. A new folder without a row fails review (see 
 | atoms     | Badge      | compact status label with neutral/success/warning/danger/info tones                       | `components/atoms/Badge`                | built  |
 | atoms     | Icon       | one outline icon set used by navigation, dashboard cards and controls                     | `components/atoms/Icon`                 | built  |
 | molecules | RouteMap   | accessible stylized route map with marker tones and a screen-reader list alternative      | `components/molecules/RouteMap`         | built  |
-| templates | MainLayout | operations shell: navy sidebar, search top bar, status card and content slot              | `components/templates/MainLayout`       | built  |
-| pages     | Landing    | marketing landing page with hero, features, live fleet preview, industries and CTA        | `components/pages/marketing/Landing`    | built  |
-| pages     | Dashboard  | operations overview KPIs, charts, fleet map, live shipments and alerts from the API       | `components/pages/operations/Dashboard` | built  |
+| templates | MainLayout | operations shell: navy sidebar with mobile drawer, search top bar, status card and slot   | `components/templates/MainLayout`       | built  |
+| pages     | Landing    | marketing landing page with sticky nav, hero widgets, features, industries and CTA footer | `components/pages/marketing/Landing`    | built  |
+| pages     | Dashboard  | operations overview KPIs, temperature donut, recent shipments and live fleet map from API | `components/pages/operations/Dashboard` | built  |
 
 ## Planned reusable components
 

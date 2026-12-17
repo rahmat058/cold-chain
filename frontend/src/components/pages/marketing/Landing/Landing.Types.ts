@@ -2,25 +2,22 @@ import type { IconName } from '@/components/atoms'
 
 export interface LandingQuickFeature {
   id: string
-  label: string
+  lines: readonly [string, string]
   icon: IconName
 }
 
 export interface LandingFeature {
-  id: string
+  id: 'allocation' | 'spoilage' | 'recovery' | 'visibility'
   title: string
   description: string
-  icon: string
 }
 
 export interface LandingFleetItem {
   id: string
   truck: string
-  meta: string
-  statusLabel: string
-  statusTone: 'success' | 'warning'
-  utilization: number
+  percent: number
   temperature: string
+  tone: 'success' | 'brand' | 'warning'
 }
 
 export interface LandingIndustry {
@@ -28,4 +25,5 @@ export interface LandingIndustry {
   title: string
   description: string
   image: string
+  alt: string
 }

@@ -7,11 +7,11 @@ describe('Badge', () => {
     render(<Badge label="Stable" />)
     const badge = screen.getByText('Stable')
     expect(badge).toBeInTheDocument()
-    expect(badge).toHaveClass('text-text-secondary')
+    expect(badge).toHaveClass('text-slate-600')
   })
 
   it('applies the requested status tone', () => {
     render(<Badge label="Disrupted" tone="danger" />)
-    expect(screen.getByText('Disrupted')).toHaveClass('text-danger')
+    expect(screen.getByText('Disrupted')).toHaveClass('text-rose-600')
   })
 })

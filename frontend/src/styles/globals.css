@@ -1,28 +1,48 @@
 @import 'tailwindcss';
 
 @theme {
+  --color-brand-25: #ebf3ff;
   --color-brand-50: #eff6ff;
   --color-brand-100: #dbeafe;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
+  --color-brand-200: #bfdbfe;
+  --color-brand-400: #2b7fff;
+  --color-brand-450: #1e88ff;
+  --color-brand-500: #1677ff;
+  --color-brand-600: #1665ff;
+  --color-brand-700: #1456d9;
 
-  --color-navy-900: #0f172a;
-  --color-navy-800: #172554;
+  --color-navy-950: #081c36;
+  --color-navy-900: #0a1d37;
+  --color-navy-800: #102847;
 
   --color-text-primary: #0f172a;
+  --color-text-heading: #0b192c;
   --color-text-secondary: #64748b;
   --color-text-muted: #94a3b8;
   --color-text-on-brand: #ffffff;
 
   --color-surface: #ffffff;
-  --color-canvas: #f8fafc;
+  --color-surface-subtle: #f8fafc;
+  --color-canvas: #f4f7fc;
+  --color-hero: #f4f8ff;
+  --color-map-surface: #eef4fb;
+  --color-map-land: #e8f0fa;
+  --color-map-canvas: #eef2f6;
   --color-border: #e2e8f0;
 
   --color-success: #16a34a;
   --color-warning: #d97706;
   --color-danger: #dc2626;
   --color-info: #0284c7;
+
+  --color-temp-frozen: #2563eb;
+  --color-temp-chilled: #10b981;
+  --color-temp-ambient: #fbbf24;
+
+  --color-accent-green: #10b981;
+  --color-accent-purple: #7c3aed;
+  --color-accent-red: #ef4444;
+  --color-accent-online: #22c55e;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -43,6 +63,7 @@
   --text-lg: 16px;
   --text-xl: 20px;
   --text-xxl: 24px;
+  --text-kpi: 28px;
   --text-display: 32px;
   --text-hero: 52px;
 
@@ -75,6 +96,7 @@
 
 [data-theme='dark'] {
   --color-text-primary: #f8fafc;
+  --color-text-heading: #f8fafc;
   --color-text-secondary: #94a3b8;
   --color-text-muted: #64748b;
   --color-surface: #0f172a;

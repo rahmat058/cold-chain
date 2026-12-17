@@ -111,36 +111,45 @@ describe('Dashboard page', () => {
     expect(await screen.findByText('SHIP-1001')).toBeInTheDocument()
   })
 
-  it('renders KPI metrics, charts, shipments and alerts from the API data', async () => {
+  it('renders KPI metrics, the temperature distribution, shipments and fleet map from API data', async () => {
     mockedLoadDashboardData.mockResolvedValue(sampleData)
     const onNavigate = vi.fn()
     renderWithProviders(<Dashboard onNavigate={onNavigate} />)
 
     expect(await screen.findByText('SHIP-1001')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Operations Dashboard' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
 
-    const shipmentsCard = screen.getByText('Active Shipments').closest('article')
+    const shipmentsCard = screen.getByText('Total Shipments').closest('article')
     expect(shipmentsCard).not.toBeNull()
     if (shipmentsCard) {
       expect(within(shipmentsCard).getByText('2')).toBeInTheDocument()
     }
 
-    const slotsCard = screen.getByText('Available Pallet Slots').closest('article')
-    expect(slotsCard).not.toBeNull()
-    if (slotsCard) {
-      expect(within(slotsCard).getByText('36')).toBeInTheDocument()
+    const trucksCard = screen.getByText('Active Trucks').closest('article')
+    expect(trucksCard).not.toBeNull()
+    if (trucksCard) {
+      expect(within(trucksCard).getByText('5')).toBeInTheDocument()
     }
 
-    expect(screen.getByText('25%')).toBeInTheDocument()
-    expect(screen.getByText(/Frozen \(-20°C\): 8 pallets \(100%\)/)).toBeInTheDocument()
-    expect(screen.getByText('TRUCK-001 · Cooling unit failure')).toBeInTheDocument()
+    const palletsCard = screen.getByText('Allocated Pallets').closest('article')
+    expect(palletsCard).not.toBeNull()
+    if (palletsCard) {
+      expect(within(palletsCard).getByText('25% utilization')).toBeInTheDocument()
+    }
+
+    expect(screen.getByRole('heading', { name: 'Temperature Distribution' })).toBeInTheDocument()
+    expect(screen.getByText('Frozen (-20°C)')).toBeInTheDocument()
+    expect(screen.getByText('(100%)')).toBeInTheDocument()
+    expect(screen.getByText('Truck #TRUCK-001')).toBeInTheDocument()
+    expect(screen.getByText('Cooling unit failure')).toBeInTheDocument()
 
     const shipmentsSection = screen.getByRole('region', { name: 'Recent Shipments' })
-    await userEvent.click(within(shipmentsSection).getByRole('button', { name: /View all/ }))
+    await userEvent.click(within(shipmentsSection).getByRole('button', { name: 'View All' }))
     expect(onNavigate).toHaveBeenCalledWith('bookings')
 
-    await userEvent.click(screen.getByRole('button', { name: 'View shipment SHIP-1001' }))
-    expect(onNavigate).toHaveBeenCalledTimes(2)
+    const fleetSection = screen.getByRole('article', { name: 'Live Fleet Map' })
+    await userEvent.click(within(fleetSection).getByRole('button', { name: 'View Details' }))
+    expect(onNavigate).toHaveBeenCalledWith('emergencies')
   })
 
   it('shows the empty state when there is no fleet data', async () => {

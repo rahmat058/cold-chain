@@ -5,5 +5,6 @@ export type OperationsSection = 'overview' | 'trucks' | 'bookings' | 'emergencie
 export interface MainLayoutProps {
   active: OperationsSection
   onNavigate: (section: OperationsSection) => void
+  alertCount?: number
   children: ReactNode
 }

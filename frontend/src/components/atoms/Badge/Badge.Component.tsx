@@ -2,18 +2,18 @@ import { cn } from '@/utils/ClassNames.Utils'
 import type { BadgeProps, BadgeTone } from './Badge.Types'
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-text-secondary/10 text-text-secondary',
-  success: 'bg-success/10 text-success',
-  warning: 'bg-warning/10 text-warning',
-  danger: 'bg-danger/10 text-danger',
-  info: 'bg-info/10 text-info',
+  neutral: 'bg-slate-100 text-slate-600',
+  success: 'bg-emerald-50 text-emerald-600',
+  warning: 'bg-amber-50 text-amber-600',
+  danger: 'bg-rose-50 text-rose-600',
+  info: 'bg-blue-50 text-blue-600',
 }
 
 export function Badge({ label, tone = 'neutral' }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-1 text-sm leading-tight font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs leading-tight font-semibold whitespace-nowrap',
         toneClasses[tone],
       )}>
       {label}

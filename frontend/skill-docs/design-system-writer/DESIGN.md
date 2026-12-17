@@ -23,23 +23,41 @@ These are the implementation-ready starting tokens. Source files: `frontend/src/
 
 | Token                  | Hex       | Usage                                   |
 | ---------------------- | --------- | --------------------------------------- |
+| `color.brand.25`       | `#EBF3FF` | Hero badge icon backgrounds             |
 | `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                   |
 | `color.brand.100`      | `#DBEAFE` | Selected states, subtle highlights      |
-| `color.brand.500`      | `#3B82F6` | Primary accent, links, chart highlights |
-| `color.brand.600`      | `#2563EB` | Primary buttons and active controls     |
-| `color.brand.700`      | `#1D4ED8` | Hover / pressed primary                 |
-| `color.navy.900`       | `#0F172A` | Sidebar and dark navigation             |
-| `color.navy.800`       | `#172554` | Dark surface variation                  |
-| `color.text.primary`   | `#0F172A` | Headings and values                     |
+| `color.brand.200`      | `#BFDBFE` | Feature icon borders                    |
+| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                |
+| `color.brand.450`      | `#1E88FF` | Active navigation gradient end          |
+| `color.brand.500`      | `#1677FF` | Dashboard accent and active navigation  |
+| `color.brand.600`      | `#1665FF` | Primary buttons and landing actions     |
+| `color.brand.700`      | `#1456D9` | Hover / pressed primary                 |
+| `color.navy.950`       | `#081C36` | Landing footer background               |
+| `color.navy.900`       | `#0A1D37` | Dashboard sidebar and dark navigation   |
+| `color.navy.800`       | `#102847` | Sidebar status card surface             |
+| `color.text.primary`   | `#0F172A` | Dashboard headings and values           |
+| `color.text.heading`   | `#0B192C` | Landing headings                        |
 | `color.text.secondary` | `#64748B` | Supporting text                         |
 | `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders         |
 | `color.surface`        | `#FFFFFF` | Cards and main surfaces                 |
-| `color.canvas`         | `#F8FAFC` | Main dashboard background               |
+| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers |
+| `color.canvas`         | `#F4F7FC` | Dashboard background                    |
+| `color.hero`           | `#F4F8FF` | Landing hero background                 |
+| `color.map.surface`    | `#EEF4FB` | Landing route widget surface            |
+| `color.map.land`       | `#E8F0FA` | Landing route map background            |
+| `color.map.canvas`     | `#EEF2F6` | Dashboard fleet map background          |
 | `color.border`         | `#E2E8F0` | Card and input borders                  |
 | `color.success`        | `#16A34A` | Normal / healthy state                  |
 | `color.warning`        | `#D97706` | Attention required                      |
 | `color.danger`         | `#DC2626` | Temperature breach / cooling failure    |
 | `color.info`           | `#0284C7` | Informational status                    |
+| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket               |
+| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket              |
+| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket              |
+| `color.accent.green`   | `#10B981` | Active trucks metric tile               |
+| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile           |
+| `color.accent.red`     | `#EF4444` | Alerts metric tile and map callouts     |
+| `color.accent.online`  | `#22C55E` | Live and system-online indicators       |
 
 ### Operational status mapping
 

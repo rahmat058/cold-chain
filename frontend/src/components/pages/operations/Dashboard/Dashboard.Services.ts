@@ -77,3 +77,20 @@ export function formatTime(iso: string): string {
     hour12: false,
   }).format(date)
 }
+
+export function formatDashboardStamp(iso: string): { date: string; time: string } {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return { date: '—', time: '—' }
+  return {
+    date: new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(date),
+    time: new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(date),
+  }
+}

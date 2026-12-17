@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/atoms'
-import { DashboardAlerts } from './Parts/DashboardAlerts.Component'
 import { DashboardCharts } from './Parts/DashboardCharts.Component'
 import { DashboardFleetMap } from './Parts/DashboardFleetMap.Component'
 import { DashboardHeader } from './Parts/DashboardHeader.Component'
@@ -22,7 +21,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     return (
       <section className="flex flex-col gap-6" aria-busy="true" aria-live="polite">
         <DashboardHeader />
-        <p className="m-0 rounded-lg border border-border bg-surface p-6 text-text-secondary">
+        <p className="rounded-lg border border-border bg-surface p-6 text-text-secondary">
           Loading operations dashboard…
         </p>
       </section>
@@ -55,7 +54,7 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     return (
       <section className="flex flex-col gap-6">
         <DashboardHeader />
-        <p className="m-0 rounded-lg border border-border bg-surface p-6 text-text-secondary">
+        <p className="rounded-lg border border-border bg-surface p-6 text-text-secondary">
           No fleet data yet. Seed or add trucks to see live capacity.
         </p>
       </section>
@@ -66,16 +65,19 @@ export function Dashboard({ onNavigate }: DashboardProps) {
     <section className="flex flex-col gap-6">
       <DashboardHeader />
       <DashboardKpiRow overview={data.overview} />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <DashboardCharts overview={data.overview} bookings={data.bookings} />
-        <DashboardFleetMap trucks={data.trucks} />
-      </div>
-      <DashboardShipments bookings={data.bookings} onViewAll={onNavigate ? () => onNavigate('bookings') : undefined} />
-      <DashboardAlerts
-        emergencies={data.emergencies}
-        onViewAll={onNavigate ? () => onNavigate('emergencies') : undefined}
-        onViewRescue={onNavigate ? () => onNavigate('rescue') : undefined}
-      />
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12" aria-label="Operations overview">
+        <DashboardCharts bookings={data.bookings} />
+        <DashboardShipments
+          bookings={data.bookings}
+          onViewAll={onNavigate ? () => onNavigate('bookings') : undefined}
+        />
+        <DashboardFleetMap
+          trucks={data.trucks}
+          emergencies={data.emergencies}
+          onViewAll={onNavigate ? () => onNavigate('trucks') : undefined}
+          onViewDetails={onNavigate ? () => onNavigate('emergencies') : undefined}
+        />
+      </section>
     </section>
   )
 }

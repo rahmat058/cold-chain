@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ColdChain — Operations Dashboard</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle glowing pulse for the System Online status dot */
+    @keyframes onlinePulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6);
+      }
+      50% {
+        box-shadow: 0 0 0 6px rgba(34, 197, 94, 0);
+      }
+    }
+    .dot-online {
+      animation: onlinePulse 2s infinite;
+    }
+
+    /* Smooth custom scrollbar for tables */
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[#F4F7FC] font-sans text-[#0F172A] antialiased overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs hidden lg:hidden" aria-hidden="true"></div>
+
+  <!-- ==================== 1. LEFT SIDEBAR ==================== -->
+  <aside
+    id="sidebar"
+    class="fixed inset-y-0 left-0 z-40 w-[250px] bg-[#0A1D37] text-white flex flex-col shrink-0 transform -translate-x-full transition-transform duration-300 ease-in-out lg:static lg:translate-x-0"
+  >
+    <!-- Top Brand Header -->
+    <div class="h-16 px-6 flex items-center justify-between border-b border-white/5 shrink-0">
+      <a href="#" class="flex items-center gap-2.5 focus:outline-none">
+        <!-- Crisp White Snowflake SVG Logo -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" class="w-8 h-8 shrink-0" fill="none" aria-hidden="true">
+          <g stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="20" y1="5" x2="20" y2="35" />
+            <line x1="7.01" y1="12.5" x2="32.99" y2="27.5" />
+            <line x1="32.99" y1="12.5" x2="7.01" y2="27.5" />
+            <polyline points="15.8,9.8 20,14 24.2,9.8" />
+            <polyline points="15.8,30.2 20,26 24.2,30.2" />
+            <polyline points="9.4,17.8 14,16 12.2,11.4" />
+            <polyline points="27.8,28.6 26,24 30.6,22.2" />
+            <polyline points="27.8,11.4 26,16 30.6,17.8" />
+            <polyline points="9.4,22.2 14,24 12.2,28.6" />
+          </g>
+        </svg>
+        <span class="text-lg font-bold tracking-tight text-white">ColdChain</span>
+      </a>
+      <!-- Mobile Close Button -->
+      <button id="sidebar-close" type="button" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10" aria-label="Close sidebar">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Navigation Links -->
+    <nav class="flex-1 px-3.5 py-5 space-y-1.5 overflow-y-auto" aria-label="Sidebar Navigation">
+      <!-- Dashboard (Active) -->
+      <a
+        href="#"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-white bg-gradient-to-r from-[#1677FF] to-[#1E88FF] shadow-[0_4px_12px_rgba(22,119,255,0.35)] transition-all"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z" />
+        </svg>
+        <span>Dashboard</span>
+      </a>
+
+      <!-- Shipments -->
+      <a
+        href="#"
+        onclick="showToast('Navigating to Shipments overview...')"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+          <line x1="12" y1="22.08" x2="12" y2="12" />
+        </svg>
+        <span>Shipments</span>
+      </a>
+
+      <!-- Fleet -->
+      <a
+        href="#"
+        onclick="showToast('Navigating to Fleet management...')"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+          <path d="M15 18H9" />
+          <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+          <circle cx="7" cy="18" r="2" />
+          <circle cx="17" cy="18" r="2" />
+        </svg>
+        <span>Fleet</span>
+      </a>
+
+      <!-- Capacity -->
+      <a
+        href="#"
+        onclick="showToast('Navigating to Pallet Capacity planner...')"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <polygon points="12 2 2 7 12 12 22 7 12 2" />
+          <polyline points="2 17 12 22 22 17" />
+          <polyline points="2 12 12 17 22 12" />
+        </svg>
+        <span>Capacity</span>
+      </a>
+
+      <!-- Rescue Operations -->
+      <a
+        href="#"
+        onclick="showToast('Opening Rescue Operations console...')"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <path d="M12 8v8" />
+          <path d="M8 12h8" />
+        </svg>
+        <span>Rescue Operations</span>
+      </a>
+
+      <!-- Alerts with Red Badge 3 -->
+      <a
+        href="#"
+        onclick="showToast('Showing 3 active alerts.')"
+        class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <span class="flex items-center gap-3">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span>Alerts</span>
+        </span>
+        <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-semibold text-white bg-[#EF4444] rounded-full">
+          3
+        </span>
+      </a>
+
+      <!-- Reports -->
+      <a
+        href="#"
+        onclick="showToast('Navigating to Analytics & Reports...')"
+        class="flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#94A3B8] hover:bg-white/5 hover:text-white transition-colors"
+      >
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="12" y1="18" x2="12" y2="12" />
+          <line x1="8" y1="18" x2="8" y2="15" />
+          <line x1="16" y1="18" x2="16" y2="14" />
+        </svg>
+        <span>Reports</span>
+      </a>
+    </nav>
+
+    <!-- Bottom System Status Card -->
+    <div class="p-4 shrink-0">
+      <div class="bg-[#102847] border border-white/5 rounded-xl p-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#22C55E] dot-online shrink-0"></span>
+          <span class="text-xs font-semibold text-[#22C55E]">System Online</span>
+        </div>
+        <p class="mt-1.5 text-xs text-[#94A3B8]">All services are running.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== 2. MAIN CONTENT AREA ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Bar -->
+    <header class="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0 sticky top-0 z-20">
+      <div class="flex items-center gap-3 flex-1 max-w-md">
+        <!-- Mobile Hamburger Button -->
+        <button id="sidebar-open" type="button" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none" aria-label="Open sidebar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <!-- Search Input -->
+        <div class="relative w-full max-w-80">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            placeholder="Search shipments, trucks, or locations..."
+            class="w-full bg-[#F8FAFC] border border-slate-200 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1677FF]/20 focus:border-[#1677FF] transition-all"
+          />
+        </div>
+      </div>
+
+      <!-- Right: Notification Bell & Profile -->
+      <div class="flex items-center gap-4 shrink-0">
+        <!-- Notification Bell with Tiny Red Badge 3 -->
+        <button type="button" onclick="showToast('You have 3 unread temperature alerts.')" class="relative p-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors" aria-label="Notifications">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+          <span class="absolute top-1 right-1 inline-flex items-center justify-center w-4 h-4 text-[10px] font-bold text-white bg-[#EF4444] rounded-full ring-2 ring-white">
+            3
+          </span>
+        </button>
+
+        <div class="h-6 w-px bg-slate-200 hidden sm:block"></div>
+
+        <!-- User Profile Dropdown Trigger -->
+        <button type="button" onclick="showToast('Signed in as Operations Team')" class="flex items-center gap-2.5 rounded-lg p-1 pr-2 hover:bg-slate-50 transition-colors">
+          <div class="w-8 h-8 rounded-full bg-[#1677FF] text-white text-sm font-semibold flex items-center justify-center shrink-0">
+            O
+          </div>
+          <span class="text-sm font-medium text-slate-700 hidden sm:inline">Operations Team</span>
+          <svg class="w-4 h-4 text-slate-400 hidden sm:inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="flex-1 p-4 sm:p-6 space-y-6">
+
+      <!-- Page Header Row -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-[#0F172A] tracking-tight">Dashboard</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Real-time overview of your cold-chain operations</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Date & Time Pill -->
+          <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-700 flex items-center gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Dec 20, 2026</span>
+            <span class="text-slate-300">|</span>
+            <span class="text-slate-500">14:32</span>
+          </div>
+
+          <!-- Dropdown Button -->
+          <button type="button" onclick="showToast('Date filter: Last 24 hours selected.')" class="bg-white border border-slate-200 rounded-lg px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors">
+            <span>Last 24 hours</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- ==================== 3. ROW 1: 4 KPI STAT CARDS ==================== -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label="Key Performance Indicators">
+
+        <!-- KPI Card 1: Total Shipments -->
+        <div class="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-shadow">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-[#1677FF] text-white shadow-[0_4px_12px_rgba(22,119,255,0.3)] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Total Shipments</p>
+              <p class="text-[28px] font-bold text-[#0F172A] leading-tight mt-0.5">48</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 self-end">
+            <p class="text-xs font-semibold text-[#16A34A]">↑ 12%</p>
+            <p class="text-[11px] text-[#94A3B8] mt-0.5">vs. previous day</p>
+          </div>
+        </div>
+
+        <!-- KPI Card 2: Active Trucks -->
+        <div class="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-shadow">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-[#10B981] text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+                <path d="M15 18H9" />
+                <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14" />
+                <circle cx="7" cy="18" r="2" />
+                <circle cx="17" cy="18" r="2" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Active Trucks</p>
+              <p class="text-[28px] font-bold text-[#0F172A] leading-tight mt-0.5">12</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 self-end">
+            <p class="text-xs font-semibold text-[#16A34A]">↑ 9%</p>
+            <p class="text-[11px] text-[#94A3B8] mt-0.5">vs. previous day</p>
+          </div>
+        </div>
+
+        <!-- KPI Card 3: Allocated Pallets -->
+        <div class="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-shadow">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-[#7C3AED] text-white shadow-[0_4px_12px_rgba(124,58,237,0.3)] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Allocated Pallets</p>
+              <p class="text-[28px] font-bold text-[#0F172A] leading-tight mt-0.5">
+                312 <span class="text-base font-medium text-slate-400">/ 360</span>
+              </p>
+              <p class="text-xs font-medium text-[#1677FF] mt-0.5">87% utilization</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Card 4: Active Alerts -->
+        <div class="bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex items-center justify-between gap-3 hover:shadow-[0_6px_18px_rgba(15,23,42,0.05)] transition-shadow">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-[#EF4444] text-white shadow-[0_4px_12px_rgba(239,68,68,0.3)] flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-500">Active Alerts</p>
+              <p class="text-[28px] font-bold text-[#0F172A] leading-tight mt-0.5">1</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0 self-end">
+            <p class="text-xs font-semibold text-[#16A34A]">↓ 75%</p>
+            <p class="text-[11px] text-[#94A3B8] mt-0.5">vs. previous day</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. ROW 2: 3-COLUMN BOTTOM GRID ==================== -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Card 1: Temperature Distribution (Donut Chart) -->
+        <div class="lg:col-span-3 bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col justify-between">
+          <h2 class="text-base font-bold text-[#0F172A] mb-4">Temperature Distribution</h2>
+
+          <!-- Crisp Inline SVG Donut Chart -->
+          <!-- Circle circumference for r=54 is 2 * π * 54 ≈ 339.29 -->
+          <div class="flex flex-col items-center justify-center my-2">
+            <div class="relative w-40 h-40">
+              <svg viewBox="0 0 140 140" class="w-full h-full -rotate-90" aria-label="Temperature distribution donut chart">
+                <!-- Background ring -->
+                <circle cx="70" cy="70" r="54" fill="none" stroke="#F1F5F9" stroke-width="18" />
+                <!-- Frozen (-20°C): 31% => 105.18 -->
+                <circle
+                  cx="70"
+                  cy="70"
+                  r="54"
+                  fill="none"
+                  stroke="#2563EB"
+                  stroke-width="18"
+                  stroke-dasharray="105.18 339.29"
+                  stroke-dashoffset="0"
+                />
+                <!-- Chilled (2–8°C): 59% => 200.18 -->
+                <circle
+                  cx="70"
+                  cy="70"
+                  r="54"
+                  fill="none"
+                  stroke="#10B981"
+                  stroke-width="18"
+                  stroke-dasharray="200.18 339.29"
+                  stroke-dashoffset="-105.18"
+                />
+                <!-- Ambient (15–25°C): 10% => 33.93 -->
+                <circle
+                  cx="70"
+                  cy="70"
+                  r="54"
+                  fill="none"
+                  stroke="#FBBF24"
+                  stroke-width="18"
+                  stroke-dasharray="33.93 339.29"
+                  stroke-dashoffset="-305.36"
+                />
+              </svg>
+              <!-- Center Label -->
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span class="text-2xl font-bold text-[#0F172A] leading-none">312</span>
+                <span class="text-xs font-medium text-slate-400 mt-1">Pallets</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Legend List -->
+          <div class="mt-5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2563EB] shrink-0"></span>
+                <span>Frozen (-20°C)</span>
+              </div>
+              <span class="font-semibold text-[#0F172A]">96 <span class="text-slate-400 font-normal">(31%)</span></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#10B981] shrink-0"></span>
+                <span>Chilled (2–8°C)</span>
+              </div>
+              <span class="font-semibold text-[#0F172A]">184 <span class="text-slate-400 font-normal">(59%)</span></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-slate-600">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#FBBF24] shrink-0"></span>
+                <span>Ambient (15–25°C)</span>
+              </div>
+              <span class="font-semibold text-[#0F172A]">32 <span class="text-slate-400 font-normal">(10%)</span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Recent Shipments Table -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-[#0F172A]">Recent Shipments</h2>
+            <a href="#" onclick="showToast('Opening full shipments list...')" class="text-xs font-semibold text-[#1677FF] hover:underline">View All</a>
+          </div>
+
+          <div class="overflow-x-auto custom-scroll -mx-5 px-5">
+            <table class="w-full text-left border-collapse min-w-[430px]">
+              <thead>
+                <tr class="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <th class="pb-3 pr-3">ID</th>
+                  <th class="pb-3 pr-3">Cargo</th>
+                  <th class="pb-3 pr-3">Temp. Range</th>
+                  <th class="pb-3 pr-3">Status</th>
+                  <th class="pb-3 text-right">ETA</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                <!-- Row 1 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 pr-3 font-semibold text-[#0F172A]">SHP-001</td>
+                  <td class="py-3.5 pr-3 text-slate-600">Vaccines</td>
+                  <td class="py-3.5 pr-3 text-slate-600">2–8°C</td>
+                  <td class="py-3.5 pr-3">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-600">In Transit</span>
+                  </td>
+                  <td class="py-3.5 text-right font-medium text-slate-600">2h 30m</td>
+                </tr>
+                <!-- Row 2 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 pr-3 font-semibold text-[#0F172A]">SHP-002</td>
+                  <td class="py-3.5 pr-3 text-slate-600">Seafood</td>
+                  <td class="py-3.5 pr-3 text-slate-600">-20°C</td>
+                  <td class="py-3.5 pr-3">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-600">On Hold</span>
+                  </td>
+                  <td class="py-3.5 text-right font-medium text-slate-600">4h 15m</td>
+                </tr>
+                <!-- Row 3 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 pr-3 font-semibold text-[#0F172A]">SHP-003</td>
+                  <td class="py-3.5 pr-3 text-slate-600">Pharma</td>
+                  <td class="py-3.5 pr-3 text-slate-600">2–8°C</td>
+                  <td class="py-3.5 pr-3">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-600">Delivered</span>
+                  </td>
+                  <td class="py-3.5 text-right font-medium text-slate-400">—</td>
+                </tr>
+                <!-- Row 4 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 pr-3 font-semibold text-[#0F172A]">SHP-004</td>
+                  <td class="py-3.5 pr-3 text-slate-600">Fresh Food</td>
+                  <td class="py-3.5 pr-3 text-slate-600">2–8°C</td>
+                  <td class="py-3.5 pr-3">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-600">In Transit</span>
+                  </td>
+                  <td class="py-3.5 text-right font-medium text-slate-600">6h 20m</td>
+                </tr>
+                <!-- Row 5 -->
+                <tr class="hover:bg-slate-50/80 transition-colors">
+                  <td class="py-3.5 pr-3 font-semibold text-[#0F172A]">SHP-005</td>
+                  <td class="py-3.5 pr-3 text-slate-600">Vaccines</td>
+                  <td class="py-3.5 pr-3 text-slate-600">-20°C</td>
+                  <td class="py-3.5 pr-3">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-600">Delayed</span>
+                  </td>
+                  <td class="py-3.5 text-right font-medium text-slate-600">3h 10m</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Card 3: Live Fleet Map -->
+        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/70 p-5 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-[#0F172A]">Live Fleet Map</h2>
+            <a href="#" onclick="showToast('Opening full-screen live map...')" class="text-xs font-semibold text-[#1677FF] hover:underline">View All</a>
+          </div>
+
+          <!-- Styled Interactive SVG Map Container -->
+          <div class="rounded-xl overflow-hidden relative bg-[#EEF2F6] flex-1 min-h-[210px] border border-slate-200/60">
+            <svg viewBox="0 0 380 230" class="w-full h-full object-cover" fill="none" aria-label="Live fleet route map">
+              <!-- Subtle map landmass / park blocks -->
+              <rect width="380" height="230" fill="#EEF2F6" />
+              <path d="M0 40 L90 25 L140 85 L40 120 Z" fill="#E2E8F0" opacity="0.55" />
+              <path d="M230 10 L380 0 L380 95 L265 110 Z" fill="#E2E8F0" opacity="0.5" />
+              <path d="M100 165 L240 140 L270 230 L80 230 Z" fill="#E2E8F0" opacity="0.45" />
+
+              <!-- Highway grid lines -->
+              <path d="M0 60 Q100 50, 190 95 T380 80" stroke="#FFFFFF" stroke-width="5" />
+              <path d="M0 155 Q120 130, 220 160 T380 135" stroke="#FFFFFF" stroke-width="4" />
+              <path d="M75 0 L110 230" stroke="#FFFFFF" stroke-width="3.5" />
+              <path d="M245 0 L215 230" stroke="#FFFFFF" stroke-width="4" />
+              <path d="M320 0 L345 230" stroke="#FFFFFF" stroke-width="3" />
+
+              <!-- Connecting Blue Route Lines -->
+              <path d="M58 122 C95 112, 118 82, 148 56 C176 92, 200 112, 232 108 C258 104, 278 88, 304 82" stroke="#1677FF" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 0" />
+              <path d="M232 108 L295 152" stroke="#2563EB" stroke-width="2.5" stroke-dasharray="5 5" opacity="0.7" />
+
+              <!-- Blue Truck Marker Pin (West) -->
+              <g transform="translate(46, 108)">
+                <circle cx="12" cy="12" r="11" fill="#1677FF" stroke="#FFFFFF" stroke-width="2.5" />
+                <path d="M7 13V9.5h6v3.5h-6zm6 0h2l1.2 1.8V15H13v-2z" fill="#FFFFFF" />
+                <circle cx="9.2" cy="15.2" r="1.2" fill="#FFFFFF" />
+                <circle cx="14.5" cy="15.2" r="1.2" fill="#FFFFFF" />
+              </g>
+
+              <!-- Green Truck Marker Pin (North) -->
+              <g transform="translate(136, 36)">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 8.5 12 19 12 19s12-10.5 12-19c0-6.63-5.37-12-12-12z" fill="#10B981" stroke="#FFFFFF" stroke-width="2" />
+                <circle cx="12" cy="12" r="4" fill="#FFFFFF" />
+              </g>
+
+              <!-- Blue Truck Marker Pin (East) -->
+              <g transform="translate(292, 68)">
+                <circle cx="12" cy="12" r="11" fill="#1677FF" stroke="#FFFFFF" stroke-width="2.5" />
+                <path d="M7 13V9.5h6v3.5h-6zm6 0h2l1.2 1.8V15H13v-2z" fill="#FFFFFF" />
+                <circle cx="9.2" cy="15.2" r="1.2" fill="#FFFFFF" />
+                <circle cx="14.5" cy="15.2" r="1.2" fill="#FFFFFF" />
+              </g>
+
+              <!-- Red Alert Triangle Marker Pin (Center-East) -->
+              <g transform="translate(222, 88)">
+                <circle cx="12" cy="12" r="13" fill="#EF4444" opacity="0.2" />
+                <path d="M12 2L22 19H2L12 2z" fill="#EF4444" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" />
+                <line x1="12" y1="8.5" x2="12" y2="12.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" />
+                <circle cx="12" cy="15.5" r="1.1" fill="#FFFFFF" />
+              </g>
+            </svg>
+
+            <!-- Floating Bottom Overlay Card inside the Map -->
+            <div class="absolute bottom-3 left-3 right-3 bg-white/95 backdrop-blur rounded-xl shadow-[0_8px_24px_rgba(15,23,42,0.12)] p-3.5 border border-slate-100 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-rose-50 text-[#EF4444] flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-[#0F172A] truncate">Truck #T-004</p>
+                  <p class="text-[11px] text-slate-500 truncate">Cooling unit failure</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick="showToast('Opening Truck #T-004 diagnostics & rescue plan.')"
+                class="bg-[#1677FF] text-white text-xs font-medium px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-colors shrink-0 shadow-sm"
+              >
+                View Details
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Non-blocking Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-[#0A1D37] text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-white/10">
+    <span class="w-2 h-2 rounded-full bg-[#22C55E] shrink-0"></span>
+    <span id="toast-text">Action completed.</span>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOpen = document.getElementById('sidebar-open');
+    const sidebarClose = document.getElementById('sidebar-close');
+    const backdrop = document.getElementById('sidebar-backdrop');
+
+    function openSidebar() {
+      sidebar.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      sidebar.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+
+    sidebarOpen.addEventListener('click', openSidebar);
+    sidebarClose.addEventListener('click', closeSidebar);
+    backdrop.addEventListener('click', closeSidebar);
+
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>

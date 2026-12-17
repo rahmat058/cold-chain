@@ -5,7 +5,7 @@ import { Dashboard } from '@/components/pages'
 import { MainLayout, type OperationsSection } from '@/components/templates'
 
 const sectionTitles: Record<OperationsSection, string> = {
-  overview: 'Operations Dashboard',
+  overview: 'Dashboard',
   trucks: 'Trucks',
   bookings: 'Bookings',
   emergencies: 'Emergencies',

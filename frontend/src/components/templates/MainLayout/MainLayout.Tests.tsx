@@ -35,4 +35,14 @@ describe('MainLayout', () => {
     expect(screen.getByText('System Online')).toBeInTheDocument()
     expect(screen.getByRole('searchbox', { name: /Search shipments/ })).toBeInTheDocument()
   })
+
+  it('shows the active alert count on the emergencies link and notification bell', () => {
+    render(
+      <MainLayout active="overview" onNavigate={() => undefined} alertCount={3}>
+        <p>Console content</p>
+      </MainLayout>,
+    )
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getAllByText('3')).toHaveLength(2)
+  })
 })

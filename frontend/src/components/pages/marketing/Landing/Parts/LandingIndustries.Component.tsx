@@ -7,53 +7,59 @@ const industries: LandingIndustry[] = [
     id: 'pharma',
     title: 'Pharmaceuticals',
     description: 'Vaccines, biologics, critical medicines',
-    image: '/images/industry-pharma.svg',
+    image: '/images/landing-industry-pharmaceuticals.jpg',
+    alt: 'Pharmaceutical vials and medicines',
   },
   {
     id: 'seafood',
     title: 'Seafood Exporters',
     description: 'Fresh, frozen and live seafood',
-    image: '/images/industry-seafood.svg',
+    image: '/images/landing-industry-seafood.jpg',
+    alt: 'Fresh seafood on ice',
   },
   {
     id: 'perishable',
     title: 'Perishable Foods',
     description: 'Fruits, vegetables, dairy and more',
-    image: '/images/industry-perishable.svg',
+    image: '/images/landing-industry-perishables.jpg',
+    alt: 'Fresh perishable fruits and vegetables',
   },
 ]
 
 export function LandingIndustries() {
   return (
-    <section id="industries" className="bg-surface py-16 lg:py-20">
+    <section id="industries" className="bg-surface pt-4 pb-20">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto mb-10 flex max-w-2xl flex-col items-center gap-2 text-center">
-          <h2 className="m-0 text-xxl leading-tight font-bold text-text-primary">Supported Industries</h2>
-          <p className="m-0 text-md text-text-secondary">
+        <div className="mb-10">
+          <h2 className="text-xxl font-bold tracking-tight text-text-heading sm:text-display">Supported Industries</h2>
+          <p className="mt-2 text-md text-text-secondary">
             Trusted by businesses that can&apos;t afford to lose time or product quality.
           </p>
         </div>
-        <div className="grid gap-6 md:grid-cols-3">
+
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {industries.map((industry) => (
             <article
               key={industry.id}
-              className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-card">
-              <img
-                src={industry.image}
-                alt={`${industry.title} cold-chain cargo illustration`}
-                className="h-48 w-full object-cover"
-              />
-              <div className="flex flex-1 flex-col gap-2 p-6">
-                <h3 className="m-0 text-lg leading-tight font-semibold text-text-primary">{industry.title}</h3>
-                <p className="m-0 text-md leading-normal text-text-secondary">{industry.description}</p>
-                <div className="mt-4 flex justify-end">
-                  <Link
-                    href="/dashboard"
-                    aria-label={`Explore ${industry.title}`}
-                    className="inline-flex size-10 items-center justify-center rounded-full border border-brand-500/40 text-brand-600 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                    <Icon name="arrow-right" size={18} />
-                  </Link>
+              className="group flex flex-col overflow-hidden rounded-xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none">
+              <div className="h-44 overflow-hidden bg-slate-100">
+                <img
+                  src={industry.image}
+                  alt={industry.alt}
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+                />
+              </div>
+              <div className="flex flex-1 items-center justify-between gap-4 p-5">
+                <div>
+                  <h3 className="text-lg leading-tight font-bold text-text-heading">{industry.title}</h3>
+                  <p className="mt-1 text-sm text-text-secondary sm:text-md">{industry.description}</p>
                 </div>
+                <Link
+                  href="/dashboard"
+                  aria-label={`Explore ${industry.title}`}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full border border-border text-brand-600 transition-colors hover:border-brand-600 hover:bg-brand-600 hover:text-text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+                  <Icon name="arrow-right" size={16} strokeWidth={2} />
+                </Link>
               </div>
             </article>
           ))}

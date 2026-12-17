@@ -29,7 +29,6 @@ export interface DashboardKpiRowProps {
 }
 
 export interface DashboardChartsProps {
-  overview: DashboardOverview
   bookings: Booking[]
 }
 
@@ -38,14 +37,11 @@ export interface DashboardShipmentsProps {
   onViewAll?: () => void
 }
 
-export interface DashboardAlertsProps {
-  emergencies: Emergency[]
-  onViewAll?: () => void
-  onViewRescue?: () => void
-}
-
 export interface DashboardFleetMapProps {
   trucks: Truck[]
+  emergencies?: Emergency[]
+  onViewAll?: () => void
+  onViewDetails?: () => void
 }
 
 export interface DashboardSectionLinkProps {

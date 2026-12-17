@@ -61,6 +61,15 @@ const paths: Record<IconProps['name'], ReactNode> = {
       <path d="M12 7v5l3 2" />
     </>
   ),
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+    </>
+  ),
+  home: <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z" />,
   layers: (
     <>
       <path d="m12 2 9 5-9 5-9-5 9-5Z" />
@@ -80,6 +89,22 @@ const paths: Record<IconProps['name'], ReactNode> = {
     <>
       <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
       <circle cx="12" cy="10" r="3" />
+    </>
+  ),
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  play: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m10 8 6 4-6 4V8Z" />
+    </>
+  ),
+  reports: (
+    <>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6" />
+      <path d="M12 18v-6" />
+      <path d="M8 18v-3" />
+      <path d="M16 18v-4" />
     </>
   ),
   route: (
@@ -108,6 +133,13 @@ const paths: Record<IconProps['name'], ReactNode> = {
       <path d="M12 16h.01" />
     </>
   ),
+  'shield-plus': (
+    <>
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+      <path d="M12 8v8" />
+      <path d="M8 12h8" />
+    </>
+  ),
   snowflake: (
     <>
       <path d="M12 2v20" />
@@ -127,6 +159,7 @@ const paths: Record<IconProps['name'], ReactNode> = {
       <path d="M9 17h6" />
     </>
   ),
+  x: <path d="M18 6 6 18M6 6l12 12" />,
   zap: <path d="M13 2 3 14h8l-1 8 11-13h-8l0-7Z" />,
 }
 
