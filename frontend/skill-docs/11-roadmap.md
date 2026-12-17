@@ -4,21 +4,21 @@ The frontend runs on **Next.js latest (16.5.2) App Router** + React 19 + TypeScr
 
 ## Configured now
 
-| Need | Tool | Location |
-|---|---|---|
-| Framework / routing | Next.js latest App Router | `src/app/` |
-| Server state | TanStack Query | `src/app/providers.tsx`, page/domain services |
-| Styling | CSS Modules + design tokens + assignment style guide | `src/styles/`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
-| Tests | Vitest + Testing Library | `vitest.config.ts`, `src/test/*` |
-| HTTP boundary | Axios `http` wrapper with typed `ApiError` | `src/services/http/` |
+| Need                | Tool                                                 | Location                                                                                                       |
+| ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Framework / routing | Next.js latest App Router                            | `src/app/`                                                                                                     |
+| Server state        | TanStack Query                                       | `src/app/providers.tsx`, page/domain services                                                                  |
+| Styling             | CSS Modules + design tokens + assignment style guide | `src/styles/`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
+| Tests               | Vitest + Testing Library                             | `vitest.config.ts`, `src/test/*`                                                                               |
+| HTTP boundary       | Axios `http` wrapper with typed `ApiError`           | `src/services/http/`                                                                                           |
 
 No Redux/store/saga is planned. Forms use local state + Zod validation and the service/TanStack Query mutation pattern.
 
 ## Built end to end
 
-| Route | Component | Shell | Data |
-|---|---|---|---|
-| `/` | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → `services/dashboard` (`GET /api/dashboard/overview`) |
+| Route | Component              | Shell      | Data                                                                           |
+| ----- | ---------------------- | ---------- | ------------------------------------------------------------------------------ |
+| `/`   | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → `services/dashboard` (`GET /api/dashboard/overview`) |
 
 `src/app/page.tsx` renders the operations console shell with local section state until each screen route is added.
 
@@ -26,14 +26,14 @@ No Redux/store/saga is planned. Forms use local state + Zod validation and the s
 
 Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` §8:
 
-| Screen | Route | Component folder | Backend services |
-|---|---|---|---|
-| Trucks list + create/edit | `/trucks` | `operations/Trucks` | `services/trucks` |
-| Bookings list + booking form | `/bookings` | `operations/Bookings` | `services/bookings` |
-| Emergencies list + create | `/emergencies` | `operations/Emergencies` | `services/emergencies` |
-| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]` | `operations/EmergencyDetail` | `services/emergencies`, `services/rescue` |
-| Rescue plan detail + approve/reject | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | `services/rescue` |
-| Audit log list | `/audit-logs` | `operations/AuditLog` | `services/audit` |
+| Screen                                                | Route                          | Component folder              | Backend services                          |
+| ----------------------------------------------------- | ------------------------------ | ----------------------------- | ----------------------------------------- |
+| Trucks list + create/edit                             | `/trucks`                      | `operations/Trucks`           | `services/trucks`                         |
+| Bookings list + booking form                          | `/bookings`                    | `operations/Bookings`         | `services/bookings`                       |
+| Emergencies list + create                             | `/emergencies`                 | `operations/Emergencies`      | `services/emergencies`                    |
+| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]`   | `operations/EmergencyDetail`  | `services/emergencies`, `services/rescue` |
+| Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | `services/rescue`                         |
+| Audit log list                                        | `/audit-logs`                  | `operations/AuditLog`         | `services/audit`                          |
 
 ## Order to wire
 

@@ -4,12 +4,12 @@ Routing uses the **Next.js latest App Router**. There is no separate route table
 
 ## Route files
 
-| File | Job |
-|---|---|
-| `src/app/layout.tsx` | root HTML, metadata, global CSS and providers |
-| `src/app/providers.tsx` | client-side TanStack Query provider (`"use client"`) |
-| `src/app/page.tsx` | `/` operations console entry; currently renders the operations shell |
-| `src/app/<segment>/page.tsx` | future route entry for an operations screen |
+| File                         | Job                                                                  |
+| ---------------------------- | -------------------------------------------------------------------- |
+| `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers                        |
+| `src/app/providers.tsx`      | client-side TanStack Query provider (`"use client"`)                 |
+| `src/app/page.tsx`           | `/` operations console entry; currently renders the operations shell |
+| `src/app/<segment>/page.tsx` | future route entry for an operations screen                          |
 
 Server Components are the default. Add `"use client"` only to files that need hooks, local state, TanStack Query or browser APIs.
 
@@ -17,15 +17,15 @@ Server Components are the default. Add `"use client"` only to files that need ho
 
 Operations console routes map to component folders under `src/components/pages/operations/`:
 
-| URL | Screen | Component folder | Status |
-|---|---|---|---|
-| `/` | Operations overview | `pages/operations/Dashboard` | built |
-| `/trucks` | Trucks list + create/edit | `pages/operations/Trucks` | planned |
-| `/bookings` | Bookings list + booking form | `pages/operations/Bookings` | planned |
-| `/emergencies` | Emergency list + create | `pages/operations/Emergencies` | planned |
-| `/emergencies/[emergencyId]` | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail` | planned |
-| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject | `pages/operations/RescuePlanDetail` | planned |
-| `/audit-logs` | Audit log list | `pages/operations/AuditLog` | planned |
+| URL                            | Screen                                    | Component folder                    | Status  |
+| ------------------------------ | ----------------------------------------- | ----------------------------------- | ------- |
+| `/`                            | Operations overview                       | `pages/operations/Dashboard`        | built   |
+| `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | planned |
+| `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | planned |
+| `/emergencies`                 | Emergency list + create                   | `pages/operations/Emergencies`      | planned |
+| `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | planned |
+| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject       | `pages/operations/RescuePlanDetail` | planned |
+| `/audit-logs`                  | Audit log list                            | `pages/operations/AuditLog`         | planned |
 
 Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching `frontend/skill-docs/05-naming-conventions.md`.
 
@@ -40,12 +40,12 @@ Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching
 
 ## Hard rules
 
-| Rule | Why |
-|---|---|
-| A page never imports another page | pages stay independent |
-| One route entry per screen | routes and page components stay clear |
-| No data fetching in layouts | layouts own the shell only |
-| No react-router or manual route maps | Next.js App Router is the routing layer |
+| Rule                                          | Why                                             |
+| --------------------------------------------- | ----------------------------------------------- |
+| A page never imports another page             | pages stay independent                          |
+| One route entry per screen                    | routes and page components stay clear           |
+| No data fetching in layouts                   | layouts own the shell only                      |
+| No react-router or manual route maps          | Next.js App Router is the routing layer         |
 | Dynamic segments stay out of the API contract | API paths and screen routes are separate layers |
 
 The current `/` entry (`src/app/page.tsx`) renders `MainLayout` with local section state and `Dashboard`; this shell switches to real route entries as screens are wired. See `frontend/skill-docs/01-architecture.md` and `frontend/skill-docs/design-system-writer/DESIGN.md` §8 for screen layouts.

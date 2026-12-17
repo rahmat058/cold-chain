@@ -6,12 +6,12 @@ Requirement sources: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`
 
 ## Next.js entry points
 
-| File | Job |
-|---|---|
-| `src/app/layout.tsx` | root HTML, metadata, global CSS and providers |
-| `src/app/providers.tsx` | client TanStack Query provider (`"use client"`) |
-| `src/app/page.tsx` | `/` operations console entry |
-| `src/app/<segment>/page.tsx` | route entry for an operations screen (planned) |
+| File                         | Job                                             |
+| ---------------------------- | ----------------------------------------------- |
+| `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers   |
+| `src/app/providers.tsx`      | client TanStack Query provider (`"use client"`) |
+| `src/app/page.tsx`           | `/` operations console entry                    |
+| `src/app/<segment>/page.tsx` | route entry for an operations screen (planned)  |
 
 Server Components are the default. Add `"use client"` only where hooks, local state, TanStack Query or browser APIs are needed.
 
@@ -27,17 +27,17 @@ styles/tokens
                                      services/<domain> -> services/http -> Express /api
 ```
 
-| Layer | Owns | Never does |
-|---|---|---|
-| tokens | color, spacing, type, radius, shadow, breakpoint | knows a component |
-| atoms | one visual unit | app state, API, another layer |
-| molecules | arrangement of atoms | API, direct network calls |
-| organisms | a page section (tables, forms, KPI groups, lists) | imports templates/pages; direct HTTP |
-| templates | layout shells with slots (`MainLayout`, `ErrorView`, `EmptyState`) | data fetching |
-| pages | screen state, page `X.Services.ts`, `Parts/` | imports another page |
-| services | requests, mapping through `services/http` | React or JSX |
-| hooks | reusable stateful logic | JSX |
-| utils | pure functions | imports from the app |
+| Layer     | Owns                                                               | Never does                           |
+| --------- | ------------------------------------------------------------------ | ------------------------------------ |
+| tokens    | color, spacing, type, radius, shadow, breakpoint                   | knows a component                    |
+| atoms     | one visual unit                                                    | app state, API, another layer        |
+| molecules | arrangement of atoms                                               | API, direct network calls            |
+| organisms | a page section (tables, forms, KPI groups, lists)                  | imports templates/pages; direct HTTP |
+| templates | layout shells with slots (`MainLayout`, `ErrorView`, `EmptyState`) | data fetching                        |
+| pages     | screen state, page `X.Services.ts`, `Parts/`                       | imports another page                 |
+| services  | requests, mapping through `services/http`                          | React or JSX                         |
+| hooks     | reusable stateful logic                                            | JSX                                  |
+| utils     | pure functions                                                     | imports from the app                 |
 
 No layer may import a layer above it. A page never imports another page. Shared pieces move up to the lowest layer that can own them.
 
@@ -72,27 +72,27 @@ Rules:
 
 ## Operations console screens (FR-08)
 
-| Screen | Route | Component folder | Status |
-|---|---|---|---|
-| Dashboard overview | `/` | `pages/operations/Dashboard` | built (live summary) |
-| Trucks list + create/edit | `/trucks` | `pages/operations/Trucks` | planned |
-| Bookings list + booking form | `/bookings` | `pages/operations/Bookings` | planned |
-| Emergencies list + create | `/emergencies` | `pages/operations/Emergencies` | planned |
-| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]` | `pages/operations/EmergencyDetail` | planned |
-| Rescue plan detail + approve/reject | `/rescue-plans/[rescuePlanId]` | `pages/operations/RescuePlanDetail` | planned |
-| Audit log list | `/audit-logs` | `pages/operations/AuditLog` | planned |
+| Screen                                                | Route                          | Component folder                    | Status               |
+| ----------------------------------------------------- | ------------------------------ | ----------------------------------- | -------------------- |
+| Dashboard overview                                    | `/`                            | `pages/operations/Dashboard`        | built (live summary) |
+| Trucks list + create/edit                             | `/trucks`                      | `pages/operations/Trucks`           | planned              |
+| Bookings list + booking form                          | `/bookings`                    | `pages/operations/Bookings`         | planned              |
+| Emergencies list + create                             | `/emergencies`                 | `pages/operations/Emergencies`      | planned              |
+| Emergency detail + affected cargo + rescue generation | `/emergencies/[emergencyId]`   | `pages/operations/EmergencyDetail`  | planned              |
+| Rescue plan detail + approve/reject                   | `/rescue-plans/[rescuePlanId]` | `pages/operations/RescuePlanDetail` | planned              |
+| Audit log list                                        | `/audit-logs`                  | `pages/operations/AuditLog`         | planned              |
 
 No login, signup or authentication screens are built; authentication is out of scope.
 
 ## Where state lives
 
-| State | Home | Reason |
-|---|---|---|
-| server lists, detail data, mutations | TanStack Query via page/domain service | cache, refetch and invalidation for real API data |
-| form inputs | local component state (Zod validation) | one screen owns the draft |
-| filters/search/sort | local state; URL search params when shareable | list screen owns it |
-| dispatcher/actor label | local demo state or simple field | UI is not a security boundary; audit attribution only |
-| modal/drawer open state | local state | one interaction owns it |
+| State                                | Home                                          | Reason                                                |
+| ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
+| server lists, detail data, mutations | TanStack Query via page/domain service        | cache, refetch and invalidation for real API data     |
+| form inputs                          | local component state (Zod validation)        | one screen owns the draft                             |
+| filters/search/sort                  | local state; URL search params when shareable | list screen owns it                                   |
+| dispatcher/actor label               | local demo state or simple field              | UI is not a security boundary; audit attribution only |
+| modal/drawer open state              | local state                                   | one interaction owns it                               |
 
 No Redux/store/saga layer is part of this prototype. If two unrelated screens need server data, share the query key/service, not duplicated state.
 
@@ -100,19 +100,19 @@ No Redux/store/saga layer is part of this prototype. If two unrelated screens ne
 
 No real `.env` file is committed. Frontend env is validated once in `src/config/env.ts`.
 
-| Variable | Used by | Default |
-|---|---|---|
+| Variable              | Used by                        | Default                 |
+| --------------------- | ------------------------------ | ----------------------- |
 | `NEXT_PUBLIC_API_URL` | `services/http/http.config.ts` | `http://localhost:4000` |
-| `NEXT_PUBLIC_APP_ENV` | `config/env.ts` | `development` |
+| `NEXT_PUBLIC_APP_ENV` | `config/env.ts`                | `development`           |
 
 Only `NEXT_PUBLIC_*` values reach the browser; never put secrets in them. `NEXT_PUBLIC_API_URL` is also passed as a Docker build arg.
 
 ## Error handling
 
-| Layer | Job |
-|---|---|
-| service/http | throw typed `ApiError` / surface `{ error: { code, message, details } }`; never swallow |
+| Layer          | Job                                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| service/http   | throw typed `ApiError` / surface `{ error: { code, message, details } }`; never swallow   |
 | page/component | show loading, empty, error and retry states; show API conflict messages in plain language |
-| mutation | disable submit/approve/reject while pending; refresh affected queries after success |
-| route | error boundary for unexpected render errors |
-| global | never expose stack traces, SQL, secrets or raw database errors |
+| mutation       | disable submit/approve/reject while pending; refresh affected queries after success       |
+| route          | error boundary for unexpected render errors                                               |
+| global         | never expose stack traces, SQL, secrets or raw database errors                            |

@@ -68,10 +68,10 @@ Then add `export * from './<domain>'` to `src/services/index.ts` and add a row t
 
 ## Rules
 
-| Rule | Why |
-|---|---|
-| `http` only in `services/http` | one base URL, timeout, envelope/error mapping |
-| return typed domain data | no `any`/raw axios response leaks |
-| no React/JSX or store import | module stays testable |
-| mock lives behind page `X.Services.ts` only if temporary | one switch point; deleted with real call |
-| tests mock `@/services/http`, never network | deterministic service tests |
+| Rule                                                     | Why                                           |
+| -------------------------------------------------------- | --------------------------------------------- |
+| `http` only in `services/http`                           | one base URL, timeout, envelope/error mapping |
+| return typed domain data                                 | no `any`/raw axios response leaks             |
+| no React/JSX or store import                             | module stays testable                         |
+| mock lives behind page `X.Services.ts` only if temporary | one switch point; deleted with real call      |
+| tests mock `@/services/http`, never network              | deterministic service tests                   |

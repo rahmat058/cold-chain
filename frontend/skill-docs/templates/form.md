@@ -73,7 +73,9 @@ export function XForm({ initialValues, isPending, apiError, onSubmit }: TruckFor
       </label>
       {error ? <p role="alert">{error}</p> : null}
       {apiError ? <p role="alert">{apiError}</p> : null}
-      <button type="submit" disabled={isPending}>{isPending ? 'Saving…' : 'Save truck'}</button>
+      <button type="submit" disabled={isPending}>
+        {isPending ? 'Saving…' : 'Save truck'}
+      </button>
     </form>
   )
 }

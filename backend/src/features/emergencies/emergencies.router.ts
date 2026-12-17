@@ -1,8 +1,8 @@
-import { Router } from "express";
-import * as controller from "./emergencies.controller.js";
+import { Router } from 'express'
+import * as controller from './emergencies.controller.js'
 
-export const emergenciesRouter = Router();
+export const emergenciesRouter = Router()
 
-emergenciesRouter.post("/", controller.create);
-emergenciesRouter.get("/", controller.list);
-emergenciesRouter.get("/:emergencyId", controller.getById);
+emergenciesRouter.post('/', controller.create)
+emergenciesRouter.get('/', controller.list)
+emergenciesRouter.get('/:emergencyId', controller.getById)

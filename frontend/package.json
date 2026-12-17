@@ -9,9 +9,13 @@
     "build": "next build",
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "check:structure": "node scripts/check-structure.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm check:structure"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.66.9",
@@ -29,8 +33,17 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "jsdom": "^26.0.0",
+    "prettier": "^3.10.3",
+    "prettier-plugin-css-order": "^2.2.0",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "tailwind-merge": "^3.7.3",
     "typescript": "^5.8.3",
-    "vitest": "^3.0.9"
+    "vitest": "^3.0.9",
+    "clsx": "^2.1.1",
+    "eslint": "^10.11.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "typescript-eslint": "^8.42.0"
   },
   "engines": {
     "node": ">=20.9.0"

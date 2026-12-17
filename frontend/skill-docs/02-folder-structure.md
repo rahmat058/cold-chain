@@ -21,20 +21,20 @@ src/
 
 Optional folders appear only when needed: `hooks/` (reusable stateful logic), `utils/` (pure helpers), `types/` (shared app types), `mocks/` (temporary service-layer fixtures). Do not create `src/routes/` or `src/store/`; Next.js App Router handles routing and TanStack Query handles server state.
 
-| Folder | Put here | Do not put here |
-|---|---|---|
-| `app` | Next.js App Router `layout.tsx`, `providers.tsx`, `page.tsx` and nested route entries | business logic or component internals |
-| `styles/tokens` | color, spacing, typography, radius, shadow, breakpoint, z-index, theme tokens | component styles |
-| `components/atoms` | Button, Badge, Icon, Text, Spinner, Skeleton | API or page state |
-| `components/molecules` | Input, Select, FormField, AlertBanner, Toast, Pagination | page layout |
-| `components/organisms` | DataTable, KpiRow, truck/booking/emergency forms, rescue candidate list | another page or shell |
-| `components/templates` | MainLayout, Modal, ErrorView, EmptyState, ConfirmDialog | data fetching |
-| `components/pages` | one folder per screen under `operations/<Name>/`, with `Parts/` inside | another page |
-| `services` | typed requests/mappers via `http`, domain services | React/JSX or store imports |
-| `config` | env parsing, constants | secrets |
-| `test` | setup, custom render with providers | product behavior tests |
-| `hooks` | `useX` stateful hooks | JSX |
-| `utils` | `X.Utils.ts` pure functions | app imports |
+| Folder                 | Put here                                                                              | Do not put here                       |
+| ---------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
+| `app`                  | Next.js App Router `layout.tsx`, `providers.tsx`, `page.tsx` and nested route entries | business logic or component internals |
+| `styles/tokens`        | color, spacing, typography, radius, shadow, breakpoint, z-index, theme tokens         | component styles                      |
+| `components/atoms`     | Button, Badge, Icon, Text, Spinner, Skeleton                                          | API or page state                     |
+| `components/molecules` | Input, Select, FormField, AlertBanner, Toast, Pagination                              | page layout                           |
+| `components/organisms` | DataTable, KpiRow, truck/booking/emergency forms, rescue candidate list               | another page or shell                 |
+| `components/templates` | MainLayout, Modal, ErrorView, EmptyState, ConfirmDialog                               | data fetching                         |
+| `components/pages`     | one folder per screen under `operations/<Name>/`, with `Parts/` inside                | another page                          |
+| `services`             | typed requests/mappers via `http`, domain services                                    | React/JSX or store imports            |
+| `config`               | env parsing, constants                                                                | secrets                               |
+| `test`                 | setup, custom render with providers                                                   | product behavior tests                |
+| `hooks`                | `useX` stateful hooks                                                                 | JSX                                   |
+| `utils`                | `X.Utils.ts` pure functions                                                           | app imports                           |
 
 ## Page folder
 
@@ -53,14 +53,14 @@ A page without data drops `Services`; a page without named parts drops `Parts/`.
 
 ## Current build status
 
-| Area | Location | State |
-|---|---|---|
-| App Router | `src/app/` | root layout, providers and `/` operations console entry |
-| tokens | `src/styles/tokens` | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex |
-| atoms | `components/atoms` | `Button`, `Badge` with token styles and test markers |
-| templates | `components/templates` | `MainLayout` |
-| pages | `components/pages/operations` | `Dashboard` wired to the live overview service |
-| services | `services/http`, `services/dashboard` | real HTTP wrapper and dashboard overview |
-| tests | `vitest.config.ts`, `src/test` | Vitest + Testing Library configured |
+| Area       | Location                              | State                                                           |
+| ---------- | ------------------------------------- | --------------------------------------------------------------- |
+| App Router | `src/app/`                            | root layout, providers and `/` operations console entry         |
+| tokens     | `src/styles/tokens`                   | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex |
+| atoms      | `components/atoms`                    | `Button`, `Badge` with token styles and test markers            |
+| templates  | `components/templates`                | `MainLayout`                                                    |
+| pages      | `components/pages/operations`         | `Dashboard` wired to the live overview service                  |
+| services   | `services/http`, `services/dashboard` | real HTTP wrapper and dashboard overview                        |
+| tests      | `vitest.config.ts`, `src/test`        | Vitest + Testing Library configured                             |
 
 `frontend/skill-docs/11-roadmap.md` lists what is still to wire, and `frontend/skill-docs/04-components.md` has the component registry rows.

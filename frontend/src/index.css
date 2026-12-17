@@ -1,4 +1,4 @@
-@import "./styles/globals.css";
+@import './styles/globals.css';
 
 *,
 *::before,
@@ -14,11 +14,11 @@ body,
 
 body {
   margin: 0;
-  font-family: var(--font-body);
+  background: var(--color-canvas);
+  color: var(--color-text-primary);
   font-size: var(--text-md);
   line-height: var(--line-normal);
-  color: var(--color-text-primary);
-  background: var(--color-canvas);
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
 

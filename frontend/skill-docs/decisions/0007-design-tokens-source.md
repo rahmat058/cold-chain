@@ -23,16 +23,16 @@ Use the assignment design style guide as the visual source of truth, embedded in
 
 ## Consequences
 
-| Good | Cost |
-|---|---|
-| UI matches assignment visual direction | tokens must be kept in sync with style guide |
-| status meanings consistent across screens | palette has to be followed without ad-hoc colors |
-| accessible contrast/focus rules centralized | designers/agents must read docs before styling |
+| Good                                        | Cost                                             |
+| ------------------------------------------- | ------------------------------------------------ |
+| UI matches assignment visual direction      | tokens must be kept in sync with style guide     |
+| status meanings consistent across screens   | palette has to be followed without ad-hoc colors |
+| accessible contrast/focus rules centralized | designers/agents must read docs before styling   |
 
 ## Alternatives rejected
 
-| Option | Why not |
-|---|---|
-| reuse previous project's arbitrary tokens | mismatches assignment screenshots/brand direction |
-| per-component hex values | breaks theme consistency and fails structure check |
-| only CSS variables without TS tokens | hard to compute runtime values like chart widths |
+| Option                                    | Why not                                            |
+| ----------------------------------------- | -------------------------------------------------- |
+| reuse previous project's arbitrary tokens | mismatches assignment screenshots/brand direction  |
+| per-component hex values                  | breaks theme consistency and fails structure check |
+| only CSS variables without TS tokens      | hard to compute runtime values like chart widths   |

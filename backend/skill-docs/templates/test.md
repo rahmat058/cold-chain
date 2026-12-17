@@ -5,16 +5,16 @@ Place unit tests in `backend/tests/unit/` and real PostgreSQL integration tests 
 ## Unit test skeleton
 
 ```ts
-import { describe, expect, it } from "vitest";
-import { temperatureFits } from "../src/features/trucks/trucks.service.js";
+import { describe, expect, it } from 'vitest'
+import { temperatureFits } from '../src/features/trucks/trucks.service.js'
 
-describe("truck temperature compatibility", () => {
-  it("accepts a zone that contains the required range", () => {
-    expect(temperatureFits({ minTemp: -25, maxTemp: -15 }, { minTemp: -22, maxTemp: -18 })).toBe(true);
-  });
+describe('truck temperature compatibility', () => {
+  it('accepts a zone that contains the required range', () => {
+    expect(temperatureFits({ minTemp: -25, maxTemp: -15 }, { minTemp: -22, maxTemp: -18 })).toBe(true)
+  })
 
-  it.todo("rejects an incompatible zone");
-});
+  it.todo('rejects an incompatible zone')
+})
 ```
 
 Cover unit logic for: temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, canonical request hashing, state transitions, error/pagination/idempotency helpers.
@@ -22,17 +22,17 @@ Cover unit logic for: temperature compatibility, capacity calculation, allocatio
 ## Integration test skeleton (real PostgreSQL)
 
 ```ts
-import { describe, expect, it } from "vitest";
-import { prisma } from "../src/bootstrap/database.js";
+import { describe, expect, it } from 'vitest'
+import { prisma } from '../src/bootstrap/database.js'
 
-describe("booking concurrency", () => {
-  it.todo("allows exactly one of two concurrent last-slot bookings");
+describe('booking concurrency', () => {
+  it.todo('allows exactly one of two concurrent last-slot bookings')
 
-  it("connects to the test PostgreSQL database", async () => {
-    const result = await prisma.$queryRaw`SELECT 1 as ok`;
-    expect(result).toBeDefined();
-  });
-});
+  it('connects to the test PostgreSQL database', async () => {
+    const result = await prisma.$queryRaw`SELECT 1 as ok`
+    expect(result).toBeDefined()
+  })
+})
 ```
 
 Integration tests must run against the real PostgreSQL test database configured for the backend (never SQLite, never mocks for concurrency/locking/transaction behavior). Reset or isolate test data deterministically; clean up in `afterEach`/`afterAll`; do not rely on production seed side effects without arrangement.

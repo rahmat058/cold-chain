@@ -1,47 +1,47 @@
 export const openApiDocument = {
-  openapi: "3.0.3",
+  openapi: '3.0.3',
   info: {
-    title: "ColdChain Pro API",
-    version: "1.0.0",
+    title: 'ColdChain Pro API',
+    version: '1.0.0',
     description:
-      "REST API for the ColdChain Pro cold-chain cargo capacity and emergency re-allocation platform. Prototype scope: no authentication, deterministic local rescue planning, PostgreSQL-backed capacity and durable booking idempotency.",
+      'REST API for the ColdChain Pro cold-chain cargo capacity and emergency re-allocation platform. Prototype scope: no authentication, deterministic local rescue planning, PostgreSQL-backed capacity and durable booking idempotency.',
   },
   servers: [
     {
-      url: "/",
-      description: "Current host",
+      url: '/',
+      description: 'Current host',
     },
   ],
   tags: [
-    { name: "Health", description: "Process health and database readiness." },
-    { name: "Trucks", description: "Truck fleet, temperature zones and derived pallet capacity." },
-    { name: "Bookings", description: "Atomic split allocation and durable booking idempotency." },
-    { name: "Emergencies", description: "Disruption reporting and affected cargo discovery." },
-    { name: "Rescue", description: "Deterministic rescue planning and dispatcher decisions." },
-    { name: "Audit", description: "Append-only audit trail." },
-    { name: "Dashboard", description: "Database-derived KPI overview." },
+    { name: 'Health', description: 'Process health and database readiness.' },
+    { name: 'Trucks', description: 'Truck fleet, temperature zones and derived pallet capacity.' },
+    { name: 'Bookings', description: 'Atomic split allocation and durable booking idempotency.' },
+    { name: 'Emergencies', description: 'Disruption reporting and affected cargo discovery.' },
+    { name: 'Rescue', description: 'Deterministic rescue planning and dispatcher decisions.' },
+    { name: 'Audit', description: 'Append-only audit trail.' },
+    { name: 'Dashboard', description: 'Database-derived KPI overview.' },
   ],
   paths: {
-    "/health": {
+    '/health': {
       get: {
-        tags: ["Health"],
-        summary: "Process health",
-        operationId: "getHealth",
+        tags: ['Health'],
+        summary: 'Process health',
+        operationId: 'getHealth',
         responses: {
-          "200": {
-            description: "Service is running.",
+          '200': {
+            description: 'Service is running.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
                     data: {
-                      type: "object",
-                      required: ["status", "service"],
+                      type: 'object',
+                      required: ['status', 'service'],
                       properties: {
-                        status: { type: "string", example: "ok" },
-                        service: { type: "string", example: "rajtech-api" },
+                        status: { type: 'string', example: 'ok' },
+                        service: { type: 'string', example: 'rajtech-api' },
                       },
                     },
                   },
@@ -52,26 +52,26 @@ export const openApiDocument = {
         },
       },
     },
-    "/api/health": {
+    '/api/health': {
       get: {
-        tags: ["Health"],
-        summary: "API-prefixed process health alias",
-        operationId: "getApiHealth",
+        tags: ['Health'],
+        summary: 'API-prefixed process health alias',
+        operationId: 'getApiHealth',
         responses: {
-          "200": {
-            description: "Service is running.",
+          '200': {
+            description: 'Service is running.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
                     data: {
-                      type: "object",
-                      required: ["status", "service"],
+                      type: 'object',
+                      required: ['status', 'service'],
                       properties: {
-                        status: { type: "string", example: "ok" },
-                        service: { type: "string", example: "rajtech-api" },
+                        status: { type: 'string', example: 'ok' },
+                        service: { type: 'string', example: 'rajtech-api' },
                       },
                     },
                   },
@@ -82,26 +82,26 @@ export const openApiDocument = {
         },
       },
     },
-    "/health/ready": {
+    '/health/ready': {
       get: {
-        tags: ["Health"],
-        summary: "Database readiness",
-        operationId: "getHealthReady",
+        tags: ['Health'],
+        summary: 'Database readiness',
+        operationId: 'getHealthReady',
         responses: {
-          "200": {
-            description: "Database is reachable.",
+          '200': {
+            description: 'Database is reachable.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
                     data: {
-                      type: "object",
-                      required: ["status", "database"],
+                      type: 'object',
+                      required: ['status', 'database'],
                       properties: {
-                        status: { type: "string", example: "ready" },
-                        database: { type: "string", example: "up" },
+                        status: { type: 'string', example: 'ready' },
+                        database: { type: 'string', example: 'up' },
                       },
                     },
                   },
@@ -109,49 +109,49 @@ export const openApiDocument = {
               },
             },
           },
-          "503": { $ref: "#/components/responses/DatabaseUnavailable" },
+          '503': { $ref: '#/components/responses/DatabaseUnavailable' },
         },
       },
     },
-    "/api/trucks": {
+    '/api/trucks': {
       get: {
-        tags: ["Trucks"],
-        summary: "List trucks with derived capacity",
-        operationId: "listTrucks",
+        tags: ['Trucks'],
+        summary: 'List trucks with derived capacity',
+        operationId: 'listTrucks',
         parameters: [
-          { $ref: "#/components/parameters/TruckStatusQuery" },
-          { $ref: "#/components/parameters/SearchQuery" },
-          { $ref: "#/components/parameters/PageQuery" },
-          { $ref: "#/components/parameters/LimitQuery" },
+          { $ref: '#/components/parameters/TruckStatusQuery' },
+          { $ref: '#/components/parameters/SearchQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
         ],
         responses: {
-          "200": {
-            description: "Paginated truck list.",
+          '200': {
+            description: 'Paginated truck list.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data", "meta"],
+                  type: 'object',
+                  required: ['data', 'meta'],
                   properties: {
                     data: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/Truck" },
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/Truck' },
                     },
-                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
                   },
                 },
                 example: {
                   data: [
                     {
-                      id: "6f8f7d0e-4a1a-4d4c-9d0e-111111111111",
-                      truckNumber: "TRUCK-001",
-                      status: "AVAILABLE",
+                      id: '6f8f7d0e-4a1a-4d4c-9d0e-111111111111',
+                      truckNumber: 'TRUCK-001',
+                      status: 'AVAILABLE',
                       totalCapacity: 10,
                       allocatedPallets: 8,
                       availablePallets: 2,
                       temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
-                      origin: "Dhaka",
-                      destination: "Chattogram",
+                      origin: 'Dhaka',
+                      destination: 'Chattogram',
                       latitude: null,
                       longitude: null,
                     },
@@ -161,25 +161,25 @@ export const openApiDocument = {
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
       post: {
-        tags: ["Trucks"],
-        summary: "Create a truck",
-        operationId: "createTruck",
+        tags: ['Trucks'],
+        summary: 'Create a truck',
+        operationId: 'createTruck',
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/CreateTruckRequest" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateTruckRequest' },
               example: {
-                truckNumber: "TRUCK-006",
+                truckNumber: 'TRUCK-006',
                 totalCapacity: 10,
-                status: "AVAILABLE",
-                origin: "Dhaka",
-                destination: "Chattogram",
+                status: 'AVAILABLE',
+                origin: 'Dhaka',
+                destination: 'Chattogram',
                 latitude: 23.8103,
                 longitude: 90.4125,
                 temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
@@ -188,180 +188,180 @@ export const openApiDocument = {
           },
         },
         responses: {
-          "201": {
-            description: "Truck created.",
+          '201': {
+            description: 'Truck created.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/Truck" },
+                    data: { $ref: '#/components/schemas/Truck' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "409": { $ref: "#/components/responses/Conflict" },
-          "422": { $ref: "#/components/responses/BusinessRule" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/trucks/{truckId}": {
+    '/api/trucks/{truckId}': {
       get: {
-        tags: ["Trucks"],
-        summary: "Get truck details with capacity breakdown",
-        operationId: "getTruckById",
-        parameters: [{ $ref: "#/components/parameters/TruckIdPath" }],
+        tags: ['Trucks'],
+        summary: 'Get truck details with capacity breakdown',
+        operationId: 'getTruckById',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
         responses: {
-          "200": {
-            description: "Truck details.",
+          '200': {
+            description: 'Truck details.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/Truck" },
+                    data: { $ref: '#/components/schemas/Truck' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
       patch: {
-        tags: ["Trucks"],
-        summary: "Update an existing truck",
-        operationId: "updateTruck",
-        parameters: [{ $ref: "#/components/parameters/TruckIdPath" }],
+        tags: ['Trucks'],
+        summary: 'Update an existing truck',
+        operationId: 'updateTruck',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/UpdateTruckRequest" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpdateTruckRequest' },
               example: {
-                status: "IN_TRANSIT",
-                destination: "Sylhet",
+                status: 'IN_TRANSIT',
+                destination: 'Sylhet',
               },
             },
           },
         },
         responses: {
-          "200": {
-            description: "Truck updated.",
+          '200': {
+            description: 'Truck updated.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/Truck" },
+                    data: { $ref: '#/components/schemas/Truck' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "409": { $ref: "#/components/responses/Conflict" },
-          "422": { $ref: "#/components/responses/BusinessRule" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/bookings": {
+    '/api/bookings': {
       get: {
-        tags: ["Bookings"],
-        summary: "List bookings",
-        operationId: "listBookings",
+        tags: ['Bookings'],
+        summary: 'List bookings',
+        operationId: 'listBookings',
         parameters: [
-          { $ref: "#/components/parameters/BookingStatusQuery" },
-          { $ref: "#/components/parameters/ShipmentReferenceQuery" },
-          { $ref: "#/components/parameters/PageQuery" },
-          { $ref: "#/components/parameters/LimitQuery" },
+          { $ref: '#/components/parameters/BookingStatusQuery' },
+          { $ref: '#/components/parameters/ShipmentReferenceQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
         ],
         responses: {
-          "200": {
-            description: "Paginated booking list.",
+          '200': {
+            description: 'Paginated booking list.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data", "meta"],
+                  type: 'object',
+                  required: ['data', 'meta'],
                   properties: {
                     data: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/BookingRecord" },
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/BookingRecord' },
                     },
-                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
       post: {
-        tags: ["Bookings"],
-        summary: "Create an atomic booking with durable idempotency",
+        tags: ['Bookings'],
+        summary: 'Create an atomic booking with durable idempotency',
         description:
-          "Requires the Idempotency-Key header. Allocation is all-or-nothing across one or more trucks. Same key and canonical payload replays the stored response; same key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED.",
-        operationId: "createBooking",
-        parameters: [{ $ref: "#/components/parameters/IdempotencyKeyHeader" }],
+          'Requires the Idempotency-Key header. Allocation is all-or-nothing across one or more trucks. Same key and canonical payload replays the stored response; same key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED.',
+        operationId: 'createBooking',
+        parameters: [{ $ref: '#/components/parameters/IdempotencyKeyHeader' }],
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/CreateBookingRequest" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateBookingRequest' },
               example: {
                 shipment: {
-                  reference: "SHIP-1001",
+                  reference: 'SHIP-1001',
                   palletCount: 6,
                   requiredMinTemp: -22,
                   requiredMaxTemp: -18,
-                  origin: "Dhaka",
-                  destination: "Chattogram",
-                  urgency: "HIGH",
-                  deliveryBy: "2026-12-26T12:00:00.000Z",
+                  origin: 'Dhaka',
+                  destination: 'Chattogram',
+                  urgency: 'HIGH',
+                  deliveryBy: '2026-12-26T12:00:00.000Z',
                 },
               },
             },
           },
         },
         responses: {
-          "201": {
-            description: "Booking confirmed with full allocation.",
+          '201': {
+            description: 'Booking confirmed with full allocation.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/BookingCreated" },
+                    data: { $ref: '#/components/schemas/BookingCreated' },
                   },
                 },
                 example: {
                   data: {
-                    bookingId: "9a1c7f9e-2b1f-4a9d-8b6c-222222222222",
-                    shipmentId: "8b1c7f9e-2b1f-4a9d-8b6c-333333333333",
-                    status: "CONFIRMED",
+                    bookingId: '9a1c7f9e-2b1f-4a9d-8b6c-222222222222',
+                    shipmentId: '8b1c7f9e-2b1f-4a9d-8b6c-333333333333',
+                    status: 'CONFIRMED',
                     allocations: [
                       {
-                        truckId: "6f8f7d0e-4a1a-4d4c-9d0e-111111111111",
-                        truckNumber: "TRUCK-001",
+                        truckId: '6f8f7d0e-4a1a-4d4c-9d0e-111111111111',
+                        truckNumber: 'TRUCK-001',
                         palletCount: 4,
                       },
                       {
-                        truckId: "7f8f7d0e-4a1a-4d4c-9d0e-444444444444",
-                        truckNumber: "TRUCK-003",
+                        truckId: '7f8f7d0e-4a1a-4d4c-9d0e-444444444444',
+                        truckNumber: 'TRUCK-003',
                         palletCount: 2,
                       },
                     ],
@@ -371,146 +371,147 @@ export const openApiDocument = {
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "409": { $ref: "#/components/responses/BookingConflict" },
-          "422": { $ref: "#/components/responses/BusinessRule" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '409': { $ref: '#/components/responses/BookingConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/bookings/{bookingId}": {
+    '/api/bookings/{bookingId}': {
       get: {
-        tags: ["Bookings"],
-        summary: "Get booking details",
-        operationId: "getBookingById",
-        parameters: [{ $ref: "#/components/parameters/BookingIdPath" }],
+        tags: ['Bookings'],
+        summary: 'Get booking details',
+        operationId: 'getBookingById',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
         responses: {
-          "200": {
-            description: "Booking details with shipment and allocations.",
+          '200': {
+            description: 'Booking details with shipment and allocations.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/BookingRecord" },
+                    data: { $ref: '#/components/schemas/BookingRecord' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/bookings/{bookingId}/cancel": {
+    '/api/bookings/{bookingId}/cancel': {
       post: {
-        tags: ["Bookings"],
-        summary: "Cancel a booking and release active allocations",
-        operationId: "cancelBooking",
-        parameters: [{ $ref: "#/components/parameters/BookingIdPath" }],
+        tags: ['Bookings'],
+        summary: 'Cancel a booking and release active allocations',
+        operationId: 'cancelBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
         responses: {
-          "200": {
-            description: "Booking cancelled; active allocations released. Repeating cancellation is idempotent or returns a clear already-cancelled result.",
+          '200': {
+            description:
+              'Booking cancelled; active allocations released. Repeating cancellation is idempotent or returns a clear already-cancelled result.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/BookingRecord" },
+                    data: { $ref: '#/components/schemas/BookingRecord' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/emergencies": {
+    '/api/emergencies': {
       get: {
-        tags: ["Emergencies"],
-        summary: "List emergencies",
-        operationId: "listEmergencies",
+        tags: ['Emergencies'],
+        summary: 'List emergencies',
+        operationId: 'listEmergencies',
         parameters: [
-          { $ref: "#/components/parameters/EmergencyStatusQuery" },
-          { $ref: "#/components/parameters/SeverityQuery" },
-          { $ref: "#/components/parameters/EmergencyTypeQuery" },
-          { $ref: "#/components/parameters/PageQuery" },
-          { $ref: "#/components/parameters/LimitQuery" },
+          { $ref: '#/components/parameters/EmergencyStatusQuery' },
+          { $ref: '#/components/parameters/SeverityQuery' },
+          { $ref: '#/components/parameters/EmergencyTypeQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
         ],
         responses: {
-          "200": {
-            description: "Paginated emergency list.",
+          '200': {
+            description: 'Paginated emergency list.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data", "meta"],
+                  type: 'object',
+                  required: ['data', 'meta'],
                   properties: {
                     data: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/EmergencySummary" },
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/EmergencySummary' },
                     },
-                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
       post: {
-        tags: ["Emergencies"],
-        summary: "Create an emergency",
+        tags: ['Emergencies'],
+        summary: 'Create an emergency',
         description:
-          "Atomically persists the emergency, applies the truck status policy (COOLING_FAILURE sets OUT_OF_SERVICE; TEMPERATURE_BREACH has an explicit documented policy), finds affected active cargo and writes audit events.",
-        operationId: "createEmergency",
+          'Atomically persists the emergency, applies the truck status policy (COOLING_FAILURE sets OUT_OF_SERVICE; TEMPERATURE_BREACH has an explicit documented policy), finds affected active cargo and writes audit events.',
+        operationId: 'createEmergency',
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/CreateEmergencyRequest" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/CreateEmergencyRequest' },
               example: {
-                truckId: "6f8f7d0e-4a1a-4d4c-9d0e-111111111111",
-                type: "COOLING_FAILURE",
-                severity: "CRITICAL",
-                description: "Cooling unit stopped responding.",
+                truckId: '6f8f7d0e-4a1a-4d4c-9d0e-111111111111',
+                type: 'COOLING_FAILURE',
+                severity: 'CRITICAL',
+                description: 'Cooling unit stopped responding.',
                 observedTemp: -5,
               },
             },
           },
         },
         responses: {
-          "201": {
-            description: "Emergency created with affected cargo.",
+          '201': {
+            description: 'Emergency created with affected cargo.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/EmergencyCreated" },
+                    data: { $ref: '#/components/schemas/EmergencyCreated' },
                   },
                 },
                 example: {
                   data: {
-                    id: "1b1c7f9e-2b1f-4a9d-8b6c-555555555555",
-                    truckId: "6f8f7d0e-4a1a-4d4c-9d0e-111111111111",
-                    type: "COOLING_FAILURE",
-                    severity: "CRITICAL",
-                    status: "DETECTED",
+                    id: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
+                    truckId: '6f8f7d0e-4a1a-4d4c-9d0e-111111111111',
+                    type: 'COOLING_FAILURE',
+                    severity: 'CRITICAL',
+                    status: 'DETECTED',
                     affectedShipments: [
                       {
-                        shipmentId: "8b1c7f9e-2b1f-4a9d-8b6c-333333333333",
-                        shipmentReference: "SHIP-1001",
+                        shipmentId: '8b1c7f9e-2b1f-4a9d-8b6c-333333333333',
+                        shipmentReference: 'SHIP-1001',
                         affectedPallets: 4,
                         requiredMinTemp: -22,
                         requiredMaxTemp: -18,
@@ -521,80 +522,80 @@ export const openApiDocument = {
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "409": { $ref: "#/components/responses/Conflict" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/emergencies/{emergencyId}": {
+    '/api/emergencies/{emergencyId}': {
       get: {
-        tags: ["Emergencies"],
-        summary: "Get emergency details",
-        operationId: "getEmergencyById",
-        parameters: [{ $ref: "#/components/parameters/EmergencyIdPath" }],
+        tags: ['Emergencies'],
+        summary: 'Get emergency details',
+        operationId: 'getEmergencyById',
+        parameters: [{ $ref: '#/components/parameters/EmergencyIdPath' }],
         responses: {
-          "200": {
-            description: "Emergency details with affected cargo and associated rescue plans.",
+          '200': {
+            description: 'Emergency details with affected cargo and associated rescue plans.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/EmergencyDetail" },
+                    data: { $ref: '#/components/schemas/EmergencyDetail' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/emergencies/{emergencyId}/plan": {
+    '/api/emergencies/{emergencyId}/plan': {
       post: {
-        tags: ["Rescue"],
-        summary: "Generate a deterministic rescue plan",
+        tags: ['Rescue'],
+        summary: 'Generate a deterministic rescue plan',
         description:
-          "Runs deterministic eligibility filters before scoring eligible candidates. Advisory only: does not reserve capacity or dispatch. Same input produces the same ordering and scores.",
-        operationId: "generateRescuePlan",
-        parameters: [{ $ref: "#/components/parameters/EmergencyIdPath" }],
+          'Runs deterministic eligibility filters before scoring eligible candidates. Advisory only: does not reserve capacity or dispatch. Same input produces the same ordering and scores.',
+        operationId: 'generateRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/EmergencyIdPath' }],
         requestBody: {
           required: false,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/GenerateRescuePlanRequest" },
-              example: { strategy: "BALANCED" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/GenerateRescuePlanRequest' },
+              example: { strategy: 'BALANCED' },
             },
           },
         },
         responses: {
-          "201": {
-            description: "Rescue plan generated with candidates, rejections, scores and limitations.",
+          '201': {
+            description: 'Rescue plan generated with candidates, rejections, scores and limitations.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/RescuePlanGeneration" },
+                    data: { $ref: '#/components/schemas/RescuePlanGeneration' },
                   },
                 },
                 example: {
                   data: {
-                    rescuePlanId: "2b1c7f9e-2b1f-4a9d-8b6c-666666666666",
+                    rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
                     version: 1,
-                    status: "PENDING_APPROVAL",
-                    plannerVersion: "heuristic-v1",
+                    status: 'PENDING_APPROVAL',
+                    plannerVersion: 'heuristic-v1',
                     complete: true,
                     candidates: [
                       {
-                        truckId: "7f8f7d0e-4a1a-4d4c-9d0e-444444444444",
-                        truckNumber: "TRUCK-003",
+                        truckId: '7f8f7d0e-4a1a-4d4c-9d0e-444444444444',
+                        truckNumber: 'TRUCK-003',
                         eligible: true,
                         proposedPallets: 4,
                         score: 91.5,
@@ -604,129 +605,126 @@ export const openApiDocument = {
                           capacityFit: 85,
                           routeCompatibility: 100,
                         },
-                        reasons: [
-                          "Temperature range is compatible.",
-                          "Four pallet slots are available.",
-                        ],
+                        reasons: ['Temperature range is compatible.', 'Four pallet slots are available.'],
                       },
                     ],
                     rejectedCandidates: [
                       {
-                        truckId: "8f8f7d0e-4a1a-4d4c-9d0e-777777777777",
-                        truckNumber: "TRUCK-004",
-                        reasons: ["Temperature range is incompatible."],
+                        truckId: '8f8f7d0e-4a1a-4d4c-9d0e-777777777777',
+                        truckNumber: 'TRUCK-004',
+                        reasons: ['Temperature range is incompatible.'],
                       },
                     ],
                     limitations: [],
-                    createdAt: "2026-12-17T10:00:00.000Z",
+                    createdAt: '2026-12-17T10:00:00.000Z',
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "409": { $ref: "#/components/responses/Conflict" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/emergencies/{emergencyId}/plans": {
+    '/api/emergencies/{emergencyId}/plans': {
       get: {
-        tags: ["Rescue"],
-        summary: "List rescue plan history for an emergency",
-        operationId: "listRescuePlans",
-        parameters: [{ $ref: "#/components/parameters/EmergencyIdPath" }],
+        tags: ['Rescue'],
+        summary: 'List rescue plan history for an emergency',
+        operationId: 'listRescuePlans',
+        parameters: [{ $ref: '#/components/parameters/EmergencyIdPath' }],
         responses: {
-          "200": {
-            description: "Rescue plans for the emergency.",
+          '200': {
+            description: 'Rescue plans for the emergency.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
                     data: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/RescuePlanRecord" },
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/RescuePlanRecord' },
                     },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/rescue-plans/{rescuePlanId}": {
+    '/api/rescue-plans/{rescuePlanId}': {
       get: {
-        tags: ["Rescue"],
-        summary: "Get rescue plan details",
-        operationId: "getRescuePlanById",
-        parameters: [{ $ref: "#/components/parameters/RescuePlanIdPath" }],
+        tags: ['Rescue'],
+        summary: 'Get rescue plan details',
+        operationId: 'getRescuePlanById',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
         responses: {
-          "200": {
-            description: "Rescue plan details with candidates, explanations and status.",
+          '200': {
+            description: 'Rescue plan details with candidates, explanations and status.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/RescuePlanRecord" },
+                    data: { $ref: '#/components/schemas/RescuePlanRecord' },
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/rescue-plans/{rescuePlanId}/approve": {
+    '/api/rescue-plans/{rescuePlanId}/approve': {
       post: {
-        tags: ["Rescue"],
-        summary: "Approve a pending rescue plan",
+        tags: ['Rescue'],
+        summary: 'Approve a pending rescue plan',
         description:
-          "Conditional transition where status is PENDING_APPROVAL and version equals expectedVersion. Revalidates candidate trucks, atomically transfers/releases source allocations and creates destination reservations. Only one concurrent approval can win; retries do not duplicate dispatch.",
-        operationId: "approveRescuePlan",
-        parameters: [{ $ref: "#/components/parameters/RescuePlanIdPath" }],
+          'Conditional transition where status is PENDING_APPROVAL and version equals expectedVersion. Revalidates candidate trucks, atomically transfers/releases source allocations and creates destination reservations. Only one concurrent approval can win; retries do not duplicate dispatch.',
+        operationId: 'approveRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/ApproveRescuePlanRequest" },
-              example: { expectedVersion: 1, dispatcher: "dispatcher-1" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ApproveRescuePlanRequest' },
+              example: { expectedVersion: 1, dispatcher: 'dispatcher-1' },
             },
           },
         },
         responses: {
-          "200": {
-            description: "Rescue plan approved and dispatched.",
+          '200': {
+            description: 'Rescue plan approved and dispatched.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/ApproveRescuePlanResponse" },
+                    data: { $ref: '#/components/schemas/ApproveRescuePlanResponse' },
                   },
                 },
                 example: {
                   data: {
-                    rescuePlanId: "2b1c7f9e-2b1f-4a9d-8b6c-666666666666",
-                    status: "DISPATCHED",
-                    approvedBy: "dispatcher-1",
+                    rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
+                    status: 'DISPATCHED',
+                    approvedBy: 'dispatcher-1',
                     allocations: [
                       {
-                        truckId: "7f8f7d0e-4a1a-4d4c-9d0e-444444444444",
-                        truckNumber: "TRUCK-003",
-                        shipmentId: "8b1c7f9e-2b1f-4a9d-8b6c-333333333333",
+                        truckId: '7f8f7d0e-4a1a-4d4c-9d0e-444444444444',
+                        truckNumber: 'TRUCK-003',
+                        shipmentId: '8b1c7f9e-2b1f-4a9d-8b6c-333333333333',
                         palletCount: 4,
                       },
                     ],
@@ -735,103 +733,103 @@ export const openApiDocument = {
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "409": { $ref: "#/components/responses/RescueDecisionConflict" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/RescueDecisionConflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/rescue-plans/{rescuePlanId}/reject": {
+    '/api/rescue-plans/{rescuePlanId}/reject': {
       post: {
-        tags: ["Rescue"],
-        summary: "Reject a pending rescue plan",
-        operationId: "rejectRescuePlan",
-        parameters: [{ $ref: "#/components/parameters/RescuePlanIdPath" }],
+        tags: ['Rescue'],
+        summary: 'Reject a pending rescue plan',
+        operationId: 'rejectRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
         requestBody: {
           required: true,
           content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/RejectRescuePlanRequest" },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/RejectRescuePlanRequest' },
               example: {
                 expectedVersion: 1,
-                dispatcher: "dispatcher-2",
-                reason: "Alternative transport arranged.",
+                dispatcher: 'dispatcher-2',
+                reason: 'Alternative transport arranged.',
               },
             },
           },
         },
         responses: {
-          "200": {
-            description: "Rescue plan rejected. Rejected plans cannot be approved later.",
+          '200': {
+            description: 'Rescue plan rejected. Rejected plans cannot be approved later.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/RejectRescuePlanResponse" },
+                    data: { $ref: '#/components/schemas/RejectRescuePlanResponse' },
                   },
                 },
                 example: {
                   data: {
-                    rescuePlanId: "2b1c7f9e-2b1f-4a9d-8b6c-666666666666",
-                    status: "REJECTED",
-                    approvedBy: "dispatcher-2",
-                    decisionReason: "Alternative transport arranged.",
-                    updatedAt: "2026-12-17T10:05:00.000Z",
+                    rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
+                    status: 'REJECTED',
+                    approvedBy: 'dispatcher-2',
+                    decisionReason: 'Alternative transport arranged.',
+                    updatedAt: '2026-12-17T10:05:00.000Z',
                   },
                 },
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "404": { $ref: "#/components/responses/NotFound" },
-          "409": { $ref: "#/components/responses/RescueDecisionConflict" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/RescueDecisionConflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/audit-logs": {
+    '/api/audit-logs': {
       get: {
-        tags: ["Audit"],
-        summary: "List append-only audit events",
-        operationId: "listAuditLogs",
+        tags: ['Audit'],
+        summary: 'List append-only audit events',
+        operationId: 'listAuditLogs',
         parameters: [
-          { $ref: "#/components/parameters/EntityTypeQuery" },
-          { $ref: "#/components/parameters/EntityIdQuery" },
-          { $ref: "#/components/parameters/ActionQuery" },
-          { $ref: "#/components/parameters/FromQuery" },
-          { $ref: "#/components/parameters/ToQuery" },
-          { $ref: "#/components/parameters/PageQuery" },
-          { $ref: "#/components/parameters/LimitQuery" },
+          { $ref: '#/components/parameters/EntityTypeQuery' },
+          { $ref: '#/components/parameters/EntityIdQuery' },
+          { $ref: '#/components/parameters/ActionQuery' },
+          { $ref: '#/components/parameters/FromQuery' },
+          { $ref: '#/components/parameters/ToQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
         ],
         responses: {
-          "200": {
-            description: "Paginated audit log entries.",
+          '200': {
+            description: 'Paginated audit log entries.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data", "meta"],
+                  type: 'object',
+                  required: ['data', 'meta'],
                   properties: {
                     data: {
-                      type: "array",
-                      items: { $ref: "#/components/schemas/AuditLogEntry" },
+                      type: 'array',
+                      items: { $ref: '#/components/schemas/AuditLogEntry' },
                     },
-                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
                   },
                 },
                 example: {
                   data: [
                     {
-                      id: "3c1c7f9e-2b1f-4a9d-8b6c-888888888888",
-                      actor: "system",
-                      action: "BOOKING_CREATED",
-                      entityType: "BOOKING",
-                      entityId: "9a1c7f9e-2b1f-4a9d-8b6c-222222222222",
+                      id: '3c1c7f9e-2b1f-4a9d-8b6c-888888888888',
+                      actor: 'system',
+                      action: 'BOOKING_CREATED',
+                      entityType: 'BOOKING',
+                      entityId: '9a1c7f9e-2b1f-4a9d-8b6c-222222222222',
                       metadata: { allocationCount: 2 },
-                      createdAt: "2026-12-17T10:00:00.000Z",
+                      createdAt: '2026-12-17T10:00:00.000Z',
                     },
                   ],
                   meta: { page: 1, limit: 20, total: 1 },
@@ -839,26 +837,26 @@ export const openApiDocument = {
               },
             },
           },
-          "400": { $ref: "#/components/responses/ValidationError" },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
-    "/api/dashboard/overview": {
+    '/api/dashboard/overview': {
       get: {
-        tags: ["Dashboard"],
-        summary: "Get database-derived KPI overview",
-        operationId: "getDashboardOverview",
+        tags: ['Dashboard'],
+        summary: 'Get database-derived KPI overview',
+        operationId: 'getDashboardOverview',
         responses: {
-          "200": {
-            description: "Overview metrics derived from database state.",
+          '200': {
+            description: 'Overview metrics derived from database state.',
             content: {
-              "application/json": {
+              'application/json': {
                 schema: {
-                  type: "object",
-                  required: ["data"],
+                  type: 'object',
+                  required: ['data'],
                   properties: {
-                    data: { $ref: "#/components/schemas/DashboardOverview" },
+                    data: { $ref: '#/components/schemas/DashboardOverview' },
                   },
                 },
                 example: {
@@ -876,7 +874,7 @@ export const openApiDocument = {
               },
             },
           },
-          "500": { $ref: "#/components/responses/InternalError" },
+          '500': { $ref: '#/components/responses/InternalError' },
         },
       },
     },
@@ -884,131 +882,131 @@ export const openApiDocument = {
   components: {
     parameters: {
       TruckIdPath: {
-        name: "truckId",
-        in: "path",
+        name: 'truckId',
+        in: 'path',
         required: true,
-        schema: { type: "string", format: "uuid" },
+        schema: { type: 'string', format: 'uuid' },
       },
       BookingIdPath: {
-        name: "bookingId",
-        in: "path",
+        name: 'bookingId',
+        in: 'path',
         required: true,
-        schema: { type: "string", format: "uuid" },
+        schema: { type: 'string', format: 'uuid' },
       },
       EmergencyIdPath: {
-        name: "emergencyId",
-        in: "path",
+        name: 'emergencyId',
+        in: 'path',
         required: true,
-        schema: { type: "string", format: "uuid" },
+        schema: { type: 'string', format: 'uuid' },
       },
       RescuePlanIdPath: {
-        name: "rescuePlanId",
-        in: "path",
+        name: 'rescuePlanId',
+        in: 'path',
         required: true,
-        schema: { type: "string", format: "uuid" },
+        schema: { type: 'string', format: 'uuid' },
       },
       IdempotencyKeyHeader: {
-        name: "Idempotency-Key",
-        in: "header",
+        name: 'Idempotency-Key',
+        in: 'header',
         required: true,
-        description: "Caller-provided key identifying one logical booking request.",
-        schema: { type: "string", minLength: 1, maxLength: 200 },
+        description: 'Caller-provided key identifying one logical booking request.',
+        schema: { type: 'string', minLength: 1, maxLength: 200 },
       },
       PageQuery: {
-        name: "page",
-        in: "query",
+        name: 'page',
+        in: 'query',
         required: false,
-        schema: { type: "integer", minimum: 1, default: 1 },
+        schema: { type: 'integer', minimum: 1, default: 1 },
       },
       LimitQuery: {
-        name: "limit",
-        in: "query",
+        name: 'limit',
+        in: 'query',
         required: false,
-        schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+        schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 },
       },
       TruckStatusQuery: {
-        name: "status",
-        in: "query",
+        name: 'status',
+        in: 'query',
         required: false,
-        schema: { $ref: "#/components/schemas/TruckStatus" },
+        schema: { $ref: '#/components/schemas/TruckStatus' },
       },
       SearchQuery: {
-        name: "search",
-        in: "query",
+        name: 'search',
+        in: 'query',
         required: false,
-        schema: { type: "string", minLength: 1, maxLength: 100 },
+        schema: { type: 'string', minLength: 1, maxLength: 100 },
       },
       BookingStatusQuery: {
-        name: "status",
-        in: "query",
+        name: 'status',
+        in: 'query',
         required: false,
-        schema: { $ref: "#/components/schemas/BookingStatus" },
+        schema: { $ref: '#/components/schemas/BookingStatus' },
       },
       ShipmentReferenceQuery: {
-        name: "shipmentReference",
-        in: "query",
+        name: 'shipmentReference',
+        in: 'query',
         required: false,
-        schema: { type: "string", minLength: 1, maxLength: 100 },
+        schema: { type: 'string', minLength: 1, maxLength: 100 },
       },
       EmergencyStatusQuery: {
-        name: "status",
-        in: "query",
+        name: 'status',
+        in: 'query',
         required: false,
-        schema: { $ref: "#/components/schemas/EmergencyStatus" },
+        schema: { $ref: '#/components/schemas/EmergencyStatus' },
       },
       SeverityQuery: {
-        name: "severity",
-        in: "query",
+        name: 'severity',
+        in: 'query',
         required: false,
-        schema: { $ref: "#/components/schemas/Severity" },
+        schema: { $ref: '#/components/schemas/Severity' },
       },
       EmergencyTypeQuery: {
-        name: "type",
-        in: "query",
+        name: 'type',
+        in: 'query',
         required: false,
-        schema: { $ref: "#/components/schemas/EmergencyType" },
+        schema: { $ref: '#/components/schemas/EmergencyType' },
       },
       EntityTypeQuery: {
-        name: "entityType",
-        in: "query",
+        name: 'entityType',
+        in: 'query',
         required: false,
-        schema: { type: "string", minLength: 1, maxLength: 100 },
+        schema: { type: 'string', minLength: 1, maxLength: 100 },
       },
       EntityIdQuery: {
-        name: "entityId",
-        in: "query",
+        name: 'entityId',
+        in: 'query',
         required: false,
-        schema: { type: "string", format: "uuid" },
+        schema: { type: 'string', format: 'uuid' },
       },
       ActionQuery: {
-        name: "action",
-        in: "query",
+        name: 'action',
+        in: 'query',
         required: false,
-        schema: { type: "string", minLength: 1, maxLength: 100 },
+        schema: { type: 'string', minLength: 1, maxLength: 100 },
       },
       FromQuery: {
-        name: "from",
-        in: "query",
+        name: 'from',
+        in: 'query',
         required: false,
-        schema: { type: "string", format: "date-time" },
+        schema: { type: 'string', format: 'date-time' },
       },
       ToQuery: {
-        name: "to",
-        in: "query",
+        name: 'to',
+        in: 'query',
         required: false,
-        schema: { type: "string", format: "date-time" },
+        schema: { type: 'string', format: 'date-time' },
       },
     },
     responses: {
       ValidationError: {
-        description: "Invalid request shape or values.",
+        description: 'Invalid request shape or values.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
               error: {
-                code: "VALIDATION_ERROR",
-                message: "The request is invalid.",
+                code: 'VALIDATION_ERROR',
+                message: 'The request is invalid.',
                 details: [],
               },
             },
@@ -1016,37 +1014,37 @@ export const openApiDocument = {
         },
       },
       NotFound: {
-        description: "Resource not found.",
+        description: 'Resource not found.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
-              error: { code: "NOT_FOUND", message: "Resource not found.", details: [] },
+              error: { code: 'NOT_FOUND', message: 'Resource not found.', details: [] },
             },
           },
         },
       },
       Conflict: {
-        description: "State, capacity, idempotency or uniqueness conflict.",
+        description: 'State, capacity, idempotency or uniqueness conflict.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
-              error: { code: "INSUFFICIENT_CAPACITY", message: "Capacity conflict.", details: [] },
+              error: { code: 'INSUFFICIENT_CAPACITY', message: 'Capacity conflict.', details: [] },
             },
           },
         },
       },
       BookingConflict: {
         description:
-          "Idempotency, capacity or shipment-booking conflict: IDEMPOTENCY_KEY_REUSED, INSUFFICIENT_CAPACITY, SHIPMENT_ALREADY_BOOKED or retryable CAPACITY_CHANGED_RETRY.",
+          'Idempotency, capacity or shipment-booking conflict: IDEMPOTENCY_KEY_REUSED, INSUFFICIENT_CAPACITY, SHIPMENT_ALREADY_BOOKED or retryable CAPACITY_CHANGED_RETRY.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
               error: {
-                code: "IDEMPOTENCY_KEY_REUSED",
-                message: "Idempotency-Key was reused with a different payload.",
+                code: 'IDEMPOTENCY_KEY_REUSED',
+                message: 'Idempotency-Key was reused with a different payload.',
                 details: [],
               },
             },
@@ -1055,14 +1053,14 @@ export const openApiDocument = {
       },
       RescueDecisionConflict: {
         description:
-          "Plan decision conflict: RESCUE_PLAN_ALREADY_PROCESSED for stale version or already-processed plan, or RESCUE_CAPACITY_CHANGED when eligibility/capacity changed since planning.",
+          'Plan decision conflict: RESCUE_PLAN_ALREADY_PROCESSED for stale version or already-processed plan, or RESCUE_CAPACITY_CHANGED when eligibility/capacity changed since planning.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
               error: {
-                code: "RESCUE_PLAN_ALREADY_PROCESSED",
-                message: "Rescue plan has already been processed or the version is stale.",
+                code: 'RESCUE_PLAN_ALREADY_PROCESSED',
+                message: 'Rescue plan has already been processed or the version is stale.',
                 details: [],
               },
             },
@@ -1070,14 +1068,14 @@ export const openApiDocument = {
         },
       },
       BusinessRule: {
-        description: "Request is valid but violates a documented business rule.",
+        description: 'Request is valid but violates a documented business rule.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
               error: {
-                code: "NO_TEMPERATURE_COMPATIBLE_TRUCK",
-                message: "No truck covers the required temperature range.",
+                code: 'NO_TEMPERATURE_COMPATIBLE_TRUCK',
+                message: 'No truck covers the required temperature range.',
                 details: [],
               },
             },
@@ -1085,14 +1083,14 @@ export const openApiDocument = {
         },
       },
       DatabaseUnavailable: {
-        description: "Database is not ready or unavailable.",
+        description: 'Database is not ready or unavailable.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
               error: {
-                code: "DATABASE_UNAVAILABLE",
-                message: "Database is not ready.",
+                code: 'DATABASE_UNAVAILABLE',
+                message: 'Database is not ready.',
                 details: [],
               },
             },
@@ -1100,12 +1098,12 @@ export const openApiDocument = {
         },
       },
       InternalError: {
-        description: "Unexpected server error. No stack traces, SQL or raw database errors are returned.",
+        description: 'Unexpected server error. No stack traces, SQL or raw database errors are returned.',
         content: {
-          "application/json": {
-            schema: { $ref: "#/components/schemas/ErrorResponse" },
+          'application/json': {
+            schema: { $ref: '#/components/schemas/ErrorResponse' },
             example: {
-              error: { code: "INTERNAL_ERROR", message: "Unexpected server error.", details: [] },
+              error: { code: 'INTERNAL_ERROR', message: 'Unexpected server error.', details: [] },
             },
           },
         },
@@ -1113,41 +1111,38 @@ export const openApiDocument = {
     },
     schemas: {
       ErrorCode: {
-        type: "string",
+        type: 'string',
         enum: [
-          "VALIDATION_ERROR",
-          "IDEMPOTENCY_KEY_REQUIRED",
-          "NOT_FOUND",
-          "IDEMPOTENCY_KEY_REUSED",
-          "INSUFFICIENT_CAPACITY",
-          "SHIPMENT_ALREADY_BOOKED",
-          "RESCUE_PLAN_ALREADY_PROCESSED",
-          "RESCUE_CAPACITY_CHANGED",
-          "TRUCK_NOT_ELIGIBLE",
-          "NO_TEMPERATURE_COMPATIBLE_TRUCK",
-          "CAPACITY_CHANGED_RETRY",
-          "INTERNAL_ERROR",
-          "DATABASE_UNAVAILABLE",
-          "NOT_IMPLEMENTED",
+          'VALIDATION_ERROR',
+          'IDEMPOTENCY_KEY_REQUIRED',
+          'NOT_FOUND',
+          'IDEMPOTENCY_KEY_REUSED',
+          'INSUFFICIENT_CAPACITY',
+          'SHIPMENT_ALREADY_BOOKED',
+          'RESCUE_PLAN_ALREADY_PROCESSED',
+          'RESCUE_CAPACITY_CHANGED',
+          'TRUCK_NOT_ELIGIBLE',
+          'NO_TEMPERATURE_COMPATIBLE_TRUCK',
+          'CAPACITY_CHANGED_RETRY',
+          'INTERNAL_ERROR',
+          'DATABASE_UNAVAILABLE',
+          'NOT_IMPLEMENTED',
         ],
       },
       ErrorResponse: {
-        type: "object",
-        required: ["error"],
+        type: 'object',
+        required: ['error'],
         properties: {
           error: {
-            type: "object",
-            required: ["code", "message", "details"],
+            type: 'object',
+            required: ['code', 'message', 'details'],
             properties: {
-              code: { $ref: "#/components/schemas/ErrorCode" },
-              message: { type: "string" },
+              code: { $ref: '#/components/schemas/ErrorCode' },
+              message: { type: 'string' },
               details: {
-                type: "array",
+                type: 'array',
                 items: {
-                  oneOf: [
-                    { type: "string" },
-                    { type: "object", additionalProperties: true },
-                  ],
+                  oneOf: [{ type: 'string' }, { type: 'object', additionalProperties: true }],
                 },
               },
             },
@@ -1155,307 +1150,288 @@ export const openApiDocument = {
         },
       },
       PaginationMeta: {
-        type: "object",
-        required: ["page", "limit", "total"],
+        type: 'object',
+        required: ['page', 'limit', 'total'],
         properties: {
-          page: { type: "integer", minimum: 1 },
-          limit: { type: "integer", minimum: 1, maximum: 100 },
-          total: { type: "integer", minimum: 0 },
+          page: { type: 'integer', minimum: 1 },
+          limit: { type: 'integer', minimum: 1, maximum: 100 },
+          total: { type: 'integer', minimum: 0 },
         },
       },
       TruckStatus: {
-        type: "string",
-        enum: ["AVAILABLE", "IN_TRANSIT", "OUT_OF_SERVICE", "MAINTENANCE"],
+        type: 'string',
+        enum: ['AVAILABLE', 'IN_TRANSIT', 'OUT_OF_SERVICE', 'MAINTENANCE'],
       },
       TemperatureZone: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["minTemp", "maxTemp"],
+        required: ['minTemp', 'maxTemp'],
         properties: {
-          minTemp: { type: "number", description: "Minimum Celsius temperature (inclusive)." },
-          maxTemp: { type: "number", description: "Maximum Celsius temperature (inclusive)." },
+          minTemp: { type: 'number', description: 'Minimum Celsius temperature (inclusive).' },
+          maxTemp: { type: 'number', description: 'Maximum Celsius temperature (inclusive).' },
         },
       },
       Truck: {
-        type: "object",
+        type: 'object',
         required: [
-          "id",
-          "truckNumber",
-          "status",
-          "totalCapacity",
-          "allocatedPallets",
-          "availablePallets",
-          "temperatureZones",
+          'id',
+          'truckNumber',
+          'status',
+          'totalCapacity',
+          'allocatedPallets',
+          'availablePallets',
+          'temperatureZones',
         ],
         properties: {
-          id: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          status: { $ref: "#/components/schemas/TruckStatus" },
-          totalCapacity: { type: "integer", minimum: 1 },
+          id: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          status: { $ref: '#/components/schemas/TruckStatus' },
+          totalCapacity: { type: 'integer', minimum: 1 },
           allocatedPallets: {
-            type: "integer",
+            type: 'integer',
             minimum: 0,
-            description: "Derived from active booking allocations and active rescue reservations.",
+            description: 'Derived from active booking allocations and active rescue reservations.',
           },
           availablePallets: {
-            type: "integer",
+            type: 'integer',
             minimum: 0,
-            description: "Derived as totalCapacity minus allocatedPallets.",
+            description: 'Derived as totalCapacity minus allocatedPallets.',
           },
           temperatureZones: {
-            type: "array",
-            items: { $ref: "#/components/schemas/TemperatureZone" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/TemperatureZone' },
           },
-          origin: { type: "string", nullable: true },
-          destination: { type: "string", nullable: true },
-          latitude: { type: "number", nullable: true, minimum: -90, maximum: 90 },
-          longitude: { type: "number", nullable: true, minimum: -180, maximum: 180 },
+          origin: { type: 'string', nullable: true },
+          destination: { type: 'string', nullable: true },
+          latitude: { type: 'number', nullable: true, minimum: -90, maximum: 90 },
+          longitude: { type: 'number', nullable: true, minimum: -180, maximum: 180 },
         },
       },
       CreateTruckRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["truckNumber", "totalCapacity", "temperatureZones"],
+        required: ['truckNumber', 'totalCapacity', 'temperatureZones'],
         properties: {
-          truckNumber: { type: "string", minLength: 1, maxLength: 50 },
-          totalCapacity: { type: "integer", minimum: 1 },
-          status: { $ref: "#/components/schemas/TruckStatus", default: "AVAILABLE" },
-          origin: { type: "string", minLength: 1, maxLength: 100 },
-          destination: { type: "string", minLength: 1, maxLength: 100 },
-          latitude: { type: "number", minimum: -90, maximum: 90 },
-          longitude: { type: "number", minimum: -180, maximum: 180 },
+          truckNumber: { type: 'string', minLength: 1, maxLength: 50 },
+          totalCapacity: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/TruckStatus', default: 'AVAILABLE' },
+          origin: { type: 'string', minLength: 1, maxLength: 100 },
+          destination: { type: 'string', minLength: 1, maxLength: 100 },
+          latitude: { type: 'number', minimum: -90, maximum: 90 },
+          longitude: { type: 'number', minimum: -180, maximum: 180 },
           temperatureZones: {
-            type: "array",
+            type: 'array',
             minItems: 1,
-            items: { $ref: "#/components/schemas/TemperatureZone" },
+            items: { $ref: '#/components/schemas/TemperatureZone' },
           },
         },
       },
       UpdateTruckRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
         minProperties: 1,
         properties: {
-          truckNumber: { type: "string", minLength: 1, maxLength: 50 },
-          totalCapacity: { type: "integer", minimum: 1 },
-          status: { $ref: "#/components/schemas/TruckStatus" },
-          origin: { type: "string", minLength: 1, maxLength: 100 },
-          destination: { type: "string", minLength: 1, maxLength: 100 },
-          latitude: { type: "number", minimum: -90, maximum: 90 },
-          longitude: { type: "number", minimum: -180, maximum: 180 },
+          truckNumber: { type: 'string', minLength: 1, maxLength: 50 },
+          totalCapacity: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/TruckStatus' },
+          origin: { type: 'string', minLength: 1, maxLength: 100 },
+          destination: { type: 'string', minLength: 1, maxLength: 100 },
+          latitude: { type: 'number', minimum: -90, maximum: 90 },
+          longitude: { type: 'number', minimum: -180, maximum: 180 },
           temperatureZones: {
-            type: "array",
+            type: 'array',
             minItems: 1,
-            items: { $ref: "#/components/schemas/TemperatureZone" },
+            items: { $ref: '#/components/schemas/TemperatureZone' },
           },
         },
       },
       BookingStatus: {
-        type: "string",
-        enum: ["CONFIRMED", "CANCELLED", "DISRUPTED", "COMPLETED"],
+        type: 'string',
+        enum: ['CONFIRMED', 'CANCELLED', 'DISRUPTED', 'COMPLETED'],
       },
       AllocationStatus: {
-        type: "string",
-        enum: ["ACTIVE", "RELEASED", "TRANSFERRED"],
+        type: 'string',
+        enum: ['ACTIVE', 'RELEASED', 'TRANSFERRED'],
       },
       ShipmentStatus: {
-        type: "string",
-        enum: ["DRAFT", "BOOKED", "DISRUPTED", "COMPLETED", "CANCELLED"],
+        type: 'string',
+        enum: ['DRAFT', 'BOOKED', 'DISRUPTED', 'COMPLETED', 'CANCELLED'],
       },
       ShipmentInput: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: [
-          "reference",
-          "palletCount",
-          "requiredMinTemp",
-          "requiredMaxTemp",
-          "origin",
-          "destination",
-        ],
+        required: ['reference', 'palletCount', 'requiredMinTemp', 'requiredMaxTemp', 'origin', 'destination'],
         properties: {
-          reference: { type: "string", minLength: 1, maxLength: 100 },
-          palletCount: { type: "integer", minimum: 1 },
-          requiredMinTemp: { type: "number" },
+          reference: { type: 'string', minLength: 1, maxLength: 100 },
+          palletCount: { type: 'integer', minimum: 1 },
+          requiredMinTemp: { type: 'number' },
           requiredMaxTemp: {
-            type: "number",
-            description: "Must be greater than or equal to requiredMinTemp.",
+            type: 'number',
+            description: 'Must be greater than or equal to requiredMinTemp.',
           },
-          origin: { type: "string", minLength: 1, maxLength: 100 },
-          destination: { type: "string", minLength: 1, maxLength: 100 },
-          urgency: { $ref: "#/components/schemas/Severity", default: "MEDIUM" },
-          deliveryBy: { type: "string", format: "date-time" },
+          origin: { type: 'string', minLength: 1, maxLength: 100 },
+          destination: { type: 'string', minLength: 1, maxLength: 100 },
+          urgency: { $ref: '#/components/schemas/Severity', default: 'MEDIUM' },
+          deliveryBy: { type: 'string', format: 'date-time' },
         },
       },
       Shipment: {
-        type: "object",
+        type: 'object',
         required: [
-          "id",
-          "reference",
-          "palletCount",
-          "requiredMinTemp",
-          "requiredMaxTemp",
-          "origin",
-          "destination",
-          "status",
+          'id',
+          'reference',
+          'palletCount',
+          'requiredMinTemp',
+          'requiredMaxTemp',
+          'origin',
+          'destination',
+          'status',
         ],
         properties: {
-          id: { type: "string", format: "uuid" },
-          reference: { type: "string" },
-          palletCount: { type: "integer", minimum: 1 },
-          requiredMinTemp: { type: "number" },
-          requiredMaxTemp: { type: "number" },
-          origin: { type: "string" },
-          destination: { type: "string" },
-          urgency: { $ref: "#/components/schemas/Severity" },
-          status: { $ref: "#/components/schemas/ShipmentStatus" },
-          deliveryBy: { type: "string", format: "date-time", nullable: true },
-          createdAt: { type: "string", format: "date-time" },
-          updatedAt: { type: "string", format: "date-time" },
+          id: { type: 'string', format: 'uuid' },
+          reference: { type: 'string' },
+          palletCount: { type: 'integer', minimum: 1 },
+          requiredMinTemp: { type: 'number' },
+          requiredMaxTemp: { type: 'number' },
+          origin: { type: 'string' },
+          destination: { type: 'string' },
+          urgency: { $ref: '#/components/schemas/Severity' },
+          status: { $ref: '#/components/schemas/ShipmentStatus' },
+          deliveryBy: { type: 'string', format: 'date-time', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
         },
       },
       CreateBookingRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["shipment"],
+        required: ['shipment'],
         properties: {
-          shipment: { $ref: "#/components/schemas/ShipmentInput" },
+          shipment: { $ref: '#/components/schemas/ShipmentInput' },
         },
       },
       BookingAllocationSummary: {
-        type: "object",
-        required: ["truckId", "truckNumber", "palletCount"],
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'palletCount'],
         properties: {
-          truckId: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          palletCount: { type: "integer", minimum: 1 },
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          palletCount: { type: 'integer', minimum: 1 },
         },
       },
       BookingAllocation: {
-        type: "object",
-        required: ["id", "truckId", "truckNumber", "palletCount", "status"],
+        type: 'object',
+        required: ['id', 'truckId', 'truckNumber', 'palletCount', 'status'],
         properties: {
-          id: { type: "string", format: "uuid" },
-          truckId: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          palletCount: { type: "integer", minimum: 1 },
-          status: { $ref: "#/components/schemas/AllocationStatus" },
-          createdAt: { type: "string", format: "date-time" },
-          releasedAt: { type: "string", format: "date-time", nullable: true },
+          id: { type: 'string', format: 'uuid' },
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          palletCount: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/AllocationStatus' },
+          createdAt: { type: 'string', format: 'date-time' },
+          releasedAt: { type: 'string', format: 'date-time', nullable: true },
         },
       },
       BookingCreated: {
-        type: "object",
-        required: [
-          "bookingId",
-          "shipmentId",
-          "status",
-          "allocations",
-          "totalAllocated",
-        ],
+        type: 'object',
+        required: ['bookingId', 'shipmentId', 'status', 'allocations', 'totalAllocated'],
         properties: {
-          bookingId: { type: "string", format: "uuid" },
-          shipmentId: { type: "string", format: "uuid" },
-          status: { $ref: "#/components/schemas/BookingStatus" },
+          bookingId: { type: 'string', format: 'uuid' },
+          shipmentId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/BookingStatus' },
           allocations: {
-            type: "array",
-            items: { $ref: "#/components/schemas/BookingAllocationSummary" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/BookingAllocationSummary' },
           },
-          totalAllocated: { type: "integer", minimum: 1 },
+          totalAllocated: { type: 'integer', minimum: 1 },
         },
       },
       BookingRecord: {
-        type: "object",
-        required: ["id", "shipmentId", "status", "shipment", "allocations"],
+        type: 'object',
+        required: ['id', 'shipmentId', 'status', 'shipment', 'allocations'],
         properties: {
-          id: { type: "string", format: "uuid" },
-          shipmentId: { type: "string", format: "uuid" },
-          status: { $ref: "#/components/schemas/BookingStatus" },
-          createdAt: { type: "string", format: "date-time" },
-          updatedAt: { type: "string", format: "date-time" },
-          shipment: { $ref: "#/components/schemas/Shipment" },
+          id: { type: 'string', format: 'uuid' },
+          shipmentId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/BookingStatus' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          shipment: { $ref: '#/components/schemas/Shipment' },
           allocations: {
-            type: "array",
-            items: { $ref: "#/components/schemas/BookingAllocation" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/BookingAllocation' },
           },
         },
       },
       EmergencyType: {
-        type: "string",
-        enum: ["COOLING_FAILURE", "TEMPERATURE_BREACH"],
+        type: 'string',
+        enum: ['COOLING_FAILURE', 'TEMPERATURE_BREACH'],
       },
       Severity: {
-        type: "string",
-        enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+        type: 'string',
+        enum: ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'],
       },
       EmergencyStatus: {
-        type: "string",
+        type: 'string',
         enum: [
-          "DETECTED",
-          "PLANNING",
-          "PENDING_APPROVAL",
-          "APPROVED",
-          "DISPATCHED",
-          "COMPLETED",
-          "REJECTED",
-          "CANCELLED",
-          "FAILED",
+          'DETECTED',
+          'PLANNING',
+          'PENDING_APPROVAL',
+          'APPROVED',
+          'DISPATCHED',
+          'COMPLETED',
+          'REJECTED',
+          'CANCELLED',
+          'FAILED',
         ],
       },
       CreateEmergencyRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["truckId", "type", "severity", "description"],
+        required: ['truckId', 'type', 'severity', 'description'],
         properties: {
-          truckId: { type: "string", format: "uuid" },
-          type: { $ref: "#/components/schemas/EmergencyType" },
-          severity: { $ref: "#/components/schemas/Severity" },
-          description: { type: "string", minLength: 1, maxLength: 1000 },
-          observedTemp: { type: "number" },
+          truckId: { type: 'string', format: 'uuid' },
+          type: { $ref: '#/components/schemas/EmergencyType' },
+          severity: { $ref: '#/components/schemas/Severity' },
+          description: { type: 'string', minLength: 1, maxLength: 1000 },
+          observedTemp: { type: 'number' },
         },
       },
       AffectedShipment: {
-        type: "object",
-        required: [
-          "shipmentId",
-          "shipmentReference",
-          "affectedPallets",
-          "requiredMinTemp",
-          "requiredMaxTemp",
-        ],
+        type: 'object',
+        required: ['shipmentId', 'shipmentReference', 'affectedPallets', 'requiredMinTemp', 'requiredMaxTemp'],
         properties: {
-          shipmentId: { type: "string", format: "uuid" },
-          shipmentReference: { type: "string" },
-          affectedPallets: { type: "integer", minimum: 1 },
-          requiredMinTemp: { type: "number" },
-          requiredMaxTemp: { type: "number" },
+          shipmentId: { type: 'string', format: 'uuid' },
+          shipmentReference: { type: 'string' },
+          affectedPallets: { type: 'integer', minimum: 1 },
+          requiredMinTemp: { type: 'number' },
+          requiredMaxTemp: { type: 'number' },
         },
       },
       EmergencySummary: {
-        type: "object",
-        required: ["id", "truckId", "type", "severity", "status", "description"],
+        type: 'object',
+        required: ['id', 'truckId', 'type', 'severity', 'status', 'description'],
         properties: {
-          id: { type: "string", format: "uuid" },
-          truckId: { type: "string", format: "uuid" },
-          type: { $ref: "#/components/schemas/EmergencyType" },
-          severity: { $ref: "#/components/schemas/Severity" },
-          status: { $ref: "#/components/schemas/EmergencyStatus" },
-          description: { type: "string" },
-          observedTemp: { type: "number", nullable: true },
-          createdAt: { type: "string", format: "date-time" },
-          updatedAt: { type: "string", format: "date-time" },
+          id: { type: 'string', format: 'uuid' },
+          truckId: { type: 'string', format: 'uuid' },
+          type: { $ref: '#/components/schemas/EmergencyType' },
+          severity: { $ref: '#/components/schemas/Severity' },
+          status: { $ref: '#/components/schemas/EmergencyStatus' },
+          description: { type: 'string' },
+          observedTemp: { type: 'number', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
         },
       },
       EmergencyCreated: {
         allOf: [
-          { $ref: "#/components/schemas/EmergencySummary" },
+          { $ref: '#/components/schemas/EmergencySummary' },
           {
-            type: "object",
-            required: ["affectedShipments"],
+            type: 'object',
+            required: ['affectedShipments'],
             properties: {
               affectedShipments: {
-                type: "array",
-                items: { $ref: "#/components/schemas/AffectedShipment" },
+                type: 'array',
+                items: { $ref: '#/components/schemas/AffectedShipment' },
               },
             },
           },
@@ -1463,251 +1439,236 @@ export const openApiDocument = {
       },
       EmergencyDetail: {
         allOf: [
-          { $ref: "#/components/schemas/EmergencySummary" },
+          { $ref: '#/components/schemas/EmergencySummary' },
           {
-            type: "object",
-            required: ["affectedShipments", "rescuePlans"],
+            type: 'object',
+            required: ['affectedShipments', 'rescuePlans'],
             properties: {
               affectedShipments: {
-                type: "array",
-                items: { $ref: "#/components/schemas/AffectedShipment" },
+                type: 'array',
+                items: { $ref: '#/components/schemas/AffectedShipment' },
               },
               rescuePlans: {
-                type: "array",
-                items: { $ref: "#/components/schemas/RescuePlanRecord" },
+                type: 'array',
+                items: { $ref: '#/components/schemas/RescuePlanRecord' },
               },
             },
           },
         ],
       },
       PlannerStrategy: {
-        type: "string",
-        enum: ["BALANCED"],
+        type: 'string',
+        enum: ['BALANCED'],
       },
       GenerateRescuePlanRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
         properties: {
-          strategy: { $ref: "#/components/schemas/PlannerStrategy", default: "BALANCED" },
+          strategy: { $ref: '#/components/schemas/PlannerStrategy', default: 'BALANCED' },
         },
       },
       ScoreBreakdown: {
-        type: "object",
-        required: ["distance", "eta", "capacityFit", "routeCompatibility"],
+        type: 'object',
+        required: ['distance', 'eta', 'capacityFit', 'routeCompatibility'],
         properties: {
-          distance: { type: "number", minimum: 0, maximum: 100 },
-          eta: { type: "number", minimum: 0, maximum: 100 },
-          capacityFit: { type: "number", minimum: 0, maximum: 100 },
-          routeCompatibility: { type: "number", minimum: 0, maximum: 100 },
+          distance: { type: 'number', minimum: 0, maximum: 100 },
+          eta: { type: 'number', minimum: 0, maximum: 100 },
+          capacityFit: { type: 'number', minimum: 0, maximum: 100 },
+          routeCompatibility: { type: 'number', minimum: 0, maximum: 100 },
         },
       },
       RescueCandidate: {
-        type: "object",
-        required: [
-          "truckId",
-          "truckNumber",
-          "eligible",
-          "proposedPallets",
-          "score",
-          "scoreBreakdown",
-          "reasons",
-        ],
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'eligible', 'proposedPallets', 'score', 'scoreBreakdown', 'reasons'],
         properties: {
-          truckId: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          eligible: { type: "boolean" },
-          proposedPallets: { type: "integer", minimum: 0 },
-          score: { type: "number" },
-          scoreBreakdown: { $ref: "#/components/schemas/ScoreBreakdown" },
-          reasons: { type: "array", items: { type: "string" } },
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          eligible: { type: 'boolean' },
+          proposedPallets: { type: 'integer', minimum: 0 },
+          score: { type: 'number' },
+          scoreBreakdown: { $ref: '#/components/schemas/ScoreBreakdown' },
+          reasons: { type: 'array', items: { type: 'string' } },
         },
       },
       RejectedCandidate: {
-        type: "object",
-        required: ["truckId", "truckNumber", "reasons"],
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'reasons'],
         properties: {
-          truckId: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          reasons: { type: "array", items: { type: "string" } },
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          reasons: { type: 'array', items: { type: 'string' } },
         },
       },
       RescuePlanStatus: {
-        type: "string",
-        enum: [
-          "PENDING_APPROVAL",
-          "APPROVED",
-          "REJECTED",
-          "DISPATCHED",
-          "FAILED",
-          "CANCELLED",
-        ],
+        type: 'string',
+        enum: ['PENDING_APPROVAL', 'APPROVED', 'REJECTED', 'DISPATCHED', 'FAILED', 'CANCELLED'],
       },
       RescuePlanGeneration: {
-        type: "object",
+        type: 'object',
         required: [
-          "rescuePlanId",
-          "status",
-          "plannerVersion",
-          "complete",
-          "candidates",
-          "rejectedCandidates",
-          "limitations",
+          'rescuePlanId',
+          'status',
+          'plannerVersion',
+          'complete',
+          'candidates',
+          'rejectedCandidates',
+          'limitations',
         ],
         properties: {
-          rescuePlanId: { type: "string", format: "uuid" },
+          rescuePlanId: { type: 'string', format: 'uuid' },
           version: {
-            type: "integer",
+            type: 'integer',
             minimum: 1,
-            description: "Optimistic version for the approval expectedVersion check.",
+            description: 'Optimistic version for the approval expectedVersion check.',
           },
-          status: { $ref: "#/components/schemas/RescuePlanStatus" },
-          plannerVersion: { type: "string", example: "heuristic-v1" },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          plannerVersion: { type: 'string', example: 'heuristic-v1' },
           complete: {
-            type: "boolean",
+            type: 'boolean',
             description:
-              "Whether the full affected cargo quantity can be rescued. Incomplete plans cannot be approved as complete.",
+              'Whether the full affected cargo quantity can be rescued. Incomplete plans cannot be approved as complete.',
           },
           candidates: {
-            type: "array",
-            items: { $ref: "#/components/schemas/RescueCandidate" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescueCandidate' },
           },
           rejectedCandidates: {
-            type: "array",
-            items: { $ref: "#/components/schemas/RejectedCandidate" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/RejectedCandidate' },
           },
           limitations: {
-            type: "array",
-            items: { type: "string" },
-            description: "Exposed planner limitations, such as missing location/ETA neutral fallback.",
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Exposed planner limitations, such as missing location/ETA neutral fallback.',
           },
-          createdAt: { type: "string", format: "date-time" },
+          createdAt: { type: 'string', format: 'date-time' },
         },
       },
       RescuePlanRecord: {
-        type: "object",
+        type: 'object',
         required: [
-          "rescuePlanId",
-          "emergencyId",
-          "status",
-          "version",
-          "plannerVersion",
-          "complete",
-          "candidates",
-          "rejectedCandidates",
-          "limitations",
+          'rescuePlanId',
+          'emergencyId',
+          'status',
+          'version',
+          'plannerVersion',
+          'complete',
+          'candidates',
+          'rejectedCandidates',
+          'limitations',
         ],
         properties: {
-          rescuePlanId: { type: "string", format: "uuid" },
-          emergencyId: { type: "string", format: "uuid" },
-          status: { $ref: "#/components/schemas/RescuePlanStatus" },
-          version: { type: "integer", minimum: 1 },
-          plannerVersion: { type: "string" },
-          complete: { type: "boolean" },
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          emergencyId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          version: { type: 'integer', minimum: 1 },
+          plannerVersion: { type: 'string' },
+          complete: { type: 'boolean' },
           candidates: {
-            type: "array",
-            items: { $ref: "#/components/schemas/RescueCandidate" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescueCandidate' },
           },
           rejectedCandidates: {
-            type: "array",
-            items: { $ref: "#/components/schemas/RejectedCandidate" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/RejectedCandidate' },
           },
-          limitations: { type: "array", items: { type: "string" } },
-          score: { type: "number", nullable: true },
-          approvedBy: { type: "string", nullable: true },
-          decisionReason: { type: "string", nullable: true },
-          createdAt: { type: "string", format: "date-time" },
-          updatedAt: { type: "string", format: "date-time" },
+          limitations: { type: 'array', items: { type: 'string' } },
+          score: { type: 'number', nullable: true },
+          approvedBy: { type: 'string', nullable: true },
+          decisionReason: { type: 'string', nullable: true },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
         },
       },
       ApproveRescuePlanRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["expectedVersion", "dispatcher"],
+        required: ['expectedVersion', 'dispatcher'],
         properties: {
-          expectedVersion: { type: "integer", minimum: 1 },
-          dispatcher: { type: "string", minLength: 1, maxLength: 100 },
+          expectedVersion: { type: 'integer', minimum: 1 },
+          dispatcher: { type: 'string', minLength: 1, maxLength: 100 },
         },
       },
       RejectRescuePlanRequest: {
-        type: "object",
+        type: 'object',
         additionalProperties: false,
-        required: ["expectedVersion", "dispatcher", "reason"],
+        required: ['expectedVersion', 'dispatcher', 'reason'],
         properties: {
-          expectedVersion: { type: "integer", minimum: 1 },
-          dispatcher: { type: "string", minLength: 1, maxLength: 100 },
-          reason: { type: "string", minLength: 1, maxLength: 500 },
+          expectedVersion: { type: 'integer', minimum: 1 },
+          dispatcher: { type: 'string', minLength: 1, maxLength: 100 },
+          reason: { type: 'string', minLength: 1, maxLength: 500 },
         },
       },
       RescueAllocationSummary: {
-        type: "object",
-        required: ["truckId", "truckNumber", "shipmentId", "palletCount"],
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'shipmentId', 'palletCount'],
         properties: {
-          truckId: { type: "string", format: "uuid" },
-          truckNumber: { type: "string" },
-          shipmentId: { type: "string", format: "uuid" },
-          palletCount: { type: "integer", minimum: 1 },
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          shipmentId: { type: 'string', format: 'uuid' },
+          palletCount: { type: 'integer', minimum: 1 },
         },
       },
       ApproveRescuePlanResponse: {
-        type: "object",
-        required: ["rescuePlanId", "status", "approvedBy", "allocations"],
+        type: 'object',
+        required: ['rescuePlanId', 'status', 'approvedBy', 'allocations'],
         properties: {
-          rescuePlanId: { type: "string", format: "uuid" },
-          status: { $ref: "#/components/schemas/RescuePlanStatus" },
-          approvedBy: { type: "string" },
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          approvedBy: { type: 'string' },
           allocations: {
-            type: "array",
-            items: { $ref: "#/components/schemas/RescueAllocationSummary" },
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescueAllocationSummary' },
           },
         },
       },
       RejectRescuePlanResponse: {
-        type: "object",
-        required: ["rescuePlanId", "status", "approvedBy", "decisionReason", "updatedAt"],
+        type: 'object',
+        required: ['rescuePlanId', 'status', 'approvedBy', 'decisionReason', 'updatedAt'],
         properties: {
-          rescuePlanId: { type: "string", format: "uuid" },
-          status: { $ref: "#/components/schemas/RescuePlanStatus" },
-          approvedBy: { type: "string", description: "Dispatcher label recorded for the decision." },
-          decisionReason: { type: "string" },
-          updatedAt: { type: "string", format: "date-time" },
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          approvedBy: { type: 'string', description: 'Dispatcher label recorded for the decision.' },
+          decisionReason: { type: 'string' },
+          updatedAt: { type: 'string', format: 'date-time' },
         },
       },
       AuditLogEntry: {
-        type: "object",
-        required: ["id", "actor", "action", "entityType", "entityId", "createdAt"],
+        type: 'object',
+        required: ['id', 'actor', 'action', 'entityType', 'entityId', 'createdAt'],
         properties: {
-          id: { type: "string", format: "uuid" },
-          actor: { type: "string" },
-          action: { type: "string" },
-          entityType: { type: "string" },
-          entityId: { type: "string" },
-          metadata: { type: "object", nullable: true, additionalProperties: true },
-          createdAt: { type: "string", format: "date-time" },
+          id: { type: 'string', format: 'uuid' },
+          actor: { type: 'string' },
+          action: { type: 'string' },
+          entityType: { type: 'string' },
+          entityId: { type: 'string' },
+          metadata: { type: 'object', nullable: true, additionalProperties: true },
+          createdAt: { type: 'string', format: 'date-time' },
         },
       },
       DashboardOverview: {
-        type: "object",
+        type: 'object',
         required: [
-          "totalTrucks",
-          "availableTrucks",
-          "activeBookings",
-          "activeEmergencies",
-          "pendingRescuePlans",
-          "totalPalletCapacity",
-          "allocatedPallets",
-          "availablePallets",
+          'totalTrucks',
+          'availableTrucks',
+          'activeBookings',
+          'activeEmergencies',
+          'pendingRescuePlans',
+          'totalPalletCapacity',
+          'allocatedPallets',
+          'availablePallets',
         ],
         properties: {
-          totalTrucks: { type: "integer", minimum: 0 },
-          availableTrucks: { type: "integer", minimum: 0 },
-          activeBookings: { type: "integer", minimum: 0 },
-          activeEmergencies: { type: "integer", minimum: 0 },
-          pendingRescuePlans: { type: "integer", minimum: 0 },
-          totalPalletCapacity: { type: "integer", minimum: 0 },
-          allocatedPallets: { type: "integer", minimum: 0 },
-          availablePallets: { type: "integer", minimum: 0 },
+          totalTrucks: { type: 'integer', minimum: 0 },
+          availableTrucks: { type: 'integer', minimum: 0 },
+          activeBookings: { type: 'integer', minimum: 0 },
+          activeEmergencies: { type: 'integer', minimum: 0 },
+          pendingRescuePlans: { type: 'integer', minimum: 0 },
+          totalPalletCapacity: { type: 'integer', minimum: 0 },
+          allocatedPallets: { type: 'integer', minimum: 0 },
+          availablePallets: { type: 'integer', minimum: 0 },
         },
       },
     },
   },
-} as const;
+} as const

@@ -17,16 +17,16 @@ Backend templates and the feature done checklist live in `docs/README.md` and `d
 
 ## Stack
 
-| Piece | Choice |
-| --- | --- |
-| Language | TypeScript (strict) |
-| HTTP | Express 5 |
-| Database | PostgreSQL 16 |
-| ORM | Prisma 6 |
-| Validation | Zod at the HTTP boundary |
-| Logging | Winston |
-| Tests | Vitest + Supertest |
-| Build | tsup (ESM) |
+| Piece      | Choice                                 |
+| ---------- | -------------------------------------- |
+| Language   | TypeScript (strict)                    |
+| HTTP       | Express 5                              |
+| Database   | PostgreSQL 16                          |
+| ORM        | Prisma 6                               |
+| Validation | Zod at the HTTP boundary               |
+| Logging    | Winston                                |
+| Tests      | Vitest + Supertest                     |
+| Build      | tsup (ESM)                             |
 | Containers | Dockerfile + root `docker-compose.yml` |
 
 ## Folder structure
@@ -86,28 +86,28 @@ Full stack from the repo root: `docker compose up --build`.
 
 ## Scripts
 
-| Command | Purpose |
-| --- | --- |
-| `pnpm dev` | tsx watch server |
-| `pnpm build` | bundle `server` and `seed` to `dist/` |
-| `pnpm start` | run compiled server |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | Vitest run |
-| `pnpm prisma:generate` | generate Prisma client |
-| `pnpm prisma:migrate` | `prisma migrate dev` |
-| `pnpm prisma:deploy` | `prisma migrate deploy` |
-| `pnpm db:seed` | run idempotent seed |
-| `pnpm check` | typecheck + tests |
+| Command                | Purpose                               |
+| ---------------------- | ------------------------------------- |
+| `pnpm dev`             | tsx watch server                      |
+| `pnpm build`           | bundle `server` and `seed` to `dist/` |
+| `pnpm start`           | run compiled server                   |
+| `pnpm typecheck`       | `tsc --noEmit`                        |
+| `pnpm test`            | Vitest run                            |
+| `pnpm prisma:generate` | generate Prisma client                |
+| `pnpm prisma:migrate`  | `prisma migrate dev`                  |
+| `pnpm prisma:deploy`   | `prisma migrate deploy`               |
+| `pnpm db:seed`         | run idempotent seed                   |
+| `pnpm check`           | typecheck + tests                     |
 
 ## Environment variables
 
-| Variable | Default | Notes |
-| --- | --- | --- |
-| `NODE_ENV` | `development` | `development` \| `production` \| `test` |
-| `PORT` | `4000` | API port |
+| Variable       | Default                       | Notes                                                              |
+| -------------- | ----------------------------- | ------------------------------------------------------------------ |
+| `NODE_ENV`     | `development`                 | `development` \| `production` \| `test`                            |
+| `PORT`         | `4000`                        | API port                                                           |
 | `DATABASE_URL` | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL |
-| `CORS_ORIGIN` | `http://localhost:3000` | comma-separated allowlist |
-| `LOG_LEVEL` | `info` | `error` \| `warn` \| `info` \| `http` \| `debug` |
+| `CORS_ORIGIN`  | `http://localhost:3000`       | comma-separated allowlist                                          |
+| `LOG_LEVEL`    | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                   |
 
 ## API surface (mounted)
 

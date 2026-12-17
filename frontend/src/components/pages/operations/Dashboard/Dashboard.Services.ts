@@ -1,1 +1,1 @@
-export { getOverview as loadDashboard } from "@/services/dashboard";
+export { getOverview as loadDashboard } from '@/services/dashboard'

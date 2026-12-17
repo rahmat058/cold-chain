@@ -9,6 +9,8 @@
     "build": "tsup",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
@@ -17,7 +19,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx src/seed/seed.ts",
     "db:seed": "tsx src/seed/seed.ts",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm typecheck && pnpm format:check && pnpm test"
   },
   "prisma": {
     "seed": "tsx src/seed/seed.ts"
@@ -38,6 +40,7 @@
     "@types/node": "^22.13.10",
     "@types/supertest": "^6.0.2",
     "@types/swagger-ui-express": "^4.1.8",
+    "prettier": "^3.10.3",
     "prisma": "^6.5.0",
     "supertest": "^7.0.0",
     "tsup": "^8.4.0",

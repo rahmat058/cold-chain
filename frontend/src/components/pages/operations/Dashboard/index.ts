@@ -1,2 +1,2 @@
-export { Dashboard } from "./Dashboard.Layout";
-export type { DashboardMetric } from "./Dashboard.Types";
+export { Dashboard } from './Dashboard.Layout'
+export type { DashboardMetric } from './Dashboard.Types'

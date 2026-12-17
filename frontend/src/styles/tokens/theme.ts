@@ -1,4 +1,4 @@
-import { colors } from "./colors";
+import { colors } from './colors'
 
 export const lightTheme = {
   brand: colors.brand[600],
@@ -15,7 +15,7 @@ export const lightTheme = {
   warning: colors.warning,
   danger: colors.danger,
   info: colors.info,
-} as const;
+} as const
 
 export const darkTheme = {
   brand: colors.brand[500],
@@ -32,4 +32,4 @@ export const darkTheme = {
   warning: colors.warning,
   danger: colors.danger,
   info: colors.info,
-} as const;
+} as const

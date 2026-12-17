@@ -1,20 +1,20 @@
-import { ZodError } from "zod";
-import type { ErrorRequestHandler, RequestHandler } from "express";
-import { logger } from "../bootstrap/logger.js";
+import { ZodError } from 'zod'
+import type { ErrorRequestHandler, RequestHandler } from 'express'
+import { logger } from '../bootstrap/logger.js'
 
 export type ErrorCode =
-  | "VALIDATION_ERROR"
-  | "IDEMPOTENCY_KEY_REQUIRED"
-  | "NOT_FOUND"
-  | "IDEMPOTENCY_KEY_REUSED"
-  | "INSUFFICIENT_CAPACITY"
-  | "SHIPMENT_ALREADY_BOOKED"
-  | "RESCUE_PLAN_ALREADY_PROCESSED"
-  | "RESCUE_CAPACITY_CHANGED"
-  | "TRUCK_NOT_ELIGIBLE"
-  | "INTERNAL_ERROR"
-  | "DATABASE_UNAVAILABLE"
-  | "NOT_IMPLEMENTED";
+  | 'VALIDATION_ERROR'
+  | 'IDEMPOTENCY_KEY_REQUIRED'
+  | 'NOT_FOUND'
+  | 'IDEMPOTENCY_KEY_REUSED'
+  | 'INSUFFICIENT_CAPACITY'
+  | 'SHIPMENT_ALREADY_BOOKED'
+  | 'RESCUE_PLAN_ALREADY_PROCESSED'
+  | 'RESCUE_CAPACITY_CHANGED'
+  | 'TRUCK_NOT_ELIGIBLE'
+  | 'INTERNAL_ERROR'
+  | 'DATABASE_UNAVAILABLE'
+  | 'NOT_IMPLEMENTED'
 
 const STATUS_BY_CODE: Record<ErrorCode, number> = {
   VALIDATION_ERROR: 400,
@@ -29,66 +29,66 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   INTERNAL_ERROR: 500,
   DATABASE_UNAVAILABLE: 503,
   NOT_IMPLEMENTED: 501,
-};
+}
 
 export class AppError extends Error {
-  readonly code: ErrorCode;
-  readonly status: number;
-  readonly details: unknown;
+  readonly code: ErrorCode
+  readonly status: number
+  readonly details: unknown
 
   constructor(code: ErrorCode, message: string, details: unknown = []) {
-    super(message);
-    this.name = "AppError";
-    this.code = code;
-    this.status = STATUS_BY_CODE[code];
-    this.details = details;
+    super(message)
+    this.name = 'AppError'
+    this.code = code
+    this.status = STATUS_BY_CODE[code]
+    this.details = details
   }
 }
 
 export const appError = (code: ErrorCode, message: string, details?: unknown): AppError =>
-  new AppError(code, message, details);
+  new AppError(code, message, details)
 
 export const notImplemented = (feature: string): AppError =>
-  appError("NOT_IMPLEMENTED", `${feature} is scaffolded but not implemented yet.`);
+  appError('NOT_IMPLEMENTED', `${feature} is scaffolded but not implemented yet.`)
 
 export const errorHandler: ErrorRequestHandler = (err: unknown, _req, res, _next) => {
   if (err instanceof AppError) {
     res.status(err.status).json({
       error: { code: err.code, message: err.message, details: err.details },
-    });
-    return;
+    })
+    return
   }
 
   if (err instanceof ZodError) {
     res.status(400).json({
       error: {
-        code: "VALIDATION_ERROR",
-        message: "The request is invalid.",
+        code: 'VALIDATION_ERROR',
+        message: 'The request is invalid.',
         details: err.issues,
       },
-    });
-    return;
+    })
+    return
   }
 
-  if (err instanceof SyntaxError && "type" in err && (err as { type?: string }).type === "entity.parse.failed") {
+  if (err instanceof SyntaxError && 'type' in err && (err as { type?: string }).type === 'entity.parse.failed') {
     res.status(400).json({
-      error: { code: "VALIDATION_ERROR", message: "The request body is not valid JSON.", details: [] },
-    });
-    return;
+      error: { code: 'VALIDATION_ERROR', message: 'The request body is not valid JSON.', details: [] },
+    })
+    return
   }
 
-  logger.error(err instanceof Error ? (err.stack ?? err.message) : String(err));
+  logger.error(err instanceof Error ? (err.stack ?? err.message) : String(err))
   res.status(500).json({
-    error: { code: "INTERNAL_ERROR", message: "Unexpected server error.", details: [] },
-  });
-};
+    error: { code: 'INTERNAL_ERROR', message: 'Unexpected server error.', details: [] },
+  })
+}
 
 export const notFoundHandler: RequestHandler = (req, res) => {
   res.status(404).json({
     error: {
-      code: "NOT_FOUND",
+      code: 'NOT_FOUND',
       message: `Route ${req.method} ${req.originalUrl} not found.`,
       details: [],
     },
-  });
-};
+  })
+}

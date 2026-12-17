@@ -1,5 +1,5 @@
-import { prisma } from "../../bootstrap/database.js";
-import type { AuditListFilters } from "./audit.types.js";
+import { prisma } from '../../bootstrap/database.js'
+import type { AuditListFilters } from './audit.types.js'
 
 export const listAuditRecords = (filters: AuditListFilters, skip: number, take: number) =>
   prisma.auditLog.findMany({
@@ -18,5 +18,5 @@ export const listAuditRecords = (filters: AuditListFilters, skip: number, take: 
     },
     skip,
     take,
-    orderBy: { createdAt: "desc" },
-  });
+    orderBy: { createdAt: 'desc' },
+  })

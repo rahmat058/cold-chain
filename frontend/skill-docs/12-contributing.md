@@ -4,20 +4,20 @@ The step list every feature follows, human or agent.
 
 ## Where does my code go
 
-| I am adding | Layer | Folder |
-|---|---|---|
-| a small visual unit | atom | `src/components/atoms/X/` |
-| two or three atoms together | molecule | `src/components/molecules/X/` |
-| a page section, form, table or list | organism | `src/components/organisms/X/` |
-| a page skeleton with slots | template | `src/components/templates/X/` |
-| a screen with a URL | page | `src/components/pages/operations/X/` + `src/app/<segment>/page.tsx` |
-| an API call | service | `src/services/<domain>/` |
-| page-specific data wrapper | page service | `pages/operations/X/X.Services.ts` |
-| temporary fixture | mock | `src/mocks/<domain>.mock.ts` |
-| reusable stateful logic | hook | `src/hooks/useX/` |
-| a pure function | util | `src/utils/<domain>/` |
-| a shared type | type | `src/types/` |
-| color/spacing/type token | design token | `src/styles/tokens/` |
+| I am adding                         | Layer        | Folder                                                              |
+| ----------------------------------- | ------------ | ------------------------------------------------------------------- |
+| a small visual unit                 | atom         | `src/components/atoms/X/`                                           |
+| two or three atoms together         | molecule     | `src/components/molecules/X/`                                       |
+| a page section, form, table or list | organism     | `src/components/organisms/X/`                                       |
+| a page skeleton with slots          | template     | `src/components/templates/X/`                                       |
+| a screen with a URL                 | page         | `src/components/pages/operations/X/` + `src/app/<segment>/page.tsx` |
+| an API call                         | service      | `src/services/<domain>/`                                            |
+| page-specific data wrapper          | page service | `pages/operations/X/X.Services.ts`                                  |
+| temporary fixture                   | mock         | `src/mocks/<domain>.mock.ts`                                        |
+| reusable stateful logic             | hook         | `src/hooks/useX/`                                                   |
+| a pure function                     | util         | `src/utils/<domain>/`                                               |
+| a shared type                       | type         | `src/types/`                                                        |
+| color/spacing/type token            | design token | `src/styles/tokens/`                                                |
 
 ## The ten steps
 
@@ -35,18 +35,18 @@ The step list every feature follows, human or agent.
 
 ## Worked example: add the Trucks list screen
 
-| Step | File | Change |
-|---|---|---|
-| 1 | `frontend/skill-docs/04-components.md` | check for existing `DataTable`, `Badge`, `MainLayout`; plan `Trucks` page and any missing organism |
-| 2 | layers | page under `components/pages/operations/Trucks/`; organisms/atoms as needed |
-| 3 | `frontend/skill-docs/templates/` | copy page, organism/atom, service, query-state, test templates |
-| 4 | `components/pages/operations/Trucks/` | `Trucks.Layout.tsx`, styles, types, tests, services, `index.ts`; barrels updated |
-| 5 | `Trucks.Types.ts` + `services/trucks/trucks.types.ts` | truck/temperature-zone types aligned with API spec §3 |
-| 6 | `services/trucks/trucks.service.ts` | `listTrucks`, `createTruck`, `updateTruck` using `http` |
-| 7 | `Trucks.Layout.tsx` | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states |
-| 8 | `src/app/trucks/page.tsx` | thin Next.js route entry importing `.Trucks` page |
-| 9 | `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` | add/update rows; use `Badge` with label+icon for status |
-| 10 | checks | run all four commands in `frontend/` |
+| Step | File                                                                      | Change                                                                                             |
+| ---- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 1    | `frontend/skill-docs/04-components.md`                                    | check for existing `DataTable`, `Badge`, `MainLayout`; plan `Trucks` page and any missing organism |
+| 2    | layers                                                                    | page under `components/pages/operations/Trucks/`; organisms/atoms as needed                        |
+| 3    | `frontend/skill-docs/templates/`                                          | copy page, organism/atom, service, query-state, test templates                                     |
+| 4    | `components/pages/operations/Trucks/`                                     | `Trucks.Layout.tsx`, styles, types, tests, services, `index.ts`; barrels updated                   |
+| 5    | `Trucks.Types.ts` + `services/trucks/trucks.types.ts`                     | truck/temperature-zone types aligned with API spec §3                                              |
+| 6    | `services/trucks/trucks.service.ts`                                       | `listTrucks`, `createTruck`, `updateTruck` using `http`                                            |
+| 7    | `Trucks.Layout.tsx`                                                       | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states                  |
+| 8    | `src/app/trucks/page.tsx`                                                 | thin Next.js route entry importing `.Trucks` page                                                  |
+| 9    | `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` | add/update rows; use `Badge` with label+icon for status                                            |
+| 10   | checks                                                                    | run all four commands in `frontend/`                                                               |
 
 ## Suggestions for correct output
 
@@ -60,15 +60,15 @@ The step list every feature follows, human or agent.
 
 ## Do not
 
-| Do not | Why |
-|---|---|
-| call `axios`/`fetch` in a component | only `services/http` owns the network boundary |
-| import a page from a page | duplicated state, broken isolation |
-| add Redux/slices/sagas | TanStack Query + local state are the prototype standard |
-| hardcode a color or spacing | breaks design tokens and `pnpm check:structure` |
-| return fake success on failed backend mutation | violates assignment accuracy requirements |
-| skip a layer or registry row | next person builds a duplicate / review fails |
-| add a folder without a barrel | imports get deep and brittle |
+| Do not                                         | Why                                                     |
+| ---------------------------------------------- | ------------------------------------------------------- |
+| call `axios`/`fetch` in a component            | only `services/http` owns the network boundary          |
+| import a page from a page                      | duplicated state, broken isolation                      |
+| add Redux/slices/sagas                         | TanStack Query + local state are the prototype standard |
+| hardcode a color or spacing                    | breaks design tokens and `pnpm check:structure`         |
+| return fake success on failed backend mutation | violates assignment accuracy requirements               |
+| skip a layer or registry row                   | next person builds a duplicate / review fails           |
+| add a folder without a barrel                  | imports get deep and brittle                            |
 
 ## Definition of done
 

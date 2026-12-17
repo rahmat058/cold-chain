@@ -4,14 +4,14 @@ Server state belongs to **TanStack Query**. Local UI state belongs to the compon
 
 ## Choose the smallest home
 
-| State | Home | Example |
-|---|---|---|
-| server list/detail data | TanStack Query query in page/component using `X.Services.ts` | dashboard overview, trucks, bookings, emergencies, rescue plans, audit logs |
-| mutation state | TanStack Query `useMutation` + query invalidation | create truck, create booking, approve/reject plan |
-| form input | local component state + Zod validation | truck create/edit, booking form, emergency form |
-| filters/search/sort | local state; URL search params when the view should be shareable | trucks/booking/audit filters |
-| dispatcher/actor label | local demo state or simple input | audit attribution; never a security boundary |
-| modal/drawer open state | local component state | confirm dialog, create form drawer |
+| State                   | Home                                                             | Example                                                                     |
+| ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| server list/detail data | TanStack Query query in page/component using `X.Services.ts`     | dashboard overview, trucks, bookings, emergencies, rescue plans, audit logs |
+| mutation state          | TanStack Query `useMutation` + query invalidation                | create truck, create booking, approve/reject plan                           |
+| form input              | local component state + Zod validation                           | truck create/edit, booking form, emergency form                             |
+| filters/search/sort     | local state; URL search params when the view should be shareable | trucks/booking/audit filters                                                |
+| dispatcher/actor label  | local demo state or simple input                                 | audit attribution; never a security boundary                                |
+| modal/drawer open state | local component state                                            | confirm dialog, create form drawer                                          |
 
 Ask: does another unrelated screen need this value? If yes, share the query key and service (server data) or a feature hook; do not copy server data into a global client store.
 

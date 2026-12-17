@@ -1,14 +1,14 @@
-import type { MainLayoutProps, OperationsSection } from "./MainLayout.Types";
-import styles from "./MainLayout.Styles.module.css";
+import type { MainLayoutProps, OperationsSection } from './MainLayout.Types'
+import styles from './MainLayout.Styles.module.css'
 
 const navItems: Array<{ key: OperationsSection; label: string; icon: string }> = [
-  { key: "overview", label: "Overview", icon: "dashboard" },
-  { key: "trucks", label: "Trucks", icon: "truck" },
-  { key: "bookings", label: "Bookings", icon: "bookings" },
-  { key: "emergencies", label: "Emergencies", icon: "alerts" },
-  { key: "rescue", label: "Rescue plans", icon: "rescue-planner" },
-  { key: "audit", label: "Audit log", icon: "reports" },
-];
+  { key: 'overview', label: 'Overview', icon: 'dashboard' },
+  { key: 'trucks', label: 'Trucks', icon: 'truck' },
+  { key: 'bookings', label: 'Bookings', icon: 'bookings' },
+  { key: 'emergencies', label: 'Emergencies', icon: 'alerts' },
+  { key: 'rescue', label: 'Rescue plans', icon: 'rescue-planner' },
+  { key: 'audit', label: 'Audit log', icon: 'reports' },
+]
 
 export function MainLayout({ active, onNavigate, children }: MainLayoutProps) {
   return (
@@ -23,12 +23,9 @@ export function MainLayout({ active, onNavigate, children }: MainLayoutProps) {
             <button
               key={item.key}
               type="button"
-              className={[styles.navItem, active === item.key ? styles.navItemActive : ""]
-                .filter(Boolean)
-                .join(" ")}
-              aria-current={active === item.key ? "page" : undefined}
-              onClick={() => onNavigate(item.key)}
-            >
+              className={[styles.navItem, active === item.key ? styles.navItemActive : ''].filter(Boolean).join(' ')}
+              aria-current={active === item.key ? 'page' : undefined}
+              onClick={() => onNavigate(item.key)}>
               <img className={styles.navIcon} src={`/icons/${item.icon}.svg`} alt="" aria-hidden="true" />
               <span>{item.label}</span>
             </button>
@@ -43,5 +40,5 @@ export function MainLayout({ active, onNavigate, children }: MainLayoutProps) {
         <main className={styles.content}>{children}</main>
       </div>
     </div>
-  );
+  )
 }

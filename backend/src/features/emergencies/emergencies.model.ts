@@ -1,11 +1,11 @@
-import { prisma } from "../../bootstrap/database.js";
-import type { EmergencyListFilters } from "./emergencies.types.js";
+import { prisma } from '../../bootstrap/database.js'
+import type { EmergencyListFilters } from './emergencies.types.js'
 
 export const findEmergencyById = (id: string) =>
   prisma.emergency.findUnique({
     where: { id },
     include: { rescuePlans: { include: { allocations: true } } },
-  });
+  })
 
 export const listEmergencyRecords = (filters: EmergencyListFilters) =>
   prisma.emergency.findMany({
@@ -16,5 +16,5 @@ export const listEmergencyRecords = (filters: EmergencyListFilters) =>
     },
     skip: (filters.page - 1) * filters.limit,
     take: filters.limit,
-    orderBy: { createdAt: "desc" },
-  });
+    orderBy: { createdAt: 'desc' },
+  })

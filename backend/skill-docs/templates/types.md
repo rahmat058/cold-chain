@@ -5,40 +5,40 @@ Path: `backend/src/features/<feature>/<feature>.types.ts`
 Keep module types explicit and shared between controller/service/model/tests. Use unions or Prisma enums; no `any`. Request/response shapes must align with `skills/api-spec-writer/API.md`; database fields must align with `skills/backend-writer/DATABASE.md`.
 
 ```ts
-export type TruckStatus = "AVAILABLE" | "IN_TRANSIT" | "OUT_OF_SERVICE" | "MAINTENANCE";
+export type TruckStatus = 'AVAILABLE' | 'IN_TRANSIT' | 'OUT_OF_SERVICE' | 'MAINTENANCE'
 
 export interface TemperatureZoneInput {
-  minTemp: number;
-  maxTemp: number;
+  minTemp: number
+  maxTemp: number
 }
 
 export interface CreateTruckInput {
-  truckNumber: string;
-  totalCapacity: number;
-  status?: TruckStatus;
-  origin?: string;
-  destination?: string;
-  latitude?: number;
-  longitude?: number;
-  temperatureZones: TemperatureZoneInput[];
+  truckNumber: string
+  totalCapacity: number
+  status?: TruckStatus
+  origin?: string
+  destination?: string
+  latitude?: number
+  longitude?: number
+  temperatureZones: TemperatureZoneInput[]
 }
 
 export interface UpdateTruckInput {
-  truckNumber?: string;
-  totalCapacity?: number;
-  status?: TruckStatus;
-  origin?: string;
-  destination?: string;
-  latitude?: number;
-  longitude?: number;
-  temperatureZones?: TemperatureZoneInput[];
+  truckNumber?: string
+  totalCapacity?: number
+  status?: TruckStatus
+  origin?: string
+  destination?: string
+  latitude?: number
+  longitude?: number
+  temperatureZones?: TemperatureZoneInput[]
 }
 
 export interface TruckListFilters {
-  status?: TruckStatus;
-  search?: string;
-  page: number;
-  limit: number;
+  status?: TruckStatus
+  search?: string
+  page: number
+  limit: number
 }
 ```
 

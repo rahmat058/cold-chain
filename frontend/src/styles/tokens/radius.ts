@@ -4,4 +4,4 @@ export const radius = {
   lg: 14,
   xl: 20,
   full: 9999,
-} as const;
+} as const

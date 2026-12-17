@@ -4,38 +4,38 @@ Every component folder is one row. A new folder without a row fails review and `
 
 ## Existing components
 
-| Layer | Name | Purpose | Path | Status |
-|---|---|---|---|---|
-| atoms | Button | single click action with primary/secondary/danger variants and disabled/pending states | `components/atoms/Button` | built |
-| atoms | Badge | compact status label with neutral/success/warning/danger/info tones | `components/atoms/Badge` | built |
-| templates | MainLayout | operations shell: navy sidebar, top bar and content slot | `components/templates/MainLayout` | built |
-| pages | Dashboard | operations overview KPI screen wired to live dashboard service | `components/pages/operations/Dashboard` | built |
+| Layer     | Name       | Purpose                                                                                | Path                                    | Status |
+| --------- | ---------- | -------------------------------------------------------------------------------------- | --------------------------------------- | ------ |
+| atoms     | Button     | single click action with primary/secondary/danger variants and disabled/pending states | `components/atoms/Button`               | built  |
+| atoms     | Badge      | compact status label with neutral/success/warning/danger/info tones                    | `components/atoms/Badge`                | built  |
+| templates | MainLayout | operations shell: navy sidebar, top bar and content slot                               | `components/templates/MainLayout`       | built  |
+| pages     | Dashboard  | operations overview KPI screen wired to live dashboard service                         | `components/pages/operations/Dashboard` | built  |
 
 ## Planned reusable components
 
 Create these only when their screen needs them; reuse existing atoms and layers first per `frontend/skill-docs/design-system-writer/DESIGN.md` §7.
 
-| Layer | Names | Purpose |
-|---|---|---|
-| atoms | Icon, Text, Heading, Chip, Spinner, Skeleton, Divider, ProgressBar, Link, Tooltip | basic visual units and status indicators |
-| atoms | IconButton | icon-only action with accessible name and tooltip |
-| molecules | Input, Textarea, Select, FormField, SearchBox, AlertBanner, Toast, Pagination, TabBar | form controls, messages and list controls |
-| molecules | Card, MetricCard | surface container and KPI card (label, value, unit, state) |
-| organisms | DataTable, KpiRow, TruckTable, BookingTable, EmergencyTable, AuditLogTable | data presentation per screen |
-| organisms | TruckForm, BookingForm, EmergencyForm, RescueCandidateList | ColdChain workflows and forms |
-| templates | Modal, Drawer, ErrorView, EmptyState, ConfirmDialog, ErrorBoundary | shell, dialog and state blocks |
+| Layer     | Names                                                                                 | Purpose                                                    |
+| --------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| atoms     | Icon, Text, Heading, Chip, Spinner, Skeleton, Divider, ProgressBar, Link, Tooltip     | basic visual units and status indicators                   |
+| atoms     | IconButton                                                                            | icon-only action with accessible name and tooltip          |
+| molecules | Input, Textarea, Select, FormField, SearchBox, AlertBanner, Toast, Pagination, TabBar | form controls, messages and list controls                  |
+| molecules | Card, MetricCard                                                                      | surface container and KPI card (label, value, unit, state) |
+| organisms | DataTable, KpiRow, TruckTable, BookingTable, EmergencyTable, AuditLogTable            | data presentation per screen                               |
+| organisms | TruckForm, BookingForm, EmergencyForm, RescueCandidateList                            | ColdChain workflows and forms                              |
+| templates | Modal, Drawer, ErrorView, EmptyState, ConfirmDialog, ErrorBoundary                    | shell, dialog and state blocks                             |
 
 ## Operations screens
 
-| Layer | Name | Route | Component folder | Layout | Status |
-|---|---|---|---|---|---|
-| pages | Dashboard | `/` | `operations/Dashboard` | MainLayout | built (live) |
-| pages | Trucks | `/trucks` | `operations/Trucks` | MainLayout | planned |
-| pages | Bookings | `/bookings` | `operations/Bookings` | MainLayout | planned |
-| pages | Emergencies | `/emergencies` | `operations/Emergencies` | MainLayout | planned |
-| pages | EmergencyDetail | `/emergencies/[emergencyId]` | `operations/EmergencyDetail` | MainLayout | planned |
-| pages | RescuePlanDetail | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | MainLayout | planned |
-| pages | AuditLog | `/audit-logs` | `operations/AuditLog` | MainLayout | planned |
+| Layer | Name             | Route                          | Component folder              | Layout     | Status       |
+| ----- | ---------------- | ------------------------------ | ----------------------------- | ---------- | ------------ |
+| pages | Dashboard        | `/`                            | `operations/Dashboard`        | MainLayout | built (live) |
+| pages | Trucks           | `/trucks`                      | `operations/Trucks`           | MainLayout | planned      |
+| pages | Bookings         | `/bookings`                    | `operations/Bookings`         | MainLayout | planned      |
+| pages | Emergencies      | `/emergencies`                 | `operations/Emergencies`      | MainLayout | planned      |
+| pages | EmergencyDetail  | `/emergencies/[emergencyId]`   | `operations/EmergencyDetail`  | MainLayout | planned      |
+| pages | RescuePlanDetail | `/rescue-plans/[rescuePlanId]` | `operations/RescuePlanDetail` | MainLayout | planned      |
+| pages | AuditLog         | `/audit-logs`                  | `operations/AuditLog`         | MainLayout | planned      |
 
 No login/signup/auth screens exist; authentication is out of scope.
 

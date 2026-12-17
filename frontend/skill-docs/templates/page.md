@@ -61,7 +61,11 @@ export function X() {
   })
 
   if (isPending) {
-    return <section className={styles.root} aria-busy="true" aria-live="polite">Loading…</section>
+    return (
+      <section className={styles.root} aria-busy="true" aria-live="polite">
+        Loading…
+      </section>
+    )
   }
 
   if (isError) {

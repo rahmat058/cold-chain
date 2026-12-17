@@ -1,6 +1,6 @@
-import { z } from "zod";
+import { z } from 'zod'
 
-export const urgencySchema = z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+export const urgencySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])
 
 export const createBookingSchema = z
   .object({
@@ -17,20 +17,20 @@ export const createBookingSchema = z
       })
       .strict()
       .refine((shipment) => shipment.requiredMinTemp <= shipment.requiredMaxTemp, {
-        message: "requiredMinTemp must be less than or equal to requiredMaxTemp",
+        message: 'requiredMinTemp must be less than or equal to requiredMaxTemp',
       }),
   })
-  .strict();
+  .strict()
 
 export const listBookingsQuerySchema = z
   .object({
-    status: z.enum(["CONFIRMED", "CANCELLED", "DISRUPTED", "COMPLETED"]).optional(),
+    status: z.enum(['CONFIRMED', 'CANCELLED', 'DISRUPTED', 'COMPLETED']).optional(),
     shipmentReference: z.string().trim().min(1).max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
-  .strict();
+  .strict()
 
 export const bookingIdParamSchema = z.object({
   bookingId: z.string().uuid(),
-});
+})

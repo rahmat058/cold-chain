@@ -4,15 +4,15 @@ Guardrails and copy-paste templates for ColdChain Pro backend work. This folder 
 
 ## Source of truth (read before editing)
 
-| Document | Use |
-|---|---|
-| `../../skills/prd-writer/PRD.md` | FR-01 to FR-08 business rules, roles, demo scenarios A–G |
-| `../../skills/api-spec-writer/API.md` | endpoints, envelopes, statuses, error codes, validation |
+| Document                                  | Use                                                          |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `../../skills/prd-writer/PRD.md`          | FR-01 to FR-08 business rules, roles, demo scenarios A–G     |
+| `../../skills/api-spec-writer/API.md`     | endpoints, envelopes, statuses, error codes, validation      |
 | `../../skills/backend-writer/DATABASE.md` | schema, constraints, capacity accounting, locks/transactions |
-| `../../skills/plan-writer/PLAN.md` | phases, testing plan, seed, checklist |
-| `../README.md` | backend structure, scripts, env, mounted API |
-| `../../rules/scoped/backend.md` | non-negotiable invariants and commands |
-| `../../skills/backend-feature/SKILL.md` | end-to-end feature workflow |
+| `../../skills/plan-writer/PLAN.md`        | phases, testing plan, seed, checklist                        |
+| `../README.md`                            | backend structure, scripts, env, mounted API                 |
+| `../../rules/scoped/backend.md`           | non-negotiable invariants and commands                       |
+| `../../skills/backend-feature/SKILL.md`   | end-to-end feature workflow                                  |
 
 ## Feature module files
 
@@ -31,16 +31,16 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 
 ## Templates
 
-| Template | Creates |
-|---|---|
-| [templates/router.md](./templates/router.md) | `<feature>.router.ts` |
-| [templates/controller.md](./templates/controller.md) | `<feature>.controller.ts` |
-| [templates/validation.md](./templates/validation.md) | `<feature>.validation.ts` |
-| [templates/service.md](./templates/service.md) | `<feature>.service.ts` |
-| [templates/model.md](./templates/model.md) | `<feature>.model.ts` |
-| [templates/types.md](./templates/types.md) | `<feature>.types.ts` |
-| [templates/test.md](./templates/test.md) | unit + real PostgreSQL integration tests |
-| [templates/checklist.md](./templates/checklist.md) | review/done checklist for every API feature |
+| Template                                             | Creates                                     |
+| ---------------------------------------------------- | ------------------------------------------- |
+| [templates/router.md](./templates/router.md)         | `<feature>.router.ts`                       |
+| [templates/controller.md](./templates/controller.md) | `<feature>.controller.ts`                   |
+| [templates/validation.md](./templates/validation.md) | `<feature>.validation.ts`                   |
+| [templates/service.md](./templates/service.md)       | `<feature>.service.ts`                      |
+| [templates/model.md](./templates/model.md)           | `<feature>.model.ts`                        |
+| [templates/types.md](./templates/types.md)           | `<feature>.types.ts`                        |
+| [templates/test.md](./templates/test.md)             | unit + real PostgreSQL integration tests    |
+| [templates/checklist.md](./templates/checklist.md)   | review/done checklist for every API feature |
 
 ## Non-negotiable invariants
 
@@ -60,11 +60,11 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `pnpm typecheck` | strict TypeScript check |
-| `pnpm test` | Vitest unit/route tests (integration against real Postgres when configured) |
-| `pnpm build` | tsup bundle `server` and `seed` |
-| `pnpm check` | typecheck + tests |
-| `pnpm prisma:migrate` / `prisma:deploy` | local migration / deploy migration |
-| `pnpm db:seed` | idempotent seed |
+| Command                                 | Purpose                                                                     |
+| --------------------------------------- | --------------------------------------------------------------------------- |
+| `pnpm typecheck`                        | strict TypeScript check                                                     |
+| `pnpm test`                             | Vitest unit/route tests (integration against real Postgres when configured) |
+| `pnpm build`                            | tsup bundle `server` and `seed`                                             |
+| `pnpm check`                            | typecheck + tests                                                           |
+| `pnpm prisma:migrate` / `prisma:deploy` | local migration / deploy migration                                          |
+| `pnpm db:seed`                          | idempotent seed                                                             |

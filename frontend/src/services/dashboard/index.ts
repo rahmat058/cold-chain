@@ -1,2 +1,2 @@
-export * from "./dashboard.service";
-export type * from "./dashboard.types";
+export * from './dashboard.service'
+export type * from './dashboard.types'

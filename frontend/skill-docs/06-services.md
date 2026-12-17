@@ -2,15 +2,15 @@
 
 Pages and components never call `http` or `axios` directly. They call their page `X.Services.ts` or a domain service under `src/services/<domain>/`.
 
-| Folder | Entry | Endpoints | Status |
-|---|---|---|---|
-| `services/http` | `http.get/post/patch`, axios client, `ApiError` | base `/api` network boundary | ready |
-| `services/dashboard` | `getOverview` | `GET /api/dashboard/overview` | ready |
-| `services/trucks` | `listTrucks`, `getTruck`, `createTruck`, `updateTruck` | `/api/trucks`, `/api/trucks/:truckId` | planned |
-| `services/bookings` | `createBooking`, `listBookings`, `getBooking`, `cancelBooking` | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel` | planned |
-| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency` | `/api/emergencies`, `/api/emergencies/:emergencyId` | planned |
-| `services/rescue` | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan` | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject` | planned |
-| `services/audit` | `listAuditLogs` | `GET /api/audit-logs` | planned |
+| Folder                 | Entry                                                               | Endpoints                                                                                                                             | Status  |
+| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `services/http`        | `http.get/post/patch`, axios client, `ApiError`                     | base `/api` network boundary                                                                                                          | ready   |
+| `services/dashboard`   | `getOverview`                                                       | `GET /api/dashboard/overview`                                                                                                         | ready   |
+| `services/trucks`      | `listTrucks`, `getTruck`, `createTruck`, `updateTruck`              | `/api/trucks`, `/api/trucks/:truckId`                                                                                                 | planned |
+| `services/bookings`    | `createBooking`, `listBookings`, `getBooking`, `cancelBooking`      | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel`                                                        | planned |
+| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency`                | `/api/emergencies`, `/api/emergencies/:emergencyId`                                                                                   | planned |
+| `services/rescue`      | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan` | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject` | planned |
+| `services/audit`       | `listAuditLogs`                                                     | `GET /api/audit-logs`                                                                                                                 | planned |
 
 ## Service boundary rules
 

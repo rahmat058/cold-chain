@@ -5,22 +5,19 @@ Path: `backend/src/features/<feature>/<feature>.service.ts`
 Services own business invariants, transactions, locks, audit writes and mapper/error translation. Controllers never bypass services; models only talk to Prisma. Keep functions explicit and typed — no `any`.
 
 ```ts
-import { appError } from "../../shared/error.js";
-import * as model from "./<feature>.model.js";
+import { appError } from '../../shared/error.js'
+import * as model from './<feature>.model.js'
 
 export const list = async (filters: QueryFilters) => {
-  const [rows, total] = await Promise.all([
-    model.listRecords(filters),
-    model.countRecords(filters),
-  ]);
-  return { items: rows.map(toDto), total };
-};
+  const [rows, total] = await Promise.all([model.listRecords(filters), model.countRecords(filters)])
+  return { items: rows.map(toDto), total }
+}
 
 export const create = async (input: CreateInput) => {
   // 1) validate business invariants; 2) transaction + sorted locks where capacity/state changes
   // 3) write allocations/audit; 4) recompute derived values; 5) return typed DTO
-  throw appError("NOT_IMPLEMENTED", "Scaffold only; implement per assignment phase.");
-};
+  throw appError('NOT_IMPLEMENTED', 'Scaffold only; implement per assignment phase.')
+}
 ```
 
 ## Mandatory invariants

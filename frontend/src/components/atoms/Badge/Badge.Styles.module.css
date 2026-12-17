@@ -2,35 +2,35 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-full);
-  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-2);
   font-weight: var(--weight-medium);
+  font-size: var(--text-sm);
   line-height: var(--line-tight);
   white-space: nowrap;
 }
 
 .neutral {
-  color: var(--color-text-secondary);
   background: color-mix(in srgb, var(--color-text-secondary) 12%, var(--color-surface));
+  color: var(--color-text-secondary);
 }
 
 .success {
-  color: var(--color-success);
   background: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  color: var(--color-success);
 }
 
 .warning {
-  color: var(--color-warning);
   background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+  color: var(--color-warning);
 }
 
 .danger {
-  color: var(--color-danger);
   background: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+  color: var(--color-danger);
 }
 
 .info {
-  color: var(--color-info);
   background: color-mix(in srgb, var(--color-info) 12%, var(--color-surface));
+  color: var(--color-info);
 }

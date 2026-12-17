@@ -28,12 +28,12 @@ export const <feature>Router = Router();
 
 ```ts
 // backend/src/app.ts
-apiRouter.use("/trucks", trucksRouter);
-apiRouter.use("/bookings", bookingsRouter);
-apiRouter.use("/emergencies", emergenciesRouter);
-apiRouter.use("/rescue-plans", rescueRouter);
-apiRouter.use("/audit-logs", auditRouter);
-apiRouter.use("/dashboard", dashboardRouter);
+apiRouter.use('/trucks', trucksRouter)
+apiRouter.use('/bookings', bookingsRouter)
+apiRouter.use('/emergencies', emergenciesRouter)
+apiRouter.use('/rescue-plans', rescueRouter)
+apiRouter.use('/audit-logs', auditRouter)
+apiRouter.use('/dashboard', dashboardRouter)
 ```
 
 Check the actual mounted paths in `backend/src/app.ts` before adding or renaming a router; docs and code must agree.

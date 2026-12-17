@@ -1,9 +1,9 @@
-import { Router } from "express";
-import * as controller from "./bookings.controller.js";
+import { Router } from 'express'
+import * as controller from './bookings.controller.js'
 
-export const bookingsRouter = Router();
+export const bookingsRouter = Router()
 
-bookingsRouter.post("/", controller.create);
-bookingsRouter.get("/", controller.list);
-bookingsRouter.get("/:bookingId", controller.getById);
-bookingsRouter.post("/:bookingId/cancel", controller.cancel);
+bookingsRouter.post('/', controller.create)
+bookingsRouter.get('/', controller.list)
+bookingsRouter.get('/:bookingId', controller.getById)
+bookingsRouter.post('/:bookingId/cancel', controller.cancel)

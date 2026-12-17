@@ -5,25 +5,25 @@ Path: `backend/src/features/<feature>/<feature>.validation.ts`
 Use Zod at the HTTP boundary. Use `.strict()` to reject unknown fields; validate every param/body/query; keep schemas exported for controllers and tests.
 
 ```ts
-import { z } from "zod";
+import { z } from 'zod'
 
-export const idParamSchema = z.object({ id: z.string().uuid() }).strict();
+export const idParamSchema = z.object({ id: z.string().uuid() }).strict()
 
 export const listQuerySchema = z
   .object({
-    status: z.enum(["AVAILABLE", "IN_TRANSIT", "OUT_OF_SERVICE", "MAINTENANCE"]).optional(),
+    status: z.enum(['AVAILABLE', 'IN_TRANSIT', 'OUT_OF_SERVICE', 'MAINTENANCE']).optional(),
     search: z.string().trim().min(1).max(100).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),
   })
-  .strict();
+  .strict()
 
 export const temperatureZoneSchema = z
   .object({ minTemp: z.number().finite(), maxTemp: z.number().finite() })
   .strict()
   .refine((zone) => zone.minTemp <= zone.maxTemp, {
-    message: "minTemp must be less than or equal to maxTemp",
-  });
+    message: 'minTemp must be less than or equal to maxTemp',
+  })
 
 export const createSchema = z
   .object({
@@ -35,8 +35,8 @@ export const createSchema = z
   })
   .strict()
   .refine((value) => value.requiredMinTemp <= value.requiredMaxTemp, {
-    message: "requiredMinTemp must be less than or equal to requiredMaxTemp",
-  });
+    message: 'requiredMinTemp must be less than or equal to requiredMaxTemp',
+  })
 ```
 
 ## Rules

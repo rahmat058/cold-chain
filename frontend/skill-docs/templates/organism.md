@@ -60,7 +60,9 @@ export function X({ title, items = [], isLoading, error, onSelect, className }: 
         <ul className={styles.list}>
           {items.map((item) => (
             <li key={item.id}>
-              <button type="button" onClick={() => onSelect?.(item.id)}>{item.label}</button>
+              <button type="button" onClick={() => onSelect?.(item.id)}>
+                {item.label}
+              </button>
               {item.status ? <Badge label={item.status} tone={item.status} /> : null}
             </li>
           ))}
@@ -78,16 +80,16 @@ export function X({ title, items = [], isLoading, error, onSelect, className }: 
 .root {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-6);
-  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  padding: var(--space-6);
 }
 
 .header {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
 }
 ```
 

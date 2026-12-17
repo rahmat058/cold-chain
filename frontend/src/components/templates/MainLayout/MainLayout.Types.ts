@@ -1,15 +1,9 @@
-import type { ReactNode } from "react";
+import type { ReactNode } from 'react'
 
-export type OperationsSection =
-  | "overview"
-  | "trucks"
-  | "bookings"
-  | "emergencies"
-  | "rescue"
-  | "audit";
+export type OperationsSection = 'overview' | 'trucks' | 'bookings' | 'emergencies' | 'rescue' | 'audit'
 
 export interface MainLayoutProps {
-  active: OperationsSection;
-  onNavigate: (section: OperationsSection) => void;
-  children: ReactNode;
+  active: OperationsSection
+  onNavigate: (section: OperationsSection) => void
+  children: ReactNode
 }

@@ -1,6 +1,6 @@
-import { Router } from "express";
-import * as controller from "./dashboard.controller.js";
+import { Router } from 'express'
+import * as controller from './dashboard.controller.js'
 
-export const dashboardRouter = Router();
+export const dashboardRouter = Router()
 
-dashboardRouter.get("/overview", controller.overview);
+dashboardRouter.get('/overview', controller.overview)

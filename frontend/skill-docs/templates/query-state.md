@@ -13,10 +13,7 @@ export { listTrucks as loadTrucks } from '@/services/trucks'
 Query keys are stable and include filters:
 
 ```ts
-['dashboard', 'overview']
-['trucks', 'list', filters]
-['trucks', 'detail', truckId]
-['bookings', 'list', filters]
+;['dashboard', 'overview'][('trucks', 'list', filters)][('trucks', 'detail', truckId)][('bookings', 'list', filters)]
 ```
 
 ## Query pattern
@@ -64,10 +61,10 @@ const mutation = useMutation({
 
 ## Rules
 
-| Rule | Why |
-|---|---|
-| server state lives in TanStack Query | consistent cache, invalidation and retry states |
-| page `X.Services.ts` wraps domain service | stays thin; swap/mocks stay in data layer |
-| every query handles loading/empty/error/filled | assignment UI requirements |
-| every mutation handles pending/conflict/refresh | no fake success |
-| one query key per resource/filter | predictable invalidation |
+| Rule                                            | Why                                             |
+| ----------------------------------------------- | ----------------------------------------------- |
+| server state lives in TanStack Query            | consistent cache, invalidation and retry states |
+| page `X.Services.ts` wraps domain service       | stays thin; swap/mocks stay in data layer       |
+| every query handles loading/empty/error/filled  | assignment UI requirements                      |
+| every mutation handles pending/conflict/refresh | no fake success                                 |
+| one query key per resource/filter               | predictable invalidation                        |

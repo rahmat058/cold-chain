@@ -1,0 +1,11 @@
+dist
+.next
+.commandcode
+build
+coverage
+node_modules
+AGENTS.md
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.tsbuildinfo

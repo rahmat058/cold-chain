@@ -1,33 +1,33 @@
-import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/atoms";
-import { loadDashboard } from "./Dashboard.Services";
-import type { DashboardMetric } from "./Dashboard.Types";
-import styles from "./Dashboard.Styles.module.css";
+import { useQuery } from '@tanstack/react-query'
+import { Button } from '@/components/atoms'
+import { loadDashboard } from './Dashboard.Services'
+import type { DashboardMetric } from './Dashboard.Types'
+import styles from './Dashboard.Styles.module.css'
 
 const metrics: DashboardMetric[] = [
-  { key: "totalTrucks", label: "Total trucks", unit: "" },
-  { key: "availableTrucks", label: "Available trucks", unit: "" },
-  { key: "activeBookings", label: "Active bookings", unit: "" },
-  { key: "activeEmergencies", label: "Active emergencies", unit: "" },
-  { key: "pendingRescuePlans", label: "Pending rescue plans", unit: "" },
-  { key: "totalPalletCapacity", label: "Total pallet capacity", unit: "pallets" },
-  { key: "allocatedPallets", label: "Allocated pallets", unit: "pallets" },
-  { key: "availablePallets", label: "Available pallets", unit: "pallets" },
-];
+  { key: 'totalTrucks', label: 'Total trucks', unit: '' },
+  { key: 'availableTrucks', label: 'Available trucks', unit: '' },
+  { key: 'activeBookings', label: 'Active bookings', unit: '' },
+  { key: 'activeEmergencies', label: 'Active emergencies', unit: '' },
+  { key: 'pendingRescuePlans', label: 'Pending rescue plans', unit: '' },
+  { key: 'totalPalletCapacity', label: 'Total pallet capacity', unit: 'pallets' },
+  { key: 'allocatedPallets', label: 'Allocated pallets', unit: 'pallets' },
+  { key: 'availablePallets', label: 'Available pallets', unit: 'pallets' },
+]
 
 export function Dashboard() {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ["dashboard", "overview"],
+    queryKey: ['dashboard', 'overview'],
     queryFn: loadDashboard,
     retry: false,
-  });
+  })
 
   if (isPending) {
     return (
       <section className={styles.root} aria-busy="true" aria-live="polite">
         <p className={styles.state}>Loading operations overview…</p>
       </section>
-    );
+    )
   }
 
   if (isError) {
@@ -37,13 +37,13 @@ export function Dashboard() {
           <h1 className={styles.title}>Operations overview</h1>
         </header>
         <div className={styles.error} role="alert">
-          <p>{error instanceof Error ? error.message : "Unable to load the dashboard."}</p>
+          <p>{error instanceof Error ? error.message : 'Unable to load the dashboard.'}</p>
           <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
-            {isFetching ? "Retrying…" : "Retry"}
+            {isFetching ? 'Retrying…' : 'Retry'}
           </Button>
         </div>
       </section>
-    );
+    )
   }
 
   if (!data || (data.totalTrucks === 0 && data.totalPalletCapacity === 0)) {
@@ -54,7 +54,7 @@ export function Dashboard() {
         </header>
         <p className={styles.state}>No fleet data yet. Seed or add trucks to see live capacity.</p>
       </section>
-    );
+    )
   }
 
   return (
@@ -75,5 +75,5 @@ export function Dashboard() {
         ))}
       </div>
     </section>
-  );
+  )
 }

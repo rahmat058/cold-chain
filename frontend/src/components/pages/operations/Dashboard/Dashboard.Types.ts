@@ -1,7 +1,7 @@
-import type { DashboardOverview } from "@/services/dashboard";
+import type { DashboardOverview } from '@/services/dashboard'
 
 export interface DashboardMetric {
-  key: keyof DashboardOverview;
-  label: string;
-  unit: string;
+  key: keyof DashboardOverview
+  label: string
+  unit: string
 }
