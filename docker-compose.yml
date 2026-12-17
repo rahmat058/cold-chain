@@ -45,6 +45,7 @@ services:
       NEXT_PUBLIC_API_URL: http://localhost:${API_PORT:-4000}
       NEXT_PUBLIC_APP_ENV: development
       NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_WATCH_POLLING: "true"
     ports:
       - "${WEB_PORT:-3000}:3000"
     volumes:
