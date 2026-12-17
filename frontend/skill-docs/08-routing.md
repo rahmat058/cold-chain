@@ -48,4 +48,4 @@ Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching
 | No react-router or manual route maps          | Next.js App Router is the routing layer         |
 | Dynamic segments stay out of the API contract | API paths and screen routes are separate layers |
 
-The current `/` entry (`src/app/page.tsx`) renders `MainLayout` with local section state and `Dashboard`; this shell switches to real route entries as screens are wired. See `frontend/skill-docs/01-architecture.md` and `frontend/skill-docs/design-system-writer/DESIGN.md` §8 for screen layouts.
+The current `/` entry (`src/app/page.tsx`) renders `MainLayout` with local section state and `Dashboard`; this shell switches to real route entries as screens are wired. See `frontend/skill-docs/01-architecture.md` and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` for screen layouts.

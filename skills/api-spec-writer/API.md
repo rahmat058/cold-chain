@@ -1,6 +1,6 @@
 # ColdChain Pro — API Specification (skills/api-spec-writer/API.md)
 
-> Source of truth for the HTTP contract. Derived from `skills/api-spec-writer/API.md`, `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md`, `skills/backend-writer/DATABASE.md`, and `backend/src/app.ts`.
+> Source of truth for the HTTP contract. Derived from `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, and `backend/src/app.ts`.
 
 ## 1. Conventions
 
@@ -62,6 +62,7 @@ Never expose stack traces, SQL, secrets or raw database errors to clients.
 | `NOT_FOUND` | 404 | Resource not found |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | Same key, different request payload |
 | `INSUFFICIENT_CAPACITY` | 409 | No complete allocation possible |
+| `CAPACITY_CHANGED_RETRY` | 409 | Transient capacity change; retry the request safely |
 | `SHIPMENT_ALREADY_BOOKED` | 409 | Shipment already has an active booking |
 | `RESCUE_PLAN_ALREADY_PROCESSED` | 409 | Plan is no longer pending or version mismatch |
 | `RESCUE_CAPACITY_CHANGED` | 409 | Capacity/eligibility changed since planning |
@@ -230,7 +231,7 @@ Business errors:
 - `409 INSUFFICIENT_CAPACITY` — no complete allocation possible.
 - `409 SHIPMENT_ALREADY_BOOKED` — shipment already has an active booking.
 - `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` — no truck covers the required temperature range.
-- `409 CAPACITY_CHANGED_RETRY` — documented retryable conflict on transient capacity change (keep consistent with implementation).
+- `409 CAPACITY_CHANGED_RETRY` — retryable conflict on a transient capacity change.
 - `400 IDEMPOTENCY_KEY_REQUIRED` — missing key.
 
 Allocation must be all-or-nothing; a partial booking is never returned as success.
@@ -320,8 +321,10 @@ Response `201`:
 {
   "data": {
     "rescuePlanId": "uuid",
+    "version": 1,
     "status": "PENDING_APPROVAL",
     "plannerVersion": "heuristic-v1",
+    "createdAt": "2026-12-17T10:00:00.000Z",
     "complete": true,
     "candidates": [
       {
@@ -357,8 +360,8 @@ Response `201`:
 Response rules:
 - Ineligible candidates are listed separately and cannot be selected.
 - Eligible candidates are scored only after hard eligibility filters pass.
-- The response states whether the full affected cargo can be rescued; a partial recommendation is marked incomplete and must not be presented or approved as a complete rescue.
-- Planner version is `heuristic-v1`; weights are distance 40, eta 30, capacity fit 20, route compatibility 10. Missing location/ETA uses the documented neutral policy and exposes the limitation.
+- The response states whether the full affected cargo can be rescued (`complete`); a partial recommendation is marked incomplete and must not be presented or approved as a complete rescue. Missing-data and fallback notices are exposed in `limitations`.
+- Planner version is `heuristic-v1`. The prototype fixes the guardrail weights in one module: distance 40, eta 30, capacity fit 20, route compatibility 10. Missing location/ETA uses the documented neutral policy and exposes the limitation.
 - Plan generation is advisory only and does not reserve capacity or dispatch.
 
 ### `GET /api/emergencies/:emergencyId/plans`
@@ -535,11 +538,11 @@ Same key + same payload -> original `201` body again, no new booking. Same key +
 
 ## Reference: API Specification
 
-> Migrated requirement content from the original assignment brief so this skill stays self-contained.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
 
-# API Specification
+### API Specification
 
-## 1. API Conventions
+#### 1. API Conventions
 
 - Base path: `/api`
 - Content type: `application/json`
@@ -550,7 +553,7 @@ Same key + same payload -> original `201` body again, no new booking. Same key +
 - Validation: Zod at the HTTP boundary.
 - No authentication is implemented for this assignment.
 
-### Standard success response
+##### Standard success response
 
 ```json
 {
@@ -559,7 +562,7 @@ Same key + same payload -> original `201` body again, no new booking. Same key +
 }
 ```
 
-### Standard error response
+##### Standard error response
 
 ```json
 {
@@ -573,7 +576,7 @@ Same key + same payload -> original `201` body again, no new booking. Same key +
 
 Do not expose stack traces, SQL, secrets, or raw database errors to clients.
 
-### Common status codes
+##### Common status codes
 
 | Code | Meaning |
 |---|---|
@@ -586,9 +589,9 @@ Do not expose stack traces, SQL, secrets, or raw database errors to clients.
 | 500 | Unexpected server error |
 | 503 | Dependency unavailable |
 
-## 2. Health
+#### 2. Health
 
-### `GET /health`
+##### `GET /health`
 
 Returns process health.
 
@@ -603,13 +606,13 @@ Response:
 }
 ```
 
-### `GET /api/health`
+##### `GET /api/health`
 
 Optional API-prefixed alias. A database readiness endpoint may additionally check PostgreSQL connectivity.
 
-## 3. Trucks
+#### 3. Trucks
 
-### `GET /api/trucks`
+##### `GET /api/trucks`
 
 Query parameters:
 - `status`: optional `AVAILABLE | IN_TRANSIT | OUT_OF_SERVICE | MAINTENANCE`
@@ -640,11 +643,11 @@ Response:
 }
 ```
 
-### `GET /api/trucks/:truckId`
+##### `GET /api/trucks/:truckId`
 
 Returns truck details and current capacity breakdown.
 
-### `POST /api/trucks`
+##### `POST /api/trucks`
 
 Request:
 
@@ -665,15 +668,15 @@ Request:
 
 Response: `201` with created truck.
 
-### `PATCH /api/trucks/:truckId`
+##### `PATCH /api/trucks/:truckId`
 
 Allows approved editable fields such as status, route, location, capacity, and temperature zones.
 
 Business rule: capacity cannot be reduced below currently allocated capacity. A truck with active cargo cannot be changed to a status that makes the cargo allocation disappear; status changes must preserve allocation records.
 
-## 4. Bookings
+#### 4. Bookings
 
-### `POST /api/bookings`
+##### `POST /api/bookings`
 
 Required header:
 
@@ -727,7 +730,7 @@ Other business errors:
 - `409 CAPACITY_CHANGED_RETRY`
 - `400 IDEMPOTENCY_KEY_REQUIRED`
 
-### `GET /api/bookings`
+##### `GET /api/bookings`
 
 Optional filters:
 - `status`
@@ -735,17 +738,17 @@ Optional filters:
 - `page`
 - `limit`
 
-### `GET /api/bookings/:bookingId`
+##### `GET /api/bookings/:bookingId`
 
 Returns shipment details and all truck allocations.
 
-### `POST /api/bookings/:bookingId/cancel`
+##### `POST /api/bookings/:bookingId/cancel`
 
 Cancels a booking and releases active allocations in one transaction. Cancellation must be idempotent or return a clear already-cancelled result.
 
-## 5. Emergencies
+#### 5. Emergencies
 
-### `POST /api/emergencies`
+##### `POST /api/emergencies`
 
 Request:
 
@@ -784,7 +787,7 @@ Response: `201`
 
 Creation must atomically persist the emergency, update truck status according to the emergency policy, and write audit events.
 
-### `GET /api/emergencies`
+##### `GET /api/emergencies`
 
 Filters:
 - `status`
@@ -793,13 +796,13 @@ Filters:
 - `page`
 - `limit`
 
-### `GET /api/emergencies/:emergencyId`
+##### `GET /api/emergencies/:emergencyId`
 
 Returns emergency, affected cargo, and associated rescue plans.
 
-## 6. Rescue Planning
+#### 6. Rescue Planning
 
-### `POST /api/emergencies/:emergencyId/plan`
+##### `POST /api/emergencies/:emergencyId/plan`
 
 Request:
 
@@ -854,17 +857,17 @@ The response must distinguish:
 - Eligible candidates, which may be scored.
 - Whether the full affected cargo quantity can be rescued. A partial recommendation must not be presented as a complete rescue.
 
-### `GET /api/emergencies/:emergencyId/plans`
+##### `GET /api/emergencies/:emergencyId/plans`
 
 Returns plan history.
 
-### `GET /api/rescue-plans/:rescuePlanId`
+##### `GET /api/rescue-plans/:rescuePlanId`
 
 Returns plan details, candidates, explanations, and status.
 
-## 7. Dispatcher Decisions
+#### 7. Dispatcher Decisions
 
-### `POST /api/rescue-plans/:rescuePlanId/approve`
+##### `POST /api/rescue-plans/:rescuePlanId/approve`
 
 Request:
 
@@ -904,7 +907,7 @@ Rules:
 - If capacity is no longer available, return `409 RESCUE_CAPACITY_CHANGED`.
 - Approval must not create a duplicate dispatch on retry.
 
-### `POST /api/rescue-plans/:rescuePlanId/reject`
+##### `POST /api/rescue-plans/:rescuePlanId/reject`
 
 Request:
 
@@ -920,9 +923,9 @@ Response: `200` with status `REJECTED`.
 
 Only pending plans can be rejected.
 
-## 8. Audit Logs
+#### 8. Audit Logs
 
-### `GET /api/audit-logs`
+##### `GET /api/audit-logs`
 
 Query parameters:
 - `entityType`
@@ -952,9 +955,9 @@ Response:
 }
 ```
 
-## 9. Dashboard
+#### 9. Dashboard
 
-### `GET /api/dashboard/overview`
+##### `GET /api/dashboard/overview`
 
 Response:
 
@@ -975,7 +978,7 @@ Response:
 
 All values must be derived from database state, not hardcoded.
 
-## 10. Validation Rules
+#### 10. Validation Rules
 
 - IDs must be valid UUIDs.
 - Pallet counts must be positive integers.
@@ -986,7 +989,7 @@ All values must be derived from database state, not hardcoded.
 - Reject unknown fields where practical to catch client mistakes.
 - Normalize strings before computing idempotency request hashes.
 
-## 11. Error Code Catalogue
+#### 11. Error Code Catalogue
 
 | Error code | HTTP | Meaning |
 |---|---:|---|
@@ -1002,7 +1005,7 @@ All values must be derived from database state, not hardcoded.
 | `INTERNAL_ERROR` | 500 | Unexpected server failure |
 | `DATABASE_UNAVAILABLE` | 503 | Database not ready / unavailable |
 
-## 12. API Implementation Notes
+#### 12. API Implementation Notes
 
 - Keep controllers thin.
 - Put all business invariants in services.

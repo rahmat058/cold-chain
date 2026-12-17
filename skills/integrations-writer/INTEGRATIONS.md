@@ -1,6 +1,6 @@
 # ColdChain Pro — External Integrations Guide (skills/integrations-writer/INTEGRATIONS.md)
 
-> Source of truth for integrations derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`, and `skills/prd-writer/PRD.md`.
+> Source of truth for integrations derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > The prototype has **no external third-party integrations**. This document records that boundary and explains how to add one safely later.
 
 ## 1. Integration List
@@ -18,6 +18,7 @@
 | Analytics / error tracking (Sentry, etc.) | Not integrated | Logs only; no analytics SDK |
 | Kafka / Redis / message brokers / microservices | Not integrated (out of scope) | Modular monolith + one PostgreSQL |
 | PostgreSQL 16 database (Docker image `postgres:16-alpine`) | Local Docker Compose service `db` | Runtime database connection via Compose-injected `DATABASE_URL` (`db:5432`) or local `localhost:5432` |
+| Adminer database dashboard (`adminer:latest`) | Local Docker Compose service `adminer` | Developer convenience UI on `http://localhost:8081` (`ADMINER_PORT`) for inspecting local tables; not an external integration |
 
 All application integrations are local: browser -> HTTP API, API -> PostgreSQL through Prisma, Docker Compose service networking. AI coding agents are development tooling only and interact with repo files/rules; they are not application runtime integrations.
 
@@ -31,6 +32,7 @@ All application integrations are local: browser -> HTTP API, API -> PostgreSQL t
 - **Error handling:** standard `{ error: { code, message, details } }`; services throw typed errors; pages show plain-language messages/conflicts and never fake success.
 - **Security:** no auth by scope; keep CORS allowlist explicit; never embed secrets in Next.js public env (`NEXT_PUBLIC_*` is public build-time config).
 - **Docker:** frontend build arg `NEXT_PUBLIC_API_URL=http://localhost:${API_PORT:-4000}` and backend `CORS_ORIGIN` include `http://localhost:${WEB_PORT:-3000}`.
+- **API docs:** Swagger UI at `GET /api-docs` and OpenAPI 3.0.3 JSON at `GET /api-docs.json` expose the same contract locally; never include secrets in example payloads.
 
 ### 2.2 Backend -> PostgreSQL via Prisma
 
@@ -43,10 +45,10 @@ All application integrations are local: browser -> HTTP API, API -> PostgreSQL t
 
 ### 2.3 Docker Compose service networking
 
-- **Services:** `db` (Postgres 16 healthcheck), `backend` (waits for DB healthy, startup migrations/seed), `frontend` (Next.js standalone server on port 3000).
-- **Configuration:** root `.env` supports `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`, optional `POSTGRES_PORT`.
+- **Services:** `db` (Postgres 16 healthcheck), `backend` (waits for DB healthy, startup migrations/seed), `frontend` (Next.js standalone server on port 3000), `adminer` (local DB dashboard, waits for DB healthy, default `http://localhost:8081`).
+- **Configuration:** root `.env` supports `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`.
 - **Usage:** `docker compose up --build` from repo root; internal `DATABASE_URL` uses host `db:5432`.
-- **Monitoring:** container logs via `docker compose logs`; health checks at `/health` and `/health/ready`.
+- **Monitoring:** container logs via `docker compose logs`; health checks at `/health` and `/health/ready`; Swagger UI at `/api-docs`; Adminer at `ADMINER_PORT`.
 
 ## 3. Credentials and Environment Variables
 
@@ -57,8 +59,10 @@ No third-party API keys or credentials are required. Environment variables (safe
 POSTGRES_DB=coldchain
 POSTGRES_USER=coldchain
 POSTGRES_PASSWORD=coldchain
+POSTGRES_PORT=5432
 API_PORT=4000
 WEB_PORT=3000
+ADMINER_PORT=8081
 
 # backend/.env
 NODE_ENV=development
@@ -112,7 +116,9 @@ Rules:
   - Open console, dashboard fetches real `/api/dashboard/overview`; network tab shows requests to `NEXT_PUBLIC_API_URL`.
   - Run `cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure`.
 - **Compose networking:**
-  - Clean-start test `docker compose down -v` then `docker compose up --build`; verify health/readiness and console.
+  - Clean-start test `docker compose down -v` then `docker compose up --build`; verify health/readiness, Swagger at `/api-docs`, Adminer at `http://localhost:8081`, and the console.
+- **Adminer:**
+  - Local inspection only; login with Compose defaults (`PostgreSQL`, server `db`, `coldchain`/`coldchain`/`coldchain`). Never expose it publicly or treat it as an application dependency.
 - **No external integrations to test:** any future integration must add automated tests for success, validation failure, timeout/error and idempotency/credential handling.
 
 ## 8. Monitoring and Logging

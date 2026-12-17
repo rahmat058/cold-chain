@@ -14,8 +14,8 @@ Project requirement docs live under `skills/`. Frontend conventions: `frontend/s
 ## Commands
 
 - Repo root: `docker compose up --build`
-- Frontend (`frontend/`): `pnpm dev`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`
-- Backend (`backend/`): `pnpm dev`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm prisma:migrate`, `pnpm db:seed`
+- Frontend (`frontend/`): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm check:structure`
+- Backend (`backend/`): `pnpm dev`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm prisma:migrate`, `pnpm db:seed`
 - Agent adapter sync: `scripts/sync-agent-rules.sh` and `scripts/sync-agent-rules.sh --check`
 
 
@@ -38,7 +38,7 @@ These rules apply to every coding agent and every folder in this repository.
 
 ## Scope boundaries
 
-- Core logic only. Do not build authentication, signup, login, JWT, RBAC, payments, notifications, Kafka, Redis, microservices or paid AI APIs.
+- Core logic only. Do not build authentication, signup, login, JWT, RBAC, user management, payments, notifications, real ERP/IoT, live GPS/traffic routing, cloud storage, analytics, Kafka, Redis, message brokers, microservices or paid AI APIs.
 - Keep the prototype deterministic and local. Rescue planning is a local heuristic, not a trained model.
 - All repository content, comments, docs and commit messages stay in English.
 - Preserve the real agent logs in `git-log.md` as required by the assignment. Never rewrite them to look cleaner.
@@ -47,8 +47,8 @@ These rules apply to every coding agent and every folder in this repository.
 
 Run the checks for the folder you changed:
 
-- Frontend: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure` (or `pnpm check`).
-- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build` (or `pnpm check`); use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging.
+- Frontend: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm check:structure`. `pnpm check` runs typecheck + lint + format:check + test + check:structure, but not `build`; run `pnpm build` too.
+- Backend: `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`; use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging. `pnpm check` runs typecheck + format:check + test, but not `build`; run `pnpm build` too.
 - Concurrency and transaction behaviour must be verified against PostgreSQL, never SQLite or mocks.
 - Do not claim a feature works unless it was actually run and verified.
 - A UI mutation must call the real backend. No fake success states.
@@ -167,4 +167,4 @@ Operations console screens are: Dashboard overview, Trucks list + create/edit, B
 - `setup-guide-writer` — Write SETUP.md (skills/setup-guide-writer/SETUP.md) with beginner-friendly local setup instructions from the migrated project docs. Use for prerequisites, installation, environment variables, database, verification and troubleshooting.
 - `testing-writer` — Write TESTING.md (skills/testing-writer/TESTING.md) covering test strategy, unit/API/integration/concurrency/UI/database testing from the migrated ColdChain Pro requirements and project docs.
 
-Skill sources live in `skills/<name>/SKILL.md`; each writer skill keeps its output doc (without numeric prefix) beside `SKILL.md`, and the design-system writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`. Generated copies live in `.commandcode/skills/`. Never edit generated copies.
+Skill sources live in `skills/<name>/SKILL.md`; each writer skill keeps its output doc (without numeric prefix) beside `SKILL.md`, and the design-system writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`. Generated copies live in `.commandcode/skills/<name>/SKILL.md` and contain only `SKILL.md`; never edit generated copies.

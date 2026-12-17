@@ -4,7 +4,7 @@ Path: `src/services/<domain>/`
 
 Files: `<domain>.types.ts`, `<domain>.service.ts`, optional `<domain>.mapper.ts`, `index.ts`
 
-Rules: only `services/http` calls axios; domain services are React-free; types align with `skills/api-spec-writer/API.md`; no `any`; do not put mocks inside services/http. Add a test (`<domain>.Tests.ts`) per `frontend/skill-docs/09-testing.md`.
+Rules: only `services/http` calls axios; domain services are React-free; types align with `skills/api-spec-writer/API.md`; no `any`; do not put mocks inside services/http. Add a colocated test (`<domain>.Tests.ts`) per `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/05-naming-conventions.md`.
 
 ## <domain>.types.ts
 

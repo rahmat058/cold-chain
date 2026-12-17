@@ -31,9 +31,11 @@ export const <feature>Router = Router();
 apiRouter.use('/trucks', trucksRouter)
 apiRouter.use('/bookings', bookingsRouter)
 apiRouter.use('/emergencies', emergenciesRouter)
-apiRouter.use('/rescue-plans', rescueRouter)
 apiRouter.use('/audit-logs', auditRouter)
 apiRouter.use('/dashboard', dashboardRouter)
+// rescueRouter declares absolute paths inside the router (/emergencies/:emergencyId/plan,
+// /emergencies/:emergencyId/plans, /rescue-plans/:rescuePlanId, ...), so mount it at '/'.
+apiRouter.use('/', rescueRouter)
 ```
 
 Check the actual mounted paths in `backend/src/app.ts` before adding or renaming a router; docs and code must agree.

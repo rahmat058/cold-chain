@@ -52,7 +52,7 @@ Use this mapping consistently in cards, tables, chips, alerts and charts.
 | Out of range / critical     | danger `#DC2626`         | Breach / Critical | alert triangle / fan alert  |
 | Sensor unavailable          | text secondary `#64748B` | No signal         | thermometer-off             |
 
-Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`.
+Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; emergency types `COOLING_FAILURE`, `TEMPERATURE_BREACH`; emergency severity `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`; rescue allocation statuses `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`.
 
 For rescue candidates visually distinguish **recommended**, **eligible**, **requires approval** and **blocked/ineligible** using label + icon + color, not color alone.
 
@@ -250,20 +250,21 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 - Build reusable components instead of one-off styling; register component folders in `frontend/skill-docs/04-components.md`.
 - Follow layer import direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages` and the `@/` alias.
 - Use real backend data; show loading/empty/error/success/warning/critical states from real API responses.
+- Brand logos, icons and UI mockup screenshots are checked into `frontend/skill-docs/design-system-writer/assets/` (`public/brand/`, `public/icons/`, `website-mockup-images/`) and mirrored under `frontend/public/`; use those supplied files rather than regenerating them.
 - Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build` before considering frontend work done.
 
 ---
 
 ## Reference: Cold-Chain Design Style Guide
 
-> Migrated requirement content from the original assignment brief so this skill stays self-contained.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
 
-# Cold-Chain Logistics UI Design Style Guide
+### Cold-Chain Logistics UI Design Style Guide
 
 > Design-system reference for the RajTech cold-chain cargo capacity and emergency re-allocation platform.  
 > This guide follows the visual direction of the generated landing-page and operations-dashboard concepts: clean B2B SaaS, white surfaces, deep navy navigation, cool blue accents, and operational data presented with clear hierarchy.
 
-## 1. Design principles
+#### 1. Design principles
 
 - **Operational clarity first:** dispatchers should understand capacity, temperature status, and active incidents at a glance.
 - **Calm, trustworthy visual language:** use cool neutrals and restrained blue accents rather than decorative gradients everywhere.
@@ -271,7 +272,7 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 - **Dense but readable:** dashboards can be information-rich while preserving whitespace, alignment, and legible type.
 - **Consistent components:** reuse the same status chips, cards, tables, map markers, and icon sizes across pages.
 
-## 2. Brand direction
+#### 2. Brand direction
 
 | Attribute            | Direction                                                                                      |
 | -------------------- | ---------------------------------------------------------------------------------------------- |
@@ -283,7 +284,7 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 
 Suggested wordmark treatment: **ColdChain Pro** (or replace with the final RajTech product name). Use a geometric sans-serif wordmark with medium-to-semibold weight. Keep the snowflake mark simple enough to remain recognizable at 16–24 px.
 
-## 3. Color tokens
+#### 3. Color tokens
 
 The screenshot direction uses a white canvas, deep navy navigation, and cool blue as the main action color. The values below are implementation-ready starting tokens; tune them against the final screenshot if exact pixel matching is required.
 
@@ -307,7 +308,7 @@ The screenshot direction uses a white canvas, deep navy navigation, and cool blu
 | `color.danger`         | `#DC2626` | Temperature breach / cooling failure    |
 | `color.info`           | `#0284C7` | Informational status                    |
 
-### Temperature status mapping
+##### Temperature status mapping
 
 | Status             | Color     | Example label |
 | ------------------ | --------- | ------------- |
@@ -318,7 +319,7 @@ The screenshot direction uses a white canvas, deep navy navigation, and cool blu
 
 Use the same mapping in cards, tables, map markers, alerts, and charts.
 
-## 4. Typography
+#### 4. Typography
 
 Recommended font stack:
 
@@ -346,7 +347,7 @@ font-family:
 
 Use sentence case for headings and navigation. Avoid overly small text for critical operational statuses.
 
-## 5. Layout and spacing
+#### 5. Layout and spacing
 
 Use a 4 px base spacing scale.
 
@@ -363,7 +364,7 @@ Use a 4 px base spacing scale.
 | `space.12` | 48 px |
 | `space.16` | 64 px |
 
-### Dashboard shell
+##### Dashboard shell
 
 - Sidebar: 240–256 px expanded; 72–80 px collapsed.
 - Top bar: 64–72 px high.
@@ -373,14 +374,14 @@ Use a 4 px base spacing scale.
 - Cards: 16–24 px internal padding.
 - Keep tables and map panels aligned to a shared grid.
 
-### Landing page
+##### Landing page
 
 - Center content in a max-width container around 1200–1280 px.
 - Navbar height: 72–80 px.
 - Hero: two-column composition on desktop, stacked on mobile.
 - Use generous vertical spacing between hero, feature overview, fleet/map preview, industries, and CTA sections.
 
-## 6. Shape, borders, and elevation
+#### 6. Shape, borders, and elevation
 
 | Token            | Value                | Usage                            |
 | ---------------- | -------------------- | -------------------------------- |
@@ -400,9 +401,9 @@ Prefer subtle shadows. Most dashboard cards should use a border with a very ligh
 }
 ```
 
-## 7. Logo and icon system
+#### 7. Logo and icon system
 
-### Primary brand mark
+##### Primary brand mark
 
 The visual direction uses a small snowflake / cold-chain symbol beside the wordmark.
 
@@ -415,7 +416,7 @@ Recommended logo variants:
 
 Keep the symbol optically centered with the wordmark. Provide clear space around the mark equal to at least one quarter of its height. Do not stretch, rotate, add shadows, or place it inside an extra decorative container unless the app icon specifically needs a background.
 
-### UI icon guidelines
+##### UI icon guidelines
 
 - Use one consistent outline icon family throughout the product (Lucide-style line icons are a good fit).
 - Standard sizes: 16 px for dense tables, 18 px for buttons, 20 px for navigation, 24 px for feature callouts.
@@ -424,7 +425,7 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 - Keep icons monochrome by default; use semantic colors only for status or alert meaning.
 - Align icons to the text baseline and keep a consistent 8 px icon-to-label gap.
 
-### Suggested icon mapping
+##### Suggested icon mapping
 
 | UI area             | Icon concept               |
 | ------------------- | -------------------------- |
@@ -447,11 +448,11 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 | Notifications       | Bell                       |
 | User profile        | Circle user                |
 
-> The table defines icon concepts, not extracted artwork. Use the exact SVG files from the original screenshots once those source images are supplied.
+> The table defines icon concepts; use the supplied SVG files in `frontend/skill-docs/design-system-writer/assets/public/icons/` (mirrored under `frontend/public/icons/`) rather than regenerating artwork.
 
-## 8. Component styling
+#### 8. Component styling
 
-### Buttons
+##### Buttons
 
 - Primary: brand blue fill, white label, 10 px radius.
 - Secondary: white fill, navy text, subtle border.
@@ -460,7 +461,7 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 - Height: 40–44 px for standard actions; 32–36 px for compact table actions.
 - Use visible hover, focus, disabled, and loading states.
 
-### Cards
+##### Cards
 
 - White surface on a light gray-blue canvas.
 - 1 px cool-gray border.
@@ -468,11 +469,11 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 - 20–24 px padding.
 - Card title and helper text at the top; key value or content below.
 
-### Status chips
+##### Status chips
 
 Use compact pill badges with a pale tinted background and stronger text. Always include a readable label such as `Stable`, `Warning`, `Breach`, `Pending`, or `Resolved`.
 
-### Tables
+##### Tables
 
 - Header background: `#F8FAFC`.
 - Header text: 11–12 px, medium weight, muted navy.
@@ -481,20 +482,20 @@ Use compact pill badges with a pale tinted background and stronger text. Always 
 - Keep numeric values right-aligned where useful.
 - Place status chips in a consistent column.
 
-### Alerts
+##### Alerts
 
 - Show severity icon, concise title, affected truck or shipment, temperature / time context, and a clear action.
 - Use red only for critical incidents; use amber for warnings.
 - Do not communicate severity by color alone.
 
-### Maps
+##### Maps
 
 - Keep the map visually quiet so routes and incidents stand out.
 - Use blue for planned routes, green for healthy vehicles, amber for warnings, and red for critical incidents.
 - Use compact markers with a visible status label or accessible tooltip.
 - Provide a list/table alternative to map-only information.
 
-## 9. Data visualization
+#### 9. Data visualization
 
 - Use a restrained palette and avoid using many unrelated colors in one chart.
 - Use blue for neutral capacity and activity series.
@@ -503,7 +504,7 @@ Use compact pill badges with a pale tinted background and stronger text. Always 
 - Donut charts should have a clear center total or a nearby legend.
 - Avoid relying on color alone; pair chart segments with labels and values.
 
-## 10. Responsive behavior
+#### 10. Responsive behavior
 
 | Breakpoint |        Width | Behavior                                                                          |
 | ---------- | -----------: | --------------------------------------------------------------------------------- |
@@ -514,7 +515,7 @@ Use compact pill badges with a pale tinted background and stronger text. Always 
 
 Preserve critical alerts and booking actions at every breakpoint. Do not hide temperature status or available capacity on mobile.
 
-## 11. Accessibility
+#### 11. Accessibility
 
 - Meet WCAG 2.1 AA contrast targets.
 - Provide keyboard focus indicators on all interactive elements.
@@ -524,7 +525,7 @@ Preserve critical alerts and booking actions at every breakpoint. Do not hide te
 - Respect reduced-motion preferences.
 - Ensure map information is also available in a non-map format.
 
-## 12. Suggested CSS custom properties
+#### 12. Suggested CSS custom properties
 
 ```css
 :root {
@@ -571,7 +572,7 @@ Preserve critical alerts and booking actions at every breakpoint. Do not hide te
 }
 ```
 
-## 13. Implementation notes for the project
+#### 13. Implementation notes for the project
 
 - Keep design tokens in one shared theme file.
 - Build reusable `Button`, `Card`, `Badge`, `IconButton`, `DataTable`, `MetricCard`, and `AlertBanner` components.
@@ -580,11 +581,11 @@ Preserve critical alerts and booking actions at every breakpoint. Do not hide te
 - Use real data states in the UI: loading, empty, error, success, warning, and critical.
 - For the rescue planner, visually distinguish **recommended**, **eligible**, **requires approval**, and **blocked** options.
 
-## 14. Asset extraction status
+#### 14. Asset extraction status (superseded)
 
-This Markdown guide is a design-system specification based on the screenshot descriptions and visual direction. It is **not** a pixel-exact measurement of the generated screenshots.
+The assets have been supplied and are checked into `frontend/skill-docs/design-system-writer/assets/` (brand SVGs, 11 icons, and 3 UI mockup screenshots) and mirrored to `frontend/public/`. The original source note below is retained for traceability; use the supplied files as the source of truth.
 
-The exact navbar logo and individual SVG icons cannot be reliably extracted from a textual description or a flattened preview without the original image files. Upload the landing-page and dashboard screenshots (preferably the original, highest-resolution images). From those, the logo and visible icons can be traced/rebuilt as individual SVG assets and named consistently, for example:
+The exact navbar logo and individual SVG icons cannot be reliably extracted from a textual description or a flattened preview without the original image files. The supplied files use this naming layout:
 
 ```text
 public/
@@ -610,15 +611,15 @@ public/
 
 ## Reference: Landing Page Content & Copy
 
-> Migrated requirement content from the original assignment brief so this skill stays self-contained.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
 
-# ColdChain Pro — Landing Page Content & Copy Extraction
+### ColdChain Pro — Landing Page Content & Copy Extraction
 
 Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups to support web development and content integration.
 
 ---
 
-## 1. Navigation Bar (Header)
+#### 1. Navigation Bar (Header)
 
 - **Brand Name:** ColdChain Pro / ColdChain
 - **Tagline (Variant):** Safe Cargo. Healthy Tomorrow.
@@ -634,7 +635,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 2. Hero Section
+#### 2. Hero Section
 
 - **Badge / Eyebrow:**
   - `B2B Cold-Chain Logistics Platform`
@@ -663,7 +664,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 3. Core Features Section (`Key Features`)
+#### 3. Core Features Section (`Key Features`)
 
 - **Section Heading:** Key Features
 - **Section Subheading:** Everything you need for a reliable cold chain.
@@ -679,7 +680,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 4. Real-Time Visibility Showcase Section
+#### 4. Real-Time Visibility Showcase Section
 
 - **Eyebrow:** `REAL-TIME VISIBILITY`
 - **Heading:** **Track. Allocate. Rescue.**
@@ -693,7 +694,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 5. Supported Industries (`Trusted by Industry Leaders`)
+#### 5. Supported Industries (`Trusted by Industry Leaders`)
 
 - **Section Heading:** Trusted by Industry Leaders / Supported Industries
 - **Section Subheading:** Trusted by businesses that can't afford to lose time or product quality.
@@ -704,7 +705,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 6. Bottom Call-To-Action (CTA) Banner
+#### 6. Bottom Call-To-Action (CTA) Banner
 
 - **Brand Motto (Footer Left):** ColdChain Pro — _Your cold chain, our priority._ / _Temperature Controlled. Always._
 - **Heading:** **Ready to optimize your cold chain?**
@@ -713,7 +714,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 
 ---
 
-## 7. Footer
+#### 7. Footer
 
 - **Copyright:** `© 2026 ColdChain Pro. All rights reserved.`
 - **Legal & Support Links:** `Privacy` | `Terms` | `Contact`

@@ -65,6 +65,6 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 | `pnpm typecheck`                        | strict TypeScript check                                                     |
 | `pnpm test`                             | Vitest unit/route tests (integration against real Postgres when configured) |
 | `pnpm build`                            | tsup bundle `server` and `seed`                                             |
-| `pnpm check`                            | typecheck + tests                                                           |
+| `pnpm check`                            | typecheck + format:check + test (does not run build)                        |
 | `pnpm prisma:migrate` / `prisma:deploy` | local migration / deploy migration                                          |
 | `pnpm db:seed`                          | idempotent seed                                                             |

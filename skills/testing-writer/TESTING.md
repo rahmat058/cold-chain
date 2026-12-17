@@ -28,6 +28,7 @@ No in-memory state for idempotency or capacity; no SQLite substitute for Postgre
    ```bash
    cd backend
    pnpm typecheck
+   pnpm format:check
    pnpm test
    pnpm test:unit
    pnpm test:integration
@@ -39,14 +40,14 @@ No in-memory state for idempotency or capacity; no SQLite substitute for Postgre
 ```bash
 cd frontend
 pnpm typecheck
+pnpm lint
+pnpm format:check
 pnpm test
 pnpm check:structure
 pnpm build
 ```
 
-```bash
-pnpm check:structure  # structure/naming/registry/hex/any checks
-```
+`pnpm check` runs typecheck + lint + format:check + test + check:structure in frontend, and typecheck + format:check + test in backend; it does not run `pnpm build`.
 
 Frontend config: `frontend/vitest.config.ts` (jsdom, setup `src/test/setup.ts`, `@/` alias, JSX transform); render helper `src/test/render.tsx` wraps TanStack Query.
 
@@ -160,7 +161,7 @@ Follow `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/13-review-ch
 
 ## 10. Test Data
 
-Seed data from `skills/backend-writer/DATABASE.md` §9 / `backend/src/seed/seed.ts`: fleet `TRUCK-001`..`TRUCK-005`, shipments `SHIP-SEED-1001`..`1003`, active allocations leaving `TRUCK-001` with 2 free slots for last-slot scenario. Reset test DB by applying migrations then seeding; keep tests deterministic and isolated.
+Seed data from `skills/backend-writer/DATABASE.md` — `9. Seed Data` — and `backend/src/seed/seed.ts`: fleet `TRUCK-001`..`TRUCK-005`, shipments `SHIP-SEED-1001`..`1003`, active allocations leaving `TRUCK-001` with 2 free slots for last-slot scenario. Reset test DB by applying migrations then seeding; keep tests deterministic and isolated.
 
 ## 11. Bug Reporting Template
 
@@ -187,11 +188,14 @@ scripts/sync-agent-rules.sh --check
 # Backend (with real Postgres available for integration)
 cd backend
 pnpm typecheck
+pnpm format:check
 pnpm test
 pnpm build
 
 # Frontend
 cd frontend
+pnpm lint
+pnpm format:check
 pnpm check:structure
 pnpm typecheck
 pnpm test

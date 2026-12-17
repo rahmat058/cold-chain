@@ -52,7 +52,7 @@ Use the same mapping in cards, tables, chips, alerts, map markers and charts:
 | Out of range / critical     | `#DC2626` | Breach / Critical | alert triangle / fan alert  |
 | Sensor unavailable          | `#64748B` | No signal         | thermometer-off             |
 
-Status is never conveyed by color alone: pair it with a readable label and/or icon. Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`. For rescue candidates visually distinguish **recommended**, **eligible**, **requires approval** and **blocked/ineligible** with label + icon + color.
+Status is never conveyed by color alone: pair it with a readable label and/or icon. Also label business states explicitly: truck statuses `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`; booking statuses `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`; emergency types `COOLING_FAILURE`, `TEMPERATURE_BREACH`; emergency severity `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`; emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED`; rescue plan statuses `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`; rescue allocation statuses `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`. For rescue candidates visually distinguish **recommended**, **eligible**, **requires approval** and **blocked/ineligible** with label + icon + color.
 
 ## Typography
 

@@ -17,6 +17,7 @@ One table. No exceptions.
 | Util config         | `X.Config.ts`                                      | `Date.Config.ts`                                                    |
 | Barrel              | `index.ts`                                         | `molecules/index.ts`                                                |
 | Service module      | lowercase dotted                                   | `services/trucks/trucks.service.ts`                                 |
+| Service tests       | lowercase `<domain>.Tests.ts`                      | `services/trucks/trucks.Tests.ts`                                   |
 | Service types       | lowercase dotted                                   | `services/trucks/trucks.types.ts`                                   |
 | Service mapper      | lowercase dotted                                   | `services/trucks/trucks.mapper.ts`                                  |
 | Hook file           | `useX.ts` inside `hooks/useX/`                     | `hooks/useActor/useActor.ts`                                        |

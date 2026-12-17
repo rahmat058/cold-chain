@@ -9,11 +9,11 @@ description: Write DEBUGGING.md (skills/debugging-writer/DEBUGGING.md) with a tr
 
 | Document | Use it for |
 | --- | --- |
-| `skills/plan-writer/PLAN.md` | §4 build phases and exit criteria, §8 Error Handling and Observability (typed error class, one middleware, stable codes, request logs, no secrets, health/readiness, no swallowed transaction errors), §11 known prototype limitations. |
-| `skills/api-spec-writer/API.md` | §1 error envelope/status codes, §3–§9 endpoint conflict behaviour, §10 validation rules, §11 error code catalogue, §12 implementation notes. |
-| `skills/backend-writer/DATABASE.md` | §1 database setup, §4 capacity accounting, §9 transaction/locking requirements (deadlocks, serialization retries, sorted lock order). |
-| `skills/prd-writer/PRD.md` | §5 non-functional requirements, §7 demo scenarios A–G, §8 success criteria, §9 assumptions and limitations. |
-| `skills/prd-writer/PRD.md` | §04 scope constraints and single-command Docker execution, §05 submission requirements. |
+| `skills/plan-writer/PLAN.md` | `3. Task Breakdown by Phase` (build phases and exit criteria), `6. Cross-Cutting Workstreams` (Error Handling and Observability: typed error class, one middleware, stable codes, request logs, no secrets, health/readiness, no swallowed transaction errors), `11. Known Prototype Limitations to Disclose`. |
+| `skills/api-spec-writer/API.md` | `1. Conventions` (error envelope/status codes), `3`–`9` endpoint conflict behaviour, `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`. |
+| `skills/backend-writer/DATABASE.md` | `1. Database Overview` (database setup), `6. Capacity Accounting Policy`, `12. Core Feature Implementations and Data Flow` (transaction/locking requirements: deadlocks, serialization retries, sorted lock order). |
+| `skills/prd-writer/PRD.md` | `6. Non-Functional Requirements`, `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`, `13. Assumptions and Open Decisions`. |
+| `skills/prd-writer/PRD.md` | Scope constraints and single-command Docker execution, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
 
 Related project docs: `skills/testing-writer/TESTING.md`, `skills/setup-guide-writer/SETUP.md`, `skills/integrations-writer/INTEGRATIONS.md`, `backend/README.md`, `frontend/skill-docs/`.
 Output: `skills/debugging-writer/DEBUGGING.md` (this folder).
@@ -28,7 +28,7 @@ Create `DEBUGGING.md` with a detailed guide for debugging and troubleshooting co
 
 Include:
 - Common issues and errors (frontend, backend, database, Docker/startup, background jobs none)
-- Error messages with causes and step-by-step solutions, using documented error codes from `skills/api-spec-writer/API.md` §11
+- Error messages with causes and step-by-step solutions, using documented error codes from `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue)
 - How to read and interpret logs (app HTTP logs, database logs, Prisma errors, container logs)
 - Debugging tools and techniques (browser dev tools, API testing tools, Prisma tooling, IDE debugging, Docker logs)
 - Environment-specific debugging (local, Docker Compose, fresh volume startup)

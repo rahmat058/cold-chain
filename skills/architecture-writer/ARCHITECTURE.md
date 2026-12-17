@@ -105,6 +105,7 @@ Current scaffold status: routes/controllers are wired for the API surface, valid
 - Standard success `{ "data": ..., "meta"?: ... }`; standard error `{ "error": { "code", "message", "details" } }`.
 - Documented error codes/statuses from `skills/api-spec-writer/API.md`; no invented client-facing codes except scaffold-only `NOT_IMPLEMENTED` until implemented.
 - Health: `GET /health`, `GET /api/health`, `GET /health/ready` (checks DB).
+- Interactive docs: Swagger UI at `GET /api-docs` and OpenAPI 3.0.3 JSON at `GET /api-docs.json` (`backend/src/docs/`).
 - Feature routes: `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/api/rescue-plans/:rescuePlanId/approve`, `/api/rescue-plans/:rescuePlanId/reject`, `/api/audit-logs`, `/api/dashboard/overview`.
 - Pagination bounded (default 20, max 100); filters per resource.
 - No authentication headers or authorization layers. Never trust client-supplied capacity, totals, scores, eligibility or allocations; recompute server-side.
@@ -132,7 +133,8 @@ None. Authentication, signup, login, JWT, RBAC and user management are explicitl
 | `POSTGRES_PASSWORD` | root `.env` | `coldchain` (placeholder only) | Database password |
 | `API_PORT` | root `.env` | `4000` | Host API port |
 | `WEB_PORT` | root `.env` | `3000` | Host web port |
-| `POSTGRES_PORT` | Compose | `5432` | Host DB port |
+| `POSTGRES_PORT` | root `.env` (Compose) | `5432` | Host DB port |
+| `ADMINER_PORT` | root `.env` (Compose) | `8081` | Host Adminer dashboard port |
 | `NODE_ENV` | `backend/.env` | `development` | Runtime mode |
 | `PORT` | `backend/.env` | `4000` | API listen port |
 | `DATABASE_URL` | `backend/.env` | `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` | PostgreSQL connection URL consumed by Prisma from Docker Compose PostgreSQL image (`postgres:16-alpine`); Compose injects internal `db` host URL |
@@ -174,17 +176,17 @@ Secrets and connection strings live in environment variables only. Keep `.env.ex
 
 ## 14. Deployment Approach
 
-- `docker compose up --build` from repo root starts PostgreSQL 16 (`db` with healthcheck), backend (builds `./backend`, waits for `db` healthy), and frontend (builds `./frontend` with `NEXT_PUBLIC_API_URL` build arg, Next.js standalone server on port 3000 mapped to `WEB_PORT`).
+- `docker compose up --build` from repo root starts PostgreSQL 16 (`db` with healthcheck), backend (builds `./backend`, waits for `db` healthy), frontend (builds `./frontend` with `NEXT_PUBLIC_API_URL` build arg, Next.js standalone server on port 3000 mapped to `WEB_PORT`), and Adminer (`adminer:latest`, port 8080 mapped to `ADMINER_PORT` default 8081) for inspecting the local database.
 - Backend startup (`docker-entrypoint.sh`) runs `prisma migrate deploy` and idempotent seed before launching the API; see `backend/Dockerfile` and `frontend/Dockerfile`.
-- Root `.env.example` documents Compose overrides; never commit real `.env`.
-- Verify clean-start behavior from an empty volume; health at `GET http://localhost:4000/health` and `GET /health/ready`.
+- Root `.env.example` documents Compose overrides (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`); never commit real `.env`.
+- Verify clean-start behavior from an empty volume; health at `GET http://localhost:4000/health` and `GET /health/ready`, Swagger UI at `http://localhost:4000/api-docs`, Adminer at `http://localhost:8081`.
 - Production note: prototype has no auth/TLS/backup/monitoring stack; it is an interview prototype, not a hardened production deployment.
 
 ## 15. Folder Structure
 
 ```text
 cold-chain/
-├── docker-compose.yml            # postgres + backend + frontend
+├── docker-compose.yml            # postgres + backend + frontend + adminer
 ├── .env.example                  # root Compose overrides (safe placeholders)
 ├── AGENTS.md                    # generated agent rules (source: rules/)
 ├── rules/                        # shared + scoped guardrails (source of truth)
@@ -193,7 +195,7 @@ cold-chain/
 ├── skills/                       # skills: <name>/SKILL.md + writer output docs (PRD.md ... DEBUGGING.md)
 ├── scripts/sync-agent-rules.sh(.mjs)  # generates AGENTS adapters & skills copies
 ├── frontend/
-│   ├── docs/                     # frontend guardrails (01..14 docs, skills/ + design assets, templates)
+│   ├── skill-docs/               # frontend guardrails (01..14 docs, skills/ + design assets, templates)
 │   ├── src/
 │   │   ├── app/                  # Next.js App Router (layout.tsx, providers.tsx, page.tsx)
 │   │   ├── styles/tokens/        # design tokens + globals.css
@@ -215,9 +217,10 @@ cold-chain/
 │   │   ├── features/            # health, trucks, bookings, emergencies, rescue, audit, dashboard
 │   │   └── seed/seed.ts
 │   ├── tests/unit, tests/integration
+│   ├── skill-docs/               # backend README + templates
 │   ├── Dockerfile, docker-entrypoint.sh
 │   └── README.md
-└── frontend/skill-docs/design-system-writer/assets/  # design guardrail assets
+└── frontend/skill-docs/design-system-writer/assets/  # brand, icons and UI mockup assets
 ```
 
 ## 16. MVP vs Future Scalability

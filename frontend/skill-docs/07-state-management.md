@@ -47,7 +47,7 @@ Page `X.Services.ts` is a thin page-level wrapper around `services/<domain>`; th
 
 ## Render states
 
-Every data view handles: loading (skeleton/text/spinner), empty (helpful next action), error (plain-language message + retry), filled data, pending mutation (disabled actions), and conflict (message + refresh). See `frontend/skill-docs/01-architecture.md` and `DESIGN.md` §9.
+Every data view handles: loading (skeleton/text/spinner), empty (helpful next action), error (plain-language message + retry), filled data, pending mutation (disabled actions), and conflict (message + refresh). See `frontend/skill-docs/01-architecture.md` and `DESIGN.md` — `9. Loading, Empty, Error and Interaction States`.
 
 ## Current state
 

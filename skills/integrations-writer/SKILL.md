@@ -9,11 +9,11 @@ description: Write INTEGRATIONS.md (skills/integrations-writer/INTEGRATIONS.md) 
 
 | Document | Use it for |
 | --- | --- |
-| `skills/prd-writer/PRD.md` | §1 Out of scope list (real ERP, IoT connectivity, paid LLM APIs, live GPS/routing/traffic, payments, notifications, Redis, message brokers, microservices); §5 portability/no paid API keys requirement; §7 demo scenarios (manual emergencies, no external dispatch). |
-| `skills/plan-writer/PLAN.md` | §2 no Redis/BullMQ/microservices/paid AI API; §11 known prototype limitations (no real IoT/ERP, no live GPS/ETA, no real dispatch provider). |
-| `skills/prd-writer/PRD.md` | §04 core logic only, no external AI API key required, single-command Docker execution. |
-| `skills/api-spec-writer/API.md` | §1 no authentication; §6 rescue planning is a local heuristic; §9 dashboard is derived from database state. |
-| `skills/backend-writer/DATABASE.md` | §1 single PostgreSQL database and §4 internal capacity accounting boundary. |
+| `skills/prd-writer/PRD.md` | `11. MVP Scope, Out of Scope and Success Criteria` (out-of-scope list: real ERP, IoT connectivity, paid LLM APIs, live GPS/routing/traffic, payments, notifications, Redis, message brokers, microservices); `6. Non-Functional Requirements` (portability/no paid API keys); `12. Demo Scenarios (Acceptance)` (manual emergencies, no external dispatch). |
+| `skills/plan-writer/PLAN.md` | `1. Goal and Strategy` (no Redis/BullMQ/microservices/paid AI API); `11. Known Prototype Limitations to Disclose` (no real IoT/ERP, no live GPS/ETA, no real dispatch provider). |
+| `skills/prd-writer/PRD.md` | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no external AI API key required, single-command Docker execution). |
+| `skills/api-spec-writer/API.md` | `15. Implementation Notes`; `9. Dashboard Overview` is derived from database state; rescue planning is a local heuristic. |
+| `skills/backend-writer/DATABASE.md` | `1. Database Overview` (single PostgreSQL database) and `6. Capacity Accounting Policy` (internal capacity accounting boundary). |
 
 Related project docs: `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/api-spec-writer/API.md`.
 Output: `skills/integrations-writer/INTEGRATIONS.md` (this folder).

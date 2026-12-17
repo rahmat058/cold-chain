@@ -9,11 +9,11 @@ description: Write ARCHITECTURE.md (skills/architecture-writer/ARCHITECTURE.md) 
 
 | Document | Use it for |
 | --- | --- |
-| `skills/prd-writer/PRD.md` | §04 scope and constraints (TypeScript ecosystem, core logic only, no authentication, one-command Docker), submission expectations. |
-| `skills/plan-writer/PLAN.md` | §2 architecture decision, §3 repository layout, §4 build phases, §8 error handling and observability, §9 AI coding workflow, §11 known limitations. |
-| `skills/prd-writer/PRD.md` | §1 goals and out-of-scope list, §4 functional requirements, §5 non-functional requirements, §6 state models. |
-| `skills/api-spec-writer/API.md` | §1 API conventions/envelopes, §10 validation rules, §11 error code catalogue, §12 implementation notes. |
-| `skills/backend-writer/DATABASE.md` | §1 database choices, §4 capacity accounting, §9 transaction and locking requirements. |
+| `skills/prd-writer/PRD.md` | Scope and constraints (TypeScript ecosystem, core logic only, no authentication, one-command Docker), submission expectations — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| `skills/plan-writer/PLAN.md` | `2. Phases Overview`, `3. Task Breakdown by Phase`, `6. Cross-Cutting Workstreams` (Error handling and observability), `9. AI Coding Agent Workflow`, `11. Known Prototype Limitations to Disclose`. |
+| `skills/prd-writer/PRD.md` | `1. Product Overview` (goals and out-of-scope list), `5. Features and Functional Requirements`, `6. Non-Functional Requirements`, `8. Data Requirements` (State models). |
+| `skills/api-spec-writer/API.md` | `1. Conventions` (API conventions/envelopes), `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`. |
+| `skills/backend-writer/DATABASE.md` | `1. Database Overview` (database choices), `6. Capacity Accounting Policy`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements). |
 | `frontend/skill-docs/design-system-writer/DESIGN.md` | Frontend visual/platform constraints referenced by the architecture. |
 
 Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `rules/`, `frontend/skill-docs/`, `backend/README.md`.

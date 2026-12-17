@@ -37,4 +37,4 @@ export const countRecords = (filters: ListFilters) =>
 - Keep pagination/deterministic sort in model; business eligibility/deterministic split/scoring stays in service/planner.
 - Include `AuditLog` writes via model/service inside same transaction where required.
 - No `any`; map Prisma result to typed DTO at service boundary if Decimal conversion is needed (convert to validated number safely).
-- Add indexes per `skills/backend-writer/DATABASE.md` §8; verify migrations when schema changes.
+- Add indexes per `skills/backend-writer/DATABASE.md` — `7. Indexing and Performance`; verify migrations when schema changes.

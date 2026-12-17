@@ -18,7 +18,7 @@ Useful commands:
 # repo root
 docker compose up --build
 docker compose up -d db
-docker compose logs db backend frontend
+docker compose logs db backend frontend adminer
 
 # backend
 cd backend && pnpm typecheck && pnpm test && pnpm build
@@ -45,9 +45,10 @@ scripts/sync-agent-rules.sh --check
 | `prisma migrate`/generate errors | out-of-date Prisma client/schema, bad migration SQL, DB unavailable | Run `pnpm prisma:generate`; review migration SQL/constraints; run `pnpm prisma:migrate` locally or `prisma:deploy` in container |
 | Seed duplicates/fails on rerun | seed not idempotent or DB not migrated | Fix deterministic upsert/idempotent seed in `src/seed/seed.ts`; apply migrations; rerun `pnpm db:seed` twice |
 | Route returns `501 NOT_IMPLEMENTED` | scaffold service not implemented yet (feature phase pending) | Expected scaffold behavior; implement service per plan/templates; do not fake UI success |
-| `400 VALIDATION_ERROR` | Zod schema rejected body/query/params; unknown field; invalid UUID/temp/pallet bound | Read `details` Zod issues; align payload with `skills/api-spec-writer/API.md` §10; use `.strict()` schema; do not bypass validation |
+| `400 VALIDATION_ERROR` | Zod schema rejected body/query/params; unknown field; invalid UUID/temp/pallet bound | Read `details` Zod issues; align payload with `skills/api-spec-writer/API.md` — `11. Validation Rules`; use `.strict()` schema; do not bypass validation |
 | `400 IDEMPOTENCY_KEY_REQUIRED` | missing `Idempotency-Key` header on `POST /api/bookings` | Send `Idempotency-Key: <unique request id>` |
 | `409 IDEMPOTENCY_KEY_REUSED` | same key with different normalized payload | Use a new key for a new logical booking; inspect canonical hash (`shared/idempotency.ts`); replay only exact same payload |
+| `409 CAPACITY_CHANGED_RETRY` | transient capacity change while booking | Retry the same idempotent request with the same `Idempotency-Key`; if it persists refresh capacity/truck state and inspect transaction conflict logs |
 | `409 INSUFFICIENT_CAPACITY` / `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` / `409 SHIPMENT_ALREADY_BOOKED` | no complete allocation, temperature range mismatch, active booking exists | Check truck status/temp zones/active allocations in DB; verify deterministic allocation; ensure rollback leaves no partial booking; verify one-active-booking policy |
 | `409 RESCUE_PLAN_ALREADY_PROCESSED` | another dispatcher won race or stale `expectedVersion` | Refresh rescue plan status/version; show conflict plainly; do not retry approval blindly |
 | `409 RESCUE_CAPACITY_CHANGED` | truck status/temperature/capacity changed after planning | Refresh candidates/plan; revalidate inside transaction; run rescue plan generation again |
@@ -58,9 +59,9 @@ scripts/sync-agent-rules.sh --check
 | Incomplete rescue approved as complete | planner/output missing completeness marker | Mark incomplete plans explicitly; block approval as complete; expose limitation in explanation |
 | Frontend `NEXT_PUBLIC_API_URL` undefined/wrong | `.env` not set or build-time arg missing | Copy `frontend/.env.example` to `.env`; set `NEXT_PUBLIC_API_URL`; pass Docker build arg; restart/rebuild |
 | Frontend build/type errors | strict TS error, `any`, invalid route entry or wrong import | Run `pnpm typecheck`; fix types; follow naming/layer docs; no `any` |
-| `pnpm check:structure` fails | bad component/page filename, missing barrel/tests/registry row, hex in module CSS, `any` | Follow error path list; use templates; add row to `docs/04-components.md`; use tokens |
+| `pnpm check:structure` fails | bad component/page filename, missing barrel/tests/registry row, hex in module CSS, `any` | Follow error path list; use templates; add row to `frontend/skill-docs/04-components.md`; use tokens |
 | Next.js dev server/static page issue | wrong `src/app` route file, missing `"use client"` on hook/query page, wrong port | Verify `src/app/layout.tsx`, `providers.tsx`, `page.tsx`; mark client components; run `next dev -p 3000`; check Docker `PORT=3000` |
-| Docker compose startup failure | missing env/defaults, DB unhealthy, port conflicts, build/package issue | Check `docker compose logs`; verify `.env.example` values; wait for DB healthy; check ports 3000/4000/5432; clean-volume test carefully only if intended |
+| Docker compose startup failure | missing env/defaults, DB unhealthy, port conflicts, build/package issue | Check `docker compose logs`; verify `.env.example` values; wait for DB healthy; check ports 3000/4000/5432/8081 (`WEB_PORT`, `API_PORT`, `POSTGRES_PORT`, `ADMINER_PORT`); clean-volume test carefully only if intended |
 | `sync-agent-rules.sh --check` fails | rule/skill source changed without regenerating adapters | Run `scripts/sync-agent-rules.sh` (do not hand-edit `AGENTS.md`/`.commandcode`) |
 | Secret appears in logs/response | raw DB/error logging or client env leak | Mask logs; never return stack traces/SQL/secrets; secrets only in ignored `.env`; use `.env.example` placeholders; rotate exposed credential |
 
@@ -68,7 +69,7 @@ scripts/sync-agent-rules.sh --check
 
 - **Backend HTTP logs:** Winston structured logs with `LOG_LEVEL`; request method, URL, status, duration; look for correlated request/operation ids. Never log credentials, full sensitive payloads or secrets.
 - **Database logs/Prisma errors:** `docker compose logs db`; inspect constraint/index/migration errors; translate known validation/conflict errors to documented `AppError` codes; unexpected server errors -> `500 INTERNAL_ERROR` without exposing details.
-- **Container logs:** `docker compose logs -f backend db frontend`; verify startup migration/seed (`docker-entrypoint.sh`) and DB healthcheck ordering.
+- **Container logs:** `docker compose logs -f backend db frontend adminer`; verify startup migration/seed (`docker-entrypoint.sh`) and DB healthcheck ordering. Use Adminer (`http://localhost:8081`) to inspect rows directly; use Swagger UI (`http://localhost:4000/api-docs`) to reproduce API errors without frontend noise.
 - **Browser/network:** DevTools network tab shows `NEXT_PUBLIC_API_URL` requests; inspect status, `{data, meta?}`/`{error:{code,message,details}}`; console for React/TanStack Query errors.
 - **Tests:** Vitest output, Supertest response body/status, stack trace in test process only; use real PostgreSQL error details when debugging locks/constraints.
 

@@ -24,7 +24,7 @@ No Redux/store/saga is planned. Forms use local state + Zod validation and the s
 
 ## Operations screens still to wire
 
-Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` §8:
+Required screens from `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`:
 
 | Screen                                                | Route                          | Component folder              | Backend services                          |
 | ----------------------------------------------------- | ------------------------------ | ----------------------------- | ----------------------------------------- |

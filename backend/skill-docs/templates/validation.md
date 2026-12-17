@@ -49,4 +49,4 @@ export const createSchema = z
 - DB check constraints exist in migrations where Prisma cannot express them (`totalCapacity > 0`, pallet > 0, temp min<=max, coordinate bounds).
 - Reject unknown fields with `.strict()`; use `.partial()` for PATCH and require at least one field.
 - Validation errors are handled by `errorHandler` as `400 VALIDATION_ERROR` with Zod issues in details; no raw stack traces.
-- Keep schemas aligned with `skills/api-spec-writer/API.md` §10 and backend tests.
+- Keep schemas aligned with `skills/api-spec-writer/API.md` — `11. Validation Rules` — and backend tests.

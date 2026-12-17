@@ -26,7 +26,7 @@ Generated adapters are copies, not symlinks, so they behave the same on Windows,
 
 Additional tool-specific adapters (Claude Code, Qoder, Cursor, Copilot, etc.) are not generated currently. Add them to `scripts/sync-agent-rules.mjs` later when needed.
 
-`scripts/sync-agent-rules.mjs` (called by `scripts/sync-agent-rules.sh`) rewrites `AGENTS.md`, the nested `frontend/AGENTS.md` and `backend/AGENTS.md`, and copies each skill into `.commandcode/skills/`.
+`scripts/sync-agent-rules.mjs` (called by `scripts/sync-agent-rules.sh`) rewrites `AGENTS.md`, the nested `frontend/AGENTS.md` and `backend/AGENTS.md`, replaces `.commandcode/skills/` with a clean mirror of each skill's `SKILL.md`, and verifies the required writer output docs and design assets exist.
 
 ## Regenerate
 
@@ -42,7 +42,7 @@ scripts/sync-agent-rules.sh
 scripts/sync-agent-rules.sh --check
 ```
 
-Read only. Exits 1 when any adapter is out of date. Run it before a push if you changed a rule or skill.
+Read only. Exits 1 when any adapter is out of date, the generated skill mirror contains stale/orphan entries, or a required writer output doc/design asset is missing. Run it before a push if you changed a rule or skill.
 
 ## Adding a new tool
 

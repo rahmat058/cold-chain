@@ -6,13 +6,13 @@
 docker compose up --build
 ```
 
-Run this single command from the repository root after `git pull` to build and start the complete stack: PostgreSQL, Express API with migrations and seed data, and the Next.js operations console. Open `http://localhost:3000` (or `WEB_PORT`); the API is at `http://localhost:4000` with health at `http://localhost:4000/health` and readiness at `http://localhost:4000/health/ready`.
+Run this single command from the repository root after `git pull` to build and start the complete stack: PostgreSQL, Express API with migrations and seed data, the Next.js operations console, and the local Adminer database dashboard. Open `http://localhost:3000` (or `WEB_PORT`); the API is at `http://localhost:4000` with health at `http://localhost:4000/health`, readiness at `http://localhost:4000/health/ready`, Swagger UI at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`), and Adminer at `http://localhost:8081` (or `ADMINER_PORT`).
 
 > Documentation-first status: this repository is at the project setup/documentation phase. The full stack scaffold, Prisma schema/migrations, deterministic seed, guardrails and agent adapters are in place. Feature routes/controllers are wired, while unimplemented feature services return `501 NOT_IMPLEMENTED` until their implementation phases land. Health endpoints, seed and the frontend shell work now. See `skills/plan-writer/PLAN.md` and `skills/features-writer/FEATURES.md`.
 
 ## AI coding agents used
 
-Agents used to build this project: **Command Code** (list any additional tool here before submission, e.g., Claude Code, Cursor, Codex, Windsurf, Gemini).
+Agents used to build this project: **Command Code**.
 
 All coding agents read shared sources and generated adapters. Edit only `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
@@ -49,7 +49,7 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 - Conflict-safe rescue approval/rejection with conditional status/version transition.
 - Append-only audit log and database-derived dashboard overview.
 - Operations console screens: Dashboard overview, Trucks list/create/edit, Bookings list/form, Emergencies list/create, Emergency detail + rescue plan generation, Rescue plan detail approve/reject, Audit log list.
-- Health/readiness endpoints, deterministic idempotent seed data, PostgreSQL integration tests.
+- Health/readiness endpoints, Swagger/OpenAPI documentation, deterministic idempotent seed data, and a PostgreSQL integration test harness (suites are added as booking/rescue phases land).
 
 Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/features-writer/FEATURES.md`; API contract in `skills/api-spec-writer/API.md`.
 
@@ -61,14 +61,14 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 | Backend | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup |
 | Database | PostgreSQL 16 |
 | Tests | Vitest + Supertest (backend), Vitest + Testing Library (frontend) |
-| Runtime | Docker Compose (db + backend + frontend), Next.js standalone server on port 3000 |
-| Tooling | pnpm, Node 20+, TypeScript 5.8 strict |
+| Runtime | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000 |
+| Tooling | pnpm, Node 20.9+, TypeScript 5.8 strict |
 
 ## Folder structure
 
 ```text
 cold-chain/
-├── docker-compose.yml           # postgres + backend + frontend
+├── docker-compose.yml           # postgres + backend + frontend + adminer
 ├── .env.example                 # root Compose overrides (safe placeholders)
 ├── README.md                    # evaluator-facing project README
 ├── git-log.md                   # required original AI agent logs
@@ -95,7 +95,7 @@ cold-chain/
 
 ## Setup and installation (local development without Docker)
 
-Prerequisites: Node 20+, pnpm 11+, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`). Full guide: `skills/setup-guide-writer/SETUP.md`.
+Prerequisites: Node 20.9+, a pnpm version compatible with lockfile v9, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`). Full guide: `skills/setup-guide-writer/SETUP.md`.
 
 Start the Docker PostgreSQL service:
 
@@ -126,7 +126,7 @@ pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
-Full stack (from repo root): `docker compose up --build` -> web at `http://localhost:3000`, API at `http://localhost:4000`. The backend container runs `prisma migrate deploy` and idempotent seed before serving.
+Full stack (from repo root): `docker compose up --build` -> web at `http://localhost:3000`, API at `http://localhost:4000`, Swagger UI at `http://localhost:4000/api-docs`, Adminer at `http://localhost:8081`. The backend container runs `prisma migrate deploy` and idempotent seed before serving.
 
 ## How to run the project
 
@@ -136,14 +136,16 @@ Full stack (from repo root): `docker compose up --build` -> web at `http://local
 
 ## Configuration and environment variables
 
-Root `.env.example` (Compose defaults; override with a local `.env`):
+Root `.env.example` (Compose defaults; override with a local `.env`; `POSTGRES_PORT` and `ADMINER_PORT` map the local DB/Adminer ports):
 
 ```env
 POSTGRES_DB=coldchain
 POSTGRES_USER=coldchain
 POSTGRES_PASSWORD=coldchain
+POSTGRES_PORT=5432
 API_PORT=4000
 WEB_PORT=3000
+ADMINER_PORT=8081
 ```
 
 Backend (`backend/.env.example`):
@@ -190,6 +192,7 @@ Seed data (from `backend/src/seed/seed.ts`):
 Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract and examples: `skills/api-spec-writer/API.md`.
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
+- `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 JSON)
 - `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`
 - `POST/GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` (requires `Idempotency-Key` on create)
 - `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`
@@ -210,13 +213,15 @@ No authentication is implemented; the API is a prototype.
 6. In rescue plan detail, review eligible/rejected candidates with reasons and scores; approve or reject; on concurrent approval, only one succeeds and one receives `409 RESCUE_PLAN_ALREADY_PROCESSED`.
 7. Review the audit log for all actions.
 
-Demo scenarios A–G and acceptance criteria: `skills/prd-writer/PRD.md` §12 and `skills/prd-writer/PRD.md`.
+Demo scenarios A–G and acceptance criteria: `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)`.
 
 ## Verification and checks
 
+`pnpm check` runs `typecheck`, `lint`, `format:check`, `test` and `check:structure` in frontend, and `typecheck`, `format:check` and `test` in backend; it does not run `pnpm build`, so run the explicit set too:
+
 ```bash
-cd backend && pnpm typecheck && pnpm test && pnpm build
-cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure
+cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure && pnpm build
 scripts/sync-agent-rules.sh --check    # from repo root when rules/skills changed
 ```
 
@@ -269,4 +274,4 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 
 ## License
 
-Private interview assignment prototype. Not for redistribution.
+Interview assignment prototype. No production warranty; third-party trademarks and assets remain the property of their owners.

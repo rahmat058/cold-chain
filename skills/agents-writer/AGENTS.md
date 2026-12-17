@@ -60,8 +60,8 @@ Workflow: edit `rules/` or `skills/<name>/SKILL.md` (and each writer skill's out
 | `setup-guide-writer` | Writing setup guide | `skills/plan-writer/PLAN.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, repo setup files | `skills/setup-guide-writer/SETUP.md` |
 | `features-writer` | Writing feature build guide | `skills/prd-writer/PRD.md` FR-01..FR-08, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` | `skills/features-writer/FEATURES.md` |
 | `integrations-writer` | External integrations guide | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md` | `skills/integrations-writer/INTEGRATIONS.md` |
-| `testing-writer` | Testing and QA guide | `skills/plan-writer/PLAN.md` §6, `skills/prd-writer/PRD.md` §7, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md` | `skills/testing-writer/TESTING.md` |
-| `debugging-writer` | Debugging playbook | `skills/plan-writer/PLAN.md` §8, `skills/api-spec-writer/API.md` §11, `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md` | `skills/debugging-writer/DEBUGGING.md` |
+| `testing-writer` | Testing and QA guide | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Testing plan), `skills/prd-writer/PRD.md` — `5. Features and Functional Requirements` (FR-01..FR-08), `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md` | `skills/testing-writer/TESTING.md` |
+| `debugging-writer` | Debugging playbook | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Error handling and observability), `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue), `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md` | `skills/debugging-writer/DEBUGGING.md` |
 | `agent-refactor-skill` | Refactoring writer skills/prompts | `skills/` | Reference prompt bundle |
 | `frontend-feature` | Any UI/service/mock/hook/page change under `frontend/` | Frontend docs + design guardrails + task | Feature files, registry updates, tests |
 | `backend-feature` | Any backend feature change under `backend/` | Backend rules + migrated project docs under `skills/` + task | Feature module files, Prisma changes, tests |
@@ -196,10 +196,10 @@ Human approval is required for:
 2. Verify existing `bookings` feature files and Prisma schema before editing.
 3. Implement Zod validation, canonical hashing, service transaction with sorted locks, deterministic split allocation, durable idempotency, audit writes, error mapping.
 4. Add unit tests + PostgreSQL integration tests for split, rollback, replay, key misuse, concurrent last slot.
-5. Run `pnpm typecheck`, `pnpm test`, `pnpm build`; update docs/status notes; report commands/evidence.
+5. Run `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`; update docs/status notes; report commands/evidence.
 
 ### Workflow B — Build an operations screen (frontend)
-1. Read `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/api-spec-writer/API.md`, `frontend/skill-docs/01-architecture.md` through `09-testing.md`, `skills/frontend-feature/SKILL.md`.
+1. Read `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/api-spec-writer/API.md`, `frontend/skill-docs/01-architecture.md` through `14-agent-setup.md`, `skills/frontend-feature/SKILL.md`.
 2. Check `frontend/skill-docs/04-components.md` for reuse; create only needed cold-chain components with naming conventions, tokens and layer imports.
 3. Implement service + page wiring to the real backend; handle loading/empty/error/pending/conflict/success states; accessible labels/focus.
 4. Update registries/docs (`04-components.md`, `06-services.md`, `11-roadmap.md`) in the same change.

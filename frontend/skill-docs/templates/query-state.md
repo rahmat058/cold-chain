@@ -13,7 +13,10 @@ export { listTrucks as loadTrucks } from '@/services/trucks'
 Query keys are stable and include filters:
 
 ```ts
-;['dashboard', 'overview'][('trucks', 'list', filters)][('trucks', 'detail', truckId)][('bookings', 'list', filters)]
+const dashboardKey = ['dashboard', 'overview']
+const trucksListKey = (filters: TruckListFilters) => ['trucks', 'list', filters]
+const truckDetailKey = (truckId: string) => ['trucks', 'detail', truckId]
+const bookingsListKey = (filters: BookingListFilters) => ['bookings', 'list', filters]
 ```
 
 ## Query pattern

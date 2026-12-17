@@ -6,14 +6,14 @@ Place unit tests in `backend/tests/unit/` and real PostgreSQL integration tests 
 
 ```ts
 import { describe, expect, it } from 'vitest'
-import { temperatureFits } from '../src/features/trucks/trucks.service.js'
+import { hashRequest } from '../src/shared/idempotency.js'
 
-describe('truck temperature compatibility', () => {
-  it('accepts a zone that contains the required range', () => {
-    expect(temperatureFits({ minTemp: -25, maxTemp: -15 }, { minTemp: -22, maxTemp: -18 })).toBe(true)
+describe('request canonicalization', () => {
+  it('produces the same hash regardless of object key order', () => {
+    expect(hashRequest({ b: 2, a: 1 })).toBe(hashRequest({ a: 1, b: 2 }))
   })
 
-  it.todo('rejects an incompatible zone')
+  it.todo('covers temperature compatibility and the remaining domain helpers')
 })
 ```
 

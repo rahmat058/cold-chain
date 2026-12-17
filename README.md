@@ -91,11 +91,13 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 
 ```text
 cold-chain/
-├── docker-compose.yml       # postgres + backend + frontend
+├── docker-compose.yml       # postgres + backend + frontend + adminer
+├── .env.example             # root Compose overrides (safe placeholders)
 ├── AGENTS.md                # generated agent rules (source: rules/)
 ├── rules/                   # shared + scoped guardrails (single source of truth)
 ├── skills/                  # skills: <name>/SKILL.md + writer output docs (PRD.md, ...)
 ├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
+├── git-log.md               # required original AI agent logs
 ├── frontend/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                 # Next.js App Router (app/), styles/tokens, components, services, config, test
@@ -107,7 +109,8 @@ cold-chain/
 │   ├── skill-docs/          # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 │   ├── src/                 # bootstrap, shared, features/*, seed
 │   ├── tests/               # unit + integration
-│   └── Dockerfile
+│   ├── Dockerfile, docker-entrypoint.sh
+│   └── README.md
 ```
 
 ## AI coding agents
@@ -123,7 +126,7 @@ scripts/sync-agent-rules.sh --check
 
 ## Local development (without Docker)
 
-Prerequisites: Node 20+, pnpm 11+, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`).
+Prerequisites: Node 20.9+, a pnpm version compatible with lockfile v9, and Docker Desktop (PostgreSQL 16 runs from the `postgres:16-alpine` image via `docker compose up -d db`).
 
 Start the Docker PostgreSQL service first:
 
@@ -154,14 +157,16 @@ pnpm dev
 
 Checks:
 
+`pnpm check` runs `typecheck`, `lint`, `format:check`, `test` and `check:structure` in frontend, and `typecheck`, `format:check` and `test` in backend; it does not run `pnpm build`, so run the explicit sets:
+
 ```bash
-cd backend && pnpm check
-cd frontend && pnpm check
+cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure && pnpm build
 ```
 
 ## Environment variables
 
-Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`).
+Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`).
 
 Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`. PostgreSQL is the local Docker Compose `db` service using image `postgres:16-alpine`; host-run backend connects with `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, while Compose injects the internal `@db:5432` URL.
 
@@ -196,8 +201,8 @@ A split booking, atomic rollback, concurrent last-slot booking, idempotency repl
 
 ## Known prototype limitations
 
-No authentication/authorization; no real IoT/ERP; no live GPS or road ETA; deterministic heuristic planner, not a trained AI model; no real dispatch provider; single PostgreSQL database and modular monolith. See `skills/plan-writer/PLAN.md` §11.
+No authentication/authorization; no real IoT/ERP; no live GPS or road ETA; deterministic heuristic planner, not a trained AI model; no real dispatch provider; single PostgreSQL database and modular monolith. See `skills/plan-writer/PLAN.md` — `11. Known Prototype Limitations to Disclose`.
 
 ## License
 
-Private interview assignment prototype.
+Interview assignment prototype. No production warranty; third-party trademarks and assets remain the property of their owners.

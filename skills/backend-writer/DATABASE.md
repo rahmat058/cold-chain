@@ -1,6 +1,6 @@
 # ColdChain Pro — Database and Backend Guide (skills/backend-writer/DATABASE.md)
 
-> Source of truth for database schema and backend implementation. Derived from `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `backend/README.md`, `backend/prisma/schema.prisma`, and `rules/scoped/backend.md`.
+> Source of truth for database schema and backend implementation. Derived from `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `backend/README.md`, `backend/prisma/schema.prisma`, and `rules/scoped/backend.md`.
 
 ## 1. Database Overview
 
@@ -232,6 +232,8 @@ Active capacity-consuming states for the prototype:
 - Capacity calculations occur inside the same transaction that locks affected truck rows.
 - Never store a mutable `availableCapacity` column as source of truth; derive `allocatedPallets` and `availablePallets` from allocation rows.
 
+### Capacity query
+
 Conceptual query (adapt quoted identifiers to Prisma migration names):
 
 ```sql
@@ -366,6 +368,16 @@ Bootstrap:
 
 ## 12. Core Feature Implementations and Data Flow
 
+### Transaction and locking requirements
+
+- Capacity, booking and rescue approval writes run in one PostgreSQL transaction.
+- Lock affected `Truck` rows with `SELECT ... FOR UPDATE` in stable sorted ID order, consistently across booking and rescue approval.
+- Re-read truck status, temperature zones and derived capacity inside the same transaction before allocating or approving.
+- Keep idempotency record creation/replay, booking/allocation writes and stored response in the same transaction.
+- Approval uses a conditional transition on `status = PENDING_APPROVAL` and `version = expectedVersion`, revalidates candidate trucks inside the transaction, and transfers/releases source allocation plus destination reservation atomically without double counting.
+- Bounded retries are allowed only for safe transient conflicts; never retry a non-idempotent side effect blindly.
+- Do not swallow transaction errors; let the transaction roll back completely and map domain failures to documented error codes.
+
 ### Trucks (`trucks/`)
 - List/detail include capacity breakdown derived from active allocations + active rescue reservations; support status/search and bounded pagination.
 - Create validates unique `truckNumber`, positive `totalCapacity`, valid zones; writes audit event.
@@ -392,7 +404,7 @@ Bootstrap:
 - Same key + same hash replays stored original response; same key + different hash returns `409 IDEMPOTENCY_KEY_REUSED`; audit conflict.
 
 ### Emergencies (`emergencies/`)
-- `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, write audit events; return emergency + after apex affectedShipments.
+- `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, write audit events; return the emergency and affected shipments.
 - `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and associated rescue plans.
 - Frozen/out-of-service truck never eligible as rescue candidate.
 
@@ -470,11 +482,11 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 
 ## Reference: Database Schema and Data Model
 
-> Migrated requirement content from the original assignment brief so this skill stays self-contained.
+> Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
 
-# Database Schema and Data Model
+### Database Schema and Data Model
 
-## 1. Database
+#### 1. Database
 
 - Engine: PostgreSQL.
 - ORM: Prisma.
@@ -484,7 +496,7 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 - Pallet capacity and pallet quantities: integers.
 - Use foreign keys and database constraints wherever practical.
 
-## 2. Entity Overview
+#### 2. Entity Overview
 
 | Entity | Purpose |
 |---|---|
@@ -499,7 +511,7 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 | IdempotencyRecord | Durable request replay protection |
 | AuditLog | Append-only activity history |
 
-## 3. Relationship Rules
+#### 3. Relationship Rules
 
 - One truck has many temperature zones.
 - One shipment may have multiple bookings over its lifecycle only if the product policy explicitly permits it. For this prototype, enforce one active booking per shipment.
@@ -511,7 +523,7 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 - Idempotency records are unique by key and store the request hash and response.
 - Audit logs reference entities polymorphically using entity type and ID. Avoid pretending a polymorphic ID is a relational foreign key.
 
-## 4. Capacity Accounting
+#### 4. Capacity Accounting
 
 Define active capacity-consuming allocation states explicitly.
 
@@ -523,7 +535,7 @@ For the prototype:
 
 Prefer an explicit allocation status or `releasedAt` field so capacity queries do not rely on ambiguous parent state alone.
 
-## 5. Prisma Schema Blueprint
+#### 5. Prisma Schema Blueprint
 
 The following is a practical starting schema. Review generated migrations and add SQL-level checks for invariants Prisma schema syntax cannot express.
 
@@ -768,7 +780,7 @@ model AuditLog {
 }
 ```
 
-## 6. Important Schema Corrections Before Migration
+#### 6. Important Schema Corrections Before Migration
 
 The schema above is a blueprint, not a complete guarantee of every business invariant.
 
@@ -785,7 +797,7 @@ The schema above is a blueprint, not a complete guarantee of every business inva
 6. Consider adding `updatedAt` and optimistic version fields to entities whose state is changed concurrently.
 7. Add a `DispatcherDecision` table if multiple approval decisions, rejected attempts, or a formal approval history need to be preserved. AuditLog is sufficient for the prototype.
 
-## 7. Capacity Query
+#### 7. Capacity Query
 
 Capacity must be calculated from active allocations, not a stale `availableCapacity` field.
 
@@ -806,7 +818,7 @@ GROUP BY t.id;
 
 Adapt quoted table and column names to the actual Prisma migration naming convention. Include active rescue reservations in the same capacity ledger or unify booking and rescue reservations into a single allocation table. Do not omit one allocation type from the capacity sum.
 
-## 8. Required Indexes
+#### 8. Required Indexes
 
 - `Truck.truckNumber` unique.
 - `Truck.status`.
@@ -822,7 +834,7 @@ Adapt quoted table and column names to the actual Prisma migration naming conven
 - `IdempotencyRecord.key` unique.
 - `AuditLog(entityType, entityId, createdAt)`.
 
-## 9. Transaction and Locking Requirements
+#### 9. Transaction and Locking Requirements
 
 For booking:
 1. Start transaction.

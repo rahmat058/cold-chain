@@ -6,7 +6,7 @@ Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `i
 
 An organism is a page section such as a table, form, KPI row, candidate list or alert panel. It never imports a template/page, never calls HTTP directly and never holds mock objects. Add `X.Service.ts` only when the organism truly loads its own data; otherwise receive typed data via props or through a page-level TanStack Query hook.
 
-Use cases from `frontend/skill-docs/design-system-writer/DESIGN.md` §8: KPI row, truck/booking/emergency tables and forms, rescue candidate list.
+Use cases from `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`: KPI row, truck/booking/emergency tables and forms, rescue candidate list.
 
 ## X.Types.ts
 

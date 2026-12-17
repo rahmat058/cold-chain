@@ -38,8 +38,8 @@ const requireTest = (dir) => {
 }
 
 const requireRegistryRow = (name) => {
-  if (!registry.includes(`| ${name} |`)) {
-    errors.push(`Component not registered in docs/04-components.md: ${name}`)
+  if (!new RegExp(`\\|\\s*${name}\\s*\\|`).test(registry)) {
+    errors.push(`Component not registered in frontend/skill-docs/04-components.md: ${name}`)
   }
 }
 

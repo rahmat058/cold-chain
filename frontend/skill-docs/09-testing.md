@@ -1,6 +1,6 @@
 # Testing
 
-Tests sit next to the file they test, same folder, same prefix. Use `.ts` and rename to `.tsx` when the test renders JSX. System, Vitest and Testing Library are configured in `vitest.config.ts`; run with `pnpm test`.
+Tests sit next to the file they test, same folder, same prefix. Use `.ts` and rename to `.tsx` when the test renders JSX. Vitest and Testing Library are configured in `vitest.config.ts`; run with `pnpm test`.
 
 ## Layer tests
 

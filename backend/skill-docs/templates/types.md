@@ -46,7 +46,7 @@ export interface TruckListFilters {
 
 - Types for input are derived from Zod schemas or match them exactly; don't duplicate incompatible shapes.
 - API response DTOs use contract field names (e.g., `allocatedPallets`, `availablePallets`, `rescuePlanId`) and documented enums.
-- Status unions stay aligned with Prisma enums and `skills/prd-writer/PRD.md` §6.
+- Status unions stay aligned with Prisma enums and `skills/prd-writer/PRD.md` — `8. Data Requirements` (State models).
 - Keep feature-specific types here; only truly shared API types belong in shared modules.
 - Do not import React/frontend types into backend; no `any`; prefer `unknown` + validation at boundaries.
 - Type Decimal conversions explicitly if mapping Prisma Decimal to number for JSON responses.

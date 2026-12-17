@@ -13,7 +13,7 @@ Source of truth for domain and API requirements:
 
 This repository keeps shared rules in `../rules/` and syncs them with `../scripts/sync-agent-rules.mjs` into `AGENTS.md` and the nested `frontend/AGENTS.md` and `backend/AGENTS.md`. Read `../AGENTS.md` first. Never hand-edit a generated adapter.
 
-Backend templates and the feature done checklist live in `docs/README.md` and `docs/templates/` (router, controller, validation, service, model, types, test, checklist). Use them with `rules/scoped/backend.md` and `skills/backend-feature/SKILL.md`.
+Backend templates and the feature done checklist live in `skill-docs/README.md` and `skill-docs/templates/` (router, controller, validation, service, model, types, test, checklist). Use them with `../rules/scoped/backend.md` and `../skills/backend-feature/SKILL.md`.
 
 ## Stack
 
@@ -64,7 +64,7 @@ This is the project-setup phase. Infrastructure, Prisma model, seed data, valida
 
 ## API documentation
 
-Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
+Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`). When running the root Compose stack, Adminer is available at `http://localhost:8081` for inspecting PostgreSQL tables.
 
 ## Setup
 
@@ -86,18 +86,18 @@ Full stack from the repo root: `docker compose up --build`.
 
 ## Scripts
 
-| Command                | Purpose                               |
-| ---------------------- | ------------------------------------- |
-| `pnpm dev`             | tsx watch server                      |
-| `pnpm build`           | bundle `server` and `seed` to `dist/` |
-| `pnpm start`           | run compiled server                   |
-| `pnpm typecheck`       | `tsc --noEmit`                        |
-| `pnpm test`            | Vitest run                            |
-| `pnpm prisma:generate` | generate Prisma client                |
-| `pnpm prisma:migrate`  | `prisma migrate dev`                  |
-| `pnpm prisma:deploy`   | `prisma migrate deploy`               |
-| `pnpm db:seed`         | run idempotent seed                   |
-| `pnpm check`           | typecheck + tests                     |
+| Command                | Purpose                                     |
+| ---------------------- | ------------------------------------------- |
+| `pnpm dev`             | tsx watch server                            |
+| `pnpm build`           | bundle `server` and `seed` to `dist/`       |
+| `pnpm start`           | run compiled server                         |
+| `pnpm typecheck`       | `tsc --noEmit`                              |
+| `pnpm test`            | Vitest run                                  |
+| `pnpm prisma:generate` | generate Prisma client                      |
+| `pnpm prisma:migrate`  | `prisma migrate dev`                        |
+| `pnpm prisma:deploy`   | `prisma migrate deploy`                     |
+| `pnpm db:seed`         | run idempotent seed                         |
+| `pnpm check`           | typecheck + format:check + test (not build) |
 
 ## Environment variables
 

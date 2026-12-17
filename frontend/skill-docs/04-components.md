@@ -13,7 +13,7 @@ Every component folder is one row. A new folder without a row fails review and `
 
 ## Planned reusable components
 
-Create these only when their screen needs them; reuse existing atoms and layers first per `frontend/skill-docs/design-system-writer/DESIGN.md` §7.
+Create these only when their screen needs them; reuse existing atoms and layers first per `frontend/skill-docs/design-system-writer/DESIGN.md` — `7. Reusable UI Components`.
 
 | Layer     | Names                                                                                 | Purpose                                                    |
 | --------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------- |

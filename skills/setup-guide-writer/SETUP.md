@@ -7,8 +7,8 @@
 
 | Tool | Version / notes |
 |---|---|
-| Node.js | 20 or newer (`backend` and `frontend` `engines.node >= 20`) |
-| pnpm | Repository uses pnpm; README references pnpm 11+ (install/enable with `corepack enable` if needed) |
+| Node.js | 20.9 or newer (`frontend` `engines.node >= 20.9.0`, `backend` `>= 20`) |
+| pnpm | Repository uses pnpm with lockfile v9; install/enable a compatible pnpm (`corepack enable` if needed) |
 | Docker Desktop / Docker Engine + Compose v2 | Required for the one-command `docker compose up --build` path and local PostgreSQL container |
 | PostgreSQL 16 | Provided by the Docker image `postgres:16-alpine` via `docker compose up -d db` |
 | Git | Required to clone/pull the repository |
@@ -32,13 +32,14 @@ cd cold-chain
 
 ```text
 cold-chain/
-├── docker-compose.yml              # postgres + backend + frontend
+├── docker-compose.yml              # postgres + backend + frontend + adminer
 ├── .env.example                    # Compose overrides (safe placeholders)
 ├── backend/                        # Express + Prisma + PostgreSQL API
 ├── frontend/                       # Next.js (latest) + React 19 operations console
 ├── rules/                          # agent guardrails (source of truth)
 ├── skills/                         # skills: <name>/SKILL.md + writer output docs (PRD.md ...)
 ├── frontend/skill-docs/            # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
+├── backend/skill-docs/             # backend README + templates
 ├── scripts/                        # agent adapter sync and helper scripts
 └── git-log.md                      # required raw AI agent logs
 ```
@@ -64,11 +65,13 @@ cd frontend && cp .env.example .env
 POSTGRES_DB=coldchain
 POSTGRES_USER=coldchain
 POSTGRES_PASSWORD=coldchain
+POSTGRES_PORT=5432
 API_PORT=4000
 WEB_PORT=3000
+ADMINER_PORT=8081
 ```
 
-Optional `POSTGRES_PORT` overrides the host port mapping (default 5432).
+`POSTGRES_PORT` overrides the host port mapping (default 5432); `ADMINER_PORT` overrides the Adminer dashboard port (default 8081).
 
 ### Backend `.env`
 
@@ -91,7 +94,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_APP_ENV=development
 ```
 
-`frontend/src/config/env.ts` validates these once; do not read `import.meta.env` elsewhere.
+`frontend/src/config/env.ts` validates these once from `process.env`; do not read env variables directly elsewhere.
 
 ## 5. Database Setup and Initial Migration
 
@@ -131,7 +134,7 @@ pnpm db:seed
 pnpm dev                 # http://localhost:4000
 ```
 
-Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check`.
+Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check` (`pnpm check` does not run `pnpm build`).
 
 Current scaffold status: health endpoints (`GET /health`, `GET /api/health`, `GET /health/ready`) work. Feature routes/controllers are wired; unimplemented services return `501 NOT_IMPLEMENTED` until their implementation phases land.
 
@@ -144,7 +147,7 @@ cp .env.example .env     # if not already created
 pnpm dev                 # http://localhost:3000
 ```
 
-Useful frontend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm test`, `pnpm check:structure`, `pnpm check`.
+Useful frontend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm check:structure`, `pnpm check` (`pnpm check` does not run `pnpm build`).
 
 The Next.js App Router entry lives at `src/app/layout.tsx` + `src/app/page.tsx` (with `providers.tsx`). The frontend reads `NEXT_PUBLIC_API_URL` through `services/http/http.config.ts`; only `services/http` talks to the network. The present shell renders the operations layout and dashboard; other screens are placeholders until the frontend phase.
 
@@ -160,8 +163,9 @@ Services:
 - `db`: PostgreSQL 16 with healthcheck and persistent volume `coldchain-postgres`.
 - `backend`: builds `./backend`, waits for `db` healthy, injects production env/`DATABASE_URL`, runs `prisma migrate deploy` and idempotent seed in `docker-entrypoint.sh`, serves API on container port 4000 mapped to `API_PORT` (default 4000).
 - `frontend`: builds `./frontend` with `NEXT_PUBLIC_API_URL` build arg, runs the Next.js standalone server on port 3000 mapped to `WEB_PORT` (default 3000).
+- `adminer`: local database dashboard (`adminer:latest`) mapped to `ADMINER_PORT` (default 8081) for inspecting tables; login System `PostgreSQL`, Server `db`, Username/Password/Database `coldchain` (default compose values).
 
-URLs: console `http://localhost:3000`, API `http://localhost:4000`, health `http://localhost:4000/health`, readiness `http://localhost:4000/health/ready`.
+URLs: console `http://localhost:3000`, API `http://localhost:4000`, health `http://localhost:4000/health`, readiness `http://localhost:4000/health/ready`, Swagger UI `http://localhost:4000/api-docs`, OpenAPI JSON `http://localhost:4000/api-docs.json`, Adminer `http://localhost:8081`.
 
 Stop: Ctrl+C or `docker compose down`. To test a fresh install, remove the old containers and volume (this deletes local DB data — only do this when intended):
 
@@ -186,7 +190,7 @@ scripts/sync-agent-rules.sh --check
 
 ## 10. External Integrations Setup
 
-None required: no ERP, IoT, GPS, payments, notifications, email, analytics, cloud storage, Kafka, Redis or paid LLM APIs. See `skills/integrations-writer/INTEGRATIONS.md`. Only local services (browser, API, PostgreSQL) are configured here. The database is the local Docker PostgreSQL 16 service (`postgres:16-alpine`) from `docker-compose.yml`, connected via `DATABASE_URL` from `backend/.env` (or Compose-injected env).
+None required: no ERP, IoT, GPS, payments, notifications, email, analytics, cloud storage, Kafka, Redis or paid LLM APIs. See `skills/integrations-writer/INTEGRATIONS.md`. Only local services (browser, API, PostgreSQL, Adminer database dashboard) are configured here. The database is the local Docker PostgreSQL 16 service (`postgres:16-alpine`) from `docker-compose.yml`, connected via `DATABASE_URL` from `backend/.env` (or Compose-injected env).
 
 ## 11. Verify Everything Works
 
@@ -198,15 +202,15 @@ curl http://localhost:4000/health
 curl http://localhost:4000/health/ready
 ```
 
-Expected: `{ "data": { "status": "ok", "service": "rajtech-api" } }` and `{ "data": { "status": "ready", "database": "up" } }`.
+Expected: `{ "data": { "status": "ok", "service": "rajtech-api" } }` and `{ "data": { "status": "ready", "database": "up" } }`. Open `http://localhost:4000/api-docs` for Swagger UI and `http://localhost:8081` for Adminer.
 
 3. Open `http://localhost:3000` and confirm the console loads, dashboard requests the backend, and no network errors occur.
-4. Database has seed data (counts from `skills/backend-writer/DATABASE.md` §9); `pnpm db:seed` can run twice without duplicates.
-5. Run checks:
+4. Database has seed data (counts from `skills/backend-writer/DATABASE.md` — `9. Seed Data`); `pnpm db:seed` can run twice without duplicates.
+5. Run checks (note `pnpm check` does not run `pnpm build`, so run both or the explicit set below):
 
 ```bash
-cd backend && pnpm typecheck && pnpm test && pnpm build
-cd frontend && pnpm typecheck && pnpm test && pnpm build && pnpm check:structure
+cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
+cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm check:structure && pnpm build
 cd .. && scripts/sync-agent-rules.sh --check
 ```
 
@@ -217,7 +221,7 @@ cd .. && scripts/sync-agent-rules.sh --check
 | Symptom | Cause | Fix |
 |---|---|---|
 | `docker compose` command not found | Docker/Compose not installed or not running | Install Docker Desktop/Compose v2 and start Docker |
-| Port 3000/4000/5432 in use | Another process uses port | Set `WEB_PORT`, `API_PORT` or `POSTGRES_PORT` in root `.env`, or stop conflicting process |
+| Port 3000/4000/5432/8081 in use | Another process uses port | Set `WEB_PORT`, `API_PORT`, `POSTGRES_PORT` or `ADMINER_PORT` in root `.env`, or stop conflicting process |
 | Backend can't connect to database | Wrong `DATABASE_URL`, Docker PostgreSQL container not ready, or host/port mismatch | Run `docker compose up -d db` and confirm healthy; for host-run backend use `localhost:5432`, inside Compose use injected host `db:5432`; verify credentials/port and run migrations |
 | Prisma client errors | Client not generated after install/schema change | Run `pnpm prisma:generate`; regenerate after schema edits |
 | Migration drift or missing tables | Migrations not applied | `pnpm prisma:migrate` locally or `pnpm prisma:deploy` in deploy/container; inspect migration state with `pnpm prisma status` (prisma migrate status) |

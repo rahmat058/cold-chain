@@ -9,9 +9,9 @@ description: Write PLAN.md (skills/plan-writer/PLAN.md) with a phased implementa
 
 | Document | Use it for |
 | --- | --- |
-| `skills/plan-writer/PLAN.md` | §1 goal, §2 architecture decision, §3 repository layout, §4 phases 0–7 and exit criteria, §5 time budget, §6 testing plan, §7 seed data, §8 error handling/observability, §9 AI coding workflow, §10 submission checklist, §11 known limitations. |
-| `skills/prd-writer/PRD.md` | Deadline, expected effort, TypeScript mandate, single-command Docker mandate, scope and constraints (§04), submission requirements (§05). |
-| `skills/prd-writer/PRD.md` | §4 FR-01 through FR-08, §5 non-functional requirements, §6 state models, §7 demo scenarios A–G, §8 success criteria. |
+| `skills/plan-writer/PLAN.md` | Requirement source `Reference: Implementation Plan` and current primary sections `1. Goal and Strategy`, `2. Phases Overview`, `3. Task Breakdown by Phase`, `6. Cross-Cutting Workstreams` (Testing plan, Error handling and observability), `9. AI Coding Agent Workflow`, `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`. |
+| `skills/prd-writer/PRD.md` | Deadline, expected effort, TypeScript mandate, single-command Docker mandate, scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 through FR-08), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`. |
 | `skills/api-spec-writer/API.md` | Endpoint/contract milestones and implementation notes used to sequence API work. |
 | `skills/backend-writer/DATABASE.md` | Schema, migration, capacity-accounting and transaction milestones. |
 

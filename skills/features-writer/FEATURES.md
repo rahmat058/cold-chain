@@ -1,24 +1,24 @@
 # ColdChain Pro — Feature Build Guide (skills/features-writer/FEATURES.md)
 
-> Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`, and `skills/prd-writer/PRD.md`.
+> Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
 > Current status: scaffold phase. Feature routes/controllers exist; unimplemented services throw `NOT_IMPLEMENTED` (501) until implemented. Do not mark a feature complete until verified.
 
 ## 1. Feature Map and Dependencies
 
-| ID | Feature | Priority | Depends on | Backend module | Frontend surface |
-|---|---|---|---|---|---|
-| F-01 | Truck management and derived capacity | High | F-00 shared primitives | `backend/src/features/trucks/` | Trucks list + create/edit |
-| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash) | High | — | `backend/src/shared/`, `bootstrap/` | Error handling in services |
-| F-03 | Atomic split booking engine | High | F-01, F-02 | `backend/src/features/bookings/` | Bookings list + booking form |
-| F-04 | Durable idempotent booking requests | High | F-02, F-03 | `backend/src/features/bookings/` | Booking form result/conflict handling |
-| F-05 | Emergency creation + affected cargo | High | F-01, F-03 | `backend/src/features/emergencies/` | Emergencies list + create + detail |
-| F-06 | Deterministic rescue planner | High | F-01, F-05 | `backend/src/features/rescue/` | Emergency detail generation + plan detail |
-| F-07 | Conflict-safe rescue approval/rejection | High | F-04, F-06 | `backend/src/features/rescue/` | Plan detail approve/reject |
-| F-08 | Append-only audit trail | High | F-02 | `backend/src/features/audit/` | Audit log list |
-| F-09 | Dashboard overview KPIs | Medium | F-01, F-03, F-05, F-06 | `backend/src/features/dashboard/` | Dashboard overview |
-| F-10 | Operations console screens (all screens) | High | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | — | All operations pages/shell |
-| F-11 | Health and readiness | High | F-00 | `backend/src/features/health/` | Service monitoring |
+| ID | Feature | Priority | Est. effort | Depends on | Backend module | Frontend surface |
+|---|---|---|---|---|---|---|
+| F-01 | Truck management and derived capacity | High | 25 min | F-02 shared primitives | `backend/src/features/trucks/` | Trucks list + create/edit |
+| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash) | High | 15 min | — | `backend/src/shared/`, `bootstrap/` | Error handling in services |
+| F-03 | Atomic split booking engine | High | 40 min | F-01, F-02 | `backend/src/features/bookings/` | Bookings list + booking form |
+| F-04 | Durable idempotent booking requests | High | 20 min | F-02, F-03 | `backend/src/features/bookings/` | Booking form result/conflict handling |
+| F-05 | Emergency creation + affected cargo | High | 25 min | F-01, F-03 | `backend/src/features/emergencies/` | Emergencies list + create + detail |
+| F-06 | Deterministic rescue planner | High | 30 min | F-01, F-05 | `backend/src/features/rescue/` | Emergency detail generation + plan detail |
+| F-07 | Conflict-safe rescue approval/rejection | High | 20 min | F-04, F-06 | `backend/src/features/rescue/` | Plan detail approve/reject |
+| F-08 | Append-only audit trail | High | 10 min | F-02 | `backend/src/features/audit/` | Audit log list |
+| F-09 | Dashboard overview KPIs | Medium | 10 min | F-01, F-03, F-05, F-06 | `backend/src/features/dashboard/` | Dashboard overview |
+| F-10 | Operations console screens (all screens) | High | 65 min | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | — | All operations pages/shell |
+| F-11 | Health and readiness | High | 10 min | F-02 | `backend/src/features/health/` | Service monitoring |
 
 Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -> F-09; F-10 wires screens as contracts stabilize; F-11 already scaffolded and must remain green.
 
@@ -44,7 +44,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 - Trucks list screen with search/status filter, table (truck number, status, temp zones, origin -> destination, allocated/available capacity), loading/empty/error states, create action.
 - Truck create/edit form with validation errors, pending disable state, success refresh (TanStack Query invalidation). Use service layer (`services/trucks/`) -> HTTP service; no direct HTTP in components. Use existing design tokens/components; register new components in `frontend/skill-docs/04-components.md`.
 
-**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` §8 (trucks table, forms, chips, status colors with labels/icons).
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` (trucks table, forms, chips, status colors with labels/icons).
 
 **Testing checklist:**
 - Unit: unique truck number, positive capacity, temperature range validation, availability rules, capacity aggregation with active/released allocations and rescue reservations.
@@ -77,7 +77,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:** Bookings list/filter, booking form with shipment fields + idempotency key, submit pending state, display allocations (truck numbers and pallet counts, `totalAllocated`), conflict alerts in plain language, cancel confirmation; refresh booking/truck capacity queries after mutation.
 
-**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` §8 booking form/list, forms/alerts/tables.
+**UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` for booking form/list, forms/alerts/tables.
 
 **Testing checklist:**
 - Unit: allocation distribution ordering/tie-break; temperature compatibility boundaries; capacity aggregation; canonical hash.
@@ -127,7 +127,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` alerts/severity, tables, forms, emergency detail layout.
 
 **Testing checklist:**
-- Unit: policy mapping for types, validation McGu severity/type validation, input rejection.
+- Unit: policy mapping for emergency types, severity/type validation, input rejection.
 - Integration (real PostgreSQL): creation atomicity, truck status change, affected shipments matched to active allocations, audit entries; truck out-of-service excluded from rescue candidates.
 - UI: validation and error states; no success on failure.
 
@@ -188,7 +188,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 - Integration (real PostgreSQL): approval creates destination reservations and releases/transfers source once; two concurrent approvals -> one success + one `409 RESCUE_PLAN_ALREADY_PROCESSED`; approval retry no duplicate dispatch; capacity change conflict; rejected plan cannot be approved; audit entries; total active allocations never double count.
 - UI: pending/reject reason/conflict/success states; accessible controls.
 
-**User flow:** Open pending plan -> approve -> plan becomes `DISPATCHED`, capacity updated, audit event written. Second concurrent dispatcher receives `ELA conflict.
+**User flow:** Open pending plan -> approve -> plan becomes `DISPATCHED`, capacity updated, audit event written. Second concurrent dispatcher receives `409 RESCUE_PLAN_ALREADY_PROCESSED`.
 
 ## 9. F-08 Append-only audit trail
 
@@ -206,9 +206,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 10. F-09 Dashboard overview
 
-**Scope:** `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from DB, never hardcoded.
-
-- All values derived from database state; never hardcoded.
+**Scope:** `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
 
 **Backend steps:** `dashboard.model.ts` aggregate queries; `dashboard.service.ts` compose metrics using capacity helper; controller/router thin. Ensure numbers match truck capacity endpoint ledger.
 
@@ -218,7 +216,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 11. F-10 Frontend operations console (integration across features)
 
-**Scope:** All required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` §8, wired to the real backend.
+**Scope:** All required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`, wired to the real backend.
 
 **Screens and route/section mapping:**
 1. Dashboard overview.
@@ -239,11 +237,11 @@ No login/signup/auth screens.
 - Accessibility: semantic markup, visible focus, labels, `alt`, accessible names on icon-only buttons, status label/icon not color alone, reduced motion.
 - Ensure each screen is lazy-loadable/isolated; no page imports another page; no React in services/utils/store.
 
-**UI refs:** `frontend/skill-docs/design-system-writer/DESIGN.md` §7–10; `frontend/skill-docs/04-components.md` existing registry; `frontend/skill-docs/06-services.md`.
+**UI refs:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `7. Reusable UI Components` through `10. Accessibility Requirements`; `frontend/skill-docs/04-components.md` existing registry; `frontend/skill-docs/06-services.md`.
 
 **Testing checklist per screen:** render loading/empty/error/filled; form validation and pending disable; mutation success refreshes data; conflict error displayed; keyboard navigation/focus; responsive breakpoints; no color-only status; `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
-**User flows:** End-to-end demo flows A–G from `skills/prd-writer/PRD.md` §12 exercised through the UI.
+**User flows:** End-to-end demo flows A–G from `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)` — exercised through the UI.
 
 ## 12. F-11 Health and readiness
 

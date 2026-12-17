@@ -104,7 +104,7 @@ CONTEXT:
 Use PRD.md, DESIGN.md, ARCHITECTURE.md, DATABASE.md, API.md, AGENTS.md, PLAN.md, SETUP.md and FEATURES.md as the source of truth.
 
 TASK:
-Create BACKEND.md with detailed implementation guide for database and backend development of this project.
+Create DATABASE.md with detailed implementation guide for database and backend development of this project.
 
 Include:
 - Database schema design with detailed table structures (fields, types, relationships)
@@ -127,7 +127,7 @@ RULES:
 Make the guide detailed, practical and easy to follow for a developer. Use clear headings, code blocks for important commands or schema examples, and diagrams where helpful. Do not include full frontend code, only backend and database implementation details. Keep it aligned with all previous documents and ensure consistency.
 
 OUTPUT:
-Return only clean Markdown ready to save as BACKEND.md.
+Return only clean Markdown ready to save as `skills/backend-writer/DATABASE.md`.
 
 ---
 

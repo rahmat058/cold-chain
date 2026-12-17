@@ -58,7 +58,7 @@ Append-only through application code for truck changes, booking create/cancel, a
 
 ## Error and transaction rules
 
-- Use `appError(code, message, details?)` only with codes in `skills/api-spec-writer/API.md` §11. `NOT_IMPLEMENTED` is scaffold-only; remove as features land.
+- Use `appError(code, message, details?)` only with codes in `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue). `NOT_IMPLEMENTED` is scaffold-only; remove as features land.
 - Never expose raw DB/SQL errors; log structured errors in shared middleware.
 - Bounded retries only for safe transient conflicts; no retry of external side effects (none exist).
 - No in-memory idempotency/capacity; no SQLite/mocks for transaction/concurrency behavior.

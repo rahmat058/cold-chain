@@ -15,7 +15,7 @@ These rules apply to every coding agent and every folder in this repository.
 
 ## Scope boundaries
 
-- Core logic only. Do not build authentication, signup, login, JWT, RBAC, payments, notifications, Kafka, Redis, microservices or paid AI APIs.
+- Core logic only. Do not build authentication, signup, login, JWT, RBAC, user management, payments, notifications, real ERP/IoT, live GPS/traffic routing, cloud storage, analytics, Kafka, Redis, message brokers, microservices or paid AI APIs.
 - Keep the prototype deterministic and local. Rescue planning is a local heuristic, not a trained model.
 - All repository content, comments, docs and commit messages stay in English.
 - Preserve the real agent logs in `git-log.md` as required by the assignment. Never rewrite them to look cleaner.
@@ -24,8 +24,8 @@ These rules apply to every coding agent and every folder in this repository.
 
 Run the checks for the folder you changed:
 
-- Frontend: `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure` (or `pnpm check`).
-- Backend: `pnpm typecheck`, `pnpm test`, `pnpm build` (or `pnpm check`); use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging.
+- Frontend: `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm check:structure`. `pnpm check` runs typecheck + lint + format:check + test + check:structure, but not `build`; run `pnpm build` too.
+- Backend: `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`; use `backend/skill-docs/templates/checklist.md` and `skills/testing-writer/TESTING.md` / `skills/debugging-writer/DEBUGGING.md` for verification/debugging. `pnpm check` runs typecheck + format:check + test, but not `build`; run `pnpm build` too.
 - Concurrency and transaction behaviour must be verified against PostgreSQL, never SQLite or mocks.
 - Do not claim a feature works unless it was actually run and verified.
 - A UI mutation must call the real backend. No fake success states.

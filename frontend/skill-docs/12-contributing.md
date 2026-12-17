@@ -41,7 +41,7 @@ The step list every feature follows, human or agent.
 | 2    | layers                                                                    | page under `components/pages/operations/Trucks/`; organisms/atoms as needed                        |
 | 3    | `frontend/skill-docs/templates/`                                          | copy page, organism/atom, service, query-state, test templates                                     |
 | 4    | `components/pages/operations/Trucks/`                                     | `Trucks.Layout.tsx`, styles, types, tests, services, `index.ts`; barrels updated                   |
-| 5    | `Trucks.Types.ts` + `services/trucks/trucks.types.ts`                     | truck/temperature-zone types aligned with API spec §3                                              |
+| 5    | `Trucks.Types.ts` + `services/trucks/trucks.types.ts`                     | truck/temperature-zone types aligned with API spec — `3. Trucks`                                   |
 | 6    | `services/trucks/trucks.service.ts`                                       | `listTrucks`, `createTruck`, `updateTruck` using `http`                                            |
 | 7    | `Trucks.Layout.tsx`                                                       | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states                  |
 | 8    | `src/app/trucks/page.tsx`                                                 | thin Next.js route entry importing `.Trucks` page                                                  |
