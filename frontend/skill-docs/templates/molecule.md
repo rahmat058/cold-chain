@@ -2,9 +2,9 @@
 
 Path: `src/components/molecules/X/`
 
-Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`
+Files: `X.Component.tsx`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`. No `X.Styles.module.css`; style with Tailwind token utilities.
 
-A molecule combines atoms. It never calls a service and never reads a mock/store. Use tokens from `frontend/skill-docs/03-design-tokens.md`; no hex or magic spacing.
+A molecule combines atoms. It never calls a service and never reads a mock/store. Use Tailwind utility classes backed by tokens from `frontend/skill-docs/03-design-tokens.md`; no CSS Modules, arbitrary hex or magic spacing.
 
 ## X.Types.ts
 
@@ -32,13 +32,12 @@ export interface XProps {
  * States: default, hover, focus, disabled, pending
  */
 import { Button } from '@/components/atoms'
+import { cn } from '@/utils/ClassNames.Utils'
 import type { XProps } from './X.Types'
-import styles from './X.Styles.module.css'
 
 export function X({ children, variant = 'primary', disabled, onAction, className }: XProps) {
-  const classes = [styles.root, className].filter(Boolean).join(' ')
   return (
-    <div className={classes}>
+    <div className={cn('flex items-center gap-2', className)}>
       <Button variant={variant === 'primary' ? 'primary' : 'secondary'} disabled={disabled} onClick={onAction}>
         {children}
       </Button>
@@ -47,16 +46,9 @@ export function X({ children, variant = 'primary', disabled, onAction, className
 }
 ```
 
-## X.Styles.module.css
+## Styling pattern
 
-```css
-/* Tokens only. No hex, no magic numbers. */
-.root {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-```
+Use Tailwind utilities from the `@theme` tokens in `src/styles/globals.css` (for example `flex items-center gap-2 rounded-md border border-border bg-surface p-4`). Never create CSS Module or separate stylesheet files; merge conditional/override classes with `cn()` from `@/utils/ClassNames.Utils`.
 
 ## X.Tests.tsx
 

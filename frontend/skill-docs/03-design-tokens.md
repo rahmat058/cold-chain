@@ -1,6 +1,6 @@
 # Design tokens
 
-Tokens are the only place a raw visual value lives. A component asks for a token or CSS variable, never for a hardcoded hex color or magic number.
+Tokens are the only place a raw visual value lives. Tailwind CSS v4 reads these tokens from the `@theme` block in `src/styles/globals.css`, so components use token-backed Tailwind utility classes (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-lg`) instead of CSS Modules, hardcoded hex colors or magic numbers.
 
 Design assignment source: the full Cold-Chain UI design style guide is embedded in `frontend/skill-docs/design-system-writer/DESIGN.md` (reference section) with assets in `frontend/skill-docs/design-system-writer/assets/`. This document is the frontend implementation guardrail for those tokens.
 
@@ -17,7 +17,8 @@ Design assignment source: the full Cold-Chain UI design style guide is embedded 
 | `src/styles/tokens/breakpoints.ts` | mobile, tablet, desktop widths                            |
 | `src/styles/tokens/zIndex.ts`      | stacking order                                            |
 | `src/styles/tokens/index.ts`       | one import point                                          |
-| `src/styles/globals.css`           | CSS custom properties for light/dark themes               |
+| `src/styles/globals.css`           | Tailwind import, `@theme` tokens and light/dark variables |
+| `postcss.config.mjs`               | Tailwind v4 PostCSS plugin (`@tailwindcss/postcss`)       |
 
 ## Color tokens
 
@@ -125,15 +126,33 @@ Preserve critical alerts and booking actions at every breakpoint. Never hide tem
 
 ## How a component reads a token
 
-CSS Modules use CSS variables from `globals.css`:
+Use Tailwind utility classes generated from the `@theme` tokens in `globals.css`. Do not create `X.Styles.module.css` files:
 
-```css
-.root {
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4);
-  color: var(--color-text-primary);
+```tsx
+import { cn } from '@/utils/ClassNames.Utils'
+
+export function Card({ className }: { className?: string }) {
+  return <div className={cn('rounded-lg border border-border bg-surface p-4 text-text-primary', className)} />
 }
+```
+
+Common token utility mapping:
+
+- Colors: `bg-surface`, `bg-canvas`, `bg-brand-600`, `text-text-primary`, `text-text-secondary`, `text-success`, `text-warning`, `text-danger`, `border-border`, `bg-navy-900`
+- Spacing: `p-1`..`p-16` (4 px scale: `p-1` = 4 px, `p-4` = 16 px)
+- Radius: `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`, `rounded-full`
+- Typography: `text-xs`, `text-sm`, `text-md`, `text-lg`, `text-xl`, `text-display`, `font-medium`, `font-semibold`, `font-bold`, `leading-tight`
+- Shadows: `shadow-card`, `shadow-popover`
+
+Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwind-merge`) so conflicting utilities resolve correctly:
+
+```tsx
+const variantClasses = {
+  primary: 'bg-brand-600 text-text-on-brand hover:bg-brand-700',
+  secondary: 'border-border bg-surface text-text-primary hover:border-brand-500',
+} as const
+
+<button className={cn('rounded-md px-4 py-2 font-semibold', variantClasses[variant], className)} />
 ```
 
 TypeScript imports token objects only when computing a runtime value, for example a chart width:
@@ -159,20 +178,22 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 
 ## Hard rules
 
-| Rule                                    | Why                                        |
-| --------------------------------------- | ------------------------------------------ |
-| No hex in `X.Styles.module.css`         | fails review (`13-review-checklist.md`)    |
-| No magic numbers for spacing            | use the 4 px token scale                   |
-| No new color without a token            | one token change updates the whole app     |
-| Inline `style` only for a runtime value | a width from data cannot live in a class   |
-| Component never imports `globals.css`   | only `src/index.css` imports it            |
-| Status never color-only                 | pair with readable label and/or icon       |
-| Reuse existing components/tokens        | no one-off styling or duplicate primitives |
+| Rule                                      | Why                                                |
+| ----------------------------------------- | -------------------------------------------------- |
+| Tailwind utilities only; no `.module.css` | project styling pattern is Tailwind CSS v4         |
+| No arbitrary hex utilities (`bg-[#...]`)  | use token utilities from `@theme`                  |
+| No magic spacing (`p-[13px]`)             | use the 4 px token scale (`p-1`..`p-16`)           |
+| No new color without a token              | add it to `@theme` + TS tokens; one source updates |
+| Use `cn()` for conditional/merged classes | avoids conflicting utilities and manual joins      |
+| Inline `style` only for a runtime value   | a width from data cannot live in a utility class   |
+| Component never imports `globals.css`     | only `src/index.css` imports it                    |
+| Status never color-only                   | pair with readable label and/or icon               |
+| Reuse existing components/tokens          | no one-off styling or duplicate primitives         |
 
 ## Add a token
 
 1. Add the value to the matching file in `src/styles/tokens`.
 2. Export it from `src/styles/tokens/index.ts`.
-3. If it must react to the theme, add a CSS variable in `globals.css` for both themes.
+3. Add the matching theme variable to `@theme` in `src/styles/globals.css`; if it must react to the theme, override it in `[data-theme='dark']`.
 4. Update this doc and `DESIGN.md` if the design guardrail changes.
 5. Review `frontend/skill-docs/13-review-checklist.md` and run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.

@@ -42,8 +42,8 @@ No login/signup/auth screens exist; authentication is out of scope.
 ## Component guardrails
 
 - Check this registry first; reuse an existing atom/molecule/organism before creating a new one.
-- Every component folder has `index.ts`, `X.Component.tsx` (or `X.Layout.tsx` for pages), `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts`.
-- Tokens only: no hex colors or magic spacing in styles; follow `frontend/skill-docs/03-design-tokens.md` and `frontend/skill-docs/design-system-writer/DESIGN.md`.
+- Every component folder has `index.ts`, `X.Component.tsx` (or `X.Layout.tsx` for pages), `X.Types.ts`, `X.Tests.ts`. No separate CSS Module or stylesheet file.
+- Style with Tailwind CSS utility classes mapped from design-token theme variables (`@theme` in `src/styles/globals.css`); no arbitrary hex colors or magic spacing. Use `cn()` from `@/utils/ClassNames.Utils` for conditional/merged classes. Follow `frontend/skill-docs/03-design-tokens.md` and `frontend/skill-docs/design-system-writer/DESIGN.md`.
 - Status must include a label and/or icon in addition to color; use the temperature/operational status mapping.
 - Components never call HTTP directly and never hold mock objects; data enters through page/domain services.
 - Every data view handles loading, empty, error, pending, conflict and filled states; buttons disable while requests are pending.

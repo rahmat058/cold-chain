@@ -12,5 +12,6 @@
   "printWidth": 120,
   "htmlWhitespaceSensitivity": "ignore",
   "singleAttributePerLine": false,
-  "plugins": ["prettier-plugin-css-order"]
+  "plugins": ["prettier-plugin-css-order", "prettier-plugin-tailwindcss"],
+  "tailwindStylesheet": "./src/styles/globals.css"
 }

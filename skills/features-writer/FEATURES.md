@@ -247,7 +247,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 - Follow `frontend/skill-docs/01-architecture.md`: layer direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; lowercase layer folders; PascalCase component folders; barrels and `@/` alias.
 - Components/pages never call HTTP; use page `X.Services.ts` -> `services/<domain>/<domain>.service.ts` -> `services/http/http.service.ts`; keep API types aligned with backend contracts.
 - Use TanStack Query for server state; invalidate/refetch affected queries after mutations; local state for form input.
-- Use design tokens only (no hex in `*.Styles.module.css`); 4px spacing scale; reusable components; register new components/services/pages in `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` in same change.
+- Use Tailwind CSS v4 token utilities only (no `*.module.css` files, no arbitrary hex/spacing); 4px spacing scale; `cn()` for conditional classes; reusable components; register new components/services/pages in `frontend/skill-docs/04-components.md`, `06-services.md`, `11-roadmap.md` in same change.
 - Handle loading/empty/error/pending/conflict/success states on every screen; disable buttons while pending; show conflict messages plainly; never fake success.
 - Accessibility: semantic markup, visible focus, labels, `alt`, accessible names on icon-only buttons, status label/icon not color alone, reduced motion.
 - Ensure each screen is lazy-loadable/isolated; no page imports another page; no React in services/utils/store.

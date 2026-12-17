@@ -16,19 +16,19 @@ Use this before a merge or before calling a task done.
 | page filenames              | a page `.tsx` file is not `X.Layout.tsx`                                      |
 | test file present           | component or page folder has no `X.Tests.ts(x)`                               |
 | no `any`                    | `.ts`/`.tsx` file contains `: any`, `as any` or `<any>`                       |
-| styles filename             | `*.styles.ts` exists instead of `X.Styles.module.css`                         |
+| no CSS Module file          | `*.module.css` or a separate stylesheet exists instead of Tailwind classes    |
 | registry row                | component or page folder has no row in `frontend/skill-docs/04-components.md` |
 
 ## Naming
 
-| Check            | Fails when                                                           |
-| ---------------- | -------------------------------------------------------------------- |
-| component suffix | `Button.tsx` instead of `Button.Component.tsx`                       |
-| styles suffix    | `Button.styles.ts` instead of `Button.Styles.module.css`             |
-| page files       | `Trucks.tsx` instead of `Trucks.Layout.tsx`                          |
-| service module   | `services/HttpService.ts` instead of `services/http/http.service.ts` |
-| folder casing    | `Molecules/` instead of `molecules/`                                 |
-| route segment    | `TrucksPage.tsx` instead of `src/app/trucks/page.tsx`                |
+| Check            | Fails when                                                                |
+| ---------------- | ------------------------------------------------------------------------- |
+| component suffix | `Button.tsx` instead of `Button.Component.tsx`                            |
+| style files      | `Button.module.css` instead of Tailwind classes in `Button.Component.tsx` |
+| page files       | `Trucks.tsx` instead of `Trucks.Layout.tsx`                               |
+| service module   | `services/HttpService.ts` instead of `services/http/http.service.ts`      |
+| folder casing    | `Molecules/` instead of `molecules/`                                      |
+| route segment    | `TrucksPage.tsx` instead of `src/app/trucks/page.tsx`                     |
 
 ## Typing and validation
 
@@ -41,14 +41,16 @@ Use this before a merge or before calling a task done.
 
 ## Styling and design guardrails
 
-| Check                     | Fails when                                                                            |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| no hex                    | `#1a1a1a` in a `.Styles.module.css`                                                   |
-| tokens only               | `padding: 13px` outside the 4 px token scale                                          |
-| design guardrail followed | component ignores `frontend/skill-docs/03-design-tokens.md` or assignment `DESIGN.md` |
-| status not color-only     | temperature/operation status shown only by color, no label/icon                       |
-| theme/focus               | dark variables break contrast or keyboard focus has no visible outline                |
-| responsive behavior       | critical capacity/temperature hidden on mobile                                        |
+| Check                     | Fails when                                                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------- |
+| Tailwind only             | a `*.module.css` file, inline `<style>`, or separate stylesheet is used                       |
+| no arbitrary hex          | `bg-[#1a1a1a]` or `text-[#333]` instead of a theme token utility                              |
+| tokens only               | arbitrary spacing like `p-[13px]` outside the 4 px token scale                                |
+| class merging             | conditional classes joined by string concat instead of `cn()` from `@/utils/ClassNames.Utils` |
+| design guardrail followed | component ignores `frontend/skill-docs/03-design-tokens.md` or assignment `DESIGN.md`         |
+| status not color-only     | temperature/operation status shown only by color, no label/icon                               |
+| theme/focus               | dark variables break contrast or keyboard focus has no visible outline                        |
+| responsive behavior       | critical capacity/temperature hidden on mobile                                                |
 
 ## Data and state
 

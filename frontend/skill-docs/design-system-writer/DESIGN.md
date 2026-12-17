@@ -19,7 +19,7 @@ Brand: `ColdChain Pro`, geometric sans-serif wordmark with a simple snowflake ma
 
 ## 2. Color Tokens
 
-These are the implementation-ready starting tokens. Source file: `frontend/src/styles/tokens/colors.ts` and CSS custom properties in `frontend/src/styles/globals.css`. Components must use tokens/CSS variables only; no hex values in `*.Styles.module.css` (enforced by review per `frontend/skill-docs/13-review-checklist.md`).
+These are the implementation-ready starting tokens. Source files: `frontend/src/styles/tokens/colors.ts` and the `@theme` block in `frontend/src/styles/globals.css` (consumed by Tailwind CSS v4). Components must use Tailwind token utilities only; no `*.module.css` files or arbitrary hex utilities (enforced by review per `frontend/skill-docs/13-review-checklist.md`).
 
 | Token                  | Hex       | Usage                                   |
 | ---------------------- | --------- | --------------------------------------- |
@@ -86,7 +86,7 @@ Use sentence case for headings and navigation. Never shrink critical operational
 
 ## 4. Spacing and Layout System
 
-Use the 4 px base spacing scale only; no hardcoded raw spacing in module CSS.
+Use the 4 px base spacing scale only through Tailwind spacing utilities (`p-1`, `p-2`, `p-4`, `gap-4`, ...); no arbitrary spacing values.
 
 | Token      | Value |
 | ---------- | ----: |
@@ -246,7 +246,7 @@ Animations: subtle transitions only (hover/focus, skeleton shimmer, drawer); res
 
 ## 11. Implementation Guardrails
 
-- Keep design tokens in `frontend/src/styles/tokens/*` and CSS variables in `frontend/src/styles/globals.css`; no hex in module CSS.
+- Keep design tokens in `frontend/src/styles/tokens/*` and the Tailwind `@theme` block in `frontend/src/styles/globals.css`; style components with Tailwind token utilities, never CSS Modules or arbitrary hex values.
 - Build reusable components instead of one-off styling; register component folders in `frontend/skill-docs/04-components.md`.
 - Follow layer import direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages` and the `@/` alias.
 - Use real backend data; show loading/empty/error/success/warning/critical states from real API responses.

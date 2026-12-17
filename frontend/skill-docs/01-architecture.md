@@ -18,7 +18,7 @@ Server Components are the default. Add `"use client"` only where hooks, local st
 ## One direction only
 
 ```
-styles/tokens
+styles/tokens -> Tailwind `@theme` tokens
     |
     v
   atoms  ->  molecules  ->  organisms  ->  templates  ->  pages

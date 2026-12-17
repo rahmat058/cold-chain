@@ -3,7 +3,6 @@
 import { useState } from 'react'
 import { Dashboard } from '@/components/pages'
 import { MainLayout, type OperationsSection } from '@/components/templates'
-import styles from './Console.Styles.module.css'
 
 const sectionTitles: Record<OperationsSection, string> = {
   overview: 'Operations overview',
@@ -22,9 +21,13 @@ export default function OperationsConsolePage() {
       {active === 'overview' ? (
         <Dashboard />
       ) : (
-        <section className={styles.placeholder} aria-labelledby="placeholder-title">
-          <h1 id="placeholder-title">{sectionTitles[active]}</h1>
-          <p>This screen is scaffolded from the PRD and will be wired in the frontend phase.</p>
+        <section className="rounded-lg border border-border bg-surface p-6" aria-labelledby="placeholder-title">
+          <h1 id="placeholder-title" className="mb-2 text-display leading-tight">
+            {sectionTitles[active]}
+          </h1>
+          <p className="m-0 text-text-secondary">
+            This screen is scaffolded from the PRD and will be wired in the frontend phase.
+          </p>
         </section>
       )}
     </MainLayout>

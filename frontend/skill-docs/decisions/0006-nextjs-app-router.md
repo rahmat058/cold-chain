@@ -18,7 +18,7 @@ Use **Next.js latest (16.5.2) App Router + React 19 + TypeScript**:
 | Providers           | `src/app/providers.tsx` holds client-side TanStack Query provider                                                   |
 | Server/client split | Server Components by default; add `"use client"` only when hooks/local state/TanStack Query/browser APIs are needed |
 | Server state        | TanStack Query; local component state for forms/UI; no Redux/slices/sagas                                           |
-| Styling             | CSS Modules + tokens (`src/styles/tokens/*` + `globals.css`)                                                        |
+| Styling             | Tailwind CSS v4 + tokens (`@theme` in `globals.css`, `src/styles/tokens/*`)                                         |
 | Runtime             | Next.js standalone server in Docker on port 3000 (mapped to `WEB_PORT`)                                             |
 
 Route entries stay thin and import page folders from `components/pages/operations/`. Each screen handles loading, empty, error, filled, pending and conflict states from the real backend.

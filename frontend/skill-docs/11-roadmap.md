@@ -4,13 +4,13 @@ The frontend runs on **Next.js latest (16.5.2) App Router** + React 19 + TypeScr
 
 ## Configured now
 
-| Need                | Tool                                                 | Location                                                                                                       |
-| ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Framework / routing | Next.js latest App Router                            | `src/app/`                                                                                                     |
-| Server state        | TanStack Query                                       | `src/app/providers.tsx`, page/domain services                                                                  |
-| Styling             | CSS Modules + design tokens + assignment style guide | `src/styles/`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
-| Tests               | Vitest + Testing Library                             | `vitest.config.ts`, `src/test/*`                                                                               |
-| HTTP boundary       | Axios `http` wrapper with typed `ApiError`           | `src/services/http/`                                                                                           |
+| Need                | Tool                                                     | Location                                                                                                                             |
+| ------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Framework / routing | Next.js latest App Router                                | `src/app/`                                                                                                                           |
+| Server state        | TanStack Query                                           | `src/app/providers.tsx`, page/domain services                                                                                        |
+| Styling             | Tailwind CSS v4 + design tokens + assignment style guide | `src/styles/`, `postcss.config.mjs`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
+| Tests               | Vitest + Testing Library                                 | `vitest.config.ts`, `src/test/*`                                                                                                     |
+| HTTP boundary       | Axios `http` wrapper with typed `ApiError`               | `src/services/http/`                                                                                                                 |
 
 No Redux/store/saga is planned. Forms use local state + Zod validation and the service/TanStack Query mutation pattern.
 

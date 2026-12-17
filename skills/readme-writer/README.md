@@ -55,14 +55,14 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 
 ## Tech stack
 
-| Layer    | Choice                                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------ |
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Axios, CSS Modules with design tokens |
-| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                        |
-| Database | PostgreSQL 16                                                                                                      |
-| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                  |
-| Runtime  | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000                         |
-| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                            |
+| Layer    | Choice                                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Axios, Tailwind CSS v4 with design tokens |
+| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                            |
+| Database | PostgreSQL 16                                                                                                          |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                      |
+| Runtime  | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000                             |
+| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                |
 
 ## Folder structure
 
@@ -261,7 +261,7 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 - Stay within assignment scope; do not invent endpoints/fields/states/screens.
 - Keep TypeScript strict with no `any`; validate external input with Zod; use standard envelopes and documented error codes.
 - Backend feature pattern: router/controller/validation/service/model/types under `backend/src/features/<feature>/`; business invariants in services/DB transactions.
-- Frontend layer rules: one-way imports `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; `services/http` is the only network layer; tokens only (no hex in module CSS); update component/service registries/docs in the same change.
+- Frontend layer rules: one-way imports `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; `services/http` is the only network layer; Tailwind CSS v4 token utilities only (no `.module.css` files, no arbitrary hex); update component/service registries/docs in the same change.
 - Tests: concurrency/transaction behavior verified against PostgreSQL; unit tests for domain helpers and planner. Run all checks before claiming done.
 - English only in repository content; never commit secrets or edit generated agent adapters by hand.
 

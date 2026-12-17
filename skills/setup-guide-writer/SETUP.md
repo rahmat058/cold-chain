@@ -18,7 +18,7 @@ No paid API keys, external SaaS accounts, Kafka, Redis or MCP servers are requir
 ## 2. Recommended Development Environment
 
 - Editor: VS Code (or any TypeScript-aware IDE) with ESLint/TypeScript support (use workspace settings; no committed secrets).
-- Recommended extensions: TypeScript, Prisma, Docker, Vitest, CSS Modules support, PostgreSQL client.
+- Recommended extensions: TypeScript, Prisma, Docker, Vitest, Tailwind CSS IntelliSense, PostgreSQL client.
 - Terminal: use repo root for Compose/scripts; run package commands inside `backend/` and `frontend/`.
 - Browser dev tools for frontend/network checks; `curl` or an API client for backend checks.
 - Git: do not commit `.env`, `.env.test`, `node_modules`, `dist`, logs or volumes (already ignored).
@@ -229,7 +229,7 @@ cd .. && scripts/sync-agent-rules.sh --check
 | Seed duplicates or fails on rerun           | Seed not idempotent or stale DB state                                              | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion                                                                          |
 | `501 NOT_IMPLEMENTED` from feature route    | Route scaffold not yet implemented                                                 | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success                                                                           |
 | CORS errors in browser                      | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL`          | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart                                                                                     |
-| Frontend structure/token rules fail review  | Naming/layer/import violation or hex color in module CSS                           | Follow `frontend/skill-docs/05-naming-conventions.md` and `frontend/skill-docs/13-review-checklist.md`, use tokens only, fix imports                                                 |
+| Frontend structure/token rules fail review  | Naming/layer/import violation, `.module.css` file or arbitrary hex utility         | Follow `frontend/skill-docs/05-naming-conventions.md` and `frontend/skill-docs/13-review-checklist.md`, use Tailwind token utilities, fix imports                                    |
 | Adapter check fails                         | Generated agent files out of date                                                  | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters                                                                                                                |
 | Agent/Prisma credential accidentally staged | `.env` committed or force-added                                                    | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files                                                                                |
 

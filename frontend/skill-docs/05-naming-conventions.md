@@ -7,7 +7,6 @@ One table. No exceptions.
 | Kind                | Pattern                                            | Example                                                             |
 | ------------------- | -------------------------------------------------- | ------------------------------------------------------------------- |
 | Component           | `X.Component.tsx`                                  | `Button.Component.tsx`                                              |
-| Styles              | `X.Styles.module.css`                              | `Button.Styles.module.css`                                          |
 | Types               | `X.Types.ts`                                       | `Badge.Types.ts`                                                    |
 | Tests               | `X.Tests.ts` or `X.Tests.tsx` when JSX is rendered | `Button.Tests.tsx`                                                  |
 | Organism data       | `X.Service.ts`                                     | `KpiRow.Service.ts`                                                 |
@@ -45,7 +44,6 @@ Page folders drop `Services.ts` when they have no data, and drop `Parts/` when t
 | ------------ | --------------------------------------------------------------- |
 | `.Component` | the file that renders                                           |
 | `.Layout`    | the page/screen shell                                           |
-| `.Styles`    | styles can be swapped without touching markup                   |
 | `.Types`     | props and API shapes are readable without opening the component |
 | `.Tests`     | a test sits next to its target                                  |
 | `.Service`   | makes the data call obvious in a tree view                      |
@@ -53,17 +51,17 @@ Page folders drop `Services.ts` when they have no data, and drop `Parts/` when t
 
 ## Anti patterns
 
-| Wrong                           | Right                                             |
-| ------------------------------- | ------------------------------------------------- |
-| `Button.tsx`                    | `Button.Component.tsx`                            |
-| `button.styles.ts`              | `Button.Styles.module.css`                        |
-| `components/button/index.tsx`   | `components/atoms/Button/index.ts`                |
-| `services/HttpService.ts`       | `services/http/http.service.ts`                   |
-| `hooks/useActor.ts`             | `hooks/useActor/useActor.ts`                      |
-| `pages/Dashboard/Dashboard.tsx` | `pages/operations/Dashboard/Dashboard.Layout.tsx` |
-| `TruckPage.Component.tsx`       | `Trucks.Layout.tsx`                               |
-| `src/app/TrucksPage.tsx`        | `src/app/trucks/page.tsx`                         |
-| `Dashboard.Slice.ts`            | TanStack Query hook in the page/component         |
+| Wrong                           | Right                                              |
+| ------------------------------- | -------------------------------------------------- |
+| `Button.tsx`                    | `Button.Component.tsx`                             |
+| `Button.module.css`             | Tailwind utility classes in `Button.Component.tsx` |
+| `components/button/index.tsx`   | `components/atoms/Button/index.ts`                 |
+| `services/HttpService.ts`       | `services/http/http.service.ts`                    |
+| `hooks/useActor.ts`             | `hooks/useActor/useActor.ts`                       |
+| `pages/Dashboard/Dashboard.tsx` | `pages/operations/Dashboard/Dashboard.Layout.tsx`  |
+| `TruckPage.Component.tsx`       | `Trucks.Layout.tsx`                                |
+| `src/app/TrucksPage.tsx`        | `src/app/trucks/page.tsx`                          |
+| `Dashboard.Slice.ts`            | TanStack Query hook in the page/component          |
 
 ## Imports
 

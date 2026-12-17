@@ -17,9 +17,9 @@ Use the assignment design style guide as the visual source of truth, embedded in
 - `src/styles/tokens/typography.ts`: Inter/system stack, sizes, weights, line heights
 - `src/styles/tokens/radius.ts`, `shadow.ts`, `breakpoints.ts`, `zIndex.ts`
 - `src/styles/tokens/index.ts`: barrel
-- `src/styles/globals.css`: CSS custom properties for light/dark themes
+- `src/styles/globals.css`: Tailwind `@theme` tokens plus light/dark theme variables
 
-`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Components use tokens/CSS variables only; no hex values in `X.Styles.module.css` (enforced by review per `frontend/skill-docs/13-review-checklist.md`). Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
+`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Components use Tailwind token utilities from the `@theme` block only; no `X.Styles.module.css` files or arbitrary hex utilities (enforced by review per `frontend/skill-docs/13-review-checklist.md`). Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
 
 ## Consequences
 

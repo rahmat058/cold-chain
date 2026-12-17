@@ -147,7 +147,7 @@ Follow `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/13-review-ch
 - Every data view: loading, empty, error + retry, filled, pending mutation, conflict message states.
 - Disabled actions while pending; no fake success; data refreshes/invalidate affected queries after successful mutation.
 - Accessibility: roles/accessible names, visible focus, labels/errors, `alt`, keyboard dialogs, status label/icon not color-only.
-- Visual guardrails: tokens only, no hex in module CSS, 4 px spacing, responsive breakpoints, assignment status mapping.
+- Visual guardrails: Tailwind token utilities only, no `.module.css` files or arbitrary hex, 4 px spacing, responsive breakpoints, assignment status mapping.
 - Route entries under `src/app/` render page folders; no page-to-page imports.
 
 ## 9. Performance and Security Testing

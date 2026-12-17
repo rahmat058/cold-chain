@@ -55,7 +55,7 @@ A change is not done when a marker file is still empty for the code that changed
 
 | Changed                       | Test needed                                                 |
 | ----------------------------- | ----------------------------------------------------------- |
-| only `X.Styles.module.css`    | no                                                          |
+| Tailwind class-only change    | no                                                          |
 | component with a branch/state | yes, one behavior per branch/state                          |
 | service or mapper             | yes, success + typed error path                             |
 | page query/mutation           | yes, loading/empty/error/filled + conflict/pending behavior |

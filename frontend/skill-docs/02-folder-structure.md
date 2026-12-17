@@ -5,9 +5,9 @@ Root is `src/`. Next.js latest uses the App Router: route entries and the root l
 ```
 src/
 ├── app/             Next.js App Router layout, providers and route entry pages
-├── styles/          design tokens and global css
+├── styles/          Tailwind theme tokens and global css
 │   ├── tokens/      colors, theme, spacing, typography, radius, shadow, breakpoints, zIndex
-│   └── globals.css  CSS custom properties for light/dark themes
+│   └── globals.css  Tailwind v4 import, @theme tokens and light/dark theme variables
 ├── components/
 │   ├── atoms/       smallest visual units (Button, Badge, Icon, Text, ...)
 │   ├── molecules/   two or three atoms together (Input, FormField, AlertBanner, ...)
@@ -41,7 +41,6 @@ Optional folders appear only when needed: `hooks/` (reusable stateful logic), `u
 ```
 components/pages/operations/Dashboard/
 ├── Dashboard.Layout.tsx
-├── Dashboard.Styles.module.css
 ├── Dashboard.Types.ts
 ├── Dashboard.Tests.ts
 ├── Dashboard.Services.ts

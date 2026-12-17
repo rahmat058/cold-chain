@@ -2,7 +2,7 @@
 
 Path: `src/components/organisms/X/`
 
-Files: `X.Component.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`
+Files: `X.Component.tsx`, `X.Types.ts`, `X.Tests.tsx`, `index.ts`. No `X.Styles.module.css`; style with Tailwind token utilities.
 
 An organism is a page section such as a table, form, KPI row, candidate list or alert panel. It never imports a template/page, never calls HTTP directly and never holds mock objects. Add `X.Service.ts` only when the organism truly loads its own data; otherwise receive typed data via props or through a page-level TanStack Query hook.
 
@@ -37,15 +37,13 @@ export interface XProps {
  * States: loading, empty, error, filled
  */
 import { Badge, Button } from '@/components/atoms'
+import { cn } from '@/utils/ClassNames.Utils'
 import type { XProps } from './X.Types'
-import styles from './X.Styles.module.css'
 
 export function X({ title, items = [], isLoading, error, onSelect, className }: XProps) {
-  const classes = [styles.root, className].filter(Boolean).join(' ')
-
   return (
-    <section className={classes} aria-label={title}>
-      <header className={styles.header}>
+    <section className={cn('grid gap-4 rounded-lg border border-border bg-surface p-6', className)} aria-label={title}>
+      <header className="flex items-center justify-between">
         <h2>{title}</h2>
       </header>
       {isLoading ? <p role="status">Loading…</p> : null}
@@ -57,7 +55,7 @@ export function X({ title, items = [], isLoading, error, onSelect, className }: 
       ) : null}
       {!isLoading && !error && items.length === 0 ? <p>No items yet.</p> : null}
       {!isLoading && !error && items.length > 0 ? (
-        <ul className={styles.list}>
+        <ul className="flex flex-col gap-2">
           {items.map((item) => (
             <li key={item.id}>
               <button type="button" onClick={() => onSelect?.(item.id)}>
@@ -73,25 +71,9 @@ export function X({ title, items = [], isLoading, error, onSelect, className }: 
 }
 ```
 
-## X.Styles.module.css
+## Styling pattern
 
-```css
-/* Tokens only. No hex, no magic numbers. */
-.root {
-  display: grid;
-  gap: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  padding: var(--space-6);
-}
-
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-```
+Use Tailwind utilities from the `@theme` tokens in `src/styles/globals.css` (`grid gap-4 rounded-lg border border-border bg-surface p-6`, typography utilities, status token colors). Never create CSS Module or separate stylesheet files; merge conditional/override classes with `cn()` from `@/utils/ClassNames.Utils`.
 
 ## X.Tests.tsx
 

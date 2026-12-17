@@ -20,13 +20,13 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 ## Naming
 
-- Follow `frontend/skill-docs/05-naming-conventions.md`: `X.Component.tsx`, `X.Layout.tsx`, `X.Styles.module.css`, `X.Types.ts`, `X.Tests.ts(.tsx)`, `X.Services.ts`, `X.Service.ts`, `X.Utils.ts`, `index.ts`, Next.js route files (`page.tsx`, `layout.tsx`, `providers.tsx`).
+- Follow `frontend/skill-docs/05-naming-conventions.md`: `X.Component.tsx`, `X.Layout.tsx`, `X.Types.ts`, `X.Tests.ts(.tsx)`, `X.Services.ts`, `X.Service.ts`, `X.Utils.ts`, `index.ts`, Next.js route files (`page.tsx`, `layout.tsx`, `providers.tsx`). Do not create CSS Module or separate stylesheet files.
 - Layer folders are lowercase; component/screen folders are PascalCase; service/util folders are lowercase; route segments are lowercase kebab-case.
 - A component folder without a registry row in `frontend/skill-docs/04-components.md` fails review. New services go to `frontend/skill-docs/06-services.md`, new temporary mocks to `frontend/skill-docs/10-mocks.md`, and completed pages/routes update `frontend/skill-docs/08-routing.md` and `frontend/skill-docs/11-roadmap.md`.
 
 ## Styling and UX
 
-- Use design tokens only (`src/styles/tokens/*` and CSS variables from `src/styles/globals.css`). No hex values in `*.Styles.module.css`; review fails on them. No magic spacing; use the 4 px token scale.
+- Style with Tailwind CSS v4 utility classes mapped from design-token theme variables in `src/styles/globals.css` (`@theme`) and `src/styles/tokens/*`. Never create `*.module.css` files or arbitrary hex/spacing utilities; use token utilities (`bg-brand-600`, `text-text-secondary`, `p-4`, `rounded-lg`) and `cn()` from `src/utils/ClassNames.Utils.ts` for conditional/merged classes.
 - Follow `frontend/skill-docs/03-design-tokens.md` and the assignment visual direction in `frontend/skill-docs/design-system-writer/DESIGN.md`: white canvas, deep navy navigation, cool blue actions, Inter/system sans, status colors paired with labels/icons, temperature status mapping.
 - Every data view handles loading, empty, error, filled, pending and conflict states. Disable actions while requests are pending. Show API conflict messages in plain language. Never fake success for a failed backend operation.
 - Refresh/invalidate affected TanStack Query data after mutations.

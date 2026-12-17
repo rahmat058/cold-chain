@@ -1,73 +1,73 @@
 # 0004 Styling engine
 
 Status: Accepted
-Date: 2026-12-12
+Date: 2026-12-17
 
 ## Context
 
-Every ColdChain Pro component owns its styles next to it. The operations console needs hover, focus, disabled, pending and responsive states plus the token-driven visual direction from the assignment style guide (`frontend/skill-docs/design-system-writer/DESIGN.md`). Styling must stay cheap at runtime, accessible and copyable by a new person or agent.
+Every ColdChain Pro component owns its visual styling next to it. The operations console needs hover, focus, disabled, pending and responsive states plus the token-driven visual direction from the assignment style guide (`frontend/skill-docs/design-system-writer/DESIGN.md`). Styling must stay cheap at runtime, accessible and copyable by a new person or agent.
 
 ## Decision
 
-CSS Modules, file name `X.Styles.module.css`, imported as a default object. Values come from CSS custom properties and/or TS tokens in `src/styles/tokens/`; **never hardcoded hex or magic spacing**.
+Tailwind CSS v4 utility classes in JSX, configured through `@tailwindcss/postcss` (`postcss.config.mjs`) and design tokens declared in the `@theme` block of `src/styles/globals.css`. Values come from theme tokens and/or TS tokens in `src/styles/tokens/`; **never hardcoded hex, arbitrary spacing or CSS Modules**.
 
 ```tsx
+import { cn } from '@/utils/ClassNames.Utils'
 import type { ButtonProps } from './Button.Types'
-import styles from './Button.Styles.module.css'
+
+const variantClasses = {
+  primary: 'bg-brand-600 text-text-on-brand hover:bg-brand-700',
+  secondary: 'border-border bg-surface text-text-primary hover:border-brand-500',
+} as const
 
 export function Button({ variant = 'primary', className, ...props }: ButtonProps) {
-  const classes = [styles.root, styles[variant], className].filter(Boolean).join(' ')
-  return <button className={classes} {...props} />
+  return <button className={cn('rounded-md px-4 py-2 font-semibold', variantClasses[variant], className)} {...props} />
 }
 ```
 
 ```css
-.root {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
-}
+@import 'tailwindcss';
 
-.primary {
-  background: var(--color-brand-600);
-  color: var(--color-surface);
+@theme {
+  --color-brand-600: #2563eb;
+  --color-text-primary: #0f172a;
+  --radius-md: 10px;
 }
 ```
 
-| Part        | Rule                                                                                                 |
-| ----------- | ---------------------------------------------------------------------------------------------------- |
-| file name   | `X.Styles.module.css`, same prefix as the folder                                                     |
-| class names | camelCase inside the file, `root` is the outer element                                               |
-| values      | tokens from `src/styles/tokens` or CSS variables from `globals.css`                                  |
-| hex         | never in a `.Styles.module.css`, review (`13-review-checklist.md`) fails on it                       |
-| global css  | only `src/styles/globals.css` and `src/index.css`                                                    |
-| status      | pair color with readable label and/or icon (never color alone)                                       |
-| layout      | use the 4 px spacing scale and responsive breakpoints from `frontend/skill-docs/03-design-tokens.md` |
+| Part          | Rule                                                                                                                 |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| styling       | Tailwind CSS v4 utility classes in JSX; never `X.Styles.module.css` or separate stylesheet files                     |
+| class merging | `cn()` from `src/utils/ClassNames.Utils.ts` (`clsx` + `tailwind-merge`) for conditional/override classes             |
+| values        | token utilities from `@theme` in `src/styles/globals.css` and TS tokens in `src/styles/tokens`                       |
+| hex           | never arbitrary hex utilities like `bg-[#1a1a1a]`; use a theme token                                                 |
+| global css    | only `src/styles/globals.css` and `src/index.css`                                                                    |
+| status        | pair color with readable label and/or icon (never color alone)                                                       |
+| layout        | use the 4 px spacing scale (`p-1`..`p-16`) and responsive breakpoints from `frontend/skill-docs/03-design-tokens.md` |
+| formatting    | `prettier-plugin-tailwindcss` sorts classes consistently                                                             |
 
 ## Why this over the others
 
-| Option              | Why not now                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------- |
-| typed style objects | no hover, focus, media query or pseudo-element; hard to keep tokens visible                       |
-| Tailwind v4         | `.Styles` layer dies, JSX fills with class strings, design system stops being visible in one file |
-| styled-components   | runtime cost, extra provider, class generation every render                                       |
-| vanilla-extract     | good, but adds a build plugin before the first screen exists                                      |
+| Option              | Why not now                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| CSS Modules         | project standard is Tailwind CSS v4; extra `.module.css` files duplicate the token theme |
+| typed style objects | no hover, focus, media query or pseudo-element; hard to keep tokens visible              |
+| styled-components   | runtime cost, extra provider, class generation every render                              |
+| vanilla-extract     | good, but adds another build plugin when Tailwind utility classes cover the need         |
 
 ## Consequences
 
-| Good                                      | Cost                                             |
-| ----------------------------------------- | ------------------------------------------------ |
-| real CSS: hover, focus, media, animation  | no TS type check on class names                  |
-| zero runtime; Next.js handles CSS Modules | one extra file per component                     |
-| scoped hashed names, no collisions        | reading a class in devtools gives a hash         |
-| theme tokens switch via `data-theme`      | tokens live in TS + `globals.css` (keep in sync) |
+| Good                                                | Cost                                                 |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| real CSS: hover, focus, media, animation            | class strings live in JSX and need review discipline |
+| zero runtime; Tailwind compiles only used utilities | class names are not TS type-checked                  |
+| design tokens stay visible as utility names         | tokens live in TS + `@theme` (keep in sync)          |
+| theme tokens switch via `data-theme`                | dark overrides must remain in `globals.css`          |
 
 ## Revisit when
 
-| Signal                                                    | Then                                                              |
-| --------------------------------------------------------- | ----------------------------------------------------------------- |
-| a value must come from JS at runtime, like a chart height | keep it in `style` for that element only                          |
-| the same rule repeats in many files                       | add a shared class/token, not another component                   |
-| a design token needs a variant per component              | add the variable to tokens + `globals.css`, do not copy the value |
+| Signal                                                    | Then                                                               |
+| --------------------------------------------------------- | ------------------------------------------------------------------ |
+| a value must come from JS at runtime, like a chart height | keep it in `style` for that element only                           |
+| the same rule repeats in many files                       | extract a component or shared class helper, not another stylesheet |
+| a design token needs a variant per component              | add the variable to tokens + `@theme`, do not copy the value       |

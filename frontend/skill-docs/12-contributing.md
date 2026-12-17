@@ -29,7 +29,7 @@ The step list every feature follows, human or agent.
 6. Route data through a service; only `services/http` calls axios. If the endpoint is not wired, use a temporary mock behind `X.Services.ts`, never inside a component.
 7. For data screens, use TanStack Query (`useQuery`/`useMutation`) and invalidate affected keys after mutations. No Redux/slices/sagas.
 8. For a route, add `src/app/<segment>/page.tsx` importing the page folder; mark it `"use client"` only when it needs hooks/state/query. Do not import another page.
-9. Style with tokens/CSS variables only (no hex/magic numbers). Handle loading, empty, error, pending, conflict and filled states; use design guardrail `frontend/skill-docs/design-system-writer/DESIGN.md`.
+9. Style with Tailwind CSS utility classes from the `@theme` tokens (no `.module.css` files, arbitrary hex or magic spacing). Use `cn()` from `@/utils/ClassNames.Utils` for conditional classes. Handle loading, empty, error, pending, conflict and filled states; use design guardrail `frontend/skill-docs/design-system-writer/DESIGN.md`.
 10. Update registries (`frontend/skill-docs/04-components.md`, `06-services.md`, `10-mocks.md`, `11-roadmap.md`) and tests, review `frontend/skill-docs/13-review-checklist.md`, then run:
     `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
@@ -40,7 +40,7 @@ The step list every feature follows, human or agent.
 | 1    | `frontend/skill-docs/04-components.md`                                    | check for existing `DataTable`, `Badge`, `MainLayout`; plan `Trucks` page and any missing organism |
 | 2    | layers                                                                    | page under `components/pages/operations/Trucks/`; organisms/atoms as needed                        |
 | 3    | `frontend/skill-docs/templates/`                                          | copy page, organism/atom, service, query-state, test templates                                     |
-| 4    | `components/pages/operations/Trucks/`                                     | `Trucks.Layout.tsx`, styles, types, tests, services, `index.ts`; barrels updated                   |
+| 4    | `components/pages/operations/Trucks/`                                     | `Trucks.Layout.tsx`, types, tests, services, `index.ts`; barrels updated                           |
 | 5    | `Trucks.Types.ts` + `services/trucks/trucks.types.ts`                     | truck/temperature-zone types aligned with API spec — `3. Trucks`                                   |
 | 6    | `services/trucks/trucks.service.ts`                                       | `listTrucks`, `createTruck`, `updateTruck` using `http`                                            |
 | 7    | `Trucks.Layout.tsx`                                                       | TanStack Query list + filters; loading/empty/error/filled/pending/conflict states                  |
@@ -52,7 +52,7 @@ The step list every feature follows, human or agent.
 
 - Prefer reusing existing atoms/molecules/templates before adding new ones; keep components focused on one responsibility.
 - Keep page/layout code thin; business rules, validation and capacity accounting stay in backend services and database.
-- Use `frontend/skill-docs/03-design-tokens.md` token names explicitly; never hardcode hex values or raw spacing numbers.
+- Use `frontend/skill-docs/03-design-tokens.md` Tailwind token utilities explicitly (for example `bg-brand-600`, `p-4`, `text-md`); never hardcode hex values or arbitrary spacing.
 - Every mutation must call the real backend and refresh affected queries; show API conflict messages in plain language.
 - Show status with label and/or icon, never color alone; meet accessibility labels/focus/keyboard requirements.
 - Add test coverage/states with the component; do not leave only `it.todo` markers for newly completed code.
@@ -60,15 +60,16 @@ The step list every feature follows, human or agent.
 
 ## Do not
 
-| Do not                                         | Why                                                     |
-| ---------------------------------------------- | ------------------------------------------------------- |
-| call `axios`/`fetch` in a component            | only `services/http` owns the network boundary          |
-| import a page from a page                      | duplicated state, broken isolation                      |
-| add Redux/slices/sagas                         | TanStack Query + local state are the prototype standard |
-| hardcode a color or spacing                    | breaks design tokens and fails review                   |
-| return fake success on failed backend mutation | violates assignment accuracy requirements               |
-| skip a layer or registry row                   | next person builds a duplicate / review fails           |
-| add a folder without a barrel                  | imports get deep and brittle                            |
+| Do not                                         | Why                                                      |
+| ---------------------------------------------- | -------------------------------------------------------- |
+| call `axios`/`fetch` in a component            | only `services/http` owns the network boundary           |
+| import a page from a page                      | duplicated state, broken isolation                       |
+| add Redux/slices/sagas                         | TanStack Query + local state are the prototype standard  |
+| hardcode a color or spacing                    | breaks design tokens and fails review                    |
+| create a `*.module.css` / styles file          | Tailwind utility classes are the project styling pattern |
+| return fake success on failed backend mutation | violates assignment accuracy requirements                |
+| skip a layer or registry row                   | next person builds a duplicate / review fails            |
+| add a folder without a barrel                  | imports get deep and brittle                             |
 
 ## Definition of done
 

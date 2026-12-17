@@ -7,7 +7,6 @@ Path: `src/components/pages/operations/X/` + route entry `src/app/<segment>/page
 ```
 components/pages/operations/X/
 ├── X.Layout.tsx
-├── X.Styles.module.css
 ├── X.Types.ts
 ├── X.Tests.tsx
 ├── X.Services.ts          (only when the screen loads/mutates data)
@@ -51,7 +50,8 @@ export { listX as loadX } from '@/services/x'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/atoms'
 import { loadX } from './X.Services'
-import styles from './X.Styles.module.css'
+
+const rootClasses = 'flex flex-col gap-6'
 
 export function X() {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
@@ -62,7 +62,7 @@ export function X() {
 
   if (isPending) {
     return (
-      <section className={styles.root} aria-busy="true" aria-live="polite">
+      <section className={rootClasses} aria-busy="true" aria-live="polite">
         Loading…
       </section>
     )
@@ -70,9 +70,11 @@ export function X() {
 
   if (isError) {
     return (
-      <section className={styles.root}>
-        <h1>X</h1>
-        <div role="alert">
+      <section className={rootClasses}>
+        <h1 className="m-0 text-display leading-tight font-bold">X</h1>
+        <div
+          className="flex flex-col gap-3 rounded-lg border border-danger/35 bg-danger/10 p-6 text-danger"
+          role="alert">
           <p>{error instanceof Error ? error.message : 'Unable to load X.'}</p>
           <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
             {isFetching ? 'Retrying…' : 'Retry'}
@@ -84,16 +86,16 @@ export function X() {
 
   if (!data || (Array.isArray(data) && data.length === 0)) {
     return (
-      <section className={styles.root}>
-        <h1>X</h1>
-        <p>No data yet.</p>
+      <section className={rootClasses}>
+        <h1 className="m-0 text-display leading-tight font-bold">X</h1>
+        <p className="m-0 rounded-lg border border-border bg-surface p-6 text-text-secondary">No data yet.</p>
       </section>
     )
   }
 
   return (
-    <section className={styles.root}>
-      <h1>X</h1>
+    <section className={rootClasses}>
+      <h1 className="m-0 text-display leading-tight font-bold">X</h1>
       {/* render organisms/tables/forms with real API data; invalidate queries after mutations */}
     </section>
   )
