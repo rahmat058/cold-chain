@@ -51,3 +51,19 @@ The source of truth stays under `skills/` (all `<name>/SKILL.md` sources, includ
 - Other tool adapters can be added later in `scripts/sync-agent-rules.mjs`
 
 Never edit the generated copies. Change the source file under `skills/` and run `scripts/sync-agent-rules.sh`.
+
+## Project subagents
+
+Command Code subagents live directly in `.commandcode/agents/*.md` (loaded each turn, no restart). They align with the skills and rules rather than duplicating them.
+
+| Subagent             | Use for                                                              | Follows                                                                                       |
+| -------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `code-reviewer`      | Reviewing a diff or changed files before finishing a task            | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist       |
+| `frontend-developer` | Building or changing UI, components, pages, services, hooks, forms   | `frontend-feature` skill, `rules/scoped/frontend.md`, `frontend/skill-docs/`                   |
+| `backend-developer`  | Building or changing API routes, services, models, validation, tests | `backend-feature` skill, `rules/scoped/backend.md`, `backend/skill-docs/`                      |
+| `tester`             | Running/adding tests and verification checks, reproducing failures   | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks               |
+| `debugger`           | Diagnosing failing tests, builds, Docker, Prisma/PostgreSQL or runtime errors | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                     |
+| `docs-writer`        | Updating requirement, design and project docs                        | Writer skills mapped in this file (`PRD.md`, `API.md`, `DATABASE.md`, ...)                    |
+| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters        | This file, `rules/`, `scripts/sync-agent-rules.mjs`                                           |
+
+Inspect or edit them from `/agents`; invoke one by asking for it explicitly (for example, "use the `code-reviewer` subagent to review the diff").

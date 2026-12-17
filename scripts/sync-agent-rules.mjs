@@ -8,6 +8,18 @@ const check = process.argv.includes("--check");
 const read = (path) => readFileSync(join(root, path), "utf8").trimEnd();
 const sortNames = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
+const nextManagedNames = ["nextjs-agent-rules", "nextjs-agent-upgrade", "nextjs-agent-feedback"];
+
+const preserveNextManagedBlocks = (content, relativePath) => {
+  const absolute = join(root, relativePath);
+  if (!existsSync(absolute)) return content;
+  const existing = readFileSync(absolute, "utf8");
+  const blocks = nextManagedNames
+    .map((name) => existing.match(new RegExp(`<!-- BEGIN:${name} -->[\\s\\S]*?<!-- END:${name} -->`))?.[0])
+    .filter(Boolean);
+  return blocks.length > 0 ? `${content.trimEnd()}\n\n${blocks.join("\n\n")}\n` : content;
+};
+
 const alwaysDir = join(root, "rules", "always");
 const alwaysFiles = readdirSync(alwaysDir)
   .filter((file) => file.endsWith(".md"))
@@ -126,10 +138,12 @@ const rootAgents =
   `## Frontend rules (frontend/**)\n\n${frontendRule}\n\n` +
   `## Backend rules (backend/**)\n\n${backendRule}\n\n${skillList(skills)}\n`;
 
-const frontendAgents =
+const frontendAgents = preserveNextManagedBlocks(
   `${header("ColdChain Pro — Frontend Rules", "frontend/**")}\n\n${overview}\n\n` +
-  `## Shared rules (all folders)\n\n${always}\n\n` +
-  `## Frontend rules (frontend/**)\n\n${frontendRule}\n\n${skillList(skills)}\n`;
+    `## Shared rules (all folders)\n\n${always}\n\n` +
+    `## Frontend rules (frontend/**)\n\n${frontendRule}\n\n${skillList(skills)}\n`,
+  "frontend/AGENTS.md",
+);
 
 const backendAgents =
   `${header("ColdChain Pro — Backend Rules", "backend/**")}\n\n${overview}\n\n` +
