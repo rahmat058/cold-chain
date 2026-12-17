@@ -62,7 +62,7 @@ Font stack:
 
 ```css
 font-family:
-  Inter,
+  Poppins,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -325,7 +325,7 @@ Recommended font stack:
 
 ```css
 font-family:
-  Inter,
+  Poppins,
   ui-sans-serif,
   system-ui,
   -apple-system,

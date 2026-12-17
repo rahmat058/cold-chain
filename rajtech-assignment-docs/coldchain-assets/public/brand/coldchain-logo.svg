@@ -20,7 +20,7 @@
     <polyline points="10.2,26.5 15.2,28 13.6,33" />
     <polygon points="22,19.5 25.9,21.75 25.9,26.25 22,28.5 18.1,26.25 18.1,21.75" stroke-width="1.5" fill="#EFF6FF" fill-opacity="0.4" />
   </g>
-  <text x="45" y="30" fill="#0B192C" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.02em">
+  <text x="45" y="30" fill="#0B192C" font-family="Poppins, system-ui, -apple-system, sans-serif" font-size="20" font-weight="700" letter-spacing="-0.02em">
     ColdChain <tspan fill="#1665FF">Pro</tspan>
   </text>
 </svg>

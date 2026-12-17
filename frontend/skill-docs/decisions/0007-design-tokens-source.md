@@ -14,7 +14,7 @@ Use the assignment design style guide as the visual source of truth, embedded in
 - `src/styles/tokens/colors.ts`: brand/navy/text/surface/canvas/border/status tokens
 - `src/styles/tokens/theme.ts`: light/dark maps built from colors
 - `src/styles/tokens/spacing.ts`: 4 px scale (`1` = 4 px)
-- `src/styles/tokens/typography.ts`: Inter/system stack, sizes, weights, line heights
+- `src/styles/tokens/typography.ts`: Poppins/system stack, sizes, weights, line heights
 - `src/styles/tokens/radius.ts`, `shadow.ts`, `breakpoints.ts`, `zIndex.ts`
 - `src/styles/tokens/index.ts`: barrel
 - `src/styles/globals.css`: Tailwind `@theme` tokens plus light/dark theme variables

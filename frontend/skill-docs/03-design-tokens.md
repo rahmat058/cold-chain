@@ -59,7 +59,7 @@ Status is never conveyed by color alone: pair it with a readable label and/or ic
 
 ```css
 font-family:
-  Inter,
+  Poppins,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -169,7 +169,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 
 ## Typography, icons and accessibility
 
-- Font stack: Inter/system sans. Keep critical operational statuses readable.
+- Font stack: Poppins/system sans (loaded via `next/font/google` in `src/app/layout.tsx`, exposed as `--font-poppins`). Keep critical operational statuses readable.
 - Icons: one consistent outline icon family; sizes 16 px dense tables, 18 px buttons, 20 px navigation, 24 px feature callouts; stroke width 1.75–2 px; rounded caps/joins; monochrome by default with semantic colors only for status.
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Do not stretch/rotate/add shadows to the mark or mix filled/outline icon styles.
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information.
