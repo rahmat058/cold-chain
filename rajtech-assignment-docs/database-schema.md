@@ -12,18 +12,18 @@
 
 ## 2. Entity Overview
 
-| Entity | Purpose |
-|---|---|
-| Truck | Refrigerated vehicle |
-| TruckTemperatureZone | One temperature range supported by a truck |
-| Shipment | Cargo requirements |
-| Booking | Booking lifecycle |
-| BookingAllocation | Truck-wise reservation of shipment pallets |
-| Emergency | Disruption affecting a truck and its cargo |
-| RescuePlan | Proposed emergency transfer |
-| RescueAllocation | Proposed/approved pallet transfer to a rescue truck |
-| IdempotencyRecord | Durable request replay protection |
-| AuditLog | Append-only activity history |
+| Entity               | Purpose                                             |
+| -------------------- | --------------------------------------------------- |
+| Truck                | Refrigerated vehicle                                |
+| TruckTemperatureZone | One temperature range supported by a truck          |
+| Shipment             | Cargo requirements                                  |
+| Booking              | Booking lifecycle                                   |
+| BookingAllocation    | Truck-wise reservation of shipment pallets          |
+| Emergency            | Disruption affecting a truck and its cargo          |
+| RescuePlan           | Proposed emergency transfer                         |
+| RescueAllocation     | Proposed/approved pallet transfer to a rescue truck |
+| IdempotencyRecord    | Durable request replay protection                   |
+| AuditLog             | Append-only activity history                        |
 
 ## 3. Relationship Rules
 
@@ -42,6 +42,7 @@
 Define active capacity-consuming allocation states explicitly.
 
 For the prototype:
+
 - Booking allocations consume capacity when their booking is `CONFIRMED` or `DISRUPTED` and the allocation has not been released.
 - Cancelled or completed bookings do not consume capacity, subject to the chosen completion policy.
 - Rescue allocation must not double-count the same cargo on both the distressed truck and the rescue truck. The approval transaction should atomically create the transfer and release/deactivate the corresponding source allocation quantity.
@@ -351,6 +352,7 @@ Adapt quoted table and column names to the actual Prisma migration naming conven
 ## 9. Transaction and Locking Requirements
 
 For booking:
+
 1. Start transaction.
 2. Find candidate truck IDs.
 3. Lock rows in sorted ID order using `SELECT ... FOR UPDATE`.
@@ -363,6 +365,7 @@ For booking:
 10. Commit.
 
 For rescue approval:
+
 1. Start transaction.
 2. Conditionally update plan where `status = PENDING_APPROVAL` and `version = expectedVersion`.
 3. If affected row count is not exactly one, return conflict.

@@ -4,7 +4,6 @@
 
 Scope: repository root. These rules apply to Command Code and any other coding agent reading this repository.
 
-
 ## Project overview
 
 ColdChain Pro is a B2B cold-chain cargo capacity and emergency re-allocation platform. TypeScript everywhere: Next.js latest (App Router) + React 19 frontend under frontend/ and Express + Prisma + PostgreSQL backend under backend/. Start the full stack with `docker compose up --build` from the repository root.
@@ -17,7 +16,6 @@ Project requirement docs live under `skills/`. Frontend conventions: `frontend/s
 - Frontend (`frontend/`): `pnpm dev`, `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm check:structure`
 - Backend (`backend/`): `pnpm dev`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`, `pnpm prisma:migrate`, `pnpm db:seed`
 - Agent adapter sync: `scripts/sync-agent-rules.sh` and `scripts/sync-agent-rules.sh --check`
-
 
 ## Shared rules (all folders)
 

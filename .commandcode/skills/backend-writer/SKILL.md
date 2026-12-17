@@ -7,13 +7,13 @@ description: Write DATABASE.md (skills/backend-writer/DATABASE.md) with the data
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
+| Document                            | Use it for                                                                                                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `skills/backend-writer/DATABASE.md` | `2. Entity Overview`, `3. Relationship Rules`, `5. Table Structures (Prisma Schema Summary)`, `6. Capacity Accounting Policy`, `7. Indexing and Performance`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements). |
-| `skills/api-spec-writer/API.md` | `3`–`9` endpoint-to-database interactions, `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`. |
-| `skills/plan-writer/PLAN.md` | Phases 1–5 implementation order, `6. Cross-Cutting Workstreams` (Testing plan), `9. Seed Data` (in `skills/backend-writer/DATABASE.md`), `10. Submission Checklist`. |
-| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 through FR-07 business rules), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`. |
-| `skills/prd-writer/PRD.md` | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no authentication). |
+| `skills/api-spec-writer/API.md`     | `3`–`9` endpoint-to-database interactions, `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`.                                                                                                                |
+| `skills/plan-writer/PLAN.md`        | Phases 1–5 implementation order, `6. Cross-Cutting Workstreams` (Testing plan), `9. Seed Data` (in `skills/backend-writer/DATABASE.md`), `10. Submission Checklist`.                                                                                   |
+| `skills/prd-writer/PRD.md`          | `5. Features and Functional Requirements` (FR-01 through FR-07 business rules), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`.                                                            |
+| `skills/prd-writer/PRD.md`          | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no authentication).                                                                                                                       |
 
 Related project docs: `backend/README.md`, `backend/prisma/schema.prisma`, `rules/scoped/backend.md`.
 Output: `skills/backend-writer/DATABASE.md` (this folder).
@@ -27,6 +27,7 @@ TASK:
 Create `DATABASE.md` with a detailed implementation guide for database and backend development of this project.
 
 Include:
+
 - Database schema design with detailed table structures (fields, types, relationships)
 - ER diagram (text-based or mermaid)
 - Indexing strategy and performance considerations

@@ -7,12 +7,12 @@ description: Write API.md (skills/api-spec-writer/API.md) defining the complete 
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/api-spec-writer/API.md` | `1. Conventions` (envelopes + Error code catalogue), `2. Health`, `3. Trucks`, `4. Bookings`, `5. Emergencies`, `6. Rescue Planning`, `7. Dispatcher Decisions`, `8. Audit Logs`, `9. Dashboard Overview`, `11. Validation Rules`, `15. Implementation Notes`. |
-| `skills/backend-writer/DATABASE.md` | Entity names, fields, relations, capacity accounting and state definitions used in API payloads. |
-| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 through FR-08 contracts), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`. |
-| `skills/prd-writer/PRD.md` | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: no authentication, TypeScript ecosystem). |
+| Document                            | Use it for                                                                                                                                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/api-spec-writer/API.md`     | `1. Conventions` (envelopes + Error code catalogue), `2. Health`, `3. Trucks`, `4. Bookings`, `5. Emergencies`, `6. Rescue Planning`, `7. Dispatcher Decisions`, `8. Audit Logs`, `9. Dashboard Overview`, `11. Validation Rules`, `15. Implementation Notes`. |
+| `skills/backend-writer/DATABASE.md` | Entity names, fields, relations, capacity accounting and state definitions used in API payloads.                                                                                                                                                               |
+| `skills/prd-writer/PRD.md`          | `5. Features and Functional Requirements` (FR-01 through FR-08 contracts), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`.                                                                         |
+| `skills/prd-writer/PRD.md`          | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: no authentication, TypeScript ecosystem).                                                                                                                          |
 
 Related project docs: `skills/backend-writer/DATABASE.md`, `backend/src/app.ts`, `frontend/skill-docs/06-services.md`.
 Output: `skills/api-spec-writer/API.md` (this folder).
@@ -26,6 +26,7 @@ TASK:
 Create `API.md` defining the complete API specification for this project.
 
 Include:
+
 - Base URL and versioning strategy
 - Authentication and authorization (explicitly none for this prototype)
 - List of all endpoints (method, path, purpose)

@@ -7,14 +7,14 @@ description: Add or change a frontend feature following the frontend docs layeri
 
 ## Source documents
 
-| Document / asset | Read for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | scope/constraints and submission requirements; roles/dispatcher attribution; FR-08 operations-console screens and UI requirements; non-functional requirements; state models; demo scenarios A–G; success criteria. |
-| `skills/api-spec-writer/API.md` | `1. Conventions` (envelopes and status codes); `3`–`9` request/response shapes; `11. Validation Rules`; `1. Conventions` (Error code catalogue) for plain-language conflict messages. |
-| `frontend/skill-docs/design-system-writer/DESIGN.md` | Visual direction, brand, color tokens, typography, components, states and accessibility (full assignment style guide). |
-| `frontend/skill-docs/design-system-writer/assets/` | Brand logos/mark and icon assets under `public/`; UI mockup screenshots under `website-mockup-images/`. |
-| `frontend/skill-docs/03-design-tokens.md` | Token files, color/status mapping, typography, 4 px spacing, layout, responsive and hard token rules. |
-| `skills/plan-writer/PLAN.md` | Phase 6 frontend operations console; `6. Cross-Cutting Workstreams` (Testing plan); `10. Submission Checklist`. |
+| Document / asset                                     | Read for                                                                                                                                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/prd-writer/PRD.md`                           | scope/constraints and submission requirements; roles/dispatcher attribution; FR-08 operations-console screens and UI requirements; non-functional requirements; state models; demo scenarios A–G; success criteria. |
+| `skills/api-spec-writer/API.md`                      | `1. Conventions` (envelopes and status codes); `3`–`9` request/response shapes; `11. Validation Rules`; `1. Conventions` (Error code catalogue) for plain-language conflict messages.                               |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | Visual direction, brand, color tokens, typography, components, states and accessibility (full assignment style guide).                                                                                              |
+| `frontend/skill-docs/design-system-writer/assets/`   | Brand logos/mark and icon assets under `public/`; UI mockup screenshots under `website-mockup-images/`.                                                                                                             |
+| `frontend/skill-docs/03-design-tokens.md`            | Token files, color/status mapping, typography, 4 px spacing, layout, responsive and hard token rules.                                                                                                               |
+| `skills/plan-writer/PLAN.md`                         | Phase 6 frontend operations console; `6. Cross-Cutting Workstreams` (Testing plan); `10. Submission Checklist`.                                                                                                     |
 
 Repository sources: `frontend/skill-docs/README.md`, `frontend/skill-docs/01-architecture.md` through `frontend/skill-docs/14-agent-setup.md`, `frontend/skill-docs/templates/` (`atom`, `molecule`, `organism`, `page`, `service`, `query-state`, `form`, `test`), `frontend/skill-docs/decisions/`, `rules/scoped/frontend.md`, `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`.
 

@@ -36,16 +36,16 @@ Do not expose stack traces, SQL, secrets, or raw database errors to clients.
 
 ### Common status codes
 
-| Code | Meaning |
-|---|---|
-| 200 | Successful read or action |
-| 201 | Resource created |
-| 400 | Invalid request |
-| 404 | Resource not found |
-| 409 | Capacity, idempotency, or state conflict |
-| 422 | Valid request that violates a business rule |
-| 500 | Unexpected server error |
-| 503 | Dependency unavailable |
+| Code | Meaning                                     |
+| ---- | ------------------------------------------- |
+| 200  | Successful read or action                   |
+| 201  | Resource created                            |
+| 400  | Invalid request                             |
+| 404  | Resource not found                          |
+| 409  | Capacity, idempotency, or state conflict    |
+| 422  | Valid request that violates a business rule |
+| 500  | Unexpected server error                     |
+| 503  | Dependency unavailable                      |
 
 ## 2. Health
 
@@ -73,6 +73,7 @@ Optional API-prefixed alias. A database readiness endpoint may additionally chec
 ### `GET /api/trucks`
 
 Query parameters:
+
 - `status`: optional `AVAILABLE | IN_TRANSIT | OUT_OF_SERVICE | MAINTENANCE`
 - `search`: optional truck number / route search
 - `page`: default 1
@@ -90,9 +91,7 @@ Response:
       "totalCapacity": 10,
       "allocatedPallets": 7,
       "availablePallets": 3,
-      "temperatureZones": [
-        { "minTemp": -25, "maxTemp": -15 }
-      ],
+      "temperatureZones": [{ "minTemp": -25, "maxTemp": -15 }],
       "origin": "Dhaka",
       "destination": "Chattogram"
     }
@@ -118,9 +117,7 @@ Request:
   "destination": "Chattogram",
   "latitude": 23.8103,
   "longitude": 90.4125,
-  "temperatureZones": [
-    { "minTemp": -25, "maxTemp": -15 }
-  ]
+  "temperatureZones": [{ "minTemp": -25, "maxTemp": -15 }]
 }
 ```
 
@@ -177,12 +174,14 @@ Success response: `201`
 ```
 
 Idempotency behavior:
+
 - Same key + same request hash: return stored original status/body. Do not create a new booking.
 - Same key + different request hash: `409 IDEMPOTENCY_KEY_REUSED`.
 - Concurrent same-key requests: one logical operation. The other waits/replays or receives a documented retryable conflict; it must never create a second booking.
 - Insufficient compatible capacity: `409 INSUFFICIENT_CAPACITY` or `422` according to the documented API policy. Use one choice consistently.
 
 Other business errors:
+
 - `409 SHIPMENT_ALREADY_BOOKED`
 - `422 NO_TEMPERATURE_COMPATIBLE_TRUCK`
 - `409 CAPACITY_CHANGED_RETRY`
@@ -191,6 +190,7 @@ Other business errors:
 ### `GET /api/bookings`
 
 Optional filters:
+
 - `status`
 - `shipmentReference`
 - `page`
@@ -248,6 +248,7 @@ Creation must atomically persist the emergency, update truck status according to
 ### `GET /api/emergencies`
 
 Filters:
+
 - `status`
 - `severity`
 - `type`
@@ -293,10 +294,7 @@ Response: `201`
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": [
-          "Temperature range is compatible.",
-          "Four pallet slots are available."
-        ]
+        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
       }
     ],
     "rejectedCandidates": [
@@ -311,6 +309,7 @@ Response: `201`
 ```
 
 The response must distinguish:
+
 - Ineligible candidates, which cannot be selected.
 - Eligible candidates, which may be scored.
 - Whether the full affected cargo quantity can be rescued. A partial recommendation must not be presented as a complete rescue.
@@ -357,6 +356,7 @@ Response: `200`
 ```
 
 Rules:
+
 - Plan must be pending.
 - Version must match.
 - Candidate truck status, temperature, and capacity must be revalidated.
@@ -386,6 +386,7 @@ Only pending plans can be rejected.
 ### `GET /api/audit-logs`
 
 Query parameters:
+
 - `entityType`
 - `entityId`
 - `action`
@@ -449,19 +450,19 @@ All values must be derived from database state, not hardcoded.
 
 ## 11. Error Code Catalogue
 
-| Error code | HTTP | Meaning |
-|---|---:|---|
-| `VALIDATION_ERROR` | 400 | Invalid request shape |
-| `IDEMPOTENCY_KEY_REQUIRED` | 400 | Missing idempotency header |
-| `NOT_FOUND` | 404 | Resource not found |
-| `IDEMPOTENCY_KEY_REUSED` | 409 | Same key, different request |
-| `INSUFFICIENT_CAPACITY` | 409 | No complete allocation possible |
-| `SHIPMENT_ALREADY_BOOKED` | 409 | Shipment already has active booking |
-| `RESCUE_PLAN_ALREADY_PROCESSED` | 409 | Plan is no longer pending |
-| `RESCUE_CAPACITY_CHANGED` | 409 | Capacity changed since planning |
-| `TRUCK_NOT_ELIGIBLE` | 422 | Truck violates a business rule |
-| `INTERNAL_ERROR` | 500 | Unexpected server failure |
-| `DATABASE_UNAVAILABLE` | 503 | Database not ready / unavailable |
+| Error code                      | HTTP | Meaning                             |
+| ------------------------------- | ---: | ----------------------------------- |
+| `VALIDATION_ERROR`              |  400 | Invalid request shape               |
+| `IDEMPOTENCY_KEY_REQUIRED`      |  400 | Missing idempotency header          |
+| `NOT_FOUND`                     |  404 | Resource not found                  |
+| `IDEMPOTENCY_KEY_REUSED`        |  409 | Same key, different request         |
+| `INSUFFICIENT_CAPACITY`         |  409 | No complete allocation possible     |
+| `SHIPMENT_ALREADY_BOOKED`       |  409 | Shipment already has active booking |
+| `RESCUE_PLAN_ALREADY_PROCESSED` |  409 | Plan is no longer pending           |
+| `RESCUE_CAPACITY_CHANGED`       |  409 | Capacity changed since planning     |
+| `TRUCK_NOT_ELIGIBLE`            |  422 | Truck violates a business rule      |
+| `INTERNAL_ERROR`                |  500 | Unexpected server failure           |
+| `DATABASE_UNAVAILABLE`          |  503 | Database not ready / unavailable    |
 
 ## 12. API Implementation Notes
 

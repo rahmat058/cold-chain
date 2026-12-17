@@ -7,13 +7,13 @@ description: Write README.md (skills/readme-writer/README.md) for ColdChain Pro 
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | Scope and constraints, single-command Docker execution, submission requirements: put `docker compose up --build` at the top of `README.md`, list AI coding agent(s) used, submit the public repository link and preserve `git-log.md` — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
-| `skills/prd-writer/PRD.md` | `1. Product Overview` (overview/goals), `11. MVP Scope, Out of Scope and Success Criteria`, `5. Features and Functional Requirements`, `6. Non-Functional Requirements`, `12. Demo Scenarios (Acceptance)`, `13. Assumptions and Open Decisions`. |
-| `skills/plan-writer/PLAN.md` | `1. Goal and Strategy`, `2. Phases Overview`, `6. Cross-Cutting Workstreams` (Testing plan), `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`. |
-| `skills/api-spec-writer/API.md` | `1. Conventions`, `2. Health`, `3`–`9` endpoint summary, `1. Conventions` (Error code catalogue). |
-| `skills/backend-writer/DATABASE.md` | `2. Entity Overview`, `6. Capacity Accounting Policy`, `7. Indexing and Performance`, `12. Core Feature Implementations and Data Flow` (transaction/locking guarantees summarised in the overview). |
+| Document                            | Use it for                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/prd-writer/PRD.md`          | Scope and constraints, single-command Docker execution, submission requirements: put `docker compose up --build` at the top of `README.md`, list AI coding agent(s) used, submit the public repository link and preserve `git-log.md` — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| `skills/prd-writer/PRD.md`          | `1. Product Overview` (overview/goals), `11. MVP Scope, Out of Scope and Success Criteria`, `5. Features and Functional Requirements`, `6. Non-Functional Requirements`, `12. Demo Scenarios (Acceptance)`, `13. Assumptions and Open Decisions`.                                                                                           |
+| `skills/plan-writer/PLAN.md`        | `1. Goal and Strategy`, `2. Phases Overview`, `6. Cross-Cutting Workstreams` (Testing plan), `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`.                                                                                                                                                                     |
+| `skills/api-spec-writer/API.md`     | `1. Conventions`, `2. Health`, `3`–`9` endpoint summary, `1. Conventions` (Error code catalogue).                                                                                                                                                                                                                                           |
+| `skills/backend-writer/DATABASE.md` | `2. Entity Overview`, `6. Capacity Accounting Policy`, `7. Indexing and Performance`, `12. Core Feature Implementations and Data Flow` (transaction/locking guarantees summarised in the overview).                                                                                                                                         |
 
 Related project docs: the documentation set under `skills/*/`, `rules/`, `frontend/skill-docs/`, `backend/README.md`, `git-log.md`.
 Output: `skills/readme-writer/README.md` (this folder). The evaluator-facing `README.md` at the repository root must always keep the single Docker build/run command at the top and list the AI coding agent(s) used, per `skills/prd-writer/PRD.md` — `Reference: Client Requirement Brief` (`05. Submission Requirements`).
@@ -27,6 +27,7 @@ TASK:
 Create `README.md` for this project with complete documentation.
 
 Include:
+
 - Project overview and purpose
 - Key features
 - Tech stack (from PRD and ARCHITECTURE)

@@ -55,14 +55,14 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 
 ## Tech stack
 
-| Layer | Choice |
-|---|---|
+| Layer    | Choice                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------ |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Axios, CSS Modules with design tokens |
-| Backend | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup |
-| Database | PostgreSQL 16 |
-| Tests | Vitest + Supertest (backend), Vitest + Testing Library (frontend) |
-| Runtime | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000 |
-| Tooling | pnpm, Node 20.9+, TypeScript 5.8 strict |
+| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                        |
+| Database | PostgreSQL 16                                                                                                      |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                  |
+| Runtime  | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000                         |
+| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                            |
 
 ## Folder structure
 
@@ -180,6 +180,7 @@ pnpm db:seed            # deterministic, idempotent seed
 ```
 
 Seed data (from `backend/src/seed/seed.ts`):
+
 - `TRUCK-001`: 10 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram; seeded with 8 active pallets, leaving 2 free slots for the concurrency scenario.
 - `TRUCK-002`: 8 slots, 2..8°C, AVAILABLE, Dhaka -> Chattogram; 4 active pallets.
 - `TRUCK-003`: 12 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram.
@@ -229,21 +230,21 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 
 ## Documentation map
 
-| File | Purpose |
-|---|---|
-| `skills/prd-writer/PRD.md` | Product requirements |
-| `frontend/skill-docs/design-system-writer/DESIGN.md` | Visual/UX design system |
-| `skills/architecture-writer/ARCHITECTURE.md` | System architecture |
-| `skills/backend-writer/DATABASE.md` | Database and backend guide |
-| `skills/api-spec-writer/API.md` | API specification |
-| `skills/agents-writer/AGENTS.md` | Coding agent system design |
-| `skills/readme-writer/README.md` | This README |
-| `skills/plan-writer/PLAN.md` | Implementation plan |
-| `skills/setup-guide-writer/SETUP.md` | Local setup guide |
-| `skills/features-writer/FEATURES.md` | Feature build guide |
-| `skills/integrations-writer/INTEGRATIONS.md` | External integrations (none; local-only) |
-| `skills/testing-writer/TESTING.md` | Testing and QA |
-| `skills/debugging-writer/DEBUGGING.md` | Debugging playbook |
+| File                                                 | Purpose                                  |
+| ---------------------------------------------------- | ---------------------------------------- |
+| `skills/prd-writer/PRD.md`                           | Product requirements                     |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | Visual/UX design system                  |
+| `skills/architecture-writer/ARCHITECTURE.md`         | System architecture                      |
+| `skills/backend-writer/DATABASE.md`                  | Database and backend guide               |
+| `skills/api-spec-writer/API.md`                      | API specification                        |
+| `skills/agents-writer/AGENTS.md`                     | Coding agent system design               |
+| `skills/readme-writer/README.md`                     | This README                              |
+| `skills/plan-writer/PLAN.md`                         | Implementation plan                      |
+| `skills/setup-guide-writer/SETUP.md`                 | Local setup guide                        |
+| `skills/features-writer/FEATURES.md`                 | Feature build guide                      |
+| `skills/integrations-writer/INTEGRATIONS.md`         | External integrations (none; local-only) |
+| `skills/testing-writer/TESTING.md`                   | Testing and QA                           |
+| `skills/debugging-writer/DEBUGGING.md`               | Debugging playbook                       |
 
 ## Known prototype limitations
 

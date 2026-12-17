@@ -13,13 +13,13 @@
 
 ## 2. Recommended Tech Stack and Reasoning
 
-| Layer | Choice | Reason |
-|---|---|---|
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, CSS Modules with design tokens, Axios | App Router routing, fast dev/build, strict typing, clear service boundary, query caching/invalidation, single-command Next.js standalone Docker runtime. |
-| Backend | Node.js (>=20), Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup (ESM) | Minimal reliable HTTP layer, explicit validation at boundary, transactional ORM access, structured logging, single small bundle. |
-| Database | PostgreSQL 16 | Row-level locking (`SELECT ... FOR UPDATE`), real transactional concurrency, strong constraints and indexes. Required for concurrency tests; SQLite/mocks are not acceptable substitutes. |
-| Tests | Vitest + Supertest (backend), Vitest + Testing Library (frontend) | Shared TS tooling, HTTP-level API tests, React component tests. |
-| Runtime | Docker Compose (db + backend + frontend), Next.js standalone server | Single-command evaluation startup with health checks and migrations. |
+| Layer    | Choice                                                                                                             | Reason                                                                                                                                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, CSS Modules with design tokens, Axios | App Router routing, fast dev/build, strict typing, clear service boundary, query caching/invalidation, single-command Next.js standalone Docker runtime.                                  |
+| Backend  | Node.js (>=20), Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup (ESM)                                  | Minimal reliable HTTP layer, explicit validation at boundary, transactional ORM access, structured logging, single small bundle.                                                          |
+| Database | PostgreSQL 16                                                                                                      | Row-level locking (`SELECT ... FOR UPDATE`), real transactional concurrency, strong constraints and indexes. Required for concurrency tests; SQLite/mocks are not acceptable substitutes. |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                  | Shared TS tooling, HTTP-level API tests, React component tests.                                                                                                                           |
+| Runtime  | Docker Compose (db + backend + frontend), Next.js standalone server                                                | Single-command evaluation startup with health checks and migrations.                                                                                                                      |
 
 ## 3. System Overview
 
@@ -71,6 +71,7 @@ Only `frontend/src/services/http` talks over the network. Components/pages call 
 **Pattern:** modular monolith under `backend/src/features/<feature>/`.
 
 Each feature follows the same file pattern:
+
 - `<feature>.router.ts` — wire routes only.
 - `<feature>.controller.ts` — parse/validate input via Zod, call service, send `{ data, meta? }`; stay thin.
 - `<feature>.validation.ts` — Zod schemas; reject unknown fields where practical.
@@ -81,6 +82,7 @@ Each feature follows the same file pattern:
 Features: `trucks`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard`, `health`.
 
 Cross-cutting code:
+
 - `src/shared/`: `error.ts` (typed `AppError` + one error middleware + 404 handler), `http.ts` (success envelope), `async.ts` (async error propagation), `pagination.ts` (bounded pagination), `idempotency.ts` (canonical hashing/key handling), `request.ts` (header/query extraction).
 - `src/bootstrap/`: `env.ts` (Zod-validated config), `logger.ts` (Winston), `database.ts` (Prisma client + readiness check), `shutdown.ts` (graceful shutdown), `index.ts`.
 - `src/app.ts` assembles Express middleware (helmet, CORS, JSON limit, request-duration logging), mounts `/health`, `/api/health`, and `/api` feature routers, then 404/error handlers.
@@ -126,22 +128,22 @@ None. Authentication, signup, login, JWT, RBAC and user management are explicitl
 
 ## 10. Environment Configuration
 
-| Variable | Where | Default / example | Purpose |
-|---|---|---|---|
-| `POSTGRES_DB` | root `.env` (Compose) | `coldchain` | Database name |
-| `POSTGRES_USER` | root `.env` | `coldchain` | Database user |
-| `POSTGRES_PASSWORD` | root `.env` | `coldchain` (placeholder only) | Database password |
-| `API_PORT` | root `.env` | `4000` | Host API port |
-| `WEB_PORT` | root `.env` | `3000` | Host web port |
-| `POSTGRES_PORT` | root `.env` (Compose) | `5432` | Host DB port |
-| `ADMINER_PORT` | root `.env` (Compose) | `8081` | Host Adminer dashboard port |
-| `NODE_ENV` | `backend/.env` | `development` | Runtime mode |
-| `PORT` | `backend/.env` | `4000` | API listen port |
-| `DATABASE_URL` | `backend/.env` | `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` | PostgreSQL connection URL consumed by Prisma from Docker Compose PostgreSQL image (`postgres:16-alpine`); Compose injects internal `db` host URL |
-| `CORS_ORIGIN` | `backend/.env` | `http://localhost:3000` | Comma-separated browser allowlist |
-| `LOG_LEVEL` | `backend/.env` | `info` | `error`/`warn`/`info`/`http`/`debug` |
-| `NEXT_PUBLIC_API_URL` | `frontend/.env` | `http://localhost:4000` | API base URL consumed by `services/http/http.config.ts` |
-| `NEXT_PUBLIC_APP_ENV` | `frontend/.env` | `development` | Frontend env value validated once in `config/env.ts` |
+| Variable              | Where                 | Default / example                                                         | Purpose                                                                                                                                          |
+| --------------------- | --------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POSTGRES_DB`         | root `.env` (Compose) | `coldchain`                                                               | Database name                                                                                                                                    |
+| `POSTGRES_USER`       | root `.env`           | `coldchain`                                                               | Database user                                                                                                                                    |
+| `POSTGRES_PASSWORD`   | root `.env`           | `coldchain` (placeholder only)                                            | Database password                                                                                                                                |
+| `API_PORT`            | root `.env`           | `4000`                                                                    | Host API port                                                                                                                                    |
+| `WEB_PORT`            | root `.env`           | `3000`                                                                    | Host web port                                                                                                                                    |
+| `POSTGRES_PORT`       | root `.env` (Compose) | `5432`                                                                    | Host DB port                                                                                                                                     |
+| `ADMINER_PORT`        | root `.env` (Compose) | `8081`                                                                    | Host Adminer dashboard port                                                                                                                      |
+| `NODE_ENV`            | `backend/.env`        | `development`                                                             | Runtime mode                                                                                                                                     |
+| `PORT`                | `backend/.env`        | `4000`                                                                    | API listen port                                                                                                                                  |
+| `DATABASE_URL`        | `backend/.env`        | `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` | PostgreSQL connection URL consumed by Prisma from Docker Compose PostgreSQL image (`postgres:16-alpine`); Compose injects internal `db` host URL |
+| `CORS_ORIGIN`         | `backend/.env`        | `http://localhost:3000`                                                   | Comma-separated browser allowlist                                                                                                                |
+| `LOG_LEVEL`           | `backend/.env`        | `info`                                                                    | `error`/`warn`/`info`/`http`/`debug`                                                                                                             |
+| `NEXT_PUBLIC_API_URL` | `frontend/.env`       | `http://localhost:4000`                                                   | API base URL consumed by `services/http/http.config.ts`                                                                                          |
+| `NEXT_PUBLIC_APP_ENV` | `frontend/.env`       | `development`                                                             | Frontend env value validated once in `config/env.ts`                                                                                             |
 
 Secrets and connection strings live in environment variables only. Keep `.env.example` files updated with safe placeholders; never commit real `.env` files, `.env.test`, credentials or database volumes.
 

@@ -7,13 +7,13 @@ description: Write PLAN.md (skills/plan-writer/PLAN.md) with a phased implementa
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/plan-writer/PLAN.md` | Requirement source `Reference: Implementation Plan` and current primary sections `1. Goal and Strategy`, `2. Phases Overview`, `3. Task Breakdown by Phase`, `6. Cross-Cutting Workstreams` (Testing plan, Error handling and observability), `9. AI Coding Agent Workflow`, `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`. |
-| `skills/prd-writer/PRD.md` | Deadline, expected effort, TypeScript mandate, single-command Docker mandate, scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
-| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 through FR-08), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`. |
-| `skills/api-spec-writer/API.md` | Endpoint/contract milestones and implementation notes used to sequence API work. |
-| `skills/backend-writer/DATABASE.md` | Schema, migration, capacity-accounting and transaction milestones. |
+| Document                            | Use it for                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/plan-writer/PLAN.md`        | Requirement source `Reference: Implementation Plan` and current primary sections `1. Goal and Strategy`, `2. Phases Overview`, `3. Task Breakdown by Phase`, `6. Cross-Cutting Workstreams` (Testing plan, Error handling and observability), `9. AI Coding Agent Workflow`, `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`. |
+| `skills/prd-writer/PRD.md`          | Deadline, expected effort, TypeScript mandate, single-command Docker mandate, scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`).                                                                                                                      |
+| `skills/prd-writer/PRD.md`          | `5. Features and Functional Requirements` (FR-01 through FR-08), `6. Non-Functional Requirements`, `8. Data Requirements` (State models), `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`.                                                                                                                        |
+| `skills/api-spec-writer/API.md`     | Endpoint/contract milestones and implementation notes used to sequence API work.                                                                                                                                                                                                                                                                        |
+| `skills/backend-writer/DATABASE.md` | Schema, migration, capacity-accounting and transaction milestones.                                                                                                                                                                                                                                                                                      |
 
 Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`.
 Output: `skills/plan-writer/PLAN.md` (this folder).
@@ -27,6 +27,7 @@ TASK:
 Create `PLAN.md` with a detailed, step-by-step implementation plan for this project.
 
 Include:
+
 - Overall project timeline and phases (follow `skills/plan-writer/PLAN.md` phases 0–7)
 - Breakdown of tasks by module/feature
 - Dependencies between tasks

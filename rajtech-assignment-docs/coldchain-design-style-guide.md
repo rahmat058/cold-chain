@@ -13,13 +13,13 @@
 
 ## 2. Brand direction
 
-| Attribute | Direction |
-|---|---|
-| Product category | B2B cold-chain logistics and dispatch operations |
-| Brand personality | Reliable, precise, calm, modern, safety-focused |
-| Primary visual motif | Snowflake / cold-chain mark |
-| UI style | Modern SaaS dashboard, subtle borders, soft elevation, rounded corners |
-| Logo usage | Compact symbol + wordmark in the navbar; symbol-only mark for collapsed navigation and favicon |
+| Attribute            | Direction                                                                                      |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| Product category     | B2B cold-chain logistics and dispatch operations                                               |
+| Brand personality    | Reliable, precise, calm, modern, safety-focused                                                |
+| Primary visual motif | Snowflake / cold-chain mark                                                                    |
+| UI style             | Modern SaaS dashboard, subtle borders, soft elevation, rounded corners                         |
+| Logo usage           | Compact symbol + wordmark in the navbar; symbol-only mark for collapsed navigation and favicon |
 
 Suggested wordmark treatment: **ColdChain Pro** (or replace with the final RajTech product name). Use a geometric sans-serif wordmark with medium-to-semibold weight. Keep the snowflake mark simple enough to remain recognizable at 16–24 px.
 
@@ -27,34 +27,34 @@ Suggested wordmark treatment: **ColdChain Pro** (or replace with the final RajTe
 
 The screenshot direction uses a white canvas, deep navy navigation, and cool blue as the main action color. The values below are implementation-ready starting tokens; tune them against the final screenshot if exact pixel matching is required.
 
-| Token | Hex | Usage |
-|---|---|---|
-| `color.brand.50` | `#EFF6FF` | Soft blue backgrounds |
-| `color.brand.100` | `#DBEAFE` | Selected states, subtle highlights |
-| `color.brand.500` | `#3B82F6` | Primary accent, links, chart highlights |
-| `color.brand.600` | `#2563EB` | Primary buttons and active controls |
-| `color.brand.700` | `#1D4ED8` | Hover / pressed primary |
-| `color.navy.900` | `#0F172A` | Sidebar, dark navigation |
-| `color.navy.800` | `#172554` | Dark surface variation |
-| `color.text.primary` | `#0F172A` | Main headings and values |
-| `color.text.secondary` | `#64748B` | Supporting text |
-| `color.text.muted` | `#94A3B8` | Hints, timestamps, placeholders |
-| `color.surface` | `#FFFFFF` | Cards and main surfaces |
-| `color.canvas` | `#F8FAFC` | Main dashboard background |
-| `color.border` | `#E2E8F0` | Card and input borders |
-| `color.success` | `#16A34A` | Normal / healthy state |
-| `color.warning` | `#D97706` | Attention required |
-| `color.danger` | `#DC2626` | Temperature breach / cooling failure |
-| `color.info` | `#0284C7` | Informational status |
+| Token                  | Hex       | Usage                                   |
+| ---------------------- | --------- | --------------------------------------- |
+| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                   |
+| `color.brand.100`      | `#DBEAFE` | Selected states, subtle highlights      |
+| `color.brand.500`      | `#3B82F6` | Primary accent, links, chart highlights |
+| `color.brand.600`      | `#2563EB` | Primary buttons and active controls     |
+| `color.brand.700`      | `#1D4ED8` | Hover / pressed primary                 |
+| `color.navy.900`       | `#0F172A` | Sidebar, dark navigation                |
+| `color.navy.800`       | `#172554` | Dark surface variation                  |
+| `color.text.primary`   | `#0F172A` | Main headings and values                |
+| `color.text.secondary` | `#64748B` | Supporting text                         |
+| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders         |
+| `color.surface`        | `#FFFFFF` | Cards and main surfaces                 |
+| `color.canvas`         | `#F8FAFC` | Main dashboard background               |
+| `color.border`         | `#E2E8F0` | Card and input borders                  |
+| `color.success`        | `#16A34A` | Normal / healthy state                  |
+| `color.warning`        | `#D97706` | Attention required                      |
+| `color.danger`         | `#DC2626` | Temperature breach / cooling failure    |
+| `color.info`           | `#0284C7` | Informational status                    |
 
 ### Temperature status mapping
 
-| Status | Color | Example label |
-|---|---|---|
-| In range | `#16A34A` | Stable |
-| Approaching limit | `#D97706` | Warning |
-| Out of range | `#DC2626` | Breach |
-| Sensor unavailable | `#64748B` | No signal |
+| Status             | Color     | Example label |
+| ------------------ | --------- | ------------- |
+| In range           | `#16A34A` | Stable        |
+| Approaching limit  | `#D97706` | Warning       |
+| Out of range       | `#DC2626` | Breach        |
+| Sensor unavailable | `#64748B` | No signal     |
 
 Use the same mapping in cards, tables, map markers, alerts, and charts.
 
@@ -63,20 +63,26 @@ Use the same mapping in cards, tables, map markers, alerts, and charts.
 Recommended font stack:
 
 ```css
-font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-  "Segoe UI", sans-serif;
+font-family:
+  Inter,
+  ui-sans-serif,
+  system-ui,
+  -apple-system,
+  BlinkMacSystemFont,
+  'Segoe UI',
+  sans-serif;
 ```
 
-| Style | Size | Weight | Line height | Usage |
-|---|---:|---:|---:|---|
-| Display | 48–56 px | 700 | 1.05–1.1 | Landing hero headline |
-| H1 | 32 px | 700 | 1.2 | Page title |
-| H2 | 24 px | 650 | 1.3 | Section title |
-| H3 | 18–20 px | 600 | 1.35 | Card title |
-| Body | 14–16 px | 400 | 1.5 | Main content |
-| Label | 12–13 px | 500 | 1.4 | Form labels, table headers |
-| Caption | 11–12 px | 400 | 1.4 | Timestamps and helper text |
-| KPI value | 28–32 px | 700 | 1.1 | Dashboard metrics |
+| Style     |     Size | Weight | Line height | Usage                      |
+| --------- | -------: | -----: | ----------: | -------------------------- |
+| Display   | 48–56 px |    700 |    1.05–1.1 | Landing hero headline      |
+| H1        |    32 px |    700 |         1.2 | Page title                 |
+| H2        |    24 px |    650 |         1.3 | Section title              |
+| H3        | 18–20 px |    600 |        1.35 | Card title                 |
+| Body      | 14–16 px |    400 |         1.5 | Main content               |
+| Label     | 12–13 px |    500 |         1.4 | Form labels, table headers |
+| Caption   | 11–12 px |    400 |         1.4 | Timestamps and helper text |
+| KPI value | 28–32 px |    700 |         1.1 | Dashboard metrics          |
 
 Use sentence case for headings and navigation. Avoid overly small text for critical operational statuses.
 
@@ -84,15 +90,15 @@ Use sentence case for headings and navigation. Avoid overly small text for criti
 
 Use a 4 px base spacing scale.
 
-| Token | Value |
-|---|---:|
-| `space.1` | 4 px |
-| `space.2` | 8 px |
-| `space.3` | 12 px |
-| `space.4` | 16 px |
-| `space.5` | 20 px |
-| `space.6` | 24 px |
-| `space.8` | 32 px |
+| Token      | Value |
+| ---------- | ----: |
+| `space.1`  |  4 px |
+| `space.2`  |  8 px |
+| `space.3`  | 12 px |
+| `space.4`  | 16 px |
+| `space.5`  | 20 px |
+| `space.6`  | 24 px |
+| `space.8`  | 32 px |
 | `space.10` | 40 px |
 | `space.12` | 48 px |
 | `space.16` | 64 px |
@@ -116,21 +122,20 @@ Use a 4 px base spacing scale.
 
 ## 6. Shape, borders, and elevation
 
-| Token | Value | Usage |
-|---|---|---|
-| `radius.sm` | 6 px | Inputs, compact chips |
-| `radius.md` | 10 px | Buttons, small panels |
-| `radius.lg` | 14 px | Dashboard cards |
-| `radius.xl` | 20 px | Hero panels, large feature cards |
-| `radius.full` | 9999 px | Pills and avatars |
-| `border.default` | 1 px solid `#E2E8F0` | Cards and controls |
+| Token            | Value                | Usage                            |
+| ---------------- | -------------------- | -------------------------------- |
+| `radius.sm`      | 6 px                 | Inputs, compact chips            |
+| `radius.md`      | 10 px                | Buttons, small panels            |
+| `radius.lg`      | 14 px                | Dashboard cards                  |
+| `radius.xl`      | 20 px                | Hero panels, large feature cards |
+| `radius.full`    | 9999 px              | Pills and avatars                |
+| `border.default` | 1 px solid `#E2E8F0` | Cards and controls               |
 
 Prefer subtle shadows. Most dashboard cards should use a border with a very light shadow, not a heavy floating effect.
 
 ```css
 :root {
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04),
-                 0 4px 12px rgb(15 23 42 / 0.04);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
   --shadow-popover: 0 12px 32px rgb(15 23 42 / 0.14);
 }
 ```
@@ -142,6 +147,7 @@ Prefer subtle shadows. Most dashboard cards should use a border with a very ligh
 The visual direction uses a small snowflake / cold-chain symbol beside the wordmark.
 
 Recommended logo variants:
+
 1. **Horizontal:** symbol + product wordmark for the public navbar.
 2. **Symbol-only:** sidebar collapsed state, app icon, and favicon.
 3. **Monochrome:** white mark for dark navy surfaces.
@@ -160,26 +166,26 @@ Keep the symbol optically centered with the wordmark. Provide clear space around
 
 ### Suggested icon mapping
 
-| UI area | Icon concept |
-|---|---|
-| Brand | Snowflake |
-| Dashboard | Layout dashboard |
-| Shipments | Package / boxes |
-| Fleet | Truck |
+| UI area             | Icon concept               |
+| ------------------- | -------------------------- |
+| Brand               | Snowflake                  |
+| Dashboard           | Layout dashboard           |
+| Shipments           | Package / boxes            |
+| Fleet               | Truck                      |
 | Bookings / capacity | Calendar check / warehouse |
-| Rescue planner | Route / workflow |
-| Alerts | Bell / triangle alert |
-| Reports | Chart line |
-| Settings | Settings |
-| Frozen cargo | Snowflake |
-| Chilled cargo | Thermometer snowflake |
-| Temperature breach | Thermometer warning |
-| Cooling failure | Fan / alert triangle |
-| Location | Map pin |
-| Audit trail | Clipboard list / history |
-| Search | Search |
-| Notifications | Bell |
-| User profile | Circle user |
+| Rescue planner      | Route / workflow           |
+| Alerts              | Bell / triangle alert      |
+| Reports             | Chart line                 |
+| Settings            | Settings                   |
+| Frozen cargo        | Snowflake                  |
+| Chilled cargo       | Thermometer snowflake      |
+| Temperature breach  | Thermometer warning        |
+| Cooling failure     | Fan / alert triangle       |
+| Location            | Map pin                    |
+| Audit trail         | Clipboard list / history   |
+| Search              | Search                     |
+| Notifications       | Bell                       |
+| User profile        | Circle user                |
 
 > The table defines icon concepts, not extracted artwork. Use the exact SVG files from the original screenshots once those source images are supplied.
 
@@ -239,12 +245,12 @@ Use compact pill badges with a pale tinted background and stronger text. Always 
 
 ## 10. Responsive behavior
 
-| Breakpoint | Width | Behavior |
-|---|---:|---|
-| Mobile | < 640 px | Single-column layout; sidebar becomes drawer; tables become scrollable or stacked |
-| Tablet | 640–1023 px | Two-column KPI grid; collapsible sidebar; simplified map panel |
-| Desktop | 1024–1439 px | Full dashboard shell; 2–3 content columns |
-| Wide | ≥ 1440 px | Four KPI cards; balanced multi-column dashboard |
+| Breakpoint |        Width | Behavior                                                                          |
+| ---------- | -----------: | --------------------------------------------------------------------------------- |
+| Mobile     |     < 640 px | Single-column layout; sidebar becomes drawer; tables become scrollable or stacked |
+| Tablet     |  640–1023 px | Two-column KPI grid; collapsible sidebar; simplified map panel                    |
+| Desktop    | 1024–1439 px | Full dashboard shell; 2–3 content columns                                         |
+| Wide       |    ≥ 1440 px | Four KPI cards; balanced multi-column dashboard                                   |
 
 Preserve critical alerts and booking actions at every breakpoint. Do not hide temperature status or available capacity on mobile.
 
@@ -301,8 +307,7 @@ Preserve critical alerts and booking actions at every breakpoint. Do not hide te
   --space-12: 48px;
   --space-16: 64px;
 
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04),
-                 0 4px 12px rgb(15 23 42 / 0.04);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 12px rgb(15 23 42 / 0.04);
 }
 ```
 

@@ -7,9 +7,9 @@ description: Write PRD.md (skills/prd-writer/PRD.md) product requirements for Co
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | Client business idea, competitors, business problems, scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| Document                   | Use it for                                                                                                                                                                                                                                                              |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/prd-writer/PRD.md` | Client business idea, competitors, business problems, scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`).                                                              |
 | `skills/prd-writer/PRD.md` | Product goals, out-of-scope list, roles, domain definitions, FR-01 through FR-08, non-functional requirements, state models, demo scenarios A–G, success criteria, assumptions and limitations — primary sections `1`–`13` and `Reference: Product Requirements (PRD)`. |
 
 Related project docs: `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/api-spec-writer/API.md`.
@@ -24,6 +24,7 @@ TASK:
 Create `PRD.md` that becomes the product source of truth for the coding agent.
 
 Include:
+
 - Problem, value proposition and target users
 - Core user journeys and user stories
 - Features and functional requirements (reference FR-01 through FR-08)

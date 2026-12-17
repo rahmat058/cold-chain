@@ -16,18 +16,18 @@
 
 ## 2. Entity Overview
 
-| Entity | Purpose |
-|---|---|
-| `Truck` | Refrigerated vehicle with unique number, capacity, status, route/location |
-| `TruckTemperatureZone` | One temperature range (`minTemp..maxTemp`) supported by a truck |
-| `Shipment` | Cargo requirements: unique reference, pallet count, required temp range, origin/destination, urgency, status, optional delivery deadline |
-| `Booking` | Booking lifecycle for a shipment |
-| `BookingAllocation` | Truck-wise reserved pallets for a booking (active/released/transferred) |
-| `Emergency` | Disruption affecting a truck and its cargo |
-| `RescuePlan` | Proposed emergency transfer with version, status, planner version, explanation JSON |
-| `RescueAllocation` | Proposed/approved pallet transfer to a rescue truck, optionally linked to source allocation |
-| `IdempotencyRecord` | Durable request replay protection (unique key + request hash + response) |
-| `AuditLog` | Append-only activity history (polymorphic `entityType` + `entityId`) |
+| Entity                 | Purpose                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `Truck`                | Refrigerated vehicle with unique number, capacity, status, route/location                                                                |
+| `TruckTemperatureZone` | One temperature range (`minTemp..maxTemp`) supported by a truck                                                                          |
+| `Shipment`             | Cargo requirements: unique reference, pallet count, required temp range, origin/destination, urgency, status, optional delivery deadline |
+| `Booking`              | Booking lifecycle for a shipment                                                                                                         |
+| `BookingAllocation`    | Truck-wise reserved pallets for a booking (active/released/transferred)                                                                  |
+| `Emergency`            | Disruption affecting a truck and its cargo                                                                                               |
+| `RescuePlan`           | Proposed emergency transfer with version, status, planner version, explanation JSON                                                      |
+| `RescueAllocation`     | Proposed/approved pallet transfer to a rescue truck, optionally linked to source allocation                                              |
+| `IdempotencyRecord`    | Durable request replay protection (unique key + request hash + response)                                                                 |
+| `AuditLog`             | Append-only activity history (polymorphic `entityType` + `entityId`)                                                                     |
 
 ## 3. Relationship Rules
 
@@ -84,147 +84,148 @@ Full definition: `backend/prisma/schema.prisma`. Enums: `TruckStatus` (`AVAILABL
 
 ### Truck
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK, default uuid |
-| `truckNumber` | String | unique, non-empty, length-limited |
-| `status` | TruckStatus | default `AVAILABLE` |
-| `totalCapacity` | Int | positive integer (`> 0`) |
-| `origin`, `destination`, `region` | String? | route metadata |
-| `latitude` | Decimal(9,6)? | -90..90 |
-| `longitude` | Decimal(9,6)? | -180..180 |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                             | Type          | Notes                             |
+| --------------------------------- | ------------- | --------------------------------- |
+| `id`                              | UUID          | PK, default uuid                  |
+| `truckNumber`                     | String        | unique, non-empty, length-limited |
+| `status`                          | TruckStatus   | default `AVAILABLE`               |
+| `totalCapacity`                   | Int           | positive integer (`> 0`)          |
+| `origin`, `destination`, `region` | String?       | route metadata                    |
+| `latitude`                        | Decimal(9,6)? | -90..90                           |
+| `longitude`                       | Decimal(9,6)? | -180..180                         |
+| `createdAt`, `updatedAt`          | timestamptz   | timestamps                        |
 
 Relations: `temperatureZones`, `allocations`, `rescueAllocations`, `emergencies`. Index: `@@index([status])`.
 
 ### TruckTemperatureZone
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `truckId` | UUID | FK -> Truck (onDelete Cascade) |
-| `minTemp`, `maxTemp` | Decimal(5,2) | valid range, `min <= max` |
+| Field                | Type         | Notes                          |
+| -------------------- | ------------ | ------------------------------ |
+| `id`                 | UUID         | PK                             |
+| `truckId`            | UUID         | FK -> Truck (onDelete Cascade) |
+| `minTemp`, `maxTemp` | Decimal(5,2) | valid range, `min <= max`      |
 
 Index: `@@index([truckId])`.
 
 ### Shipment
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `reference` | String | unique |
-| `palletCount` | Int | positive integer |
-| `requiredMinTemp`, `requiredMaxTemp` | Decimal(5,2) | `min <= max` |
-| `origin`, `destination` | String | required |
-| `urgency` | Severity | default `MEDIUM` |
-| `status` | ShipmentStatus | default `DRAFT` |
-| `deliveryBy` | timestamptz? | optional deadline |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                                | Type           | Notes             |
+| ------------------------------------ | -------------- | ----------------- |
+| `id`                                 | UUID           | PK                |
+| `reference`                          | String         | unique            |
+| `palletCount`                        | Int            | positive integer  |
+| `requiredMinTemp`, `requiredMaxTemp` | Decimal(5,2)   | `min <= max`      |
+| `origin`, `destination`              | String         | required          |
+| `urgency`                            | Severity       | default `MEDIUM`  |
+| `status`                             | ShipmentStatus | default `DRAFT`   |
+| `deliveryBy`                         | timestamptz?   | optional deadline |
+| `createdAt`, `updatedAt`             | timestamptz    | timestamps        |
 
 Relations: `bookings`, `rescueAllocations`. Indexes: `[status]`, `[origin, destination]`.
 
 ### Booking
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `shipmentId` | UUID | FK -> Shipment |
-| `status` | BookingStatus | default `CONFIRMED` |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                    | Type          | Notes               |
+| ------------------------ | ------------- | ------------------- |
+| `id`                     | UUID          | PK                  |
+| `shipmentId`             | UUID          | FK -> Shipment      |
+| `status`                 | BookingStatus | default `CONFIRMED` |
+| `createdAt`, `updatedAt` | timestamptz   | timestamps          |
 
 Relations: `shipment`, `allocations`. Index: `[shipmentId, status]`.
 
 ### BookingAllocation
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `bookingId` | UUID | FK -> Booking (onDelete Cascade) |
-| `truckId` | UUID | FK -> Truck |
-| `palletCount` | Int | positive integer |
-| `status` | AllocationStatus | default `ACTIVE` |
-| `createdAt`, `releasedAt` | timestamptz | timestamps |
+| Field                     | Type               | Notes                             |
+| ------------------------- | ------------------ | --------------------------------- |
+| `id`                      | UUID               | PK                                |
+| `bookingId`               | UUID               | FK -> Booking (onDelete Cascade)  |
+| `truckId`                 | UUID               | FK -> Truck                       |
+| `palletCount`             | Int                | positive integer                  |
+| `status`                  | AllocationStatus   | default `ACTIVE`                  |
+| `createdAt`, `releasedAt` | timestamptz        | timestamps                        |
 | `sourceRescueAllocations` | RescueAllocation[] | relation "RescueSourceAllocation" |
 
 Indexes: `[truckId, status]`, `[bookingId]`.
 
 ### Emergency
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `truckId` | UUID | FK -> Truck |
-| `type` | EmergencyType | `COOLING_FAILURE` / `TEMPERATURE_BREACH` |
-| `severity` | Severity | `LOW`/`MEDIUM`/`HIGH`/`CRITICAL` |
-| `status` | EmergencyStatus | default `DETECTED` |
-| `description` | String | required, length-limited |
-| `observedTemp` | Decimal(5,2)? | optional observed temperature |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                    | Type            | Notes                                    |
+| ------------------------ | --------------- | ---------------------------------------- |
+| `id`                     | UUID            | PK                                       |
+| `truckId`                | UUID            | FK -> Truck                              |
+| `type`                   | EmergencyType   | `COOLING_FAILURE` / `TEMPERATURE_BREACH` |
+| `severity`               | Severity        | `LOW`/`MEDIUM`/`HIGH`/`CRITICAL`         |
+| `status`                 | EmergencyStatus | default `DETECTED`                       |
+| `description`            | String          | required, length-limited                 |
+| `observedTemp`           | Decimal(5,2)?   | optional observed temperature            |
+| `createdAt`, `updatedAt` | timestamptz     | timestamps                               |
 
 Relations: `truck`, `rescuePlans`. Indexes: `[truckId, status]`, `[status, severity]`.
 
 ### RescuePlan
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `emergencyId` | UUID | FK -> Emergency |
-| `status` | RescuePlanStatus | default `PENDING_APPROVAL` |
-| `version` | Int | optimistic lock default 1 |
-| `plannerVersion` | String | default `heuristic-v1` |
-| `score` | Decimal(6,2)? | optional overall score |
-| `explanation` | Json | candidates, rejected candidates, reasons, score breakdowns, completeness flag, incomplete flag, limitations |
-| `approvedBy` | String? | dispatcher label |
-| `decisionReason` | String? | rejection/decision reason |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                    | Type             | Notes                                                                                                       |
+| ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| `id`                     | UUID             | PK                                                                                                          |
+| `emergencyId`            | UUID             | FK -> Emergency                                                                                             |
+| `status`                 | RescuePlanStatus | default `PENDING_APPROVAL`                                                                                  |
+| `version`                | Int              | optimistic lock default 1                                                                                   |
+| `plannerVersion`         | String           | default `heuristic-v1`                                                                                      |
+| `score`                  | Decimal(6,2)?    | optional overall score                                                                                      |
+| `explanation`            | Json             | candidates, rejected candidates, reasons, score breakdowns, completeness flag, incomplete flag, limitations |
+| `approvedBy`             | String?          | dispatcher label                                                                                            |
+| `decisionReason`         | String?          | rejection/decision reason                                                                                   |
+| `createdAt`, `updatedAt` | timestamptz      | timestamps                                                                                                  |
 
 Relations: `emergency`, `allocations`. Index: `[emergencyId, status]`.
 
 ### RescueAllocation
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `rescuePlanId` | UUID | FK -> RescuePlan (onDelete Cascade) |
-| `truckId` | UUID | FK -> Truck |
-| `shipmentId` | UUID | FK -> Shipment |
-| `palletCount` | Int | positive integer |
-| `status` | RescueAllocationStatus | default `PROPOSED` |
-| `sourceAllocationId` | UUID? | FK -> BookingAllocation (relation "RescueSourceAllocation") |
-| `createdAt` | timestamptz | timestamp |
+| Field                | Type                   | Notes                                                       |
+| -------------------- | ---------------------- | ----------------------------------------------------------- |
+| `id`                 | UUID                   | PK                                                          |
+| `rescuePlanId`       | UUID                   | FK -> RescuePlan (onDelete Cascade)                         |
+| `truckId`            | UUID                   | FK -> Truck                                                 |
+| `shipmentId`         | UUID                   | FK -> Shipment                                              |
+| `palletCount`        | Int                    | positive integer                                            |
+| `status`             | RescueAllocationStatus | default `PROPOSED`                                          |
+| `sourceAllocationId` | UUID?                  | FK -> BookingAllocation (relation "RescueSourceAllocation") |
+| `createdAt`          | timestamptz            | timestamp                                                   |
 
 Indexes: `[truckId, status]`, `[rescuePlanId]`, `[shipmentId, status]`.
 
 ### IdempotencyRecord
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `key` | String | unique |
-| `requestHash` | String | canonical normalized request hash |
-| `status` | IdempotencyStatus | default `PROCESSING` |
-| `response` | Json? | stored response payload |
-| `createdAt`, `updatedAt` | timestamptz | timestamps |
+| Field                    | Type              | Notes                             |
+| ------------------------ | ----------------- | --------------------------------- |
+| `id`                     | UUID              | PK                                |
+| `key`                    | String            | unique                            |
+| `requestHash`            | String            | canonical normalized request hash |
+| `status`                 | IdempotencyStatus | default `PROCESSING`              |
+| `response`               | Json?             | stored response payload           |
+| `createdAt`, `updatedAt` | timestamptz       | timestamps                        |
 
 Index: `[createdAt]`.
 
 ### AuditLog
 
-| Field | Type | Notes |
-|---|---|---|
-| `id` | UUID | PK |
-| `actor` | String | e.g. `system` or dispatcher label |
-| `action` | String | e.g. `BOOKING_CREATED` |
-| `entityType` | String | e.g. `BOOKING`, `TRUCK` |
-| `entityId` | String | entity ID |
-| `metadata` | Json? | structured context; no secrets |
-| `createdAt` | timestamptz | append-only timestamp |
+| Field        | Type        | Notes                             |
+| ------------ | ----------- | --------------------------------- |
+| `id`         | UUID        | PK                                |
+| `actor`      | String      | e.g. `system` or dispatcher label |
+| `action`     | String      | e.g. `BOOKING_CREATED`            |
+| `entityType` | String      | e.g. `BOOKING`, `TRUCK`           |
+| `entityId`   | String      | entity ID                         |
+| `metadata`   | Json?       | structured context; no secrets    |
+| `createdAt`  | timestamptz | append-only timestamp             |
 
 Indexes: `[entityType, entityId, createdAt]`, `[createdAt]`.
 
 ## 6. Capacity Accounting Policy
 
 Active capacity-consuming states for the prototype:
+
 - `BookingAllocation` consumes capacity while `status = ACTIVE` and parent booking is `CONFIRMED` or `DISRUPTED`, unless released.
 - Cancelled or completed bookings do not consume capacity (consistent policy; release allocations on cancel).
 - Active rescue reservations (`RescueAllocation` with status `RESERVED`/`DISPATCHED`, as defined by implementation) must be included in the capacity sum alongside booking allocations. Do not omit one allocation type.
@@ -252,6 +253,7 @@ Combine with active rescue reservations in the same capacity ledger/service help
 ## 7. Indexing and Performance
 
 Required indexes (present/mirrored in schema):
+
 - `Truck.truckNumber` unique; `Truck.status`.
 - `TruckTemperatureZone.truckId`.
 - `Shipment.reference` unique; `Shipment(origin, destination)`; `Shipment.status`.
@@ -286,6 +288,7 @@ pnpm prisma:deploy         # prisma migrate deploy
 The container entrypoint runs migrations (and deterministic seed) before starting the API. For schema changes, update `backend/prisma/schema.prisma`, generate a migration, review the SQL (including CHECK constraints/partial indexes that Prisma schema cannot express), and apply.
 
 Recommended SQL-level invariants where applicable:
+
 - `totalCapacity > 0`, `palletCount > 0`, `minTemp <= maxTemp`.
 - `latitude` between -90 and 90; `longitude` between -180 and 180.
 - One active booking per shipment / one active rescue plan per emergency, enforced via transaction-safe service invariants plus partial unique/index strategy where practical.
@@ -296,15 +299,16 @@ Decimal caution: convert Prisma `Decimal` values to validated numbers at service
 
 `backend/src/seed/seed.ts` is deterministic and idempotent. Fleet:
 
-| Truck | Capacity | Temperature zone | Status | Route |
-|---|---:|---|---|---|
-| TRUCK-001 | 10 | -25 to -15°C | AVAILABLE | Dhaka -> Chattogram |
-| TRUCK-002 | 8 | 2 to 8°C | AVAILABLE | Dhaka -> Chattogram |
-| TRUCK-003 | 12 | -25 to -15°C | AVAILABLE | Dhaka -> Chattogram |
-| TRUCK-004 | 10 | 2 to 8°C | AVAILABLE | Dhaka -> Sylhet |
-| TRUCK-005 | 8 | -22 to -18°C | MAINTENANCE | Dhaka -> Khulna |
+| Truck     | Capacity | Temperature zone | Status      | Route               |
+| --------- | -------: | ---------------- | ----------- | ------------------- |
+| TRUCK-001 |       10 | -25 to -15°C     | AVAILABLE   | Dhaka -> Chattogram |
+| TRUCK-002 |        8 | 2 to 8°C         | AVAILABLE   | Dhaka -> Chattogram |
+| TRUCK-003 |       12 | -25 to -15°C     | AVAILABLE   | Dhaka -> Chattogram |
+| TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE   | Dhaka -> Sylhet     |
+| TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE | Dhaka -> Khulna     |
 
 Shipments:
+
 - `SHIP-SEED-1001`: frozen, 8 pallets, -22..-18°C, BOOKED, active allocation 8 on TRUCK-001 (2 free slots remain for concurrency demo), HIGH urgency, deliveryBy 2026-12-26T12:00:00Z.
 - `SHIP-SEED-1002`: chilled, 4 pallets, 2..8°C, BOOKED, active allocation 4 on TRUCK-002, MEDIUM urgency.
 - `SHIP-SEED-1003`: frozen, 6 pallets, -22..-18°C, DRAFT, Dhaka -> Khulna, HIGH urgency (split-booking demo).
@@ -314,16 +318,16 @@ Shipments:
 
 ## 10. Backend Stack and Setup
 
-| Piece | Choice |
-|---|---|
-| Language | TypeScript (strict), Node >= 20, ESM |
-| HTTP | Express 5 |
-| Database | PostgreSQL 16 |
-| ORM | Prisma 6 |
-| Validation | Zod at HTTP boundary |
-| Logging | Winston |
-| Tests | Vitest + Supertest |
-| Build | tsup (ESM, bundles server and seed) |
+| Piece      | Choice                                          |
+| ---------- | ----------------------------------------------- |
+| Language   | TypeScript (strict), Node >= 20, ESM            |
+| HTTP       | Express 5                                       |
+| Database   | PostgreSQL 16                                   |
+| ORM        | Prisma 6                                        |
+| Validation | Zod at HTTP boundary                            |
+| Logging    | Winston                                         |
+| Tests      | Vitest + Supertest                              |
+| Build      | tsup (ESM, bundles server and seed)             |
 | Containers | `backend/Dockerfile`, root `docker-compose.yml` |
 
 Scripts (`backend/package.json`): `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check`.
@@ -353,6 +357,7 @@ backend/
 Feature files: `.router.ts` (routes only), `.controller.ts` (validate + call service + envelope), `.validation.ts` (Zod schemas; reject unknown fields), `.service.ts` (business invariants/transactions/locks/audit), `.model.ts` (Prisma data access), `.types.ts` (module types).
 
 Shared helpers:
+
 - `error.ts`: `AppError`, `notImplemented`, `errorHandler`, `notFoundHandler`; maps validation errors and known codes; never leaks raw errors.
 - `http.ts`: success envelope `{ data, meta? }`.
 - `async.ts`: `asyncHandler` wrapper.
@@ -361,6 +366,7 @@ Shared helpers:
 - `request.ts`: header (`Idempotency-Key`) and query extraction.
 
 Bootstrap:
+
 - `env.ts`: Zod-validated environment (`NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`), fail fast on invalid config.
 - `database.ts`: Prisma client + `checkDatabase()` for readiness.
 - `logger.ts`: Winston structured logger.
@@ -379,13 +385,16 @@ Bootstrap:
 - Do not swallow transaction errors; let the transaction roll back completely and map domain failures to documented error codes.
 
 ### Trucks (`trucks/`)
+
 - List/detail include capacity breakdown derived from active allocations + active rescue reservations; support status/search and bounded pagination.
 - Create validates unique `truckNumber`, positive `totalCapacity`, valid zones; writes audit event.
 - Update/status change validates capacity cannot fall below allocated capacity; preserves allocation records; writes audit event.
 - `GET /api/trucks` (and pagination), `GET /api/trucks/:truckId`, `POST /api/trucks`, `PATCH /api/trucks/:truckId`.
 
 ### Bookings (`bookings/`)
+
 `POST /api/bookings` transaction flow:
+
 1. Require `Idempotency-Key` (400 `IDEMPOTENCY_KEY_REQUIRED` if missing).
 2. Zod-validate the shipment payload; reject malformed/unknown fields.
 3. Compute canonical request hash.
@@ -398,17 +407,20 @@ Bootstrap:
 10. List/get/cancel: cancel releases active allocations in one transaction, is idempotent/clear already-cancelled response, writes audit event.
 
 ### Idempotency
+
 - Durable in `IdempotencyRecord`, unique key; store canonical hash + stored response/status in same transaction as booking.
 - Normalize strings before hashing; hash stable canonical payload representation (not raw JSON order).
 - Never use in-memory Map; handle concurrent same-key requests safely (unique violation/serialization) without creating a second booking.
 - Same key + same hash replays stored original response; same key + different hash returns `409 IDEMPOTENCY_KEY_REUSED`; audit conflict.
 
 ### Emergencies (`emergencies/`)
+
 - `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, write audit events; return the emergency and affected shipments.
 - `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and associated rescue plans.
 - Frozen/out-of-service truck never eligible as rescue candidate.
 
 ### Rescue planner and decisions (`rescue/`)
+
 - `rescue.planner.ts`: `PLANNER_VERSION = "heuristic-v1"`, weights module `distance:40, eta:30, capacityFit:20, routeCompatibility:10`.
 - Stage A deterministic filters: candidate `AVAILABLE`, not affected truck, temperature zone covers shipment range, sufficient remaining capacity, explicit route policy, not already committed incompatibly. Rejections recorded with reasons.
 - Stage B scoring only eligible candidates; normalize factors 0–100; deterministic tie-breaks; missing location/ETA -> documented neutral policy + limitation in response explanation.
@@ -419,14 +431,17 @@ Bootstrap:
 - Reject: only pending plan; conditional transition with version; record dispatcher label, reason, timestamp, audit event; rejected plan cannot later be approved.
 
 ### Audit (`audit/`)
+
 - `GET /api/audit-logs` filters `entityType`, `entityId`, `action`, `from`, `to`, page/limit.
 - Append-only writes for truck changes, booking create/cancel, allocation changes, emergency changes, rescue plan generate/approve/reject/dispatch, idempotency conflicts. Metadata structured, no secrets/personal data.
 - Actor label from `system` or dispatcher input.
 
 ### Dashboard (`dashboard/`)
+
 - `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
 
 ### Health (`health/`)
+
 - `GET /health` and `GET /api/health` return `{ data: { status: "ok", service: "rajtech-api" } }`.
 - `GET /health/ready` checks PostgreSQL; on failure returns 503 `DATABASE_UNAVAILABLE`.
 
@@ -498,18 +513,18 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 
 #### 2. Entity Overview
 
-| Entity | Purpose |
-|---|---|
-| Truck | Refrigerated vehicle |
-| TruckTemperatureZone | One temperature range supported by a truck |
-| Shipment | Cargo requirements |
-| Booking | Booking lifecycle |
-| BookingAllocation | Truck-wise reservation of shipment pallets |
-| Emergency | Disruption affecting a truck and its cargo |
-| RescuePlan | Proposed emergency transfer |
-| RescueAllocation | Proposed/approved pallet transfer to a rescue truck |
-| IdempotencyRecord | Durable request replay protection |
-| AuditLog | Append-only activity history |
+| Entity               | Purpose                                             |
+| -------------------- | --------------------------------------------------- |
+| Truck                | Refrigerated vehicle                                |
+| TruckTemperatureZone | One temperature range supported by a truck          |
+| Shipment             | Cargo requirements                                  |
+| Booking              | Booking lifecycle                                   |
+| BookingAllocation    | Truck-wise reservation of shipment pallets          |
+| Emergency            | Disruption affecting a truck and its cargo          |
+| RescuePlan           | Proposed emergency transfer                         |
+| RescueAllocation     | Proposed/approved pallet transfer to a rescue truck |
+| IdempotencyRecord    | Durable request replay protection                   |
+| AuditLog             | Append-only activity history                        |
 
 #### 3. Relationship Rules
 
@@ -528,6 +543,7 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 Define active capacity-consuming allocation states explicitly.
 
 For the prototype:
+
 - Booking allocations consume capacity when their booking is `CONFIRMED` or `DISRUPTED` and the allocation has not been released.
 - Cancelled or completed bookings do not consume capacity, subject to the chosen completion policy.
 - Rescue allocation must not double-count the same cargo on both the distressed truck and the rescue truck. The approval transaction should atomically create the transfer and release/deactivate the corresponding source allocation quantity.
@@ -837,6 +853,7 @@ Adapt quoted table and column names to the actual Prisma migration naming conven
 #### 9. Transaction and Locking Requirements
 
 For booking:
+
 1. Start transaction.
 2. Find candidate truck IDs.
 3. Lock rows in sorted ID order using `SELECT ... FOR UPDATE`.
@@ -849,6 +866,7 @@ For booking:
 10. Commit.
 
 For rescue approval:
+
 1. Start transaction.
 2. Conditionally update plan where `status = PENDING_APPROVAL` and `version = expectedVersion`.
 3. If affected row count is not exactly one, return conflict.

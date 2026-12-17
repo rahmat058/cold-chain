@@ -7,13 +7,13 @@ description: Write SETUP.md (skills/setup-guide-writer/SETUP.md) with beginner-f
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | TypeScript ecosystem and single-command Docker execution (no manual local setup after `git pull`), submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
-| `skills/plan-writer/PLAN.md` | Phase 0 (project setup), Phase 1 (database/seed/migrations), Phase 7 (Docker and clean-volume test), `6. Cross-Cutting Workstreams` (Error handling and observability), `10. Submission Checklist`. |
-| `skills/backend-writer/DATABASE.md` | `1. Database Overview` (PostgreSQL/Prisma choices), `5. Table Structures (Prisma Schema Summary)`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements relevant to local PostgreSQL). |
-| `skills/api-spec-writer/API.md` | `1. Conventions` (base path/envelopes), `2. Health` and readiness endpoints used to verify the API. |
-| `skills/prd-writer/PRD.md` | `6. Non-Functional Requirements` (deployment and portability), `11. MVP Scope, Out of Scope and Success Criteria` (success criteria). |
+| Document                            | Use it for                                                                                                                                                                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/prd-writer/PRD.md`          | TypeScript ecosystem and single-command Docker execution (no manual local setup after `git pull`), submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| `skills/plan-writer/PLAN.md`        | Phase 0 (project setup), Phase 1 (database/seed/migrations), Phase 7 (Docker and clean-volume test), `6. Cross-Cutting Workstreams` (Error handling and observability), `10. Submission Checklist`.                              |
+| `skills/backend-writer/DATABASE.md` | `1. Database Overview` (PostgreSQL/Prisma choices), `5. Table Structures (Prisma Schema Summary)`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements relevant to local PostgreSQL).         |
+| `skills/api-spec-writer/API.md`     | `1. Conventions` (base path/envelopes), `2. Health` and readiness endpoints used to verify the API.                                                                                                                              |
+| `skills/prd-writer/PRD.md`          | `6. Non-Functional Requirements` (deployment and portability), `11. MVP Scope, Out of Scope and Success Criteria` (success criteria).                                                                                            |
 
 Related project docs: `skills/plan-writer/PLAN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `backend/README.md`, `README.md`, `.env.example`, `docker-compose.yml`.
 Output: `skills/setup-guide-writer/SETUP.md` (this folder).
@@ -27,6 +27,7 @@ TASK:
 Create `SETUP.md` with complete step-by-step project setup instructions for this project.
 
 Include:
+
 - Prerequisites (software, tools, versions)
 - Recommended development environment setup
 - Tech stack installation steps (frontend, backend, database)

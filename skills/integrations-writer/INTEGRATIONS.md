@@ -5,20 +5,20 @@
 
 ## 1. Integration List
 
-| Integration | Status | Purpose |
-|---|---|---|
-| Authentication / SSO / OAuth | Not integrated (out of scope) | No login/signup/JWT/RBAC per assignment |
-| Real ERP / partner webhooks | Not integrated (out of scope) | Partner systems may call `POST /api/bookings` directly as an HTTP client in tests/demo; no ERP connector is built |
-| IoT temperature sensors | Not integrated (out of scope) | Emergencies are manual operator records |
-| Live GPS / route optimization / traffic APIs | Not integrated (out of scope) | Planner uses deterministic documented proximity/ETA fallback policy |
-| Paid LLM / external AI APIs | Not integrated (out of scope) | Rescue planner is local heuristic `heuristic-v1` |
-| Payments / invoicing | Not integrated (out of scope) | — |
-| Email / SMS / push notifications | Not integrated (out of scope) | — |
-| Cloud storage / file upload | Not integrated (out of scope) | — |
-| Analytics / error tracking (Sentry, etc.) | Not integrated | Logs only; no analytics SDK |
-| Kafka / Redis / message brokers / microservices | Not integrated (out of scope) | Modular monolith + one PostgreSQL |
-| PostgreSQL 16 database (Docker image `postgres:16-alpine`) | Local Docker Compose service `db` | Runtime database connection via Compose-injected `DATABASE_URL` (`db:5432`) or local `localhost:5432` |
-| Adminer database dashboard (`adminer:latest`) | Local Docker Compose service `adminer` | Developer convenience UI on `http://localhost:8081` (`ADMINER_PORT`) for inspecting local tables; not an external integration |
+| Integration                                                | Status                                 | Purpose                                                                                                                       |
+| ---------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Authentication / SSO / OAuth                               | Not integrated (out of scope)          | No login/signup/JWT/RBAC per assignment                                                                                       |
+| Real ERP / partner webhooks                                | Not integrated (out of scope)          | Partner systems may call `POST /api/bookings` directly as an HTTP client in tests/demo; no ERP connector is built             |
+| IoT temperature sensors                                    | Not integrated (out of scope)          | Emergencies are manual operator records                                                                                       |
+| Live GPS / route optimization / traffic APIs               | Not integrated (out of scope)          | Planner uses deterministic documented proximity/ETA fallback policy                                                           |
+| Paid LLM / external AI APIs                                | Not integrated (out of scope)          | Rescue planner is local heuristic `heuristic-v1`                                                                              |
+| Payments / invoicing                                       | Not integrated (out of scope)          | —                                                                                                                             |
+| Email / SMS / push notifications                           | Not integrated (out of scope)          | —                                                                                                                             |
+| Cloud storage / file upload                                | Not integrated (out of scope)          | —                                                                                                                             |
+| Analytics / error tracking (Sentry, etc.)                  | Not integrated                         | Logs only; no analytics SDK                                                                                                   |
+| Kafka / Redis / message brokers / microservices            | Not integrated (out of scope)          | Modular monolith + one PostgreSQL                                                                                             |
+| PostgreSQL 16 database (Docker image `postgres:16-alpine`) | Local Docker Compose service `db`      | Runtime database connection via Compose-injected `DATABASE_URL` (`db:5432`) or local `localhost:5432`                         |
+| Adminer database dashboard (`adminer:latest`)              | Local Docker Compose service `adminer` | Developer convenience UI on `http://localhost:8081` (`ADMINER_PORT`) for inspecting local tables; not an external integration |
 
 All application integrations are local: browser -> HTTP API, API -> PostgreSQL through Prisma, Docker Compose service networking. AI coding agents are development tooling only and interact with repo files/rules; they are not application runtime integrations.
 
@@ -77,6 +77,7 @@ NEXT_PUBLIC_APP_ENV=development
 ```
 
 Rules:
+
 - Keep `.env.example` updated with safe placeholders only.
 - Never commit real `.env`, `.env.test`, connection strings, credentials or local volumes.
 - Production secrets (if ever added) live only in environment variables/secret managers, never in code or docs.
@@ -143,12 +144,12 @@ Only add integrations if project scope changes and the human approves. Recommend
 
 ## 10. Troubleshooting Common Integration Issues
 
-| Problem | Likely cause | Solution |
-|---|---|---|
-| Frontend gets CORS error | Origin missing in `CORS_ORIGIN` or `NEXT_PUBLIC_API_URL` wrong | Update backend `CORS_ORIGIN`, set frontend `NEXT_PUBLIC_API_URL`, restart/rebuild |
-| `503 DATABASE_UNAVAILABLE` | DB container not running/healthy, wrong `DATABASE_URL`/host/port, or migrations not applied | Run `docker compose up -d db`; for Compose use injected host `db:5432`, for host-run backend use `localhost:5432`; verify credentials; apply migrations |
-| Prisma connection works locally but not Compose | Using `localhost` inside container | Let Compose inject `db` host URL; don't override with localhost in container env |
-| `501 NOT_IMPLEMENTED` | Feature module not implemented yet | Expected scaffold behavior; implement per `skills/plan-writer/PLAN.md`; no fake UI success |
-| `409 IDEMPOTENCY_KEY_REUSED` | Same key sent with changed booking payload | Use a new key for a new logical request; inspect canonical hash/payload |
-| `409 RESCUE_PLAN_ALREADY_PROCESSED` | Another dispatcher decided first or stale version | Refresh plan status/version; show conflict clearly |
-| Credential accidentally printed/staged | `.env` not ignored or secret pasted into docs/commit | Remove from commit/history as appropriate, rotate credential, keep secret only in ignored env file |
+| Problem                                         | Likely cause                                                                                | Solution                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend gets CORS error                        | Origin missing in `CORS_ORIGIN` or `NEXT_PUBLIC_API_URL` wrong                              | Update backend `CORS_ORIGIN`, set frontend `NEXT_PUBLIC_API_URL`, restart/rebuild                                                                       |
+| `503 DATABASE_UNAVAILABLE`                      | DB container not running/healthy, wrong `DATABASE_URL`/host/port, or migrations not applied | Run `docker compose up -d db`; for Compose use injected host `db:5432`, for host-run backend use `localhost:5432`; verify credentials; apply migrations |
+| Prisma connection works locally but not Compose | Using `localhost` inside container                                                          | Let Compose inject `db` host URL; don't override with localhost in container env                                                                        |
+| `501 NOT_IMPLEMENTED`                           | Feature module not implemented yet                                                          | Expected scaffold behavior; implement per `skills/plan-writer/PLAN.md`; no fake UI success                                                              |
+| `409 IDEMPOTENCY_KEY_REUSED`                    | Same key sent with changed booking payload                                                  | Use a new key for a new logical request; inspect canonical hash/payload                                                                                 |
+| `409 RESCUE_PLAN_ALREADY_PROCESSED`             | Another dispatcher decided first or stale version                                           | Refresh plan status/version; show conflict clearly                                                                                                      |
+| Credential accidentally printed/staged          | `.env` not ignored or secret pasted into docs/commit                                        | Remove from commit/history as appropriate, rotate credential, keep secret only in ignored env file                                                      |

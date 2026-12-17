@@ -11,22 +11,22 @@ The prototype is an operations console backed by a real API and PostgreSQL datab
 
 ### Problem, value proposition and target users
 
-| Area | Description |
-|---|---|
-| Problem | Concurrent bookings oversell truck capacity or leave split shipments half-booked; retried partner requests double-book cargo; cooling failures create slow manual triage; competing dispatcher approvals duplicate rescue dispatches. |
-| Value proposition | Zero-spoilage, automated slot allocation, atomic split booking with rollback, durable idempotency, and deterministic, explainable rescue planning with a single winning approval. |
-| Target users | Operations dispatchers and approvers at cold-chain logistics operators; partner warehouse/ERP systems submitting bookings via API. |
-| Product positioning | B2B cold-chain operations tool, not a general freight marketplace and not a full TMS. |
+| Area                | Description                                                                                                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Problem             | Concurrent bookings oversell truck capacity or leave split shipments half-booked; retried partner requests double-book cargo; cooling failures create slow manual triage; competing dispatcher approvals duplicate rescue dispatches. |
+| Value proposition   | Zero-spoilage, automated slot allocation, atomic split booking with rollback, durable idempotency, and deterministic, explainable rescue planning with a single winning approval.                                                     |
+| Target users        | Operations dispatchers and approvers at cold-chain logistics operators; partner warehouse/ERP systems submitting bookings via API.                                                                                                    |
+| Product positioning | B2B cold-chain operations tool, not a general freight marketplace and not a full TMS.                                                                                                                                                 |
 
 ## 2. Users and Operating Roles
 
 Authentication, signup, login, JWT, RBAC and user management are explicitly out of scope. The UI may provide a simple dispatcher-name text field or fixed demo actor selector for audit attribution. The UI is not a security boundary; the backend and database enforce every invariant.
 
-| Role | Prototype capability |
-|---|---|
+| Role                  | Prototype capability                                                                                                                   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Operations dispatcher | View trucks, bookings, emergencies, rescue plans and audit logs; create/update trucks, bookings and emergencies; request rescue plans. |
-| Dispatcher / approver | Approve or reject a pending rescue plan with an actor label. |
-| System | Allocate capacity, detect conflicts, generate deterministic recommendations and write audit events. |
+| Dispatcher / approver | Approve or reject a pending rescue plan with an actor label.                                                                           |
+| System                | Allocate capacity, detect conflicts, generate deterministic recommendations and write audit events.                                    |
 
 ## 3. Domain Definitions
 
@@ -72,6 +72,7 @@ Detailed build guidance for each requirement lives in `skills/features-writer/FE
 The operator can list trucks (status, route, capacity, location, temperature capability), create trucks, edit approved fields and change operational status, and view allocated/remaining pallet capacity.
 
 Rules:
+
 - `truckNumber` is unique.
 - `totalCapacity` is a positive integer.
 - A truck cannot receive new allocations unless status is `AVAILABLE`.
@@ -90,12 +91,14 @@ Rules:
 6. Persists booking and all allocations in one transaction; failed operations leave no allocations.
 
 Prototype allocation strategy:
+
 - Filter by `AVAILABLE` status and full temperature-range containment.
 - Prefer route-compatible trucks.
 - Sort candidates by best route fit, then remaining capacity descending, then stable truck ID.
 - Allocate until all pallets are covered; if eligible capacity is insufficient, reject the whole booking.
 
 Acceptance criteria:
+
 - Successful booking allocations sum exactly to `palletCount`.
 - Failed booking leaves zero booking/allocation rows.
 - Active allocated pallets never exceed truck capacity.
@@ -107,6 +110,7 @@ Acceptance criteria:
 `POST /api/bookings` requires the `Idempotency-Key` header.
 
 Rules:
+
 - New key creates and stores one request result.
 - Repeated key with same normalized payload returns the stored result and creates no new booking.
 - Repeated key with different payload returns `409 IDEMPOTENCY_KEY_REUSED`.
@@ -119,6 +123,7 @@ Rules:
 `POST /api/emergencies` accepts affected truck, type (`COOLING_FAILURE` | `TEMPERATURE_BREACH`), severity (`LOW` | `MEDIUM` | `HIGH` | `CRITICAL`), description and optional observed temperature.
 
 On creation, in one transaction:
+
 - Persist emergency.
 - Apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` uses an explicit, documented policy and never silently assumes the truck is safe).
 - Find active allocations on the affected truck and identify affected shipments and pallet quantities.
@@ -132,6 +137,7 @@ A truck with an unresolved cooling failure is never a rescue candidate.
 `POST /api/emergencies/:emergencyId/plan` runs a local deterministic two-stage planner.
 
 Stage A — eligibility filters (hard, deterministic):
+
 - Candidate truck is `AVAILABLE`.
 - Candidate is not the affected truck.
 - Candidate temperature zone fully covers the shipment range.
@@ -140,6 +146,7 @@ Stage A — eligibility filters (hard, deterministic):
 - Candidate is not already committed to an incompatible operation.
 
 Stage B — scoring (only on eligible candidates):
+
 - Distance/proximity: 40%.
 - Estimated arrival time: 30%.
 - Available capacity fit: 20%.
@@ -164,11 +171,13 @@ Plan output includes candidate trucks with proposed pallets, eligibility/rejecti
 8. Commit atomically.
 
 Conflicts:
+
 - Another decision won, stale version or already processed: `409 RESCUE_PLAN_ALREADY_PROCESSED`.
 - Capacity/eligibility changed since planning: `409 RESCUE_CAPACITY_CHANGED`.
 - Approval retry must never create a duplicate dispatch.
 
 Rejection:
+
 - Only pending plans can be rejected.
 - Records dispatcher label, reason, timestamp and audit event.
 - Rejected plans cannot be approved later.
@@ -182,6 +191,7 @@ Append-only through application code. Each entry includes actor label, action, e
 ### FR-08: Operations console
 
 Required screens:
+
 1. Dashboard overview with database-derived KPIs.
 2. Trucks list and create/edit form.
 3. Bookings list and booking form.
@@ -191,6 +201,7 @@ Required screens:
 7. Audit log list.
 
 UI requirements:
+
 - Loading, empty, success and error states for every data view.
 - Disable actions while requests are pending.
 - Show API conflict messages in plain language.
@@ -200,31 +211,31 @@ UI requirements:
 
 ## 6. Non-Functional Requirements
 
-| Area | Requirement |
-|---|---|
-| Correctness | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions. |
-| Concurrency | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe. |
-| Idempotency | Durable in the database (unique key + canonical request hash), surviving restart; never an in-memory map. |
-| Reliability | Multi-step operations roll back completely; bounded retries only for safe transient conflicts. |
-| Type safety | TypeScript strict mode across frontend and backend; no `any`. |
-| Validation | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination. |
-| Observability | Structured logs, request duration logging, stable error envelope, append-only audit trail. |
-| Testability | Unit tests plus real PostgreSQL integration tests for concurrency/transactions. |
-| Deployment | One command from a clean checkout: `docker compose up --build` from repo root. |
-| Portability | No paid API keys, no manual DB setup, no external SaaS dependencies. |
-| Accessibility | WCAG 2.1 AA contrast, keyboard focus, semantic markup, labeled controls, status text/icon pairing. |
+| Area          | Requirement                                                                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Correctness   | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions.                                                        |
+| Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe. |
+| Idempotency   | Durable in the database (unique key + canonical request hash), surviving restart; never an in-memory map.                                              |
+| Reliability   | Multi-step operations roll back completely; bounded retries only for safe transient conflicts.                                                         |
+| Type safety   | TypeScript strict mode across frontend and backend; no `any`.                                                                                          |
+| Validation    | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination.                      |
+| Observability | Structured logs, request duration logging, stable error envelope, append-only audit trail.                                                             |
+| Testability   | Unit tests plus real PostgreSQL integration tests for concurrency/transactions.                                                                        |
+| Deployment    | One command from a clean checkout: `docker compose up --build` from repo root.                                                                         |
+| Portability   | No paid API keys, no manual DB setup, no external SaaS dependencies.                                                                                   |
+| Accessibility | WCAG 2.1 AA contrast, keyboard focus, semantic markup, labeled controls, status text/icon pairing.                                                     |
 
 ## 7. Pages and Screens
 
-| # | Screen | Primary actions | Required states |
-|---|---|---|---|
-| 1 | Dashboard overview | Review fleet/booking/emergency/rescue KPIs; navigate to sections | loading, error, empty, filled |
-| 2 | Trucks list and create/edit form | Filter/search, view capacity breakdown, create/update truck/status/route/location/temperature zones | loading, empty, error, filled, submitting, validation/API errors, success |
-| 3 | Bookings list and booking form | Filter by status/shipment reference, cancel, submit shipment with idempotency key; display allocations or conflict errors | loading, empty, error, filled, pending, validation, conflict, success |
-| 4 | Emergency list and emergency creation form | Filter by status/severity/type, open detail, create emergency for truck; see affected cargo | loading, empty, error, filled, pending, validation, conflict, success |
-| 5 | Emergency detail | Review affected shipments; generate rescue plan | loading, empty, error, complete/incomplete plan |
-| 6 | Rescue plan detail | Review eligible/rejected candidates, scores, reasons; approve or reject | loading, pending action, conflict, success |
-| 7 | Audit log list | Filter by entityType/entityId/action/time range; paginate | loading, empty, error, filled |
+| #   | Screen                                     | Primary actions                                                                                                           | Required states                                                           |
+| --- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| 1   | Dashboard overview                         | Review fleet/booking/emergency/rescue KPIs; navigate to sections                                                          | loading, error, empty, filled                                             |
+| 2   | Trucks list and create/edit form           | Filter/search, view capacity breakdown, create/update truck/status/route/location/temperature zones                       | loading, empty, error, filled, submitting, validation/API errors, success |
+| 3   | Bookings list and booking form             | Filter by status/shipment reference, cancel, submit shipment with idempotency key; display allocations or conflict errors | loading, empty, error, filled, pending, validation, conflict, success     |
+| 4   | Emergency list and emergency creation form | Filter by status/severity/type, open detail, create emergency for truck; see affected cargo                               | loading, empty, error, filled, pending, validation, conflict, success     |
+| 5   | Emergency detail                           | Review affected shipments; generate rescue plan                                                                           | loading, empty, error, complete/incomplete plan                           |
+| 6   | Rescue plan detail                         | Review eligible/rejected candidates, scores, reasons; approve or reject                                                   | loading, pending action, conflict, success                                |
+| 7   | Audit log list                             | Filter by entityType/entityId/action/time range; paginate                                                                 | loading, empty, error, filled                                             |
 
 No login, signup or auth screens.
 
@@ -236,17 +247,17 @@ Primary entities: `Truck`, `TruckTemperatureZone`, `Shipment`, `Booking`, `Booki
 
 The prototype uses the following state enums, aligned with `backend/prisma/schema.prisma`:
 
-| Entity | States / values |
-|---|---|
-| Truck | `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE` |
-| Shipment | `DRAFT`, `BOOKED`, `DISRUPTED`, `COMPLETED`, `CANCELLED` |
-| Booking | `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED` |
-| Booking allocation | `ACTIVE`, `RELEASED`, `TRANSFERRED` |
-| Emergency type | `COOLING_FAILURE`, `TEMPERATURE_BREACH` |
-| Emergency severity | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL` |
-| Emergency | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` |
-| Rescue plan | `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED` |
-| Rescue allocation | `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED` |
+| Entity             | States / values                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| Truck              | `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`                                                           |
+| Shipment           | `DRAFT`, `BOOKED`, `DISRUPTED`, `COMPLETED`, `CANCELLED`                                                             |
+| Booking            | `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`                                                                   |
+| Booking allocation | `ACTIVE`, `RELEASED`, `TRANSFERRED`                                                                                  |
+| Emergency type     | `COOLING_FAILURE`, `TEMPERATURE_BREACH`                                                                              |
+| Emergency severity | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                                                                  |
+| Emergency          | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` |
+| Rescue plan        | `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`                                      |
+| Rescue allocation  | `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`                                                                    |
 
 Use one consistent transition policy; if a plan and an emergency need different lifecycles, keep their statuses separate rather than overloading one enum. A truck with unresolved `COOLING_FAILURE` is set to `OUT_OF_SERVICE` and is never a rescue candidate. `TEMPERATURE_BREACH` follows the documented truck-status policy chosen during implementation.
 
@@ -298,15 +309,15 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 
 ## 12. Demo Scenarios (Acceptance)
 
-| Scenario | Given | When | Then |
-|---|---|---|---|
-| A: Split booking | Two compatible trucks with 4 and 3 free slots | Shipment requests 6 pallets | Allocation is 4 + 2; booking confirmed. |
-| B: Atomic rollback | Eligible capacity appears sufficient | One allocation step fails | No booking or allocation rows remain. |
-| C: Concurrent last slot | One truck has exactly 2 free slots | Two concurrent 2-pallet bookings | Exactly one succeeds; active total never exceeds capacity. |
-| D: Idempotency replay | Same booking payload and key submitted twice | Second request arrives | Both responses identify the same booking; only one booking exists. |
-| E: Idempotency misuse | Same key, different payload | Second request arrives | Returns `409 IDEMPOTENCY_KEY_REUSED`. |
-| F: Cooling failure rescue | Truck with active cargo loses cooling | Emergency created and plan generated | Only temperature-compatible trucks with enough capacity are eligible. |
-| G: Conflicting approvals | Pending plan | Two concurrent approvals | One succeeds, one returns `409 RESCUE_PLAN_ALREADY_PROCESSED`; rescue allocation created once. |
+| Scenario                  | Given                                         | When                                 | Then                                                                                           |
+| ------------------------- | --------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| A: Split booking          | Two compatible trucks with 4 and 3 free slots | Shipment requests 6 pallets          | Allocation is 4 + 2; booking confirmed.                                                        |
+| B: Atomic rollback        | Eligible capacity appears sufficient          | One allocation step fails            | No booking or allocation rows remain.                                                          |
+| C: Concurrent last slot   | One truck has exactly 2 free slots            | Two concurrent 2-pallet bookings     | Exactly one succeeds; active total never exceeds capacity.                                     |
+| D: Idempotency replay     | Same booking payload and key submitted twice  | Second request arrives               | Both responses identify the same booking; only one booking exists.                             |
+| E: Idempotency misuse     | Same key, different payload                   | Second request arrives               | Returns `409 IDEMPOTENCY_KEY_REUSED`.                                                          |
+| F: Cooling failure rescue | Truck with active cargo loses cooling         | Emergency created and plan generated | Only temperature-compatible trucks with enough capacity are eligible.                          |
+| G: Conflicting approvals  | Pending plan                                  | Two concurrent approvals             | One succeeds, one returns `409 RESCUE_PLAN_ALREADY_PROCESSED`; rescue allocation created once. |
 
 ## 13. Assumptions and Open Decisions
 
@@ -325,27 +336,32 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 > Archival migrated requirement content so this skill stays self-contained. The primary sections above are authoritative if they differ.
 
 ### rajtech
+
 #### FIRST ROUND SCENARIO BASED ASSIGNMENT
+
 ##### CLIENT REQUIREMENT BRIEF
+
 **Backend & Full-Stack System Design Challenge**
 
-| Specification | Details |
-| :--- | :--- |
-| **Submission Deadline** | December 25 |
-| **Expected Effort** | 5-6 Focused Hours (using AI Coding Agents) |
-| **Language Mandate** | TypeScript Ecosystem (Frontend & Backend) |
-| **Execution Mandate** | Single Docker Build & Run Command |
+| Specification           | Details                                    |
+| :---------------------- | :----------------------------------------- |
+| **Submission Deadline** | December 25                                |
+| **Expected Effort**     | 5-6 Focused Hours (using AI Coding Agents) |
+| **Language Mandate**    | TypeScript Ecosystem (Frontend & Backend)  |
+| **Execution Mandate**   | Single Docker Build & Run Command          |
 
 **Instructions:** Below is a raw requirement directly from a client. We are intentionally not naming the product or prescribing which frameworks, databases, queues, or caching layers to use. Your job is to analyze the business problem, design the right architecture, and build a working prototype of the core logic.
 
 ---
 
 ##### 01. Client Business Idea
+
 Our client is building a real-time **B2B Cold-Chain Cargo Capacity & Emergency Re-allocation Platform.** Pharmaceutical distributors, seafood exporters, and perishable food suppliers need to book temperature-controlled pallet slots (e.g., $-20^{\circ}\text{C}$ frozen, $2\text{--}8^{\circ}\text{C}$ chilled) on refrigerated trucks moving between regional hubs. Instead of static full-truck rentals, the platform dynamically allocates individual pallet slots across active trucks and automatically orchestrates emergency rescue transfers when a truck breaks down or loses cooling mid-route.
 
 ---
 
 ##### 02. Competitors
+
 The client competes with traditional and digital freight marketplaces such as Uber Freight, Flexport, Convoy, and regional logistics platforms like Truck Lagbe. Unlike general freight brokers that focus on dry goods and manual phone-based dispatch, our client's competitive edge is zero-spoilage automated slot allocation and sub-minute disruption recovery.
 
 ---
@@ -353,24 +369,28 @@ The client competes with traditional and digital freight marketplaces such as Ub
 ##### 03. Business Problems the Client Is Facing
 
 ###### 1. Flash-Surge Overselling & Split-Shipment Deadlocks
+
 During peak harvest windows or vaccine dispatch hours, hundreds of automated warehouse systems attempt to book the last few temperature-compatible pallet slots simultaneously. Currently, concurrent bookings either oversell a truck's capacity or partially book a multi-pallet shipment (e.g., 6 pallets on Truck A, but 4 pallets fail on Truck B), leaving cargo stranded without atomic rollback.
 
 ###### 2. Duplicate Webhook & Retry Storms
+
 Partner ERP systems aggressively retry timed-out booking requests and IoT temperature alerts. Without strict idempotency, the same shipment gets double-booked and consumes scarce cold-storage capacity twice.
 
 ###### 3. Mid-Route Cooling Failures & Triage Bottlenecks
+
 When a refrigerated truck's cooling unit fails or traffic delays push cargo toward its spoilage window, dispatchers receive a flood of alerts and must figure out which nearby trucks have compatible temperature zones and spare capacity to rescue the cargo. Manual triage is too slow, yet blindly trusting an AI to move high-value medical cargo without deterministic capacity/temperature guarantees is unacceptable.
 
 ###### 4. Conflicting Dispatcher Overrides
+
 During an emergency, two operations managers often try to approve or override competing rescue plans for the same distressed cargo at the exact same second—causing double-dispatched rescue trucks and corrupted audit trails.
 
 ---
 
 ##### 04. Scope & Constraints
 
-* **Core Logic Only (No Authentication):** Do not build login, signup, JWT, or RBAC. Focus 100% of your engineering depth on the core allocation engine, high-traffic concurrency handling, atomic split-booking/rollback, disruption triage (with an AI-assisted rescue planner that works locally without requiring a paid API key), and a functional frontend operations console to test and visualize these scenarios.
-* **Your Architectural Freedom:** You must use the TypeScript ecosystem for both frontend and backend. Every other architectural decision—framework, database, caching, queueing, locking strategy, and AI integration boundary—is entirely up to you.
-* **Single-Command Docker Execution:** After running `git pull`, the evaluator must be able to build and start the entire system (frontend, backend, and any supporting services/migrations/seed data) using one single Docker command with zero manual local setup.
+- **Core Logic Only (No Authentication):** Do not build login, signup, JWT, or RBAC. Focus 100% of your engineering depth on the core allocation engine, high-traffic concurrency handling, atomic split-booking/rollback, disruption triage (with an AI-assisted rescue planner that works locally without requiring a paid API key), and a functional frontend operations console to test and visualize these scenarios.
+- **Your Architectural Freedom:** You must use the TypeScript ecosystem for both frontend and backend. Every other architectural decision—framework, database, caching, queueing, locking strategy, and AI integration boundary—is entirely up to you.
+- **Single-Command Docker Execution:** After running `git pull`, the evaluator must be able to build and start the entire system (frontend, backend, and any supporting services/migrations/seed data) using one single Docker command with zero manual local setup.
 
 ---
 
@@ -420,11 +440,11 @@ The prototype focuses on reliable core logic, not authentication or production i
 
 Authentication is out of scope. The UI may provide a simple dispatcher-name text field or a fixed demo actor selector for audit attribution.
 
-| Role | Prototype capability |
-|---|---|
-| Operations dispatcher | View trucks, bookings, emergencies, and rescue plans |
-| Dispatcher / approver | Approve or reject a pending rescue plan |
-| System | Allocate capacity, detect conflicts, generate recommendations, and write audit events |
+| Role                  | Prototype capability                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| Operations dispatcher | View trucks, bookings, emergencies, and rescue plans                                  |
+| Dispatcher / approver | Approve or reject a pending rescue plan                                               |
+| System                | Allocate capacity, detect conflicts, generate recommendations, and write audit events |
 
 The system must not treat the UI as a security boundary. All business invariants must be enforced by the backend and database.
 
@@ -445,12 +465,14 @@ The system must not treat the UI as a security boundary. All business invariants
 ##### FR-01: Truck management
 
 The operator can:
+
 - List trucks and view their status, route, capacity, location, and temperature capability.
 - Create and edit truck details.
 - Change a truck's operational status.
 - View allocated and remaining pallet capacity.
 
 Rules:
+
 - `truckNumber` is unique.
 - Capacity is a positive integer.
 - A truck cannot receive new allocations when its status is not `AVAILABLE`.
@@ -460,6 +482,7 @@ Rules:
 ##### FR-02: Shipment booking
 
 The operator or partner client can submit a shipment booking with:
+
 - External shipment reference.
 - Pallet count.
 - Required minimum and maximum temperature.
@@ -467,6 +490,7 @@ The operator or partner client can submit a shipment booking with:
 - Optional urgency / delivery deadline.
 
 The booking engine:
+
 1. Validates the request.
 2. Finds eligible trucks for the route and temperature requirement.
 3. Locks candidate truck rows in a stable order.
@@ -475,6 +499,7 @@ The booking engine:
 6. Persists the booking and all allocations in one transaction.
 
 Acceptance criteria:
+
 - A successful booking has allocations whose pallet sum exactly equals the shipment pallet count.
 - A failed booking leaves no booking allocations behind.
 - No truck's active allocated pallets can exceed its capacity.
@@ -482,6 +507,7 @@ Acceptance criteria:
 - A partial shipment booking is never returned as successful.
 
 Allocation strategy for the prototype:
+
 - Filter by operational status and temperature compatibility.
 - Prefer route-compatible trucks.
 - Sort candidates by best route fit, then by remaining capacity descending, then stable truck ID.
@@ -495,6 +521,7 @@ The algorithm and tie-break rules must be deterministic.
 `POST /api/bookings` requires an `Idempotency-Key` header.
 
 Rules:
+
 - A new key creates and stores one request result.
 - A repeated key with the same normalized request body returns the stored result and does not create another booking.
 - A repeated key with a different request body returns `409 IDEMPOTENCY_KEY_REUSED`.
@@ -506,12 +533,14 @@ The request hash should be computed from a stable canonical representation of th
 ##### FR-04: Emergency creation
 
 An operator can create an emergency with:
+
 - Affected truck.
 - Emergency type: `COOLING_FAILURE` or `TEMPERATURE_BREACH`.
 - Severity: `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL`.
 - Description and observed temperature (when relevant).
 
 On emergency creation:
+
 - Persist the emergency.
 - Mark the affected truck `OUT_OF_SERVICE` for a cooling failure. For a temperature breach, use an explicit operational policy and do not silently assume the truck is safe.
 - Find active allocations on the affected truck.
@@ -528,6 +557,7 @@ The operator can request a rescue plan for an emergency.
 The local planner must use two stages.
 
 **Stage A: deterministic eligibility filters**
+
 - Candidate truck is `AVAILABLE`.
 - Candidate is not the affected truck.
 - Candidate has a compatible temperature zone for the shipment.
@@ -537,6 +567,7 @@ The local planner must use two stages.
 
 **Stage B: deterministic scoring**
 Score only eligible candidates. Example weights:
+
 - Distance / proximity: 40%.
 - Estimated arrival time: 30%.
 - Available capacity fit: 20%.
@@ -545,6 +576,7 @@ Score only eligible candidates. Example weights:
 Normalize each factor to a documented 0–100 range. Keep weights configurable in one module. If location or ETA data is missing, use a documented neutral/default policy and expose the missing-data limitation in the response. Do not invent real-world route ETAs.
 
 A rescue plan must include:
+
 - Candidate trucks and proposed pallet quantities.
 - Eligibility / rejection explanations.
 - Score and score breakdown.
@@ -558,6 +590,7 @@ The planner is a local heuristic engine, not a trained AI model or autonomous di
 A dispatcher can approve or reject a pending rescue plan.
 
 Approval must:
+
 1. Start a database transaction.
 2. Conditionally transition the plan from `PENDING_APPROVAL` to `APPROVED` using status and version.
 3. Lock the selected candidate trucks in stable ID order.
@@ -570,6 +603,7 @@ Approval must:
 If another dispatcher has already approved/rejected the plan, or capacity is no longer available, return a conflict and do not create allocations.
 
 Reject operation:
+
 - Only a pending plan can be rejected.
 - Rejection records dispatcher label, reason, timestamp, and audit event.
 - Rejected plans cannot be approved later.
@@ -577,6 +611,7 @@ Reject operation:
 ##### FR-07: Audit trail
 
 Record significant actions:
+
 - Truck created/updated/status changed.
 - Booking created/cancelled.
 - Allocation created/released.
@@ -591,6 +626,7 @@ Do not store secrets or unnecessary personal data in audit metadata.
 ##### FR-08: Operations console
 
 Required screens:
+
 1. Dashboard overview.
 2. Trucks list and create/edit form.
 3. Bookings list and booking form.
@@ -600,6 +636,7 @@ Required screens:
 7. Audit log list.
 
 UI requirements:
+
 - Display loading, empty, success, and error states.
 - Disable action buttons while requests are pending.
 - Show API conflict messages clearly.
@@ -609,22 +646,23 @@ UI requirements:
 
 #### 5. Non-Functional Requirements
 
-| Area | Requirement |
-|---|---|
-| Correctness | Capacity, temperature, and state invariants enforced server-side |
-| Concurrency | Critical writes protected by PostgreSQL transactions and locks |
-| Idempotency | Duplicate request protection survives process restart |
-| Reliability | Failed multi-step operations roll back completely |
-| Type safety | TypeScript strict mode in frontend and backend |
-| Validation | Zod validation at API boundaries |
-| Observability | Structured logs and consistent error responses |
-| Testability | Business logic and API integration tests |
-| Deployment | One Docker Compose command |
-| Portability | No paid API keys or manual local DB setup |
+| Area          | Requirement                                                      |
+| ------------- | ---------------------------------------------------------------- |
+| Correctness   | Capacity, temperature, and state invariants enforced server-side |
+| Concurrency   | Critical writes protected by PostgreSQL transactions and locks   |
+| Idempotency   | Duplicate request protection survives process restart            |
+| Reliability   | Failed multi-step operations roll back completely                |
+| Type safety   | TypeScript strict mode in frontend and backend                   |
+| Validation    | Zod validation at API boundaries                                 |
+| Observability | Structured logs and consistent error responses                   |
+| Testability   | Business logic and API integration tests                         |
+| Deployment    | One Docker Compose command                                       |
+| Portability   | No paid API keys or manual local DB setup                        |
 
 #### 6. Core State Models
 
 ##### Truck status
+
 - `AVAILABLE`
 - `IN_TRANSIT`
 - `OUT_OF_SERVICE`
@@ -633,12 +671,14 @@ UI requirements:
 A project may simplify this list, but all allocation rules must use a documented eligibility policy.
 
 ##### Booking status
+
 - `CONFIRMED`
 - `CANCELLED`
 - `DISRUPTED`
 - `COMPLETED`
 
 ##### Emergency status
+
 - `DETECTED`
 - `PLANNING`
 - `PENDING_APPROVAL`
@@ -652,6 +692,7 @@ A project may simplify this list, but all allocation rules must use a documented
 Use a single consistent transition policy. If a plan and emergency need different lifecycles, model their statuses separately rather than overloading one enum.
 
 ##### Rescue plan status
+
 - `PENDING_APPROVAL`
 - `APPROVED`
 - `REJECTED`
@@ -662,29 +703,37 @@ Use a single consistent transition policy. If a plan and emergency need differen
 #### 7. Demo Scenarios
 
 ##### Scenario A: Successful split booking
+
 Given two compatible trucks with 4 and 3 free pallet slots, when a shipment requests 6 pallets, then the booking allocates 4 + 2 and confirms successfully.
 
 ##### Scenario B: Atomic rollback
+
 Given eligible capacity that appears sufficient, force one allocation step to fail. Verify that no booking or allocation remains after rollback.
 
 ##### Scenario C: Concurrent last-slot booking
+
 Given one truck with exactly 2 free slots, send two concurrent booking requests for 2 pallets each. Exactly one succeeds; total active allocation never exceeds capacity.
 
 ##### Scenario D: Idempotency replay
+
 Submit the same booking payload twice with the same key. Both responses identify the same booking; only one booking exists.
 
 ##### Scenario E: Idempotency key misuse
+
 Submit different payloads with the same key. The second request returns `409`.
 
 ##### Scenario F: Cooling failure and rescue
+
 Create a cooling failure for a truck carrying active cargo. Generate a plan that only includes temperature-compatible trucks with sufficient capacity.
 
 ##### Scenario G: Conflicting approvals
+
 Send two concurrent approvals for the same pending plan. One succeeds; the other returns `409`; rescue allocation is created only once.
 
 #### 8. Success Criteria
 
 The assignment is considered complete when:
+
 - All seven demo scenarios can be demonstrated or automated in tests.
 - The frontend exercises the real backend.
 - The backend enforces all capacity and temperature invariants.

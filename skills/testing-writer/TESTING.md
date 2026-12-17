@@ -6,14 +6,14 @@
 
 The prototype is judged on correctness of capacity, atomic split booking, durable idempotency, deterministic rescue planning and conflict-safe approvals. Testing is layered:
 
-| Layer | Scope | Runs against |
-|---|---|---|
-| Unit | pure helpers, validation, allocation, planner, hashing, state rules | Node/Vitest, no DB |
-| Route/API | HTTP contract, envelopes, validation/error statuses | Express app + Vitest + Supertest |
+| Layer                   | Scope                                                                 | Runs against                             |
+| ----------------------- | --------------------------------------------------------------------- | ---------------------------------------- |
+| Unit                    | pure helpers, validation, allocation, planner, hashing, state rules   | Node/Vitest, no DB                       |
+| Route/API               | HTTP contract, envelopes, validation/error statuses                   | Express app + Vitest + Supertest         |
 | Integration/concurrency | transactions, row locks, rollback, concurrent last-slot and approvals | **real PostgreSQL** (never SQLite/mocks) |
-| Frontend | components/pages/services states, accessibility, query behavior | Vitest + Testing Library |
-| Database | migrations, constraints, indexes, seed idempotency, capacity ledger | PostgreSQL |
-| Security/static | validation, secrets, error leakage, structure checks | code review + commands |
+| Frontend                | components/pages/services states, accessibility, query behavior       | Vitest + Testing Library                 |
+| Database                | migrations, constraints, indexes, seed idempotency, capacity ledger   | PostgreSQL                               |
+| Security/static         | validation, secrets, error leakage, structure checks                  | code review + commands                   |
 
 No in-memory state for idempotency or capacity; no SQLite substitute for PostgreSQL concurrency tests; no mock backend as final UI.
 
@@ -53,13 +53,13 @@ Frontend config: `frontend/vitest.config.ts` (jsdom, setup `src/test/setup.ts`, 
 
 ### Test tooling
 
-| Tool | Use |
-|---|---|
-| Vitest | unit + frontend + route/integration runner |
-| Supertest | Express HTTP route/API tests |
-| Testing Library / user-event | frontend component/page behavior |
-| Prisma | schema/migrations/DB access in integration tests |
-| Docker Compose | PostgreSQL/service lifecycle for clean-start checks |
+| Tool                         | Use                                                 |
+| ---------------------------- | --------------------------------------------------- |
+| Vitest                       | unit + frontend + route/integration runner          |
+| Supertest                    | Express HTTP route/API tests                        |
+| Testing Library / user-event | frontend component/page behavior                    |
+| Prisma                       | schema/migrations/DB access in integration tests    |
+| Docker Compose               | PostgreSQL/service lifecycle for clean-start checks |
 
 ## 3. Unit Testing Guide
 
@@ -86,9 +86,9 @@ Validate every route against `skills/api-spec-writer/API.md`:
 - Never return stack traces, SQL, secrets or raw database errors.
 - Example Supertest shape:
   ```ts
-  const res = await request(app).post("/api/bookings").set("Idempotency-Key", "key-1").send(payload);
-  expect([200, 201]).toContain(res.status);
-  expect(res.body).toHaveProperty("data");
+  const res = await request(app).post('/api/bookings').set('Idempotency-Key', 'key-1').send(payload)
+  expect([200, 201]).toContain(res.status)
+  expect(res.body).toHaveProperty('data')
   ```
 - Test missing/duplicate/invalid idempotency keys, insufficient capacity, incompatible trucks, not-found ids, unknown fields, pagination bounds, unsupported enums.
 - `GET /health`, `GET /api/health`, `GET /health/ready` (DB check) must remain green after every backend change.
@@ -99,19 +99,19 @@ All concurrency/transaction behavior must run against real PostgreSQL. Use isola
 
 Required integration tests:
 
-| Scenario | Assertion |
-|---|---|
-| Create booking single truck | booking + allocation rows persisted, total allocated equals pallet count |
-| Split booking across trucks | deterministic allocation across >=2 trucks, sum equals requested pallets |
-| Insufficient eligible capacity | 409 conflict; zero booking/allocation rows left after rollback |
-| Idempotency replay | same key + same normalized payload returns stored result; exactly one booking |
-| Idempotency key reuse | same key + different payload -> `409 IDEMPOTENCY_KEY_REUSED` |
-| Concurrent last-slot booking | one succeeds, one fails conflict; total active allocations never exceeds truck capacity |
-| Emergency creation | emergency + truck status policy + affected active cargo + audit rows atomic |
-| Rescue planning | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores; incomplete plan marked |
-| Concurrent rescue approval | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets |
-| Approval retry | no duplicate dispatch/allocation |
-| Rejection | only pending plan; reason/dispatcher/timestamp/audit recorded; rejected plan cannot be approved |
+| Scenario                       | Assertion                                                                                                              |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Create booking single truck    | booking + allocation rows persisted, total allocated equals pallet count                                               |
+| Split booking across trucks    | deterministic allocation across >=2 trucks, sum equals requested pallets                                               |
+| Insufficient eligible capacity | 409 conflict; zero booking/allocation rows left after rollback                                                         |
+| Idempotency replay             | same key + same normalized payload returns stored result; exactly one booking                                          |
+| Idempotency key reuse          | same key + different payload -> `409 IDEMPOTENCY_KEY_REUSED`                                                           |
+| Concurrent last-slot booking   | one succeeds, one fails conflict; total active allocations never exceeds truck capacity                                |
+| Emergency creation             | emergency + truck status policy + affected active cargo + audit rows atomic                                            |
+| Rescue planning                | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores; incomplete plan marked         |
+| Concurrent rescue approval     | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets |
+| Approval retry                 | no duplicate dispatch/allocation                                                                                       |
+| Rejection                      | only pending plan; reason/dispatcher/timestamp/audit recorded; rejected plan cannot be approved                        |
 
 Core last-slot concurrency example:
 
@@ -121,15 +121,15 @@ Core last-slot concurrency example:
 
 ## 6. Demo Scenario Mapping (A–G)
 
-| Scenario | Test expectation |
-|---|---|
-| A: Successful split booking | Two compatible trucks with 4 and 3 free slots; 6-pallet shipment allocates 4 + 2 and confirms |
-| B: Atomic rollback | Failure during multi-step allocation leaves no booking/allocation rows |
-| C: Concurrent last-slot booking | One truck with 2 free slots; two concurrent 2-pallet requests -> exactly one succeeds, total active <= capacity |
-| D: Idempotency replay | Same payload/key twice -> same booking id, one booking row |
-| E: Idempotency key misuse | Different payload same key -> `409 IDEMPOTENCY_KEY_REUSED` |
-| F: Cooling failure rescue | Emergency on loaded truck -> plan only includes compatible sufficient-capacity candidates, rejects incompatible with reasons |
-| G: Conflicting approvals | Two concurrent approvals on same pending plan/version -> one success, other `409 RESCUE_PLAN_ALREADY_PROCESSED`, one rescue allocation set |
+| Scenario                        | Test expectation                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| A: Successful split booking     | Two compatible trucks with 4 and 3 free slots; 6-pallet shipment allocates 4 + 2 and confirms                                              |
+| B: Atomic rollback              | Failure during multi-step allocation leaves no booking/allocation rows                                                                     |
+| C: Concurrent last-slot booking | One truck with 2 free slots; two concurrent 2-pallet requests -> exactly one succeeds, total active <= capacity                            |
+| D: Idempotency replay           | Same payload/key twice -> same booking id, one booking row                                                                                 |
+| E: Idempotency key misuse       | Different payload same key -> `409 IDEMPOTENCY_KEY_REUSED`                                                                                 |
+| F: Cooling failure rescue       | Emergency on loaded truck -> plan only includes compatible sufficient-capacity candidates, rejects incompatible with reasons               |
+| G: Conflicting approvals        | Two concurrent approvals on same pending plan/version -> one success, other `409 RESCUE_PLAN_ALREADY_PROCESSED`, one rescue allocation set |
 
 ## 7. Database Testing
 
@@ -167,15 +167,15 @@ Seed data from `skills/backend-writer/DATABASE.md` — `9. Seed Data` — and `b
 
 When a test/build fails, record:
 
-| Field | Content |
-|---|---|
-| Severity | Critical / High / Medium / Low |
-| Area | frontend / backend / database / docker / planner |
-| Command & environment | local / compose / test-db; exact command |
-| Expected vs actual | contract or invariant violated; error code/message |
-| Reproduction steps | request payload/key, SQL/seed state, logs (no secrets) |
-| Evidence | test name, endpoint, screenshot/response, log line |
-| Suspected cause & fix | include verification after fix |
+| Field                 | Content                                                |
+| --------------------- | ------------------------------------------------------ |
+| Severity              | Critical / High / Medium / Low                         |
+| Area                  | frontend / backend / database / docker / planner       |
+| Command & environment | local / compose / test-db; exact command               |
+| Expected vs actual    | contract or invariant violated; error code/message     |
+| Reproduction steps    | request payload/key, SQL/seed state, logs (no secrets) |
+| Evidence              | test name, endpoint, screenshot/response, log line     |
+| Suspected cause & fix | include verification after fix                         |
 
 ## 12. CI Expectations and Commands
 

@@ -3,7 +3,7 @@ dist
 build
 coverage
 node_modules
-AGENTS.md
+/AGENTS.md
 package-lock.json
 yarn.lock
 pnpm-lock.yaml

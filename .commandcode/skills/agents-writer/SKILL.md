@@ -7,13 +7,13 @@ description: Write AGENTS.md (skills/agents-writer/AGENTS.md) defining the codin
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | Scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no paid API key; `05. Submission Requirements`: README must list AI coding agents used; preserve original AI agent log in `git-log.md`). |
-| `skills/plan-writer/PLAN.md` | `9. AI Coding Agent Workflow`, `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`. |
-| `skills/prd-writer/PRD.md` | `11. MVP Scope, Out of Scope and Success Criteria` (out-of-scope list: no paid LLM/external AI), `3. Domain Definitions` (rescue plan is a local heuristic), `6. Non-Functional Requirements`. |
-| `skills/api-spec-writer/API.md` | `15. Implementation Notes` (thin controllers, services own invariants, single error middleware, no trust in client values). |
-| `rules/`, `skills/`, `scripts/sync-agent-rules.mjs`, `git-log.md` | Single-source rules/skills, generated adapters and the required raw agent log. |
+| Document                                                          | Use it for                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `skills/prd-writer/PRD.md`                                        | Scope and constraints, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no paid API key; `05. Submission Requirements`: README must list AI coding agents used; preserve original AI agent log in `git-log.md`). |
+| `skills/plan-writer/PLAN.md`                                      | `9. AI Coding Agent Workflow`, `10. Submission Checklist`, `11. Known Prototype Limitations to Disclose`.                                                                                                                                                                      |
+| `skills/prd-writer/PRD.md`                                        | `11. MVP Scope, Out of Scope and Success Criteria` (out-of-scope list: no paid LLM/external AI), `3. Domain Definitions` (rescue plan is a local heuristic), `6. Non-Functional Requirements`.                                                                                 |
+| `skills/api-spec-writer/API.md`                                   | `15. Implementation Notes` (thin controllers, services own invariants, single error middleware, no trust in client values).                                                                                                                                                    |
+| `rules/`, `skills/`, `scripts/sync-agent-rules.mjs`, `git-log.md` | Single-source rules/skills, generated adapters and the required raw agent log.                                                                                                                                                                                                 |
 
 Related project docs: `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`.
 Output: `skills/agents-writer/AGENTS.md` (this folder).
@@ -27,6 +27,7 @@ TASK:
 Create `AGENTS.md` defining the AI agent system for this project.
 
 Include:
+
 - List of all agents and their purpose (coding-agent roles and runtime system actor label)
 - Responsibilities and capabilities of each agent
 - Tools and MCP servers each agent can use (none for runtime; standard repo tools for coding agents)

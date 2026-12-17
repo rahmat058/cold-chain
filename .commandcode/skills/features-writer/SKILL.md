@@ -7,14 +7,14 @@ description: Write FEATURES.md (skills/features-writer/FEATURES.md) with a featu
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 truck management, FR-02 shipment booking, FR-03 idempotent booking, FR-04 emergency creation, FR-05 rescue planning, FR-06 approval/rejection, FR-07 audit trail, FR-08 operations console); `8. Data Requirements` (State models); `12. Demo Scenarios (Acceptance)`. |
-| `skills/plan-writer/PLAN.md` | `2. Phases Overview` (phase build order), `6. Cross-Cutting Workstreams` (Testing plan), `10. Submission Checklist`. |
-| `skills/api-spec-writer/API.md` | `3`–`9` endpoints per feature, `11. Validation Rules`, `1. Conventions` (Error code catalogue). |
-| `skills/backend-writer/DATABASE.md` | Entities, relations, capacity accounting, indexes, transaction/locking requirements per feature. |
-| `frontend/skill-docs/design-system-writer/DESIGN.md` | UI direction and components for FR-08 screens. |
-| `skills/prd-writer/PRD.md` | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no authentication, single-command Docker). |
+| Document                                             | Use it for                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/prd-writer/PRD.md`                           | `5. Features and Functional Requirements` (FR-01 truck management, FR-02 shipment booking, FR-03 idempotent booking, FR-04 emergency creation, FR-05 rescue planning, FR-06 approval/rejection, FR-07 audit trail, FR-08 operations console); `8. Data Requirements` (State models); `12. Demo Scenarios (Acceptance)`. |
+| `skills/plan-writer/PLAN.md`                         | `2. Phases Overview` (phase build order), `6. Cross-Cutting Workstreams` (Testing plan), `10. Submission Checklist`.                                                                                                                                                                                                    |
+| `skills/api-spec-writer/API.md`                      | `3`–`9` endpoints per feature, `11. Validation Rules`, `1. Conventions` (Error code catalogue).                                                                                                                                                                                                                         |
+| `skills/backend-writer/DATABASE.md`                  | Entities, relations, capacity accounting, indexes, transaction/locking requirements per feature.                                                                                                                                                                                                                        |
+| `frontend/skill-docs/design-system-writer/DESIGN.md` | UI direction and components for FR-08 screens.                                                                                                                                                                                                                                                                          |
+| `skills/prd-writer/PRD.md`                           | Scope and constraints — `Reference: Client Requirement Brief` (`04. Scope and Constraints`: core logic only, no authentication, single-command Docker).                                                                                                                                                                 |
 
 Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/setup-guide-writer/SETUP.md`.
 Output: `skills/features-writer/FEATURES.md` (this folder).
@@ -28,6 +28,7 @@ TASK:
 Create `FEATURES.md` with a detailed step-by-step development guide for all features of this project.
 
 Include:
+
 - List of all features (from PRD with references to FR-01 through FR-08)
 - Breakdown of each feature with clear scope and objectives
 - Step-by-step implementation plan for each feature

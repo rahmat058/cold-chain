@@ -6,19 +6,19 @@
 
 ## 1. Feature Map and Dependencies
 
-| ID | Feature | Priority | Est. effort | Depends on | Backend module | Frontend surface |
-|---|---|---|---|---|---|---|
-| F-01 | Truck management and derived capacity | High | 25 min | F-02 shared primitives | `backend/src/features/trucks/` | Trucks list + create/edit |
-| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash) | High | 15 min | — | `backend/src/shared/`, `bootstrap/` | Error handling in services |
-| F-03 | Atomic split booking engine | High | 40 min | F-01, F-02 | `backend/src/features/bookings/` | Bookings list + booking form |
-| F-04 | Durable idempotent booking requests | High | 20 min | F-02, F-03 | `backend/src/features/bookings/` | Booking form result/conflict handling |
-| F-05 | Emergency creation + affected cargo | High | 25 min | F-01, F-03 | `backend/src/features/emergencies/` | Emergencies list + create + detail |
-| F-06 | Deterministic rescue planner | High | 30 min | F-01, F-05 | `backend/src/features/rescue/` | Emergency detail generation + plan detail |
-| F-07 | Conflict-safe rescue approval/rejection | High | 20 min | F-04, F-06 | `backend/src/features/rescue/` | Plan detail approve/reject |
-| F-08 | Append-only audit trail | High | 10 min | F-02 | `backend/src/features/audit/` | Audit log list |
-| F-09 | Dashboard overview KPIs | Medium | 10 min | F-01, F-03, F-05, F-06 | `backend/src/features/dashboard/` | Dashboard overview |
-| F-10 | Operations console screens (all screens) | High | 65 min | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | — | All operations pages/shell |
-| F-11 | Health and readiness | High | 10 min | F-02 | `backend/src/features/health/` | Service monitoring |
+| ID   | Feature                                                                                 | Priority | Est. effort | Depends on                               | Backend module                      | Frontend surface                          |
+| ---- | --------------------------------------------------------------------------------------- | -------- | ----------- | ---------------------------------------- | ----------------------------------- | ----------------------------------------- |
+| F-01 | Truck management and derived capacity                                                   | High     | 25 min      | F-02 shared primitives                   | `backend/src/features/trucks/`      | Trucks list + create/edit                 |
+| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash) | High     | 15 min      | —                                        | `backend/src/shared/`, `bootstrap/` | Error handling in services                |
+| F-03 | Atomic split booking engine                                                             | High     | 40 min      | F-01, F-02                               | `backend/src/features/bookings/`    | Bookings list + booking form              |
+| F-04 | Durable idempotent booking requests                                                     | High     | 20 min      | F-02, F-03                               | `backend/src/features/bookings/`    | Booking form result/conflict handling     |
+| F-05 | Emergency creation + affected cargo                                                     | High     | 25 min      | F-01, F-03                               | `backend/src/features/emergencies/` | Emergencies list + create + detail        |
+| F-06 | Deterministic rescue planner                                                            | High     | 30 min      | F-01, F-05                               | `backend/src/features/rescue/`      | Emergency detail generation + plan detail |
+| F-07 | Conflict-safe rescue approval/rejection                                                 | High     | 20 min      | F-04, F-06                               | `backend/src/features/rescue/`      | Plan detail approve/reject                |
+| F-08 | Append-only audit trail                                                                 | High     | 10 min      | F-02                                     | `backend/src/features/audit/`       | Audit log list                            |
+| F-09 | Dashboard overview KPIs                                                                 | Medium   | 10 min      | F-01, F-03, F-05, F-06                   | `backend/src/features/dashboard/`   | Dashboard overview                        |
+| F-10 | Operations console screens (all screens)                                                | High     | 65 min      | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | —                                   | All operations pages/shell                |
+| F-11 | Health and readiness                                                                    | High     | 10 min      | F-02                                     | `backend/src/features/health/`      | Service monitoring                        |
 
 Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -> F-09; F-10 wires screens as contracts stabilize; F-11 already scaffolded and must remain green.
 
@@ -27,6 +27,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** List trucks with status/route/capacity/location/temperature zones, create trucks, edit approved fields/status, and view derived allocated/remaining pallet capacity. Actions write audit events.
 
 **Backend steps:**
+
 1. Validation (`trucks.validation.ts`): Zod schemas; `truckNumber` non-empty length-limited unique, `totalCapacity` positive integer, status enum (`AVAILABLE | IN_TRANSIT | OUT_OF_SERVICE | MAINTENANCE`), origin/destination strings, latitude -90..90, longitude -180..180, `temperatureZones` array with finite `minTemp <= maxTemp`.
 2. Model (`trucks.model.ts`): Prisma queries for list/detail/create/update with temperature zones; capacity aggregation query summing active `BookingAllocation` rows plus active rescue reservations.
 3. Service (`trucks.service.ts`):
@@ -41,12 +42,14 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Database:** `Truck`, `TruckTemperatureZone`, active `BookingAllocation`/rescue reservations; indexes on `Truck.status`, `TruckTemperatureZone.truckId`.
 
 **Frontend:**
+
 - Trucks list screen with search/status filter, table (truck number, status, temp zones, origin -> destination, allocated/available capacity), loading/empty/error states, create action.
 - Truck create/edit form with validation errors, pending disable state, success refresh (TanStack Query invalidation). Use service layer (`services/trucks/`) -> HTTP service; no direct HTTP in components. Use existing design tokens/components; register new components in `frontend/skill-docs/04-components.md`.
 
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` (trucks table, forms, chips, status colors with labels/icons).
 
 **Testing checklist:**
+
 - Unit: unique truck number, positive capacity, temperature range validation, availability rules, capacity aggregation with active/released allocations and rescue reservations.
 - Integration: create/update truck, capacity reduction below allocated rejected, status change preserves allocations, audit rows written.
 - UI: loading/empty/error/form validation/pending states; keyboard focus; accessible labels.
@@ -66,6 +69,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** `POST /api/bookings` validates shipment, selects eligible trucks, locks rows in stable sorted ID order, recomputes capacity, allocates all pallets deterministically across one or more trucks, persists booking + allocations in one transaction, or rejects with zero changes.
 
 **Backend steps:**
+
 1. Validation: `shipment.reference` non-empty length-limited, `palletCount` positive integer, finite temperatures `min <= max`, origin/destination non-empty, urgency enum, optional ISO delivery deadline; reject unknown fields.
 2. Eligibility/candidate selection: trucks `AVAILABLE`, temperature zone fully contains shipment required range, route preference (route-compatible first; deterministic tie-break by remaining capacity descending then stable truck ID). Route policy must be documented and consistent.
 3. Transaction service: begin transaction; lock candidate truck rows in sorted ID order (`SELECT ... FOR UPDATE`); re-read status/temperature/capacity; compute deterministic split; ensure total covered exactly equals `palletCount`; create Shipment/Booking/BookingAllocation (status ACTIVE) rows; update shipment status; write audit event; commit. On insufficiency: rollback with no booking/allocation rows; error `409 INSUFFICIENT_CAPACITY` (and `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` when no compatible truck exists; `409 SHIPMENT_ALREADY_BOOKED` if active booking exists).
@@ -80,6 +84,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts` for booking form/list, forms/alerts/tables.
 
 **Testing checklist:**
+
 - Unit: allocation distribution ordering/tie-break; temperature compatibility boundaries; capacity aggregation; canonical hash.
 - Integration (real PostgreSQL): normal booking; split booking (4+2 style); insufficient capacity rollback; concurrent last-slot booking; cancel releases correctly; no capacity exceeded.
 - UI: loading/empty/error/pending/conflict/success; no fake success; keyboard/accessible controls.
@@ -91,6 +96,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** `POST /api/bookings` requires `Idempotency-Key`; durable DB idempotency protects retries and concurrent duplicate requests.
 
 **Steps:**
+
 1. Require non-empty length-limited `Idempotency-Key`; missing -> `400 IDEMPOTENCY_KEY_REQUIRED`.
 2. Validate payload and compute canonical request hash (stable normalized representation; no raw JSON property order; normalize strings).
 3. Inside the booking transaction, insert/check `IdempotencyRecord` (unique key):
@@ -103,6 +109,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Database:** `IdempotencyRecord` (`key` unique, `requestHash`, `status`, `response` JSON). Unique constraint mandatory.
 
 **Testing checklist:**
+
 - Unit: canonical hash same hash for reordered fields, different hash for changed values.
 - Integration (real PostgreSQL): replay returns original result with one booking row; key reuse with different payload returns `409`; concurrent same-key requests create one booking; restart persistence; idempotency conflict audit event.
 - UI: same form re-submission doesn't duplicate booking display; conflict message plain language.
@@ -112,6 +119,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** `POST /api/emergencies` creates a disruption record for a truck, applies documented status policy, identifies affected active cargo, writes audit events.
 
 **Backend steps:**
+
 1. Zod validation: `truckId` UUID, `type` (`COOLING_FAILURE | TEMPERATURE_BREACH`), `severity` (`LOW | MEDIUM | HIGH | CRITICAL`), `description` non-empty length-limited, `observedTemp` optional finite Celsius; truck must exist (`404`).
 2. Transaction: persist `Emergency` (`DETECTED`); apply truck status policy — `COOLING_FAILURE` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` uses explicit documented policy (flag approval); find active allocations on truck -> affected shipments and pallet quantities; write audit events; commit.
 3. Response includes emergency and `affectedShipments` (shipmentId, reference, affectedPallets, requiredMinTemp, requiredMaxTemp).
@@ -127,6 +135,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` alerts/severity, tables, forms, emergency detail layout.
 
 **Testing checklist:**
+
 - Unit: policy mapping for emergency types, severity/type validation, input rejection.
 - Integration (real PostgreSQL): creation atomicity, truck status change, affected shipments matched to active allocations, audit entries; truck out-of-service excluded from rescue candidates.
 - UI: validation and error states; no success on failure.
@@ -138,6 +147,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** `POST /api/emergencies/:emergencyId/plan` generates a local deterministic recommendation (no LLM, no capacity reservation, no dispatch).
 
 **Backend steps:**
+
 1. Keep weights/version in one module: `backend/src/features/rescue/rescue.planner.ts` — `PLANNER_VERSION = "heuristic-v1"`, `PLANNER_WEIGHTS = { distance: 40, eta: 30, capacityFit: 20, routeCompatibility: 10 }`.
 2. Stage A hard filters (in order; record rejection reasons): candidate `AVAILABLE`; candidate != affected truck; temperature zone fully covers shipment required range; sufficient remaining capacity for proposed transfer; explicit route policy; not already committed to an incompatible operation.
 3. Stage B scoring only on eligible candidates: normalize distance/eta/capacityFit/routeCompatibility factors to 0–100; weighted sum; deterministic tie-breaks; missing location/ETA uses documented neutral policy and exposes limitation in response.
@@ -153,6 +163,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` rescue planner distinction (recommended/eligible/requires approval/blocked) and plan detail layout.
 
 **Testing checklist:**
+
 - Unit: temperature containment boundaries, status exclusions, failed-truck exclusion, capacity insufficiency, score normalization/weights, deterministic tie-break order, missing-data neutral policy, incomplete detection.
 - Integration (real PostgreSQL): emergency with active cargo -> plan includes only compatible sufficient-capacity trucks; plan persistence and explanation snapshot; same seed -> same ordering/scores; no capacity changes during planning.
 - UI: reasons/limitations/completeness clearly displayed with label+icon.
@@ -164,6 +175,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** Dispatcher approves or rejects a pending plan; one concurrent decision wins; no duplicate dispatch or double-counted pallets.
 
 **Backend steps:**
+
 1. Approval request validation: `expectedVersion` positive integer, `dispatcher` non-empty label.
 2. Transaction:
    - conditional transition where `status = PENDING_APPROVAL` and `version = expectedVersion`; if affected rows != 1 -> `409 RESCUE_PLAN_ALREADY_PROCESSED`;
@@ -184,6 +196,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Frontend:** Rescue plan detail approve/reject actions with confirmation, pending disable state, required reject reason, plain-language conflict alerts, refresh plan/emergency/trucks queries after decision; reserve does not fake success.
 
 **Testing checklist:**
+
 - Unit: state transition rules, incomplete plan block, version check mapping.
 - Integration (real PostgreSQL): approval creates destination reservations and releases/transfers source once; two concurrent approvals -> one success + one `409 RESCUE_PLAN_ALREADY_PROCESSED`; approval retry no duplicate dispatch; capacity change conflict; rejected plan cannot be approved; audit entries; total active allocations never double count.
 - UI: pending/reject reason/conflict/success states; accessible controls.
@@ -219,6 +232,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Scope:** All required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`, wired to the real backend.
 
 **Screens and route/section mapping:**
+
 1. Dashboard overview.
 2. Trucks list + create/edit form.
 3. Bookings list + booking form.
@@ -226,9 +240,10 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 5. Emergency detail with affected cargo + rescue plan generation.
 6. Rescue plan detail with candidates + approve/reject actions.
 7. Audit log list.
-No login/signup/auth screens.
+   No login/signup/auth screens.
 
 **Implementation steps (frontend conventions):**
+
 - Follow `frontend/skill-docs/01-architecture.md`: layer direction `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`; lowercase layer folders; PascalCase component folders; barrels and `@/` alias.
 - Components/pages never call HTTP; use page `X.Services.ts` -> `services/<domain>/<domain>.service.ts` -> `services/http/http.service.ts`; keep API types aligned with backend contracts.
 - Use TanStack Query for server state; invalidate/refetch affected queries after mutations; local state for form input.

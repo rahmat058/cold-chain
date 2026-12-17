@@ -11,30 +11,30 @@ No Redis, message brokers, microservices, paid AI APIs or authentication. The re
 
 ## 2. Phases Overview
 
-| Phase | Name | Priority | Depends on | Deliverables |
-|---|---|---|---|---|
-| 0 | Repository and tool setup | High | — | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started |
-| 1 | Database and seed data | High | Phase 0 | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client |
-| 2 | Truck and capacity services | High | Phase 1 | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper |
-| 3 | Booking engine + idempotency | High | Phase 2 | Atomic split allocation, sorted row locks, capacity re-read, durable idempotency, canonical hash, audit writes, error mapping |
-| 4 | Emergency and rescue planner | High | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage |
-| 5 | Dispatcher approval and audit | High | Phase 4 | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events |
-| 6 | Frontend operations console | High | Phase 2–5 | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility and design tokens |
-| 7 | Docker, verification and submission readiness | High | All | Dockerfiles, Compose, startup migration/seed, clean-volume test, all checks passing, README/agent log complete |
+| Phase | Name                                          | Priority | Depends on       | Deliverables                                                                                                                                             |
+| ----- | --------------------------------------------- | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Repository and tool setup                     | High     | —                | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started                                                |
+| 1     | Database and seed data                        | High     | Phase 0          | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client                         |
+| 2     | Truck and capacity services                   | High     | Phase 1          | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper                           |
+| 3     | Booking engine + idempotency                  | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable idempotency, canonical hash, audit writes, error mapping                            |
+| 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage |
+| 5     | Dispatcher approval and audit                 | High     | Phase 4          | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events            |
+| 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility and design tokens                                 |
+| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose, startup migration/seed, clean-volume test, all checks passing, README/agent log complete                                           |
 
 Phases are sequential for core invariants; do not start Phase 4–5 before booking locking/idempotency foundations are implemented and tested. UI can start screen scaffolding parallel to backend once API contracts are fixed, but final UI mutations must call the real backend.
 
 ### Suggested time budget
 
-| Phase group | Time |
-|---|---:|
-| Repository and setup | 25 min |
-| Prisma schema, migrations, seed | 40 min |
-| Truck and booking engine | 90 min |
-| Emergency and rescue workflow | 75 min |
-| Frontend operations console | 65 min |
-| Docker, tests, README, final checks | 45 min |
-| **Total** | **6 hours** |
+| Phase group                         |        Time |
+| ----------------------------------- | ----------: |
+| Repository and setup                |      25 min |
+| Prisma schema, migrations, seed     |      40 min |
+| Truck and booking engine            |      90 min |
+| Emergency and rescue workflow       |      75 min |
+| Frontend operations console         |      65 min |
+| Docker, tests, README, final checks |      45 min |
+| **Total**                           | **6 hours** |
 
 This is a focused prototype estimate. If time is lost, reduce UI polish and optional CRUD rather than removing concurrency tests or atomicity.
 
@@ -43,6 +43,7 @@ This is a focused prototype estimate. If time is lost, reduce UI polish and opti
 ### Phase 0 — Repository and tool setup (Priority: High)
 
 Tasks:
+
 - Ensure repo structure follows `skills/architecture-writer/ARCHITECTURE.md` and frontend docs; keep single-command Docker target.
 - Confirm TypeScript strict mode for frontend and backend (no `any`).
 - Provide `.env.example` and `.gitignore` at root/backend/frontend; never commit secrets or real `.env`.
@@ -57,6 +58,7 @@ Exit criteria: `pnpm install` works per package; TypeScript configs compile; doc
 ### Phase 1 — Database and seed data (Priority: High)
 
 Tasks:
+
 - Define Prisma enums/models/relations/indexes per `skills/backend-writer/DATABASE.md` (`Truck`, `TruckTemperatureZone`, `Shipment`, `Booking`, `BookingAllocation`, `Emergency`, `RescuePlan`, `RescueAllocation`, `IdempotencyRecord`, `AuditLog`).
 - Add constraints (positive capacities/pallets, min<=max temps, coordinate bounds, unique keys, one-active-booking-per-shipment policy, sourceAllocationId link).
 - Generate and apply migration `0001_init`; review SQL for constraints/partial indexes not expressible in Prisma schema.
@@ -70,6 +72,7 @@ Exit criteria: `pnpm prisma:migrate`, `pnpm db:seed` (twice) succeed; no duplica
 ### Phase 2 — Truck and capacity services (Priority: High)
 
 Tasks:
+
 - Implement shared helpers: error/AppError + one middleware, success envelope, async handler, bounded pagination, idempotency hashing, request extraction.
 - Implement temperature-range compatibility helper: truck zone fully contains shipment required range (boundary inclusive as documented; keep consistent in tests).
 - Implement capacity aggregation: sum active `BookingAllocation` rows plus active rescue reservations inside transaction; never store `availableCapacity`.
@@ -83,6 +86,7 @@ Exit criteria: capacity matches seeded allocations; temperature boundary tests p
 ### Phase 3 — Booking engine and idempotency (Priority: High)
 
 Tasks:
+
 1. Zod schema for booking/shipment request; reject unknown fields; canonicalization + canonical request hash.
 2. Require `Idempotency-Key`; implement durable `IdempotencyRecord` handling (unique key, request hash, stored response, processing/completed states; no in-memory maps).
 3. Candidate truck selection (status `AVAILABLE`, temperature covers shipment range, route preference) and deterministic split allocation (route fit, remaining capacity descending, stable truck ID).
@@ -99,6 +103,7 @@ Exit criteria: all booking scenarios A–E pass; concurrent booking never exceed
 ### Phase 4 — Emergency creation and rescue planner (Priority: High)
 
 Tasks:
+
 1. Emergency Zod schema and creation transaction: persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit policy for `TEMPERATURE_BREACH`), find active allocations on affected truck -> affected shipments/pallets, write audit events.
 2. Emergency list/detail endpoints (filters status/severity/type; detail includes affected cargo + rescue plans).
 3. Planner handler: Stage A deterministic eligibility filters (candidate `AVAILABLE`, not affected truck, temperature zone covers shipment range, sufficient remaining capacity, explicit route policy, not incompatibly committed); record rejected candidate reasons.
@@ -114,6 +119,7 @@ Exit criteria: incompatible temperature and insufficient capacity candidates exc
 ### Phase 5 — Dispatcher approval and audit (Priority: High)
 
 Tasks:
+
 1. Approval endpoint transaction: conditional transition where `status = PENDING_APPROVAL` and `version = expectedVersion`; if not exactly one affected row -> `409 RESCUE_PLAN_ALREADY_PROCESSED`.
 2. Lock candidate trucks in sorted ID order (same order as booking); revalidate status/temperature/capacity inside transaction (`409 RESCUE_CAPACITY_CHANGED` if changed).
 3. Atomically transfer/release source `BookingAllocation` quantity and create destination rescue reservation without double-counting pallets; update plan/emergency state consistently (`APPROVED` -> `DISPATCHED` per chosen state machine; incomplete plans blocked).
@@ -129,6 +135,7 @@ Exit criteria: scenario G passes; one set of rescue allocations exists; two conc
 ### Phase 6 — Frontend operations console (Priority: High)
 
 Tasks:
+
 - Scaffold/reuse design-system components using tokens (`styles/tokens`), following layer import direction and naming conventions from `frontend/skill-docs/`.
 - Implement domain services and HTTP calls via `services/http` only; align frontend types with backend contracts; TanStack Query for server state; refresh/invalidate queries after mutations.
 - Build required screens per `skills/prd-writer/PRD.md` FR-08 and `frontend/skill-docs/design-system-writer/DESIGN.md` — `8. Navigation and Page Layouts`: Dashboard overview; Trucks list + create/edit; Bookings list + booking form (+ cancel); Emergencies list + create; Emergency detail + affected cargo + generate plan; Rescue plan detail with candidates/explanations + approve/reject; Audit log list.
@@ -142,6 +149,7 @@ Exit criteria: user can complete core demo workflows through UI; all mutations c
 ### Phase 7 — Docker, verification and submission readiness (Priority: High)
 
 Tasks:
+
 - Backend Dockerfiles for frontend/backend and root `docker-compose.yml` with PostgreSQL healthcheck, backend waiting for DB, `prisma migrate deploy` + idempotent seed on startup, correct frontend API URL.
 - Frontend container runs the Next.js standalone server on port 3000 mapped to WEB_PORT; backend CORS allows the web origin.
 - Test from a clean Docker volume: stop old containers, fresh volume, run `docker compose up --build`, wait health, open console, exercise all demo scenarios; restart and verify data persists.
@@ -182,21 +190,26 @@ validation/error envelopes, agent logs, docs updates, check commands.
 ## 6. Cross-Cutting Workstreams
 
 ### Database and backend setup
+
 - Follow `skills/backend-writer/DATABASE.md`: schema/migration, seed, feature folder pattern, transactions/locks, durable idempotency, error middleware, Zod validation, structured logging.
 - Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`; integration tests against real PostgreSQL.
 
 ### Frontend and UI implementation
+
 - Follow `frontend/skill-docs/` and `frontend/skill-docs/design-system-writer/DESIGN.md`: layers, naming, tokens only, services boundary, TanStack Query, real backend mutations, loading/empty/error/conflict/success states, accessibility.
 - Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:structure`.
 
 ### API development and integration
+
 - Implement per `skills/api-spec-writer/API.md` envelopes, error codes, validation and pagination; keep frontend service types aligned; no invented client-facing codes except scaffold `NOT_IMPLEMENTED` until implemented.
 - Refresh server data after mutations; show conflicts clearly.
 
 ### Agents and MCP
+
 - No runtime AI agents/MCP for this prototype. Maintenance workflow uses `skills/agents-writer/AGENTS.md`: update rule/skill sources, run sync, preserve `git-log.md`; no paid AI APIs.
 
 ### Testing, deployment and production readiness
+
 - Use `skills/testing-writer/TESTING.md`: unit + real PostgreSQL integration tests for all seven scenarios; UI/UX checks; no mocks for final backend.
 - Docker Compose clean-start verification; health/readiness; migrations applied automatically; seed idempotent; no secrets committed. Production hardening (TLS, auth, monitoring, backups) is out of scope and disclosed as limitation.
 
@@ -216,20 +229,20 @@ validation/error envelopes, agent logs, docs updates, check commands.
 
 ## 7. Risks and Mitigations
 
-| Risk | Problem | Mitigation |
-|---|---|---|
-| Overselling / partial split | Concurrent booking race or partial commit | Postgres transaction + sorted `SELECT ... FOR UPDATE` + capacity recomputed inside tx + all-or-nothing rollback + concurrent integration test |
-| Idempotency duplicates | Concurrent same-key retries | Unique `IdempotencyRecord.key` + canonical hash + stored response in same transaction + DB serialization, never in-memory map |
-| Deadlocks | Inconsistent lock order between booking and rescue | Always lock truck IDs in sorted order across operations; bounded retries only for safe transient conflicts |
-| Duplicate rescue dispatch | Two approvals race or retry duplicates | Conditional status+version transition, one-row update check, revalidate/re-reserve atomically, retry-safe design, concurrent test |
-| Double-counted pallets | Source and rescue allocations both remain active | `sourceAllocationId` link; transfer/release source quantity and create destination reservation atomically |
-| Wrong rescue recommendations | Score overrides eligibility or non-determinism | Stage A hard filters before Stage B scoring; weights in one module; deterministic tie-breaks; neutral missing-data policy exposed |
-| Scope creep | Adding auth/infra/paid APIs | Enforce out-of-scope list in PRD/rules; flag assumptions; review against acceptance criteria |
-| Fake UI success | UI optimistically shows success on failure/conflict | Real mutations only, disable while pending, plain-language error/conflict states, refresh after mutation, no fake success |
-| SQLite/mock tests hiding race bugs | Non-representative concurrency tests | Mandatory real PostgreSQL for transaction/concurrency tests; no mocks for final backend |
-| Secret leakage | Committing `.env` / connection strings | `.gitignore` env files; placeholders only in `.env.example`; verify before submission |
-| Agent drift between tools | Generated adapters edited by hand or out of sync | Single source in `rules/`+`skills/`; run sync and `--check`; never hand-edit adapters |
-| Lost submission evidence | Rewritten/summarized agent logs | Preserve raw `git-log.md`; never rewrite to look cleaner |
+| Risk                               | Problem                                             | Mitigation                                                                                                                                    |
+| ---------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overselling / partial split        | Concurrent booking race or partial commit           | Postgres transaction + sorted `SELECT ... FOR UPDATE` + capacity recomputed inside tx + all-or-nothing rollback + concurrent integration test |
+| Idempotency duplicates             | Concurrent same-key retries                         | Unique `IdempotencyRecord.key` + canonical hash + stored response in same transaction + DB serialization, never in-memory map                 |
+| Deadlocks                          | Inconsistent lock order between booking and rescue  | Always lock truck IDs in sorted order across operations; bounded retries only for safe transient conflicts                                    |
+| Duplicate rescue dispatch          | Two approvals race or retry duplicates              | Conditional status+version transition, one-row update check, revalidate/re-reserve atomically, retry-safe design, concurrent test             |
+| Double-counted pallets             | Source and rescue allocations both remain active    | `sourceAllocationId` link; transfer/release source quantity and create destination reservation atomically                                     |
+| Wrong rescue recommendations       | Score overrides eligibility or non-determinism      | Stage A hard filters before Stage B scoring; weights in one module; deterministic tie-breaks; neutral missing-data policy exposed             |
+| Scope creep                        | Adding auth/infra/paid APIs                         | Enforce out-of-scope list in PRD/rules; flag assumptions; review against acceptance criteria                                                  |
+| Fake UI success                    | UI optimistically shows success on failure/conflict | Real mutations only, disable while pending, plain-language error/conflict states, refresh after mutation, no fake success                     |
+| SQLite/mock tests hiding race bugs | Non-representative concurrency tests                | Mandatory real PostgreSQL for transaction/concurrency tests; no mocks for final backend                                                       |
+| Secret leakage                     | Committing `.env` / connection strings              | `.gitignore` env files; placeholders only in `.env.example`; verify before submission                                                         |
+| Agent drift between tools          | Generated adapters edited by hand or out of sync    | Single source in `rules/`+`skills/`; run sync and `--check`; never hand-edit adapters                                                         |
+| Lost submission evidence           | Rewritten/summarized agent logs                     | Preserve raw `git-log.md`; never rewrite to look cleaner                                                                                      |
 
 ## 8. Definition of Done
 
@@ -245,6 +258,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 Use an incremental workflow rather than asking an agent to generate the entire repository in one prompt.
 
 Recommended prompt sequence:
+
 1. Read PRD, database schema, API spec, and implementation plan. Summarize assumptions and identify conflicts before coding.
 2. Create repository structure and project setup only.
 3. Implement Prisma schema, migrations, and seed data.
@@ -257,6 +271,7 @@ Recommended prompt sequence:
 10. Review the entire repository against the acceptance criteria. Fix issues without weakening invariants.
 
 Agent instructions:
+
 - Do not invent requirements.
 - Do not skip tests for concurrency-critical behavior.
 - Do not use in-memory state for idempotency or capacity.
@@ -404,6 +419,7 @@ rajtech-cold-chain/
 - Start capturing original AI coding agent logs immediately.
 
 Exit criteria:
+
 - Both apps compile.
 - Repository structure is committed.
 - No secrets are committed.
@@ -417,6 +433,7 @@ Exit criteria:
 - Seed sample shipments and allocations.
 
 Exit criteria:
+
 - PostgreSQL starts.
 - Migrations run from an empty database.
 - Seed is safe to run repeatedly or is guarded against duplicates.
@@ -425,6 +442,7 @@ Exit criteria:
 ##### Phase 2: Truck and capacity services
 
 Implement:
+
 - List truck details.
 - Create/update truck.
 - Temperature zone compatibility helper.
@@ -432,12 +450,14 @@ Implement:
 - Operational eligibility helper.
 
 Important:
+
 - Do not store a mutable `availableCapacity` number as the source of truth.
 - Calculate remaining capacity from active capacity-consuming allocations.
 - Include rescue reservations in capacity accounting.
 - Enforce positive integer pallet quantities.
 
 Exit criteria:
+
 - Capacity result matches seeded allocations.
 - Temperature boundary behavior is covered by tests.
 
@@ -458,6 +478,7 @@ Implement booking in this order:
 11. Error mapping.
 
 Concurrency strategy:
+
 - Use a PostgreSQL transaction.
 - Lock selected truck rows using `SELECT ... FOR UPDATE`.
 - Always lock truck IDs in a stable sorted order.
@@ -467,6 +488,7 @@ Concurrency strategy:
 - Never retry a non-idempotent external side effect. This prototype has no external dispatch side effect.
 
 Idempotency implementation note:
+
 - A unique constraint on the idempotency key is mandatory.
 - Concurrent same-key requests must be serialized by the database uniqueness mechanism.
 - The request hash must be checked before returning a prior result.
@@ -474,6 +496,7 @@ Idempotency implementation note:
 - Consider PostgreSQL `INSERT ... ON CONFLICT` or handling the unique violation safely. Do not rely on an in-memory Map.
 
 Exit criteria:
+
 - Normal booking passes.
 - Split booking passes.
 - Insufficient capacity leaves no partial rows.
@@ -484,6 +507,7 @@ Exit criteria:
 ##### Phase 4: Emergency and rescue planner
 
 Implement:
+
 1. Create emergency.
 2. Update affected truck status under a documented policy.
 3. Query active cargo allocations on the truck.
@@ -494,6 +518,7 @@ Implement:
 8. Expose plan details.
 
 Planner rules:
+
 - A candidate must be available.
 - A candidate must not be the failed truck.
 - Candidate temperature zone must fully contain the shipment's required range.
@@ -504,6 +529,7 @@ Planner rules:
 - Use deterministic local calculations. Do not call a paid LLM.
 
 Exit criteria:
+
 - Temperature-incompatible truck is excluded.
 - Insufficient-capacity truck is excluded.
 - Eligible candidates include reasons and score breakdown.
@@ -512,6 +538,7 @@ Exit criteria:
 ##### Phase 5: Dispatcher approval and audit
 
 Implement:
+
 - Conditional state transition using `status = PENDING_APPROVAL` and expected version.
 - Candidate truck row locks.
 - Capacity and temperature revalidation inside transaction.
@@ -521,12 +548,14 @@ Implement:
 - Conflict responses for stale or already-processed plans.
 
 Important:
+
 - A plan generation is only a recommendation. It must not reserve capacity unless the product design explicitly introduces temporary holds with expiry.
 - Approval is the point where capacity is committed.
 - Two simultaneous approvals must not produce two dispatches.
 - A rescue transfer must not double-count the same pallets on source and destination trucks.
 
 Exit criteria:
+
 - One of two concurrent approvals succeeds.
 - The other receives a conflict.
 - Exactly one set of rescue allocations exists.
@@ -545,6 +574,7 @@ Build a compact functional UI:
 7. Audit log table.
 
 Frontend implementation:
+
 - Use TanStack Query for server state.
 - Use local component state for simple UI state.
 - Use React Hook Form + Zod for forms if time allows.
@@ -554,6 +584,7 @@ Frontend implementation:
 - Do not fake live updates. Manual refresh or query refetch is acceptable.
 
 Exit criteria:
+
 - User can complete the core demo workflows through the UI.
 - UI shows loading, empty, success, and error states.
 - All mutations call the real backend.
@@ -575,6 +606,7 @@ docker compose up --build
 ```
 
 Test procedure:
+
 1. Stop and remove previous containers.
 2. Remove the test database volume if testing a fresh install.
 3. Run the exact README command.
@@ -587,15 +619,15 @@ Do not rely on host-installed Node.js, PostgreSQL, or Prisma.
 
 #### 5. Suggested Time Budget
 
-| Phase | Time |
-|---|---:|
-| Repository and setup | 25 min |
-| Prisma schema, migrations, seed | 40 min |
-| Truck and booking engine | 90 min |
-| Emergency and rescue workflow | 75 min |
-| Frontend operations console | 65 min |
-| Docker, tests, README, final checks | 45 min |
-| **Total** | **6 hours** |
+| Phase                               |        Time |
+| ----------------------------------- | ----------: |
+| Repository and setup                |      25 min |
+| Prisma schema, migrations, seed     |      40 min |
+| Truck and booking engine            |      90 min |
+| Emergency and rescue workflow       |      75 min |
+| Frontend operations console         |      65 min |
+| Docker, tests, README, final checks |      45 min |
+| **Total**                           | **6 hours** |
 
 This is a focused prototype estimate. If time is lost, reduce UI polish and optional CRUD rather than removing concurrency tests or atomicity.
 
@@ -630,6 +662,7 @@ Do not use SQLite as a substitute for PostgreSQL concurrency tests. Locking and 
 ##### Core concurrency test example
 
 Initial state:
+
 - Truck capacity: 10.
 - Active allocations: 8.
 - Remaining capacity: 2.
@@ -637,6 +670,7 @@ Initial state:
 Run two independent requests concurrently, each asking for 2 pallets.
 
 Expected:
+
 - Exactly one booking succeeds.
 - The other fails with insufficient capacity / conflict.
 - Total active allocations equal 10, never 12.
@@ -646,15 +680,16 @@ Expected:
 
 Suggested demo fleet:
 
-| Truck | Capacity | Temperature zone | Status |
-|---|---:|---|---|
-| TRUCK-001 | 10 | -25 to -15°C | AVAILABLE |
-| TRUCK-002 | 8 | 2 to 8°C | AVAILABLE |
-| TRUCK-003 | 12 | -25 to -15°C | AVAILABLE |
-| TRUCK-004 | 10 | 2 to 8°C | AVAILABLE |
-| TRUCK-005 | 8 | -22 to -18°C | MAINTENANCE |
+| Truck     | Capacity | Temperature zone | Status      |
+| --------- | -------: | ---------------- | ----------- |
+| TRUCK-001 |       10 | -25 to -15°C     | AVAILABLE   |
+| TRUCK-002 |        8 | 2 to 8°C         | AVAILABLE   |
+| TRUCK-003 |       12 | -25 to -15°C     | AVAILABLE   |
+| TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE   |
+| TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE |
 
 Seed data should include:
+
 - At least one frozen shipment.
 - At least one chilled shipment.
 - A shipment that requires split allocation.
@@ -678,6 +713,7 @@ Seed data should include:
 Use an incremental workflow rather than asking an agent to generate the entire repository in one prompt.
 
 Recommended prompt sequence:
+
 1. Read PRD, database schema, API spec, and implementation plan. Summarize assumptions and identify conflicts before coding.
 2. Create repository structure and project setup only.
 3. Implement Prisma schema, migrations, and seed data.
@@ -690,6 +726,7 @@ Recommended prompt sequence:
 10. Review the entire repository against the acceptance criteria. Fix issues without weakening invariants.
 
 Agent instructions:
+
 - Do not invent requirements.
 - Do not skip tests for concurrency-critical behavior.
 - Do not use in-memory state for idempotency or capacity.

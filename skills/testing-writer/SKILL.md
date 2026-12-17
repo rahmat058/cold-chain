@@ -7,13 +7,13 @@ description: Write TESTING.md (skills/testing-writer/TESTING.md) covering test s
 
 ## Source documents
 
-| Document | Use it for |
-| --- | --- |
-| `skills/plan-writer/PLAN.md` | `3. Task Breakdown by Phase` (phase exit criteria), `6. Cross-Cutting Workstreams` (Testing plan: unit tests, real PostgreSQL integration tests, concurrent last-slot example), `10. Submission Checklist`. |
-| `skills/prd-writer/PRD.md` | `5. Features and Functional Requirements` (FR-01 through FR-08 acceptance criteria), `6. Non-Functional Requirements`, `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`. |
-| `skills/api-spec-writer/API.md` | `1. Conventions` (envelopes/status codes), `3`–`9` endpoint contract checks, `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`. |
-| `skills/backend-writer/DATABASE.md` | `6. Capacity Accounting Policy`, `5. Table Structures (Prisma Schema Summary)`, `7. Indexing and Performance`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements). |
-| `skills/prd-writer/PRD.md` | TypeScript mandate and core logic scope, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`). |
+| Document                            | Use it for                                                                                                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skills/plan-writer/PLAN.md`        | `3. Task Breakdown by Phase` (phase exit criteria), `6. Cross-Cutting Workstreams` (Testing plan: unit tests, real PostgreSQL integration tests, concurrent last-slot example), `10. Submission Checklist`.   |
+| `skills/prd-writer/PRD.md`          | `5. Features and Functional Requirements` (FR-01 through FR-08 acceptance criteria), `6. Non-Functional Requirements`, `12. Demo Scenarios (Acceptance)`, `11. MVP Scope, Out of Scope and Success Criteria`. |
+| `skills/api-spec-writer/API.md`     | `1. Conventions` (envelopes/status codes), `3`–`9` endpoint contract checks, `11. Validation Rules`, `1. Conventions` (Error code catalogue), `15. Implementation Notes`.                                     |
+| `skills/backend-writer/DATABASE.md` | `6. Capacity Accounting Policy`, `5. Table Structures (Prisma Schema Summary)`, `7. Indexing and Performance`, `12. Core Feature Implementations and Data Flow` (Transaction and locking requirements).       |
+| `skills/prd-writer/PRD.md`          | TypeScript mandate and core logic scope, submission requirements — `Reference: Client Requirement Brief` (`04. Scope and Constraints`, `05. Submission Requirements`).                                        |
 
 Related project docs: `skills/prd-writer/PRD.md`, `skills/features-writer/FEATURES.md`, `backend/README.md`, `rules/scoped/backend.md`, `frontend/skill-docs/09-testing.md`.
 Output: `skills/testing-writer/TESTING.md` (this folder).
@@ -27,6 +27,7 @@ TASK:
 Create `TESTING.md` with a detailed testing and QA guide for this project.
 
 Include:
+
 - Overall testing strategy (unit, route/API, real PostgreSQL integration/concurrency, UI, security, database)
 - Test environment setup (local, Docker, test database)
 - Testing tools and frameworks (Vitest, Supertest, Testing Library)

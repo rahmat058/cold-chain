@@ -99,6 +99,7 @@ rajtech-cold-chain/
 - Start capturing original AI coding agent logs immediately.
 
 Exit criteria:
+
 - Both apps compile.
 - Repository structure is committed.
 - No secrets are committed.
@@ -112,6 +113,7 @@ Exit criteria:
 - Seed sample shipments and allocations.
 
 Exit criteria:
+
 - PostgreSQL starts.
 - Migrations run from an empty database.
 - Seed is safe to run repeatedly or is guarded against duplicates.
@@ -120,6 +122,7 @@ Exit criteria:
 ### Phase 2: Truck and capacity services
 
 Implement:
+
 - List truck details.
 - Create/update truck.
 - Temperature zone compatibility helper.
@@ -127,12 +130,14 @@ Implement:
 - Operational eligibility helper.
 
 Important:
+
 - Do not store a mutable `availableCapacity` number as the source of truth.
 - Calculate remaining capacity from active capacity-consuming allocations.
 - Include rescue reservations in capacity accounting.
 - Enforce positive integer pallet quantities.
 
 Exit criteria:
+
 - Capacity result matches seeded allocations.
 - Temperature boundary behavior is covered by tests.
 
@@ -153,6 +158,7 @@ Implement booking in this order:
 11. Error mapping.
 
 Concurrency strategy:
+
 - Use a PostgreSQL transaction.
 - Lock selected truck rows using `SELECT ... FOR UPDATE`.
 - Always lock truck IDs in a stable sorted order.
@@ -162,6 +168,7 @@ Concurrency strategy:
 - Never retry a non-idempotent external side effect. This prototype has no external dispatch side effect.
 
 Idempotency implementation note:
+
 - A unique constraint on the idempotency key is mandatory.
 - Concurrent same-key requests must be serialized by the database uniqueness mechanism.
 - The request hash must be checked before returning a prior result.
@@ -169,6 +176,7 @@ Idempotency implementation note:
 - Consider PostgreSQL `INSERT ... ON CONFLICT` or handling the unique violation safely. Do not rely on an in-memory Map.
 
 Exit criteria:
+
 - Normal booking passes.
 - Split booking passes.
 - Insufficient capacity leaves no partial rows.
@@ -179,6 +187,7 @@ Exit criteria:
 ### Phase 4: Emergency and rescue planner
 
 Implement:
+
 1. Create emergency.
 2. Update affected truck status under a documented policy.
 3. Query active cargo allocations on the truck.
@@ -189,6 +198,7 @@ Implement:
 8. Expose plan details.
 
 Planner rules:
+
 - A candidate must be available.
 - A candidate must not be the failed truck.
 - Candidate temperature zone must fully contain the shipment's required range.
@@ -199,6 +209,7 @@ Planner rules:
 - Use deterministic local calculations. Do not call a paid LLM.
 
 Exit criteria:
+
 - Temperature-incompatible truck is excluded.
 - Insufficient-capacity truck is excluded.
 - Eligible candidates include reasons and score breakdown.
@@ -207,6 +218,7 @@ Exit criteria:
 ### Phase 5: Dispatcher approval and audit
 
 Implement:
+
 - Conditional state transition using `status = PENDING_APPROVAL` and expected version.
 - Candidate truck row locks.
 - Capacity and temperature revalidation inside transaction.
@@ -216,12 +228,14 @@ Implement:
 - Conflict responses for stale or already-processed plans.
 
 Important:
+
 - A plan generation is only a recommendation. It must not reserve capacity unless the product design explicitly introduces temporary holds with expiry.
 - Approval is the point where capacity is committed.
 - Two simultaneous approvals must not produce two dispatches.
 - A rescue transfer must not double-count the same pallets on source and destination trucks.
 
 Exit criteria:
+
 - One of two concurrent approvals succeeds.
 - The other receives a conflict.
 - Exactly one set of rescue allocations exists.
@@ -240,6 +254,7 @@ Build a compact functional UI:
 7. Audit log table.
 
 Frontend implementation:
+
 - Use TanStack Query for server state.
 - Use local component state for simple UI state.
 - Use React Hook Form + Zod for forms if time allows.
@@ -249,6 +264,7 @@ Frontend implementation:
 - Do not fake live updates. Manual refresh or query refetch is acceptable.
 
 Exit criteria:
+
 - User can complete the core demo workflows through the UI.
 - UI shows loading, empty, success, and error states.
 - All mutations call the real backend.
@@ -270,6 +286,7 @@ docker compose up --build
 ```
 
 Test procedure:
+
 1. Stop and remove previous containers.
 2. Remove the test database volume if testing a fresh install.
 3. Run the exact README command.
@@ -282,15 +299,15 @@ Do not rely on host-installed Node.js, PostgreSQL, or Prisma.
 
 ## 5. Suggested Time Budget
 
-| Phase | Time |
-|---|---:|
-| Repository and setup | 25 min |
-| Prisma schema, migrations, seed | 40 min |
-| Truck and booking engine | 90 min |
-| Emergency and rescue workflow | 75 min |
-| Frontend operations console | 65 min |
-| Docker, tests, README, final checks | 45 min |
-| **Total** | **6 hours** |
+| Phase                               |        Time |
+| ----------------------------------- | ----------: |
+| Repository and setup                |      25 min |
+| Prisma schema, migrations, seed     |      40 min |
+| Truck and booking engine            |      90 min |
+| Emergency and rescue workflow       |      75 min |
+| Frontend operations console         |      65 min |
+| Docker, tests, README, final checks |      45 min |
+| **Total**                           | **6 hours** |
 
 This is a focused prototype estimate. If time is lost, reduce UI polish and optional CRUD rather than removing concurrency tests or atomicity.
 
@@ -325,6 +342,7 @@ Do not use SQLite as a substitute for PostgreSQL concurrency tests. Locking and 
 ### Core concurrency test example
 
 Initial state:
+
 - Truck capacity: 10.
 - Active allocations: 8.
 - Remaining capacity: 2.
@@ -332,6 +350,7 @@ Initial state:
 Run two independent requests concurrently, each asking for 2 pallets.
 
 Expected:
+
 - Exactly one booking succeeds.
 - The other fails with insufficient capacity / conflict.
 - Total active allocations equal 10, never 12.
@@ -341,15 +360,16 @@ Expected:
 
 Suggested demo fleet:
 
-| Truck | Capacity | Temperature zone | Status |
-|---|---:|---|---|
-| TRUCK-001 | 10 | -25 to -15°C | AVAILABLE |
-| TRUCK-002 | 8 | 2 to 8°C | AVAILABLE |
-| TRUCK-003 | 12 | -25 to -15°C | AVAILABLE |
-| TRUCK-004 | 10 | 2 to 8°C | AVAILABLE |
-| TRUCK-005 | 8 | -22 to -18°C | MAINTENANCE |
+| Truck     | Capacity | Temperature zone | Status      |
+| --------- | -------: | ---------------- | ----------- |
+| TRUCK-001 |       10 | -25 to -15°C     | AVAILABLE   |
+| TRUCK-002 |        8 | 2 to 8°C         | AVAILABLE   |
+| TRUCK-003 |       12 | -25 to -15°C     | AVAILABLE   |
+| TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE   |
+| TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE |
 
 Seed data should include:
+
 - At least one frozen shipment.
 - At least one chilled shipment.
 - A shipment that requires split allocation.
@@ -373,6 +393,7 @@ Seed data should include:
 Use an incremental workflow rather than asking an agent to generate the entire repository in one prompt.
 
 Recommended prompt sequence:
+
 1. Read PRD, database schema, API spec, and implementation plan. Summarize assumptions and identify conflicts before coding.
 2. Create repository structure and project setup only.
 3. Implement Prisma schema, migrations, and seed data.
@@ -385,6 +406,7 @@ Recommended prompt sequence:
 10. Review the entire repository against the acceptance criteria. Fix issues without weakening invariants.
 
 Agent instructions:
+
 - Do not invent requirements.
 - Do not skip tests for concurrency-critical behavior.
 - Do not use in-memory state for idempotency or capacity.

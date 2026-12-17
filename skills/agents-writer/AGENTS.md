@@ -11,12 +11,12 @@ This document defines the **coding-agent system** that helps humans build and ma
 
 ## 2. Agents and Roles
 
-| Agent / actor | Purpose | Scope |
-|---|---|---|
-| Human owner | Sets task, approves plans/assumptions, approves risky actions and commits | All decisions; final authority |
-| Coding agent (any tool) | Reads source of truth, edits code/docs in scope, runs verification, reports truthfully | Repository files only; follows `rules/` and skills |
-| Review agent / reviewer pass | Checks invariants, structure, tests, accessibility and docs consistency | Read-only analysis + required fixes |
-| System (runtime actor label) | Writes audit events for server-side actions | API runtime, not an LLM |
+| Agent / actor                | Purpose                                                                                | Scope                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| Human owner                  | Sets task, approves plans/assumptions, approves risky actions and commits              | All decisions; final authority                     |
+| Coding agent (any tool)      | Reads source of truth, edits code/docs in scope, runs verification, reports truthfully | Repository files only; follows `rules/` and skills |
+| Review agent / reviewer pass | Checks invariants, structure, tests, accessibility and docs consistency                | Read-only analysis + required fixes                |
+| System (runtime actor label) | Writes audit events for server-side actions                                            | API runtime, not an LLM                            |
 
 No agent may act as an authenticated user; the prototype has no authentication. No agent may make decisions about high-value cargo autonomous, because no autonomous rescue action exists: plans require explicit dispatcher approval.
 
@@ -24,16 +24,16 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 
 ### Single source of truth
 
-| Path | Content |
-|---|---|
-| `rules/always/00-workflow.md` | Start-here reading, scope boundaries, verification and safety |
-| `rules/always/10-code-quality.md` | TypeScript strictness, validation/errors, structure/style, adapter rules |
-| `rules/always/20-security-and-data.md` | Secrets, transactions/locks, capacity, idempotency, audit, no auth |
-| `rules/scoped/frontend.md` | Frontend layers, naming, tokens, accessibility, screens, guardrails |
-| `rules/scoped/backend.md` | Backend feature pattern, invariants, testing and commands |
-| `skills/<name>/SKILL.md` | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) beside `SKILL.md`. The design-system-writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/` |
-| `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/` | Frontend conventions, registries, guardrails and copy-paste templates |
-| `backend/skill-docs/README.md`, `backend/skill-docs/templates/` | Backend feature templates and done checklist |
+| Path                                                                | Content                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules/always/00-workflow.md`                                       | Start-here reading, scope boundaries, verification and safety                                                                                                                                                                            |
+| `rules/always/10-code-quality.md`                                   | TypeScript strictness, validation/errors, structure/style, adapter rules                                                                                                                                                                 |
+| `rules/always/20-security-and-data.md`                              | Secrets, transactions/locks, capacity, idempotency, audit, no auth                                                                                                                                                                       |
+| `rules/scoped/frontend.md`                                          | Frontend layers, naming, tokens, accessibility, screens, guardrails                                                                                                                                                                      |
+| `rules/scoped/backend.md`                                           | Backend feature pattern, invariants, testing and commands                                                                                                                                                                                |
+| `skills/<name>/SKILL.md`                                            | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) beside `SKILL.md`. The design-system-writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/` |
+| `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/` | Frontend conventions, registries, guardrails and copy-paste templates                                                                                                                                                                    |
+| `backend/skill-docs/README.md`, `backend/skill-docs/templates/`     | Backend feature templates and done checklist                                                                                                                                                                                             |
 
 ### Generated adapters (never edit by hand)
 
@@ -47,24 +47,24 @@ Workflow: edit `rules/` or `skills/<name>/SKILL.md` (and each writer skill's out
 
 ## 4. Available Skills, Triggers and Inputs/Outputs
 
-| Skill | Trigger | Inputs | Output |
-|---|---|---|---|
-| `prd-writer` | Creating product requirements | `skills/prd-writer/PRD.md` | `skills/prd-writer/PRD.md` |
-| `design-system-writer` | Defining visual/UX system | `frontend/skill-docs/design-system-writer/DESIGN.md`, `frontend/skill-docs/design-system-writer/assets/`, `skills/prd-writer/PRD.md` | `frontend/skill-docs/design-system-writer/DESIGN.md` |
-| `architecture-writer` | Defining system architecture | `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md` | `skills/architecture-writer/ARCHITECTURE.md` |
-| `backend-writer` | Designing database/backend guide | `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md` | `skills/backend-writer/DATABASE.md` |
-| `api-spec-writer` | Writing API specification | `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/prd-writer/PRD.md` | `skills/api-spec-writer/API.md` |
-| `agents-writer` | Designing agent system docs | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `rules/`, `skills/` | `skills/agents-writer/AGENTS.md` |
-| `readme-writer` | Writing README | all docs under `skills/` + repo facts | `skills/readme-writer/README.md` |
-| `plan-writer` | Writing implementation plan | `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md` | `skills/plan-writer/PLAN.md` |
-| `setup-guide-writer` | Writing setup guide | `skills/plan-writer/PLAN.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, repo setup files | `skills/setup-guide-writer/SETUP.md` |
-| `features-writer` | Writing feature build guide | `skills/prd-writer/PRD.md` FR-01..FR-08, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` | `skills/features-writer/FEATURES.md` |
-| `integrations-writer` | External integrations guide | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md` | `skills/integrations-writer/INTEGRATIONS.md` |
-| `testing-writer` | Testing and QA guide | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Testing plan), `skills/prd-writer/PRD.md` — `5. Features and Functional Requirements` (FR-01..FR-08), `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md` | `skills/testing-writer/TESTING.md` |
-| `debugging-writer` | Debugging playbook | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Error handling and observability), `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue), `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md` | `skills/debugging-writer/DEBUGGING.md` |
-| `agent-refactor-skill` | Refactoring writer skills/prompts | `skills/` | Reference prompt bundle |
-| `frontend-feature` | Any UI/service/mock/hook/page change under `frontend/` | Frontend docs + design guardrails + task | Feature files, registry updates, tests |
-| `backend-feature` | Any backend feature change under `backend/` | Backend rules + migrated project docs under `skills/` + task | Feature module files, Prisma changes, tests |
+| Skill                  | Trigger                                                | Inputs                                                                                                                                                                                                                                       | Output                                               |
+| ---------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `prd-writer`           | Creating product requirements                          | `skills/prd-writer/PRD.md`                                                                                                                                                                                                                   | `skills/prd-writer/PRD.md`                           |
+| `design-system-writer` | Defining visual/UX system                              | `frontend/skill-docs/design-system-writer/DESIGN.md`, `frontend/skill-docs/design-system-writer/assets/`, `skills/prd-writer/PRD.md`                                                                                                         | `frontend/skill-docs/design-system-writer/DESIGN.md` |
+| `architecture-writer`  | Defining system architecture                           | `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`                                                         | `skills/architecture-writer/ARCHITECTURE.md`         |
+| `backend-writer`       | Designing database/backend guide                       | `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`                                                                                                               | `skills/backend-writer/DATABASE.md`                  |
+| `api-spec-writer`      | Writing API specification                              | `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/prd-writer/PRD.md`                                                                                                                                             | `skills/api-spec-writer/API.md`                      |
+| `agents-writer`        | Designing agent system docs                            | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `rules/`, `skills/`                                                                                                                               | `skills/agents-writer/AGENTS.md`                     |
+| `readme-writer`        | Writing README                                         | all docs under `skills/` + repo facts                                                                                                                                                                                                        | `skills/readme-writer/README.md`                     |
+| `plan-writer`          | Writing implementation plan                            | `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`                                                                                 | `skills/plan-writer/PLAN.md`                         |
+| `setup-guide-writer`   | Writing setup guide                                    | `skills/plan-writer/PLAN.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, repo setup files                                                                                                                         | `skills/setup-guide-writer/SETUP.md`                 |
+| `features-writer`      | Writing feature build guide                            | `skills/prd-writer/PRD.md` FR-01..FR-08, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`                                            | `skills/features-writer/FEATURES.md`                 |
+| `integrations-writer`  | External integrations guide                            | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`                                                                                                               | `skills/integrations-writer/INTEGRATIONS.md`         |
+| `testing-writer`       | Testing and QA guide                                   | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Testing plan), `skills/prd-writer/PRD.md` — `5. Features and Functional Requirements` (FR-01..FR-08), `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`    | `skills/testing-writer/TESTING.md`                   |
+| `debugging-writer`     | Debugging playbook                                     | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Error handling and observability), `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue), `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md` | `skills/debugging-writer/DEBUGGING.md`               |
+| `agent-refactor-skill` | Refactoring writer skills/prompts                      | `skills/`                                                                                                                                                                                                                                    | Reference prompt bundle                              |
+| `frontend-feature`     | Any UI/service/mock/hook/page change under `frontend/` | Frontend docs + design guardrails + task                                                                                                                                                                                                     | Feature files, registry updates, tests               |
+| `backend-feature`      | Any backend feature change under `backend/`            | Backend rules + migrated project docs under `skills/` + task                                                                                                                                                                                 | Feature module files, Prisma changes, tests          |
 
 Skill triggers: the user explicitly invokes a skill (`/<skill-name>`), or the task clearly matches a skill description. Skill sources are never modified in generated copies.
 
@@ -176,6 +176,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 ## 13. Human-in-the-Loop Points
 
 Human approval is required for:
+
 - Approving/rejecting rescue plans in the product (dispatcher action; system never auto-dispatches).
 - Destructive operations (deleting files, resetting databases/volumes, force pushes, resetting branches).
 - Git commits, pushes, repository visibility changes and submission.
@@ -192,6 +193,7 @@ Human approval is required for:
 ## 15. Example Agent Workflows
 
 ### Workflow A — Implement booking engine (backend)
+
 1. Read `skills/prd-writer/PRD.md` FR-02/FR-03, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/scoped/backend.md`, `skills/backend-feature/SKILL.md`.
 2. Verify existing `bookings` feature files and Prisma schema before editing.
 3. Implement Zod validation, canonical hashing, service transaction with sorted locks, deterministic split allocation, durable idempotency, audit writes, error mapping.
@@ -199,6 +201,7 @@ Human approval is required for:
 5. Run `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build`; update docs/status notes; report commands/evidence.
 
 ### Workflow B — Build an operations screen (frontend)
+
 1. Read `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/api-spec-writer/API.md`, `frontend/skill-docs/01-architecture.md` through `14-agent-setup.md`, `skills/frontend-feature/SKILL.md`.
 2. Check `frontend/skill-docs/04-components.md` for reuse; create only needed cold-chain components with naming conventions, tokens and layer imports.
 3. Implement service + page wiring to the real backend; handle loading/empty/error/pending/conflict/success states; accessible labels/focus.
@@ -206,6 +209,7 @@ Human approval is required for:
 5. Run `pnpm check:structure`, `pnpm typecheck`, `pnpm test`, `pnpm build`.
 
 ### Workflow C — Rescue planner + approval
+
 1. Read FR-04/FR-05/FR-06, `skills/backend-writer/DATABASE.md` transactions, `skills/api-spec-writer/API.md`, `backend.md`.
 2. Implement deterministic eligibility filters then scoring with weights in `rescue.planner.ts`, exposing rejected reasons and limitations.
 3. Implement approval transaction with conditional `PENDING_APPROVAL` + version check, sorted truck locks, revalidation, atomic source release/destination reservation and audit.
@@ -213,6 +217,7 @@ Human approval is required for:
 5. Verify and report; flag unresolved policy assumptions (breach status, route policy).
 
 ### Workflow D — Documentation update
+
 1. Invoke matching doc skill; use assignment docs + existing docs as source.
 2. Update only clean Markdown; keep requirements traceable; mark assumptions.
 3. Verify links/names/commands against repo files; do not claim unimplemented features work.

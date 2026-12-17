@@ -5,13 +5,13 @@
 
 ## 1. Prerequisites
 
-| Tool | Version / notes |
-|---|---|
-| Node.js | 20.9 or newer (`frontend` `engines.node >= 20.9.0`, `backend` `>= 20`) |
-| pnpm | Repository uses pnpm with lockfile v9; install/enable a compatible pnpm (`corepack enable` if needed) |
-| Docker Desktop / Docker Engine + Compose v2 | Required for the one-command `docker compose up --build` path and local PostgreSQL container |
-| PostgreSQL 16 | Provided by the Docker image `postgres:16-alpine` via `docker compose up -d db` |
-| Git | Required to clone/pull the repository |
+| Tool                                        | Version / notes                                                                                       |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Node.js                                     | 20.9 or newer (`frontend` `engines.node >= 20.9.0`, `backend` `>= 20`)                                |
+| pnpm                                        | Repository uses pnpm with lockfile v9; install/enable a compatible pnpm (`corepack enable` if needed) |
+| Docker Desktop / Docker Engine + Compose v2 | Required for the one-command `docker compose up --build` path and local PostgreSQL container          |
+| PostgreSQL 16                               | Provided by the Docker image `postgres:16-alpine` via `docker compose up -d db`                       |
+| Git                                         | Required to clone/pull the repository                                                                 |
 
 No paid API keys, external SaaS accounts, Kafka, Redis or MCP servers are required.
 
@@ -160,6 +160,7 @@ docker compose up --build
 ```
 
 Services:
+
 - `db`: PostgreSQL 16 with healthcheck and persistent volume `coldchain-postgres`.
 - `backend`: builds `./backend`, waits for `db` healthy, injects production env/`DATABASE_URL`, runs `prisma migrate deploy` and idempotent seed in `docker-entrypoint.sh`, serves API on container port 4000 mapped to `API_PORT` (default 4000).
 - `frontend`: builds `./frontend` with `NEXT_PUBLIC_API_URL` build arg, runs the Next.js standalone server on port 3000 mapped to `WEB_PORT` (default 3000).
@@ -218,18 +219,18 @@ cd .. && scripts/sync-agent-rules.sh --check
 
 ## 12. Common Setup Issues and Troubleshooting
 
-| Symptom | Cause | Fix |
-|---|---|---|
-| `docker compose` command not found | Docker/Compose not installed or not running | Install Docker Desktop/Compose v2 and start Docker |
-| Port 3000/4000/5432/8081 in use | Another process uses port | Set `WEB_PORT`, `API_PORT`, `POSTGRES_PORT` or `ADMINER_PORT` in root `.env`, or stop conflicting process |
-| Backend can't connect to database | Wrong `DATABASE_URL`, Docker PostgreSQL container not ready, or host/port mismatch | Run `docker compose up -d db` and confirm healthy; for host-run backend use `localhost:5432`, inside Compose use injected host `db:5432`; verify credentials/port and run migrations |
-| Prisma client errors | Client not generated after install/schema change | Run `pnpm prisma:generate`; regenerate after schema edits |
-| Migration drift or missing tables | Migrations not applied | `pnpm prisma:migrate` locally or `pnpm prisma:deploy` in deploy/container; inspect migration state with `pnpm prisma status` (prisma migrate status) |
-| Seed duplicates or fails on rerun | Seed not idempotent or stale DB state | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion |
-| `501 NOT_IMPLEMENTED` from feature route | Route scaffold not yet implemented | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success |
-| CORS errors in browser | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL` | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart |
-| Frontend `check:structure` fails | Naming/layer/import violation or hex color in module CSS | Follow `frontend/skill-docs/05-naming-conventions.md`, use tokens only, fix imports |
-| Adapter check fails | Generated agent files out of date | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters |
-| Agent/Prisma credential accidentally staged | `.env` committed or force-added | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files |
+| Symptom                                     | Cause                                                                              | Fix                                                                                                                                                                                  |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docker compose` command not found          | Docker/Compose not installed or not running                                        | Install Docker Desktop/Compose v2 and start Docker                                                                                                                                   |
+| Port 3000/4000/5432/8081 in use             | Another process uses port                                                          | Set `WEB_PORT`, `API_PORT`, `POSTGRES_PORT` or `ADMINER_PORT` in root `.env`, or stop conflicting process                                                                            |
+| Backend can't connect to database           | Wrong `DATABASE_URL`, Docker PostgreSQL container not ready, or host/port mismatch | Run `docker compose up -d db` and confirm healthy; for host-run backend use `localhost:5432`, inside Compose use injected host `db:5432`; verify credentials/port and run migrations |
+| Prisma client errors                        | Client not generated after install/schema change                                   | Run `pnpm prisma:generate`; regenerate after schema edits                                                                                                                            |
+| Migration drift or missing tables           | Migrations not applied                                                             | `pnpm prisma:migrate` locally or `pnpm prisma:deploy` in deploy/container; inspect migration state with `pnpm prisma status` (prisma migrate status)                                 |
+| Seed duplicates or fails on rerun           | Seed not idempotent or stale DB state                                              | Inspect `src/seed/seed.ts`; prefer rebuilding test DB volume intentionally (`down -v`) over manual deletion                                                                          |
+| `501 NOT_IMPLEMENTED` from feature route    | Route scaffold not yet implemented                                                 | Expected current status for unimplemented phases; see `skills/plan-writer/PLAN.md`; do not fake UI success                                                                           |
+| CORS errors in browser                      | Frontend origin missing from `CORS_ORIGIN` or wrong `NEXT_PUBLIC_API_URL`          | Add origin to `backend/.env` `CORS_ORIGIN`, set `NEXT_PUBLIC_API_URL` correctly, rebuild/restart                                                                                     |
+| Frontend `check:structure` fails            | Naming/layer/import violation or hex color in module CSS                           | Follow `frontend/skill-docs/05-naming-conventions.md`, use tokens only, fix imports                                                                                                  |
+| Adapter check fails                         | Generated agent files out of date                                                  | Run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters                                                                                                                |
+| Agent/Prisma credential accidentally staged | `.env` committed or force-added                                                    | Remove from staging/commit; rotate exposed credential if needed; ensure `.gitignore` covers env files                                                                                |
 
 Full troubleshooting: `skills/debugging-writer/DEBUGGING.md`.

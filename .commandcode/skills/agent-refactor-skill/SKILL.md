@@ -14,6 +14,7 @@ TASK:
 Create a complete PRD.md that will become the source of truth for the coding agent.
 
 Include:
+
 - Problem, value proposition and target users
 - Core user journeys and user stories
 - Features and functional requirements
@@ -44,6 +45,7 @@ TASK:
 Create DESIGN.md as the single source of truth for the application's visual design and UX.
 
 Define:
+
 - Visual direction and design principles
 - Colors and typography
 - Spacing and layout system
@@ -74,6 +76,7 @@ TASK:
 Create ARCHITECTURE.md defining exactly how this product should be built.
 
 Include:
+
 - Recommended tech stack with reasoning
 - Frontend/backend architecture
 - Data flow
@@ -107,6 +110,7 @@ TASK:
 Create DATABASE.md with detailed implementation guide for database and backend development of this project.
 
 Include:
+
 - Database schema design with detailed table structures (fields, types, relationships)
 - ER diagram (text-based or mermaid)
 - Indexing strategy and performance considerations
@@ -142,6 +146,7 @@ TASK:
 Create API.md defining the complete API specification for this project.
 
 Include:
+
 - Base URL and versioning strategy
 - Authentication and authorization
 - List of all endpoints (method, path, purpose)
@@ -177,6 +182,7 @@ TASK:
 Create AGENTS.md defining the AI agent system for this project.
 
 Include:
+
 - List of all agents and their purpose
 - Responsibilities and capabilities of each agent
 - Tools and MCP servers each agent can use
@@ -211,6 +217,7 @@ TASK:
 Create README.md for this project with complete documentation.
 
 Include:
+
 - Project overview and purpose
 - Key features
 - Tech stack (from PRD and ARCHITECTURE)
@@ -246,6 +253,7 @@ TASK:
 Create PLAN.md with a detailed, step-by-step implementation plan for this project.
 
 Include:
+
 - Overall project timeline and phases
 - Breakdown of tasks by module/feature
 - Dependencies between tasks
@@ -277,6 +285,7 @@ TASK:
 Create SETUP.md with complete step-by-step project setup instructions for this project.
 
 Include:
+
 - Prerequisites (software, tools, versions)
 - Recommended development environment setup (VS Code, extensions, etc.)
 - Tech stack installation steps (frontend, backend, database, etc.)
@@ -309,6 +318,7 @@ TASK:
 Create FEATURES.md with detailed step-by-step development guide for all features of this project.
 
 Include:
+
 - List of all features (from PRD with references)
 - Breakdown of each feature with clear scope and objectives
 - Step-by-step implementation plan for each feature
@@ -345,6 +355,7 @@ TASK:
 Create INTEGRATIONS.md with a detailed implementation guide for all external integrations used in this project.
 
 Include:
+
 - List of all external services to be integrated (e.g., OpenAI, Google APIs, payment gateway, email service, cloud storage, analytics, etc.) with a brief purpose for each
 - Step-by-step integration guide for each service
 - How to get API keys / credentials (with links to official docs)
@@ -379,6 +390,7 @@ TASK:
 Create TESTING.md with a detailed testing and QA guide for this project.
 
 Include:
+
 - Overall testing strategy (types of testing and goals)
 - Test environment setup (local, staging, production)
 - Testing tools and frameworks to be used (e.g., Playwright, Jest, Cypress, Postman, Pytest, etc., depending on tech stack)
@@ -417,6 +429,7 @@ TASK:
 Create DEBUGGING.md with a detailed guide for debugging and troubleshooting common issues in this project.
 
 Include:
+
 - Common issues and errors (frontend, backend, database, integrations, deployment)
 - Error messages with causes and step-by-step solutions
 - How to read and interpret logs (app logs, database logs, API logs, server logs)

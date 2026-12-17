@@ -5,6 +5,7 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 ---
 
 ## 1. Navigation Bar (Header)
+
 - **Brand Name:** ColdChain Pro / ColdChain
 - **Tagline (Variant):** Safe Cargo. Healthy Tomorrow.
 - **Navigation Links:**
@@ -20,17 +21,18 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 ---
 
 ## 2. Hero Section
+
 - **Badge / Eyebrow:**
   - `B2B Cold-Chain Logistics Platform`
   - `REAL-TIME COLD CHAIN LOGISTICS`
 - **Main Headlines (H1):**
-  - *Primary:* **Smarter Capacity. Safer Deliveries.**
-  - *Variant:* **Smart Capacity. Safer Cargo. Real-Time Cold Chain.**
-  - *Variant:* **Smart Capacity. Safe Deliveries.**
+  - _Primary:_ **Smarter Capacity. Safer Deliveries.**
+  - _Variant:_ **Smart Capacity. Safer Cargo. Real-Time Cold Chain.**
+  - _Variant:_ **Smart Capacity. Safe Deliveries.**
 - **Subheadline / Description:**
-  - *Option A:* Real-time pallet slot booking, dynamic truck allocation, and instant rescue re-allocation for temperature-sensitive cargo. Zero spoilage. Maximum reliability.
-  - *Option B:* Book temperature-controlled pallet slots, optimize truck capacity, and get instant rescue support when it matters most.
-  - *Option C:* The B2B cold-chain cargo capacity and emergency re-allocation platform for pharmaceutical, seafood and perishable food suppliers. Book temperature-controlled pallet slots, optimize truck capacity, and get instant rescue transfers when it matters most.
+  - _Option A:_ Real-time pallet slot booking, dynamic truck allocation, and instant rescue re-allocation for temperature-sensitive cargo. Zero spoilage. Maximum reliability.
+  - _Option B:_ Book temperature-controlled pallet slots, optimize truck capacity, and get instant rescue support when it matters most.
+  - _Option C:_ The B2B cold-chain cargo capacity and emergency re-allocation platform for pharmaceutical, seafood and perishable food suppliers. Book temperature-controlled pallet slots, optimize truck capacity, and get instant rescue transfers when it matters most.
 - **Hero CTAs:**
   - **Primary Button:** `Get Started` / `Start Booking →`
   - **Secondary Button:** `Learn More` / `Watch Demo`
@@ -41,28 +43,30 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
     - `Truck #T-002` — `2–8°C (Chilled)` — `62%` capacity
     - `Truck #T-003` — `2–8°C (Chilled)` — `45%` capacity
   - **Disruption Alert Overlay:**
-    - *Title:* `Disruption Detected`
-    - *Subtitle:* `Cooling unit failure`
-    - *Action:* `Find Rescue Truck`
+    - _Title:_ `Disruption Detected`
+    - _Subtitle:_ `Cooling unit failure`
+    - _Action:_ `Find Rescue Truck`
 
 ---
 
 ## 3. Core Features Section (`Key Features`)
+
 - **Section Heading:** Key Features
 - **Section Subheading:** Everything you need for a reliable cold chain.
 - **Feature Cards:**
   1. **Real-time Slot Allocation / Dynamic Slot Allocation**
-     - *Description:* Book individual pallet slots across active trucks, not full truck rentals.
+     - _Description:_ Book individual pallet slots across active trucks, not full truck rentals.
   2. **Emergency Re-allocation / Instant Disruption Recovery**
-     - *Description:* Auto rescue transfers and AI-assisted rescue planning when trucks fail, lose cooling, or face route disruptions.
+     - _Description:_ Auto rescue transfers and AI-assisted rescue planning when trucks fail, lose cooling, or face route disruptions.
   3. **Zero Spoilage / Zero-Spillage Guarantee**
-     - *Description:* Temperature monitoring, strict guarantees, and atomic booking with rollback to prevent overselling and partial shipments.
+     - _Description:_ Temperature monitoring, strict guarantees, and atomic booking with rollback to prevent overselling and partial shipments.
   4. **B2B Focused / Full Visibility & Sub-minute Response**
-     - *Description:* Built for pharma, seafood, and perishable suppliers with real-time tracking, temperature monitoring, and instant alerts at every step.
+     - _Description:_ Built for pharma, seafood, and perishable suppliers with real-time tracking, temperature monitoring, and instant alerts at every step.
 
 ---
 
 ## 4. Real-Time Visibility Showcase Section
+
 - **Eyebrow:** `REAL-TIME VISIBILITY`
 - **Heading:** **Track. Allocate. Rescue.**
 - **Description:** See live truck locations, temperature status and available capacity. Get instant alerts and let our AI-powered planner find the best rescue options when needed.
@@ -76,17 +80,19 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 ---
 
 ## 5. Supported Industries (`Trusted by Industry Leaders`)
+
 - **Section Heading:** Trusted by Industry Leaders / Supported Industries
 - **Section Subheading:** Trusted by businesses that can't afford to lose time or product quality.
 - **Industry Verticals:**
-  1. **Pharmaceuticals** — *Vaccines, biologics, critical medicines*
-  2. **Seafood Exporters** — *Fresh, frozen and live seafood*
-  3. **Food Suppliers / Perishable Foods** — *Fruits, vegetables, dairy and more*
+  1. **Pharmaceuticals** — _Vaccines, biologics, critical medicines_
+  2. **Seafood Exporters** — _Fresh, frozen and live seafood_
+  3. **Food Suppliers / Perishable Foods** — _Fruits, vegetables, dairy and more_
 
 ---
 
 ## 6. Bottom Call-To-Action (CTA) Banner
-- **Brand Motto (Footer Left):** ColdChain Pro — *Your cold chain, our priority.* / *Temperature Controlled. Always.*
+
+- **Brand Motto (Footer Left):** ColdChain Pro — _Your cold chain, our priority._ / _Temperature Controlled. Always._
 - **Heading:** **Ready to optimize your cold chain?**
 - **Description:** Join leading businesses that trust us for reliable, real-time cold-chain logistics and start booking temperature-controlled pallet slots today.
 - **CTA Button:** `Get Started` / `Get Started Now`
@@ -94,5 +100,6 @@ Extracted from the three ColdChain Pro / ColdChain Logistics Platform UI mockups
 ---
 
 ## 7. Footer
+
 - **Copyright:** `© 2026 ColdChain Pro. All rights reserved.`
 - **Legal & Support Links:** `Privacy` | `Terms` | `Contact`

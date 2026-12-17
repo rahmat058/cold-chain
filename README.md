@@ -36,13 +36,13 @@ docker compose ps
 - Swagger UI: `http://localhost:4000/api-docs`
 - PostgreSQL dashboard (Adminer): `http://localhost:8081`
 
-| Service | URL | Purpose |
-| --- | --- | --- |
-| Frontend | `http://localhost:3000` | Operations console |
-| Backend API | `http://localhost:4000` | REST API |
-| Health check | `http://localhost:4000/health` | API liveness |
-| Swagger UI | `http://localhost:4000/api-docs` | Interactive API documentation |
-| PostgreSQL dashboard | `http://localhost:8081` | Adminer — inspect tables and verify seeded data |
+| Service              | URL                              | Purpose                                         |
+| -------------------- | -------------------------------- | ----------------------------------------------- |
+| Frontend             | `http://localhost:3000`          | Operations console                              |
+| Backend API          | `http://localhost:4000`          | REST API                                        |
+| Health check         | `http://localhost:4000/health`   | API liveness                                    |
+| Swagger UI           | `http://localhost:4000/api-docs` | Interactive API documentation                   |
+| PostgreSQL dashboard | `http://localhost:8081`          | Adminer — inspect tables and verify seeded data |
 
 Adminer login: System `PostgreSQL`, Server `db`, Username `coldchain`, Password `coldchain`, Database `coldchain`. After login, open tables such as `Truck` (5 seeded rows), `Shipment` (3), and `BookingAllocation` (2 active) to confirm the database was seeded.
 
@@ -79,13 +79,13 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 
 ## Tech stack
 
-| Layer | Choice |
-| --- | --- |
+| Layer    | Choice                                                                                                      |
+| -------- | ----------------------------------------------------------------------------------------------------------- |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, CSS Modules with design tokens |
-| Backend | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup |
-| Database | PostgreSQL 16 |
-| Tests | Vitest, Supertest (backend), Testing Library (frontend) |
-| Runtime | Docker Compose from the repo root |
+| Backend  | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup                                                        |
+| Database | PostgreSQL 16                                                                                               |
+| Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                     |
+| Runtime  | Docker Compose from the repo root                                                                           |
 
 ## Folder structure
 

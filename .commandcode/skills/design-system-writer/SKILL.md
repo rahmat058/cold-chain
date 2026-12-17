@@ -7,14 +7,14 @@ description: Write DESIGN.md (frontend/skill-docs/design-system-writer/DESIGN.md
 
 ## Source documents
 
-| Document / asset | Use it for |
-| --- | --- |
-| `frontend/skill-docs/design-system-writer/DESIGN.md` | Design principles, brand direction, color tokens, typography, spacing, layout, reusable components, states, accessibility + landing-page brand/copy content. |
-| `frontend/skill-docs/03-design-tokens.md` | Implementation token guardrail: files, tokens, status mapping, spacing, responsive, accessibility rules. |
-| `skills/prd-writer/PRD.md` | Product goals, FR-08 operations-console screens, loading/empty/error states and demo scenarios. |
+| Document / asset                                                         | Use it for                                                                                                                                                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `frontend/skill-docs/design-system-writer/DESIGN.md`                     | Design principles, brand direction, color tokens, typography, spacing, layout, reusable components, states, accessibility + landing-page brand/copy content.                               |
+| `frontend/skill-docs/03-design-tokens.md`                                | Implementation token guardrail: files, tokens, status mapping, spacing, responsive, accessibility rules.                                                                                   |
+| `skills/prd-writer/PRD.md`                                               | Product goals, FR-08 operations-console screens, loading/empty/error states and demo scenarios.                                                                                            |
 | `frontend/skill-docs/design-system-writer/assets/website-mockup-images/` | The three UI mockup screenshots (`ColdChain Logistics Dashboard Mockup-1.png`, `ColdChain Logistics Platform Mockup-2.png`, `ColdChain Pro_ Landing Page and Operations Dashboard-3.png`). |
-| `frontend/skill-docs/design-system-writer/assets/public/brand/` | Brand mark and logo assets (`coldchain-mark.svg`, `coldchain-logo.svg`, `coldchain-logo-white.svg`). |
-| `frontend/skill-docs/design-system-writer/assets/public/icons/` | Navigation and status icon set (dashboard, shipments, truck, bookings, rescue-planner, alerts, reports, settings, snowflake, temperature-warning, map-pin). |
+| `frontend/skill-docs/design-system-writer/assets/public/brand/`          | Brand mark and logo assets (`coldchain-mark.svg`, `coldchain-logo.svg`, `coldchain-logo-white.svg`).                                                                                       |
+| `frontend/skill-docs/design-system-writer/assets/public/icons/`          | Navigation and status icon set (dashboard, shipments, truck, bookings, rescue-planner, alerts, reports, settings, snowflake, temperature-warning, map-pin).                                |
 
 Related project docs: `skills/prd-writer/PRD.md`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/04-components.md`.
 Output: `frontend/skill-docs/design-system-writer/DESIGN.md` (design guardrail folder).
@@ -28,6 +28,7 @@ TASK:
 Create `DESIGN.md` as the single source of truth for the application's visual design and UX.
 
 Define:
+
 - Visual direction and design principles
 - Colors and typography
 - Spacing and layout system
