@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="620" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BFDBFE" />
+      <stop offset="52%" stop-color="#E0F2FE" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(980 130) rotate(90) scale(190)">
+      <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mountainFar" x1="0" y1="280" x2="0" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#93C5FD" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+    <linearGradient id="mountainMid" x1="0" y1="360" x2="0" y2="580" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#BFDBFE" stop-opacity="0.55" />
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="560" x2="0" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#475569" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="trailer" x1="300" y1="280" x2="820" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="70%" stop-color="#F8FAFC" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+    <linearGradient id="stripe" x1="300" y1="520" x2="820" y2="580" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+    <linearGradient id="cab" x1="850" y1="330" x2="1080" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="340" x2="0" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="ground" x1="0" y1="560" x2="0" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#94A3B8" stop-opacity="0" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0.35" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1200" height="800" fill="url(#sky)" />
+  <circle cx="980" cy="130" r="190" fill="url(#sunGlow)" />
+  <circle cx="980" cy="130" r="58" fill="#FDE68A" />
+
+  <!-- Clouds -->
+  <g fill="#FFFFFF" opacity="0.85">
+    <ellipse cx="180" cy="150" rx="85" ry="24" />
+    <ellipse cx="235" cy="132" rx="60" ry="28" />
+    <ellipse cx="280" cy="155" rx="65" ry="18" />
+    <ellipse cx="690" cy="110" rx="75" ry="20" />
+    <ellipse cx="735" cy="96" rx="52" ry="24" />
+    <ellipse cx="790" cy="115" rx="58" ry="16" />
+    <ellipse cx="1100" cy="235" rx="70" ry="18" />
+    <ellipse cx="1145" cy="222" rx="46" ry="20" />
+  </g>
+
+  <!-- Subtle snowflakes -->
+  <g stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.65">
+    <g transform="translate(110 260)">
+      <line x1="0" y1="-14" x2="0" y2="14" />
+      <line x1="-12" y1="-7" x2="12" y2="7" />
+      <line x1="12" y1="-7" x2="-12" y2="7" />
+    </g>
+    <g transform="translate(520 90)">
+      <line x1="0" y1="-10" x2="0" y2="10" />
+      <line x1="-9" y1="-5" x2="9" y2="5" />
+      <line x1="9" y1="-5" x2="-9" y2="5" />
+    </g>
+    <g transform="translate(870 190)">
+      <line x1="0" y1="-9" x2="0" y2="9" />
+      <line x1="-8" y1="-4.5" x2="8" y2="4.5" />
+      <line x1="8" y1="-4.5" x2="-8" y2="4.5" />
+    </g>
+  </g>
+
+  <!-- Distant mountains -->
+  <path d="M0 520 L150 350 L255 445 L390 290 L505 435 L620 330 L735 450 L860 300 L980 430 L1090 360 L1200 470 L1200 620 L0 620 Z" fill="url(#mountainFar)" />
+  <path d="M390 290 L438 355 L407 345 L384 375 L360 345 L340 372 L355 330 Z" fill="#EFF6FF" opacity="0.75" />
+  <path d="M860 300 L910 372 L882 358 L858 390 L832 358 L812 380 L830 342 Z" fill="#EFF6FF" opacity="0.75" />
+  <path d="M0 570 L120 455 L240 535 L360 440 L480 540 L600 470 L720 555 L850 450 L980 545 L1100 480 L1200 550 L1200 640 L0 640 Z" fill="url(#mountainMid)" />
+
+  <!-- Roadside ground -->
+  <rect x="0" y="560" width="1200" height="240" fill="url(#ground)" />
+  <path d="M0 610 L1200 555 L1200 800 L0 800 Z" fill="url(#road)" />
+  <path d="M0 592 L1200 538" stroke="#E2E8F0" stroke-width="7" opacity="0.55" />
+  <path d="M0 632 L1200 575" stroke="#94A3B8" stroke-width="3" opacity="0.5" />
+  <g stroke="#F8FAFC" stroke-width="8" stroke-linecap="round" opacity="0.4">
+    <line x1="70" y1="745" x2="190" y2="738" />
+    <line x1="290" y1="728" x2="410" y2="720" />
+    <line x1="520" y1="710" x2="640" y2="703" />
+    <line x1="760" y1="692" x2="880" y2="685" />
+    <line x1="1010" y1="673" x2="1120" y2="667" />
+  </g>
+
+  <!-- Truck shadow -->
+  <ellipse cx="670" cy="640" rx="420" ry="34" fill="#0F172A" opacity="0.24" />
+
+  <!-- Trailer -->
+  <g>
+    <rect x="292" y="270" width="536" height="330" rx="18" fill="url(#trailer)" stroke="#CBD5E1" stroke-width="4" />
+    <path d="M292 518 H828 V566 A18 18 0 0 1 810 584 H310 A18 18 0 0 1 292 566 Z" fill="url(#stripe)" />
+    <rect x="310" y="288" width="500" height="12" rx="6" fill="#F1F5F9" />
+    <!-- Snowflake mark -->
+    <g transform="translate(378 398)" stroke="#2563EB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="-46" x2="0" y2="46" />
+      <line x1="-40" y1="-23" x2="40" y2="23" />
+      <line x1="40" y1="-23" x2="-40" y2="23" />
+      <path d="M-16 -38 L0 -26 L16 -38" />
+      <path d="M-16 38 L0 26 L16 38" />
+      <path d="M-34 -30 L-22 -10 L-42 -4" />
+      <path d="M34 30 L22 10 L42 4" />
+      <path d="M34 -30 L22 -10 L42 -4" />
+      <path d="M-34 30 L-22 10 L-42 4" />
+    </g>
+    <!-- Trailer branding -->
+    <text x="450" y="395" fill="#0F172A" font-family="Poppins, system-ui, -apple-system, sans-serif" font-size="52" font-weight="700" letter-spacing="-1">
+      ColdChain <tspan fill="#2563EB">Pro</tspan>
+    </text>
+    <text x="452" y="430" fill="#64748B" font-family="Poppins, system-ui, -apple-system, sans-serif" font-size="17" font-weight="500" letter-spacing="0.4">
+      Temperature Controlled. Always.
+    </text>
+    <rect x="452" y="448" width="108" height="8" rx="4" fill="#DBEAFE" />
+    <rect x="570" y="448" width="48" height="8" rx="4" fill="#BFDBFE" />
+    <!-- Refrigeration unit -->
+    <rect x="716" y="228" width="112" height="52" rx="10" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="3" />
+    <rect x="730" y="240" width="52" height="28" rx="5" fill="#94A3B8" />
+    <circle cx="805" cy="254" r="12" fill="#CBD5E1" stroke="#94A3B8" stroke-width="3" />
+    <!-- Trailer undercarriage -->
+    <rect x="318" y="584" width="438" height="20" rx="6" fill="#1E293B" />
+    <rect x="700" y="584" width="120" height="20" rx="6" fill="#334155" />
+    <!-- Trailer wheels -->
+    <g>
+      <circle cx="398" cy="610" r="46" fill="#0F172A" />
+      <circle cx="398" cy="610" r="18" fill="#CBD5E1" />
+      <circle cx="492" cy="610" r="46" fill="#0F172A" />
+      <circle cx="492" cy="610" r="18" fill="#CBD5E1" />
+    </g>
+  </g>
+
+  <!-- Cab -->
+  <g>
+    <path d="M838 330 H980 L1052 420 V586 H838 Z" fill="url(#cab)" stroke="#CBD5E1" stroke-width="4" stroke-linejoin="round" />
+    <path d="M986 348 H1014 L1046 412 H986 Z" fill="url(#glass)" />
+    <path d="M876 348 H972 V412 H876 Z" fill="url(#glass)" opacity="0.92" />
+    <path d="M915 348 V412" stroke="#64748B" stroke-width="4" opacity="0.55" />
+    <path d="M838 512 H1052 V586 H838 Z" fill="url(#stripe)" />
+    <path d="M838 330 H980" stroke="#E2E8F0" stroke-width="6" stroke-linecap="round" />
+    <!-- Front bumper and light -->
+    <rect x="1044" y="548" width="18" height="34" rx="5" fill="#FDE68A" />
+    <rect x="1050" y="586" width="20" height="24" rx="6" fill="#334155" />
+    <!-- Mirror -->
+    <rect x="1000" y="370" width="16" height="40" rx="6" fill="#1E293B" />
+    <line x1="986" y1="374" x2="1004" y2="378" stroke="#1E293B" stroke-width="4" />
+    <!-- Cab wheel -->
+    <circle cx="962" cy="612" r="50" fill="#0F172A" />
+    <circle cx="962" cy="612" r="20" fill="#CBD5E1" />
+    <!-- Wheel arch -->
+    <path d="M902 612 A60 60 0 0 1 1022 612" fill="none" stroke="#334155" stroke-width="8" />
+  </g>
+
+  <!-- Foreground motion accents -->
+  <g stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.28">
+    <line x1="140" y1="640" x2="250" y2="634" />
+    <line x1="80" y1="676" x2="170" y2="671" />
+    <line x1="1130" y1="628" x2="1180" y2="625" />
+  </g>
+</svg>

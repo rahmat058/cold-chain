@@ -16,11 +16,12 @@ No Redux/store/saga is planned. Forms use local state + Zod validation and the s
 
 ## Built end to end
 
-| Route | Component              | Shell      | Data                                                                           |
-| ----- | ---------------------- | ---------- | ------------------------------------------------------------------------------ |
-| `/`   | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → `services/dashboard` (`GET /api/dashboard/overview`) |
+| Route        | Component              | Shell      | Data                                                                                                                           |
+| ------------ | ---------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/`          | `marketing/Landing`    | none       | static marketing content from `DESIGN.md` (links to `/dashboard`)                                                              |
+| `/dashboard` | `operations/Dashboard` | MainLayout | `Dashboard.Services.ts` → dashboard overview + trucks + bookings + emergencies services (`GET /api/dashboard/overview`, lists) |
 
-`src/app/page.tsx` renders the operations console shell with local section state until each screen route is added.
+`src/app/dashboard/page.tsx` renders the operations console shell with local section state until each screen route is added. `src/app/page.tsx` renders the landing page designed from the supplied mockups.
 
 ## Operations screens still to wire
 

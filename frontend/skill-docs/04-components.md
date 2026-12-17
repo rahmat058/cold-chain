@@ -4,12 +4,16 @@ Every component folder is one row. A new folder without a row fails review (see 
 
 ## Existing components
 
-| Layer     | Name       | Purpose                                                                                | Path                                    | Status |
-| --------- | ---------- | -------------------------------------------------------------------------------------- | --------------------------------------- | ------ |
-| atoms     | Button     | single click action with primary/secondary/danger variants and disabled/pending states | `components/atoms/Button`               | built  |
-| atoms     | Badge      | compact status label with neutral/success/warning/danger/info tones                    | `components/atoms/Badge`                | built  |
-| templates | MainLayout | operations shell: navy sidebar, top bar and content slot                               | `components/templates/MainLayout`       | built  |
-| pages     | Dashboard  | operations overview KPI screen wired to live dashboard service                         | `components/pages/operations/Dashboard` | built  |
+| Layer     | Name       | Purpose                                                                                   | Path                                    | Status |
+| --------- | ---------- | ----------------------------------------------------------------------------------------- | --------------------------------------- | ------ |
+| atoms     | Button     | single click action with primary/secondary/danger variants, sm/md/lg sizes, pending state | `components/atoms/Button`               | built  |
+| atoms     | LinkButton | navigation action matching the Button variants and sizes (Next.js `Link`)                 | `components/atoms/LinkButton`           | built  |
+| atoms     | Badge      | compact status label with neutral/success/warning/danger/info tones                       | `components/atoms/Badge`                | built  |
+| atoms     | Icon       | one outline icon set used by navigation, dashboard cards and controls                     | `components/atoms/Icon`                 | built  |
+| molecules | RouteMap   | accessible stylized route map with marker tones and a screen-reader list alternative      | `components/molecules/RouteMap`         | built  |
+| templates | MainLayout | operations shell: navy sidebar, search top bar, status card and content slot              | `components/templates/MainLayout`       | built  |
+| pages     | Landing    | marketing landing page with hero, features, live fleet preview, industries and CTA        | `components/pages/marketing/Landing`    | built  |
+| pages     | Dashboard  | operations overview KPIs, charts, fleet map, live shipments and alerts from the API       | `components/pages/operations/Dashboard` | built  |
 
 ## Planned reusable components
 
@@ -17,7 +21,7 @@ Create these only when their screen needs them; reuse existing atoms and layers 
 
 | Layer     | Names                                                                                 | Purpose                                                    |
 | --------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| atoms     | Icon, Text, Heading, Chip, Spinner, Skeleton, Divider, ProgressBar, Link, Tooltip     | basic visual units and status indicators                   |
+| atoms     | Text, Heading, Chip, Spinner, Skeleton, Divider, ProgressBar, Link, Tooltip           | basic visual units and status indicators                   |
 | atoms     | IconButton                                                                            | icon-only action with accessible name and tooltip          |
 | molecules | Input, Textarea, Select, FormField, SearchBox, AlertBanner, Toast, Pagination, TabBar | form controls, messages and list controls                  |
 | molecules | Card, MetricCard                                                                      | surface container and KPI card (label, value, unit, state) |
@@ -29,7 +33,8 @@ Create these only when their screen needs them; reuse existing atoms and layers 
 
 | Layer | Name             | Route                          | Component folder              | Layout     | Status       |
 | ----- | ---------------- | ------------------------------ | ----------------------------- | ---------- | ------------ |
-| pages | Dashboard        | `/`                            | `operations/Dashboard`        | MainLayout | built (live) |
+| pages | Landing          | `/`                            | `marketing/Landing`           | none       | built        |
+| pages | Dashboard        | `/dashboard`                   | `operations/Dashboard`        | MainLayout | built (live) |
 | pages | Trucks           | `/trucks`                      | `operations/Trucks`           | MainLayout | planned      |
 | pages | Bookings         | `/bookings`                    | `operations/Bookings`         | MainLayout | planned      |
 | pages | Emergencies      | `/emergencies`                 | `operations/Emergencies`      | MainLayout | planned      |

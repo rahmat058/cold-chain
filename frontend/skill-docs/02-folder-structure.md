@@ -54,11 +54,12 @@ A page without data drops `Services`; a page without named parts drops `Parts/`.
 
 | Area       | Location                                                                                                                                   | State                                                           |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
-| App Router | `src/app/`                                                                                                                                 | root layout, providers and `/` operations console entry         |
+| App Router | `src/app/`                                                                                                                                 | root layout, providers, `/` landing and `/dashboard` entries    |
 | tokens     | `src/styles/tokens`                                                                                                                        | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex |
-| atoms      | `components/atoms`                                                                                                                         | `Button`, `Badge` with token styles and test markers            |
-| templates  | `components/templates`                                                                                                                     | `MainLayout`                                                    |
-| pages      | `components/pages/operations`                                                                                                              | `Dashboard` wired to the live overview service                  |
+| atoms      | `components/atoms`                                                                                                                         | `Button`, `LinkButton`, `Badge`, `Icon` with token styles       |
+| molecules  | `components/molecules`                                                                                                                     | `RouteMap` with accessible marker list alternative              |
+| templates  | `components/templates`                                                                                                                     | `MainLayout` operations shell                                   |
+| pages      | `components/pages/marketing`, `components/pages/operations`                                                                                | `Landing` and live `Dashboard` (KPIs, charts, map, tables)      |
 | services   | `services/http`, `services/trucks`, `services/bookings`, `services/emergencies`, `services/rescue`, `services/audit`, `services/dashboard` | real HTTP wrapper and typed API integration for all PRD domains |
 | tests      | `vitest.config.ts`, `src/test`                                                                                                             | Vitest + Testing Library configured                             |
 

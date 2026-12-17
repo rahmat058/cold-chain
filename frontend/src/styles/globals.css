@@ -44,6 +44,7 @@
   --text-xl: 20px;
   --text-xxl: 24px;
   --text-display: 32px;
+  --text-hero: 52px;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -51,6 +52,7 @@
   --font-weight-bold: 700;
 
   --leading-tight: 1.2;
+  --leading-hero: 1.08;
   --leading-normal: 1.5;
 }
 

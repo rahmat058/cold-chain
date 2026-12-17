@@ -1,2 +1,3 @@
 export { Button } from './Button.Component'
-export type { ButtonProps, ButtonVariant } from './Button.Types'
+export { buttonClassName } from './Button.Utils'
+export type { ButtonProps, ButtonSize, ButtonVariant } from './Button.Types'

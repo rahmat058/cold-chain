@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" fill="none">
+  <defs>
+    <linearGradient id="foodBg" x1="0" y1="0" x2="480" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDF4" />
+      <stop offset="100%" stop-color="#DCFCE7" />
+    </linearGradient>
+    <linearGradient id="crate" x1="120" y1="190" x2="370" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+  </defs>
+  <rect width="480" height="300" fill="url(#foodBg)" />
+  <circle cx="392" cy="64" r="66" fill="#BBF7D0" opacity="0.55" />
+  <circle cx="76" cy="86" r="46" fill="#D9F99D" opacity="0.5" />
+  <!-- Crate -->
+  <rect x="118" y="204" width="244" height="74" rx="12" fill="url(#crate)" stroke="#CBD5E1" stroke-width="3" />
+  <path d="M118 228 H362" stroke="#CBD5E1" stroke-width="3" />
+  <path d="M154 204 V278" stroke="#E2E8F0" stroke-width="4" />
+  <path d="M326 204 V278" stroke="#E2E8F0" stroke-width="4" />
+  <!-- Produce -->
+  <circle cx="192" cy="176" r="38" fill="#F87171" />
+  <path d="M192 138 C196 126 206 120 216 122 C212 132 204 140 192 138 Z" fill="#16A34A" />
+  <path d="M188 150 C180 162 178 176 180 190" stroke="#FCA5A5" stroke-width="6" stroke-linecap="round" opacity="0.65" />
+  <circle cx="264" cy="180" r="32" fill="#FBBF24" />
+  <path d="M264 148 C268 136 278 132 286 134 C282 144 274 150 264 148 Z" fill="#16A34A" />
+  <path d="M260 158 C254 168 253 180 255 192" stroke="#FDE68A" stroke-width="5" stroke-linecap="round" opacity="0.75" />
+  <circle cx="322" cy="190" r="26" fill="#4ADE80" />
+  <path d="M322 164 C326 154 334 151 341 153 C337 161 331 166 322 164 Z" fill="#15803D" />
+  <!-- Leaf accent -->
+  <g transform="translate(96 168) rotate(-22)">
+    <path d="M0 0 C24 -22 50 -14 56 10 C32 20 10 16 0 0 Z" fill="#22C55E" opacity="0.75" />
+    <path d="M4 2 L44 6" stroke="#15803D" stroke-width="2.5" stroke-linecap="round" />
+  </g>
+  <!-- Snowflake -->
+  <g transform="translate(402 182)" stroke="#16A34A" stroke-width="3" stroke-linecap="round">
+    <line x1="0" y1="-20" x2="0" y2="20" />
+    <line x1="-17" y1="-10" x2="17" y2="10" />
+    <line x1="17" y1="-10" x2="-17" y2="10" />
+  </g>
+</svg>

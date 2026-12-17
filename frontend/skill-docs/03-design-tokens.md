@@ -68,16 +68,16 @@ font-family:
   sans-serif;
 ```
 
-| Style     |     Size | Weight | Line height | Usage                             |
-| --------- | -------: | -----: | ----------: | --------------------------------- |
-| Display   | 48–56 px |    700 |    1.05–1.1 | Landing hero headline (reference) |
-| H1        |    32 px |    700 |         1.2 | Page title                        |
-| H2        |    24 px |    650 |         1.3 | Section title                     |
-| H3        | 18–20 px |    600 |        1.35 | Card title                        |
-| Body      | 14–16 px |    400 |         1.5 | Main content                      |
-| Label     | 12–13 px |    500 |         1.4 | Form labels, table headers        |
-| Caption   | 11–12 px |    400 |         1.4 | Timestamps, helper text           |
-| KPI value | 28–32 px |    700 |         1.1 | Dashboard metrics                 |
+| Style     |     Size | Weight | Line height | Usage                                               |
+| --------- | -------: | -----: | ----------: | --------------------------------------------------- |
+| Display   | 48–56 px |    700 |    1.05–1.1 | Landing hero headline (`text-hero`, `leading-hero`) |
+| H1        |    32 px |    700 |         1.2 | Page title                                          |
+| H2        |    24 px |    650 |         1.3 | Section title                                       |
+| H3        | 18–20 px |    600 |        1.35 | Card title                                          |
+| Body      | 14–16 px |    400 |         1.5 | Main content                                        |
+| Label     | 12–13 px |    500 |         1.4 | Form labels, table headers                          |
+| Caption   | 11–12 px |    400 |         1.4 | Timestamps, helper text                             |
+| KPI value | 28–32 px |    700 |         1.1 | Dashboard metrics                                   |
 
 Use sentence case for headings and navigation. Do not shrink critical operational statuses below readable body/caption sizes.
 

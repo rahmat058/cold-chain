@@ -1,31 +1,29 @@
+'use client'
+
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/atoms'
-import { loadDashboard } from './Dashboard.Services'
-import type { DashboardMetric } from './Dashboard.Types'
+import { DashboardAlerts } from './Parts/DashboardAlerts.Component'
+import { DashboardCharts } from './Parts/DashboardCharts.Component'
+import { DashboardFleetMap } from './Parts/DashboardFleetMap.Component'
+import { DashboardHeader } from './Parts/DashboardHeader.Component'
+import { DashboardKpiRow } from './Parts/DashboardKpiRow.Component'
+import { DashboardShipments } from './Parts/DashboardShipments.Component'
+import { loadDashboardData } from './Dashboard.Services'
+import type { DashboardProps } from './Dashboard.Types'
 
-const metrics: DashboardMetric[] = [
-  { key: 'totalTrucks', label: 'Total trucks', unit: '' },
-  { key: 'availableTrucks', label: 'Available trucks', unit: '' },
-  { key: 'activeBookings', label: 'Active bookings', unit: '' },
-  { key: 'activeEmergencies', label: 'Active emergencies', unit: '' },
-  { key: 'pendingRescuePlans', label: 'Pending rescue plans', unit: '' },
-  { key: 'totalPalletCapacity', label: 'Total pallet capacity', unit: 'pallets' },
-  { key: 'allocatedPallets', label: 'Allocated pallets', unit: 'pallets' },
-  { key: 'availablePallets', label: 'Available pallets', unit: 'pallets' },
-]
-
-export function Dashboard() {
+export function Dashboard({ onNavigate }: DashboardProps) {
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['dashboard', 'overview'],
-    queryFn: loadDashboard,
+    queryFn: loadDashboardData,
     retry: false,
   })
 
   if (isPending) {
     return (
       <section className="flex flex-col gap-6" aria-busy="true" aria-live="polite">
+        <DashboardHeader />
         <p className="m-0 rounded-lg border border-border bg-surface p-6 text-text-secondary">
-          Loading operations overview…
+          Loading operations dashboard…
         </p>
       </section>
     )
@@ -34,14 +32,12 @@ export function Dashboard() {
   if (isError) {
     return (
       <section className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="m-0 text-display leading-tight font-bold">Operations overview</h1>
-        </header>
+        <DashboardHeader />
         <div
           className="flex flex-col gap-3 rounded-lg border border-danger/35 bg-danger/10 p-6 text-danger"
           role="alert">
           <p className="m-0">{error instanceof Error ? error.message : 'Unable to load the dashboard.'}</p>
-          <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()}>
+          <Button variant="secondary" disabled={isFetching} onClick={() => void refetch()} className="self-start">
             {isFetching ? 'Retrying…' : 'Retry'}
           </Button>
         </div>
@@ -49,12 +45,16 @@ export function Dashboard() {
     )
   }
 
-  if (!data || (data.totalTrucks === 0 && data.totalPalletCapacity === 0)) {
+  if (
+    !data ||
+    (data.overview.totalTrucks === 0 &&
+      data.overview.totalPalletCapacity === 0 &&
+      data.bookings.length === 0 &&
+      data.emergencies.length === 0)
+  ) {
     return (
       <section className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="m-0 text-display leading-tight font-bold">Operations overview</h1>
-        </header>
+        <DashboardHeader />
         <p className="m-0 rounded-lg border border-border bg-surface p-6 text-text-secondary">
           No fleet data yet. Seed or add trucks to see live capacity.
         </p>
@@ -64,23 +64,18 @@ export function Dashboard() {
 
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="m-0 text-display leading-tight font-bold">Operations overview</h1>
-        <p className="m-0 text-text-secondary">Live capacity, bookings and incident summary from the API.</p>
-      </header>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-        {metrics.map((metric) => (
-          <article
-            key={metric.key}
-            className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5 shadow-card">
-            <p className="m-0 text-sm font-medium text-text-secondary">{metric.label}</p>
-            <p className="m-0 flex items-baseline gap-2 text-display leading-tight font-bold">
-              {data[metric.key]}
-              {metric.unit ? <span className="text-sm font-normal text-text-muted">{metric.unit}</span> : null}
-            </p>
-          </article>
-        ))}
+      <DashboardHeader />
+      <DashboardKpiRow overview={data.overview} />
+      <div className="grid gap-4 xl:grid-cols-3">
+        <DashboardCharts overview={data.overview} bookings={data.bookings} />
+        <DashboardFleetMap trucks={data.trucks} />
       </div>
+      <DashboardShipments bookings={data.bookings} onViewAll={onNavigate ? () => onNavigate('bookings') : undefined} />
+      <DashboardAlerts
+        emergencies={data.emergencies}
+        onViewAll={onNavigate ? () => onNavigate('emergencies') : undefined}
+        onViewRescue={onNavigate ? () => onNavigate('rescue') : undefined}
+      />
     </section>
   )
 }

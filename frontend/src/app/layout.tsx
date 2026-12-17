@@ -12,8 +12,9 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
-  title: 'ColdChain Pro — Operations Console',
-  description: 'Cold-chain cargo capacity and emergency re-allocation operations console.',
+  title: 'ColdChain Pro — Cold-Chain Logistics Platform',
+  description:
+    'B2B cold-chain cargo capacity and emergency re-allocation platform for temperature-sensitive shipments.',
   icons: { icon: '/brand/coldchain-mark.svg' },
 }
 

@@ -74,7 +74,8 @@ Rules:
 
 | Screen                                                | Route                          | Component folder                    | Status               |
 | ----------------------------------------------------- | ------------------------------ | ----------------------------------- | -------------------- |
-| Dashboard overview                                    | `/`                            | `pages/operations/Dashboard`        | built (live summary) |
+| Landing page (marketing)                              | `/`                            | `pages/marketing/Landing`           | built                |
+| Dashboard overview                                    | `/dashboard`                   | `pages/operations/Dashboard`        | built (live summary) |
 | Trucks list + create/edit                             | `/trucks`                      | `pages/operations/Trucks`           | planned              |
 | Bookings list + booking form                          | `/bookings`                    | `pages/operations/Bookings`         | planned              |
 | Emergencies list + create                             | `/emergencies`                 | `pages/operations/Emergencies`      | planned              |

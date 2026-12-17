@@ -21,6 +21,7 @@ export const typography = {
   },
   lineHeight: {
     tight: 1.2,
+    hero: 1.08,
     normal: 1.5,
   },
 } as const
