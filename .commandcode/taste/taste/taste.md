@@ -10,3 +10,5 @@
 - Prefers taking the latest version of a framework ("nextjs latest") rather than whatever older stack is already scaffolded, and prefers the docs describing the current stack to be updated to match. Confidence: 0.55
 - Forms should be built with `react-hook-form` and Zod validation (via `@hookform/resolvers/zod`), not hand-rolled local state + manual parsing. Confidence: 0.8
 - Icons should come from `lucide-react` (wrapped in the project's `Icon` atom) instead of inline hand-drawn SVGs. Confidence: 0.75
+- UI components should be built from shadcn/Base UI library primitives restyled into the project's own component pattern — not hand-written from scratch with custom animations. Confidence: 0.7
+- Theme and component colors must use the project's design-token utilities; shadcn's own theme variables (oklch `--background`/`--primary`/`--sidebar-*` and `bg-background`-style classes) should be removed in favour of token classes. Confidence: 0.7

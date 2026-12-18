@@ -50,7 +50,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
           </Link>
           <Button
             type="button"
-            variant="danger"
+            variant="destructive"
             size="sm"
             className="h-8 w-8 shrink-0 p-0 lg:hidden"
             aria-label="Close sidebar"

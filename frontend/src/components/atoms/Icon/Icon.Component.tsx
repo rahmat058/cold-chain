@@ -5,17 +5,24 @@ import {
   ChartColumn,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
+  CircleCheck,
   ClipboardList,
   Clock,
   FileText,
   House,
+  Info,
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  Loader2,
   MapPin,
   Menu,
+  OctagonX,
   Package,
+  PanelLeft,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -47,15 +54,22 @@ const icons: Record<IconName, LucideIcon> = {
   chart: ChartColumn,
   check: Check,
   'chevron-down': ChevronDown,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
   'chevron-up': ChevronUp,
+  'circle-check': CircleCheck,
   clipboard: ClipboardList,
   clock: Clock,
   grid: LayoutGrid,
   home: House,
+  info: Info,
   layers: Layers,
   'layout-dashboard': LayoutDashboard,
+  loader: Loader2,
   'map-pin': MapPin,
   menu: Menu,
+  'octagon-x': OctagonX,
+  'panel-left': PanelLeft,
   'panel-left-close': PanelLeftClose,
   'panel-left-open': PanelLeftOpen,
   pencil: Pencil,
@@ -75,7 +89,7 @@ const icons: Record<IconName, LucideIcon> = {
   zap: Zap,
 }
 
-export function Icon({ name, size = 20, strokeWidth = 1.8, className }: IconProps) {
+export function Icon({ name, size = 20, strokeWidth = 1.8, className, style }: IconProps) {
   const LucideIconComponent = icons[name]
 
   return (
@@ -84,6 +98,7 @@ export function Icon({ name, size = 20, strokeWidth = 1.8, className }: IconProp
       strokeWidth={strokeWidth}
       width={size}
       height={size}
+      style={style}
       aria-hidden="true"
       focusable="false"
       className={cn('shrink-0', className)}

@@ -126,7 +126,7 @@ export function Modal({ open, title, description, size = 'md', closeDisabled = f
           </div>
           <Button
             type="button"
-            variant="danger"
+            variant="destructive"
             size="sm"
             onClick={onClose}
             disabled={closeDisabled}

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { Button } from './Button.Component'
 
 describe('Button', () => {
-  it('renders the default primary variant and calls onClick', async () => {
+  it('renders the default variant and calls onClick', async () => {
     const onClick = vi.fn()
     render(<Button onClick={onClick}>Save</Button>)
     const button = screen.getByRole('button', { name: 'Save' })
@@ -14,24 +14,24 @@ describe('Button', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
-  it('supports secondary, ghost and danger variants plus sizes', () => {
+  it('supports secondary, ghost and destructive variants plus sizes', () => {
     render(
       <>
         <Button variant="secondary" size="sm">
           Cancel
         </Button>
         <Button variant="ghost">Login</Button>
-        <Button variant="danger" size="lg">
+        <Button variant="destructive" size="lg">
           Delete
         </Button>
       </>,
     )
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass('text-brand-600')
     expect(screen.getByRole('button', { name: 'Login' })).toHaveClass('bg-transparent')
-    const dangerButton = screen.getByRole('button', { name: 'Delete' })
-    expect(dangerButton).toHaveClass('text-danger')
-    expect(dangerButton).toHaveClass('border-danger/40')
-    expect(dangerButton).toHaveClass('hover:shadow-danger')
+    const destructiveButton = screen.getByRole('button', { name: 'Delete' })
+    expect(destructiveButton).toHaveClass('text-danger')
+    expect(destructiveButton).toHaveClass('border-danger/40')
+    expect(destructiveButton).toHaveClass('hover:shadow-danger')
   })
 
   it('renders the disabled state', () => {

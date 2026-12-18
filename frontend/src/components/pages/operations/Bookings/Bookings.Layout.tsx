@@ -290,7 +290,7 @@ export function Bookings() {
                               isConfirming ? (
                                 <div className="flex flex-wrap items-center justify-end gap-2">
                                   <Button
-                                    variant="danger"
+                                    variant="destructive"
                                     size="sm"
                                     disabled={cancelMutation.isPending}
                                     onClick={() => cancelMutation.mutate(booking.bookingId)}>
@@ -306,7 +306,7 @@ export function Bookings() {
                                 </div>
                               ) : (
                                 <Button
-                                  variant="danger"
+                                  variant="destructive"
                                   size="sm"
                                   disabled={cancelMutation.isPending}
                                   onClick={() => setConfirmCancelId(booking.bookingId)}>

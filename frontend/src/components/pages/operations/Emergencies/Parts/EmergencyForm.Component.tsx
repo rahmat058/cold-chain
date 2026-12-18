@@ -148,7 +148,7 @@ export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit
         <Button type="submit" disabled={pending || trucks.length === 0}>
           {pending ? 'Reporting…' : 'Create Emergency'}
         </Button>
-        <Button type="button" variant="danger" onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="destructive" onClick={onCancel} disabled={pending}>
           Cancel
         </Button>
       </div>

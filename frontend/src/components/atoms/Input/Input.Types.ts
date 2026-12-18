@@ -1,1 +1,5 @@
-export type { InputProps } from './Input.Component'
+import type { ComponentProps } from 'react'
+
+export type InputProps = ComponentProps<'input'> & {
+  invalid?: boolean
+}

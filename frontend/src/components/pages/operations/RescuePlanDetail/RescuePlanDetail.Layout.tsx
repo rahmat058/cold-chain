@@ -260,13 +260,13 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
               {isConfirmingApprove ? (
                 <>
                   <Button
-                    variant="primary"
+                    variant="default"
                     disabled={decisionMutation.isPending || !plan.complete}
                     onClick={handleApprove}>
                     {decisionMutation.isPending ? 'Approving…' : 'Confirm approve'}
                   </Button>
                   <Button
-                    variant="danger"
+                    variant="destructive"
                     disabled={decisionMutation.isPending}
                     onClick={() => setIsConfirmingApprove(false)}>
                     Cancel
@@ -291,7 +291,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
                   disabled={decisionMutation.isPending}
                 />
               </FormField>
-              <Button variant="danger" disabled={decisionMutation.isPending} onClick={handleReject}>
+              <Button variant="destructive" disabled={decisionMutation.isPending} onClick={handleReject}>
                 {decisionMutation.isPending ? 'Submitting…' : 'Reject Plan'}
               </Button>
             </div>

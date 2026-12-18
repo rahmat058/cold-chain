@@ -1,22 +1,26 @@
+'use client'
+
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 import { cn } from '@/utils/ClassNames.Utils'
-import type { BadgeProps, BadgeTone } from './Badge.Types'
+import { badgeBaseClassName, badgeToneClasses, badgeVariants } from './Badge.Utils'
+import type { BadgeProps } from './Badge.Types'
 
-const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-slate-100 text-slate-600',
-  success: 'bg-emerald-50 text-emerald-600',
-  warning: 'bg-amber-50 text-amber-600',
-  danger: 'bg-rose-50 text-rose-600',
-  info: 'bg-blue-50 text-blue-600',
-}
+export function Badge({ className, label, tone, variant, render, ...props }: BadgeProps) {
+  const usesTone = variant === undefined && (tone !== undefined || label !== undefined)
+  const displayClassName = usesTone
+    ? cn(badgeBaseClassName, badgeToneClasses[tone ?? 'neutral'], className)
+    : cn(badgeVariants({ variant }), className)
+  const contentProps = label !== undefined ? { children: label } : {}
 
-export function Badge({ label, tone = 'neutral' }: BadgeProps) {
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-2xs leading-tight font-semibold whitespace-nowrap',
-        toneClasses[tone],
-      )}>
-      {label}
-    </span>
-  )
+  return useRender({
+    defaultTagName: 'span',
+    props: mergeProps<'span'>({ className: displayClassName, ...contentProps }, props),
+    render,
+    state: {
+      slot: 'badge',
+      variant,
+      tone,
+    },
+  })
 }

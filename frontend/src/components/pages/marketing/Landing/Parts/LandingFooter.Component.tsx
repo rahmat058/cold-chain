@@ -65,7 +65,7 @@ export function LandingFooter() {
           <div className="shrink-0">
             <LinkButton
               href="/dashboard"
-              size="md"
+              size="default"
               className="shadow-md shadow-blue-600/30 hover:-translate-y-0.5 motion-reduce:transform-none">
               Get Started
             </LinkButton>

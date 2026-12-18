@@ -1,9 +1,9 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { Button as ButtonPrimitive } from '@base-ui/react/button'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
-export type ButtonSize = 'sm' | 'md' | 'lg'
+export type ButtonVariant = 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link'
+export type ButtonSize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg'
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export type ButtonProps = ButtonPrimitive.Props & {
   variant?: ButtonVariant
   size?: ButtonSize
 }

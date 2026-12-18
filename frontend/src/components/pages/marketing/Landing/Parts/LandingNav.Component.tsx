@@ -83,7 +83,7 @@ export function LandingNav() {
           <div className="hidden items-center sm:flex">
             <LinkButton
               href="/dashboard"
-              size="md"
+              size="default"
               className="shadow-md shadow-blue-500/25 hover:-translate-y-0.5 motion-reduce:transform-none">
               Get Started
             </LinkButton>
@@ -121,7 +121,7 @@ export function LandingNav() {
             <div className="pt-2">
               <LinkButton
                 href="/dashboard"
-                size="md"
+                size="default"
                 onClick={closeMenu}
                 className="w-full px-4 shadow-sm shadow-blue-500/25">
                 Get Started

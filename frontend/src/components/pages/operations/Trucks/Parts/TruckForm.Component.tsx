@@ -200,7 +200,7 @@ export function TruckForm({ mode, initialValues, pending, serverError, onCancel,
         <Button type="submit" disabled={pending}>
           {pending ? 'Saving…' : mode === 'create' ? 'Create Truck' : 'Save Changes'}
         </Button>
-        <Button type="button" variant="danger" onClick={onCancel} disabled={pending}>
+        <Button type="button" variant="destructive" onClick={onCancel} disabled={pending}>
           Cancel
         </Button>
       </div>

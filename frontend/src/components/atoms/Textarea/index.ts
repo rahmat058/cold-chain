@@ -1,2 +1,2 @@
-export * from './Textarea.Component'
-export * from './Textarea.Types'
+export { Textarea } from './Textarea.Component'
+export type { TextareaProps } from './Textarea.Types'

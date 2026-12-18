@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 export type IconName =
   | 'alert-triangle'
   | 'arrow-right'
@@ -7,15 +9,22 @@ export type IconName =
   | 'chart'
   | 'check'
   | 'chevron-down'
+  | 'chevron-left'
+  | 'chevron-right'
   | 'chevron-up'
+  | 'circle-check'
   | 'clipboard'
   | 'clock'
   | 'grid'
   | 'home'
+  | 'info'
   | 'layers'
   | 'layout-dashboard'
+  | 'loader'
   | 'map-pin'
   | 'menu'
+  | 'octagon-x'
+  | 'panel-left'
   | 'panel-left-close'
   | 'panel-left-open'
   | 'pencil'
@@ -39,4 +48,5 @@ export interface IconProps {
   size?: number
   strokeWidth?: number
   className?: string
+  style?: CSSProperties
 }
