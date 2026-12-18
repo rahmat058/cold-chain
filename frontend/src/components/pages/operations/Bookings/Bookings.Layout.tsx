@@ -2,13 +2,15 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Input, Label, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
+import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import {
   cancelBooking,
   createBooking,
   listBookings,
+  type Booking,
   type BookingCreation,
   type BookingStatus,
 } from '@/services/bookings'
@@ -32,6 +34,73 @@ const statusMeta: Record<BookingStatus, { label: string; tone: BadgeTone }> = {
   DISRUPTED: { label: 'Disrupted', tone: 'danger' },
   COMPLETED: { label: 'Completed', tone: 'info' },
 }
+
+const bookingColumns: DataTableColumn<Booking>[] = [
+  {
+    id: 'reference',
+    accessorFn: (booking) => booking.shipment.reference,
+    header: 'Reference',
+    cell: ({ row }) => <span className="font-semibold text-text-primary">{row.original.shipment.reference}</span>,
+  },
+  {
+    id: 'route',
+    accessorFn: (booking) => `${booking.shipment.origin} → ${booking.shipment.destination}`,
+    header: 'Route',
+    cell: ({ row }) => (
+      <span className="text-slate-600">
+        {row.original.shipment.origin} → {row.original.shipment.destination}
+      </span>
+    ),
+  },
+  {
+    id: 'temperature',
+    accessorFn: (booking) => formatTemperatureRange(booking.shipment.requiredMinTemp, booking.shipment.requiredMaxTemp),
+    header: 'Temp. Range',
+    cell: ({ row }) => (
+      <span className="text-slate-600">
+        {formatTemperatureRange(row.original.shipment.requiredMinTemp, row.original.shipment.requiredMaxTemp)}
+      </span>
+    ),
+  },
+  {
+    id: 'pallets',
+    accessorFn: (booking) => booking.totalAllocated,
+    header: 'Pallets',
+    cell: ({ row }) => <span className="text-slate-600">{row.original.totalAllocated}</span>,
+  },
+  {
+    id: 'status',
+    accessorFn: (booking) => booking.status,
+    header: 'Status',
+    cell: ({ row }) => {
+      const meta = statusMeta[row.original.status]
+      return <Badge label={meta.label} tone={meta.tone} />
+    },
+  },
+  {
+    id: 'allocations',
+    accessorFn: (booking) =>
+      booking.allocations.length > 0
+        ? booking.allocations.map((allocation) => `${allocation.truckNumber} (${allocation.palletCount})`).join(', ')
+        : '—',
+    header: 'Allocations',
+    cell: ({ row }) => (
+      <span className="text-slate-600">
+        {row.original.allocations.length > 0
+          ? row.original.allocations
+              .map((allocation) => `${allocation.truckNumber} (${allocation.palletCount})`)
+              .join(', ')
+          : '—'}
+      </span>
+    ),
+  },
+  {
+    id: 'created',
+    accessorFn: (booking) => booking.createdAt,
+    header: 'Created',
+    cell: ({ row }) => <span className="text-slate-600">{formatBookingDate(row.original.createdAt)}</span>,
+  },
+]
 
 export function Bookings() {
   const queryClient = useQueryClient()
@@ -112,7 +181,51 @@ export function Bookings() {
     createMutation.mutate({ payload, idempotencyKey })
   }
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / Math.max(1, data.meta.limit))) : 1
+  const columns: DataTableColumn<Booking>[] = [
+    ...bookingColumns,
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+      cell: ({ row }) => {
+        const booking = row.original
+        const canCancel = booking.status === 'CONFIRMED' || booking.status === 'DISRUPTED'
+        const isConfirming = confirmCancelId === booking.bookingId
+        if (!canCancel) return <span className="text-slate-400">—</span>
+        if (isConfirming) {
+          return (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button
+                variant="destructive"
+                size="sm"
+                disabled={cancelMutation.isPending}
+                onClick={() => cancelMutation.mutate(booking.bookingId)}>
+                {cancelMutation.isPending ? 'Cancelling…' : 'Confirm cancel'}
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={cancelMutation.isPending}
+                onClick={() => setConfirmCancelId(null)}>
+                Keep
+              </Button>
+            </div>
+          )
+        }
+        return (
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={cancelMutation.isPending}
+            onClick={() => setConfirmCancelId(booking.bookingId)}>
+            Cancel
+          </Button>
+        )
+      },
+    },
+  ]
 
   return (
     <MainLayout active="bookings">
@@ -191,43 +304,7 @@ export function Bookings() {
           </Modal>
         ) : null}
 
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card" aria-label="Bookings list">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="w-full sm:max-w-sm">
-              <Label
-                htmlFor="bookings-reference-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Shipment reference
-              </Label>
-              <Input
-                id="bookings-reference-filter"
-                value={referenceFilter}
-                onChange={(event) => {
-                  setReferenceFilter(event.target.value)
-                  setPage(1)
-                }}
-                placeholder="Search by reference"
-              />
-            </div>
-            <div className="w-full sm:w-44">
-              <Label
-                htmlFor="bookings-status-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Status
-              </Label>
-              <Select
-                id="bookings-status-filter"
-                value={statusFilter}
-                onValueChange={(value) => {
-                  setStatusFilter(value as BookingStatus | '')
-                  setPage(1)
-                }}
-                options={statusFilterOptions}
-                className="bg-white"
-              />
-            </div>
-          </div>
-
+        <section aria-label="Bookings list">
           {isPending ? (
             <StateBlock kind="loading" title="Loading bookings…" />
           ) : isError ? (
@@ -248,108 +325,38 @@ export function Bookings() {
               }
             />
           ) : (
-            <>
-              <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-                <table className="w-full min-w-[860px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                      <th className="pr-3 pb-3">Reference</th>
-                      <th className="pr-3 pb-3">Route</th>
-                      <th className="pr-3 pb-3">Temp. Range</th>
-                      <th className="pr-3 pb-3">Pallets</th>
-                      <th className="pr-3 pb-3">Status</th>
-                      <th className="pr-3 pb-3">Allocations</th>
-                      <th className="pr-3 pb-3">Created</th>
-                      <th className="pb-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {data.data.map((booking) => {
-                      const meta = statusMeta[booking.status]
-                      const canCancel = booking.status === 'CONFIRMED' || booking.status === 'DISRUPTED'
-                      const isConfirming = confirmCancelId === booking.bookingId
-                      return (
-                        <tr key={booking.bookingId} className="transition-colors hover:bg-slate-50/80">
-                          <td className="py-3.5 pr-3 font-semibold text-text-primary">{booking.shipment.reference}</td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {booking.shipment.origin} → {booking.shipment.destination}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {formatTemperatureRange(booking.shipment.requiredMinTemp, booking.shipment.requiredMaxTemp)}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">{booking.totalAllocated}</td>
-                          <td className="py-3.5 pr-3">
-                            <Badge label={meta.label} tone={meta.tone} />
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {booking.allocations.length > 0
-                              ? booking.allocations
-                                  .map((allocation) => `${allocation.truckNumber} (${allocation.palletCount})`)
-                                  .join(', ')
-                              : '—'}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">{formatBookingDate(booking.createdAt)}</td>
-                          <td className="py-3.5 text-right">
-                            {canCancel ? (
-                              isConfirming ? (
-                                <div className="flex flex-wrap items-center justify-end gap-2">
-                                  <Button
-                                    variant="destructive"
-                                    size="sm"
-                                    disabled={cancelMutation.isPending}
-                                    onClick={() => cancelMutation.mutate(booking.bookingId)}>
-                                    {cancelMutation.isPending ? 'Cancelling…' : 'Confirm cancel'}
-                                  </Button>
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    disabled={cancelMutation.isPending}
-                                    onClick={() => setConfirmCancelId(null)}>
-                                    Keep
-                                  </Button>
-                                </div>
-                              ) : (
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={cancelMutation.isPending}
-                                  onClick={() => setConfirmCancelId(booking.bookingId)}>
-                                  Cancel
-                                </Button>
-                              )
-                            ) : (
-                              <span className="text-slate-400">—</span>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                <span>
-                  Page {data.meta.page} of {totalPages} · {data.meta.total} bookings
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}>
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((current) => current + 1)}>
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </>
+            <DataTable
+              columns={columns}
+              data={data.data}
+              getRowId={(booking) => booking.bookingId}
+              ariaLabel="Bookings"
+              total={data.meta.total}
+              page={data.meta.page}
+              pageSize={data.meta.limit}
+              onPageChange={setPage}
+              itemLabel="bookings"
+              minWidthClassName="min-w-[860px]"
+              search={{
+                value: referenceFilter,
+                onChange: (value) => {
+                  setReferenceFilter(value)
+                  setPage(1)
+                },
+                placeholder: 'Filter shipment reference...',
+              }}
+              toolbar={
+                <Select
+                  aria-label="Status"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value as BookingStatus | '')
+                    setPage(1)
+                  }}
+                  options={statusFilterOptions}
+                  className="w-full bg-surface sm:w-44"
+                />
+              }
+            />
           )}
         </section>
       </div>

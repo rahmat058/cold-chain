@@ -38,6 +38,7 @@ Every component folder is one row. A new folder without a row fails review (see 
 | molecules | StateBlock       | loading / empty / error-with-retry block shared by data screens                                                               | `components/molecules/StateBlock`              | built  |
 | molecules | Tabs             | shadcn Base UI tabs with default/line list variants using tokens                                                              | `components/molecules/Tabs`                    | built  |
 | molecules | Toast            | shadcn Base UI toast provider, viewport, toast parts, icons and manager helpers                                               | `components/molecules/Toast`                   | built  |
+| organisms | DataTable        | shadcn/TanStack Table data table: toolbar search + Columns menu, sortable headers, checkbox selection and Pagination footer   | `components/organisms/DataTable`               | built  |
 | templates | Dialog           | shadcn Base UI dialog with overlay, content, header, footer, title, description and close button                              | `components/templates/Dialog`                  | built  |
 | templates | Drawer           | shadcn Base UI drawer with overlay, snap points, swipe handle, content, header, footer, title and description                 | `components/templates/Drawer`                  | built  |
 | templates | MainLayout       | operations shell: navy sidebar with route links, desktop collapse toggle, mobile drawer, status card, search top bar and slot | `components/templates/MainLayout`              | built  |
@@ -58,13 +59,13 @@ Every component folder is one row. A new folder without a row fails review (see 
 
 Create these only when their screen needs them; reuse existing atoms and layers first per `frontend/skill-docs/design-system-writer/DESIGN.md` — `7. Reusable UI Components`.
 
-| Layer     | Names                                                              | Purpose                                                                 |
-| --------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| atoms     | Spinner, IconButton                                                | loading indicator and icon-only action with accessible name and tooltip |
-| molecules | Card, MetricCard                                                   | surface container and KPI card if reused beyond pages                   |
-| organisms | DataTable, TruckTable, BookingTable, EmergencyTable, AuditLogTable | data presentation if shared across screens                              |
-| organisms | TruckForm, BookingForm, EmergencyForm, RescueCandidateList         | workflows currently live in page `Parts/`                               |
-| templates | ErrorView, ConfirmDialog, ErrorBoundary                            | dialog and shell state blocks                                           |
+| Layer     | Names                                                      | Purpose                                                                   |
+| --------- | ---------------------------------------------------------- | ------------------------------------------------------------------------- |
+| atoms     | Spinner, IconButton                                        | loading indicator and icon-only action with accessible name and tooltip   |
+| molecules | Card, MetricCard                                           | surface container and KPI card if reused beyond pages                     |
+| organisms | TruckTable, BookingTable, EmergencyTable, AuditLogTable    | screen-specific wrappers only if custom layout is needed beyond DataTable |
+| organisms | TruckForm, BookingForm, EmergencyForm, RescueCandidateList | workflows currently live in page `Parts/`                                 |
+| templates | ErrorView, ConfirmDialog, ErrorBoundary                    | dialog and shell state blocks                                             |
 
 ## Operations screens
 

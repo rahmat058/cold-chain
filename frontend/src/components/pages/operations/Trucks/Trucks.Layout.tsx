@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Input, Label, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
+import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import {
   createTruck,
@@ -32,6 +33,61 @@ const statusMeta: Record<TruckStatus, { label: string; tone: BadgeTone }> = {
   MAINTENANCE: { label: 'Maintenance', tone: 'warning' },
   OUT_OF_SERVICE: { label: 'Out of service', tone: 'danger' },
 }
+
+const truckColumns: DataTableColumn<Truck>[] = [
+  {
+    id: 'truck',
+    accessorFn: (truck) => truck.truckNumber,
+    header: 'Truck',
+    cell: ({ row }) => <span className="font-semibold text-text-primary">{row.original.truckNumber}</span>,
+  },
+  {
+    id: 'status',
+    accessorFn: (truck) => statusMeta[truck.status].label,
+    header: 'Status',
+    cell: ({ row }) => {
+      const meta = statusMeta[row.original.status]
+      return <Badge label={meta.label} tone={meta.tone} />
+    },
+  },
+  {
+    id: 'temperatureZones',
+    accessorFn: (truck) => formatTemperatureZones(truck.temperatureZones),
+    header: 'Temp. Zones',
+    cell: ({ row }) => <span className="text-slate-600">{formatTemperatureZones(row.original.temperatureZones)}</span>,
+  },
+  {
+    id: 'route',
+    accessorFn: (truck) => (truck.origin && truck.destination ? `${truck.origin} → ${truck.destination}` : '—'),
+    header: 'Route',
+    cell: ({ row }) => {
+      const { origin, destination } = row.original
+      return <span className="text-slate-600">{origin && destination ? `${origin} → ${destination}` : '—'}</span>
+    },
+  },
+  {
+    id: 'capacity',
+    accessorFn: (truck) =>
+      truck.totalCapacity > 0 ? Math.round((truck.allocatedPallets / truck.totalCapacity) * 100) : 0,
+    header: 'Capacity',
+    cell: ({ row }) => {
+      const truck = row.original
+      const utilization = truck.totalCapacity > 0 ? Math.round((truck.allocatedPallets / truck.totalCapacity) * 100) : 0
+      return (
+        <div>
+          <div className="font-semibold text-text-primary">
+            {truck.allocatedPallets}/{truck.totalCapacity}{' '}
+            <span className="font-normal text-slate-400">({utilization}%)</span>
+          </div>
+          <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${utilization}%` }} />
+          </div>
+          <div className="mt-1 text-2xs text-slate-400">{truck.availablePallets} available</div>
+        </div>
+      )
+    },
+  },
+]
 
 export function Trucks() {
   const queryClient = useQueryClient()
@@ -97,7 +153,22 @@ export function Trucks() {
     }
   }
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / Math.max(1, data.meta.limit))) : 1
+  const columns: DataTableColumn<Truck>[] = [
+    ...truckColumns,
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+      cell: ({ row }) => (
+        <Button variant="secondary" size="sm" onClick={() => openEdit(row.original)}>
+          <Icon name="pencil" size={14} strokeWidth={2} />
+          Edit
+        </Button>
+      ),
+    },
+  ]
 
   return (
     <MainLayout active="trucks">
@@ -150,45 +221,7 @@ export function Trucks() {
           </Modal>
         ) : null}
 
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card" aria-label="Fleet list">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="w-full sm:max-w-xs">
-                <Label
-                  htmlFor="trucks-search"
-                  className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                  Search
-                </Label>
-                <Input
-                  id="trucks-search"
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value)
-                    setPage(1)
-                  }}
-                  placeholder="Truck number, origin or destination"
-                />
-              </div>
-              <div className="w-full sm:w-44">
-                <Label
-                  htmlFor="trucks-status-filter"
-                  className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                  Status
-                </Label>
-                <Select
-                  id="trucks-status-filter"
-                  value={statusFilter}
-                  onValueChange={(value) => {
-                    setStatusFilter(value as TruckStatus | '')
-                    setPage(1)
-                  }}
-                  options={statusFilterOptions}
-                  className="bg-white"
-                />
-              </div>
-            </div>
-          </div>
-
+        <section aria-label="Fleet list">
           {isPending ? (
             <StateBlock kind="loading" title="Loading trucks…" />
           ) : isError ? (
@@ -209,81 +242,38 @@ export function Trucks() {
               }
             />
           ) : (
-            <>
-              <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-                <table className="w-full min-w-[760px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                      <th className="pr-3 pb-3">Truck</th>
-                      <th className="pr-3 pb-3">Status</th>
-                      <th className="pr-3 pb-3">Temp. Zones</th>
-                      <th className="pr-3 pb-3">Route</th>
-                      <th className="pr-3 pb-3">Capacity</th>
-                      <th className="pb-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {data.data.map((truck) => {
-                      const meta = statusMeta[truck.status]
-                      const utilization =
-                        truck.totalCapacity > 0 ? Math.round((truck.allocatedPallets / truck.totalCapacity) * 100) : 0
-                      return (
-                        <tr key={truck.id} className="transition-colors hover:bg-slate-50/80">
-                          <td className="py-3.5 pr-3 font-semibold text-text-primary">{truck.truckNumber}</td>
-                          <td className="py-3.5 pr-3">
-                            <Badge label={meta.label} tone={meta.tone} />
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {formatTemperatureZones(truck.temperatureZones)}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {truck.origin && truck.destination ? `${truck.origin} → ${truck.destination}` : '—'}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            <div className="font-semibold text-text-primary">
-                              {truck.allocatedPallets}/{truck.totalCapacity}{' '}
-                              <span className="font-normal text-slate-400">({utilization}%)</span>
-                            </div>
-                            <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
-                              <div className="h-full rounded-full bg-brand-500" style={{ width: `${utilization}%` }} />
-                            </div>
-                            <div className="mt-1 text-2xs text-slate-400">{truck.availablePallets} available</div>
-                          </td>
-                          <td className="py-3.5 text-right">
-                            <Button variant="secondary" size="sm" onClick={() => openEdit(truck)}>
-                              <Icon name="pencil" size={14} strokeWidth={2} />
-                              Edit
-                            </Button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                <span>
-                  Page {data.meta.page} of {totalPages} · {data.meta.total} trucks
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}>
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((current) => current + 1)}>
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </>
+            <DataTable
+              columns={columns}
+              data={data.data}
+              getRowId={(truck) => truck.id}
+              ariaLabel="Fleet"
+              total={data.meta.total}
+              page={data.meta.page}
+              pageSize={data.meta.limit}
+              onPageChange={setPage}
+              itemLabel="trucks"
+              minWidthClassName="min-w-[760px]"
+              search={{
+                value: search,
+                onChange: (value) => {
+                  setSearch(value)
+                  setPage(1)
+                },
+                placeholder: 'Truck number, origin or destination',
+              }}
+              toolbar={
+                <Select
+                  aria-label="Status"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value as TruckStatus | '')
+                    setPage(1)
+                  }}
+                  options={statusFilterOptions}
+                  className="w-full bg-surface sm:w-44"
+                />
+              }
+            />
           )}
         </section>
       </div>

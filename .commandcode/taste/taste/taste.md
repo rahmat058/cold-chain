@@ -12,3 +12,4 @@
 - Icons should come from `lucide-react` (wrapped in the project's `Icon` atom) instead of inline hand-drawn SVGs. Confidence: 0.75
 - UI components should be built from shadcn/Base UI library primitives restyled into the project's own component pattern — not hand-written from scratch with custom animations. Confidence: 0.7
 - Theme and component colors must use the project's design-token utilities; shadcn's own theme variables (oklch `--background`/`--primary`/`--sidebar-*` and `bg-background`-style classes) should be removed in favour of token classes. Confidence: 0.7
+- When a shadcn/generator CLI drops files that conflict with the project's own component structure (e.g. flat `atoms/button.tsx` vs `atoms/Button/`), prefers converting them into the project's folder-per-component atoms pattern (`X.Types.ts`, `X.Component.tsx`, `X.Tests.tsx`, `index.ts`) — not deleting the generated files. Confidence: 0.65

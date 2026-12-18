@@ -6,6 +6,7 @@ export type PaginationContentProps = ComponentProps<'ul'>
 export type PaginationItemProps = ComponentProps<'li'>
 export type PaginationLinkProps = {
   isActive?: boolean
+  disabled?: boolean
   size?: ButtonProps['size']
 } & ComponentProps<'a'>
 export type PaginationPreviousProps = PaginationLinkProps & { text?: string }

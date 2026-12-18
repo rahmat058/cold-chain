@@ -1,5 +1,8 @@
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
+  ArrowUpDown,
   Bell,
   Calendar,
   ChartColumn,
@@ -11,6 +14,7 @@ import {
   CircleCheck,
   ClipboardList,
   Clock,
+  Columns3,
   Ellipsis,
   FileText,
   House,
@@ -48,12 +52,16 @@ import type { IconName, IconProps } from './Icon.Types'
 
 const icons: Record<IconName, LucideIcon> = {
   'alert-triangle': TriangleAlert,
+  'arrow-down': ArrowDown,
   'arrow-right': ArrowRight,
+  'arrow-up': ArrowUp,
+  'arrow-up-down': ArrowUpDown,
   bell: Bell,
   box: Package,
   calendar: Calendar,
   chart: ChartColumn,
   check: Check,
+  columns: Columns3,
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,

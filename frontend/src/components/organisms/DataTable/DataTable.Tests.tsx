@@ -1,0 +1,127 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { DataTable } from './DataTable.Component'
+import type { DataTableColumn } from './DataTable.Types'
+
+interface SampleRow {
+  id: string
+  name: string
+  status: string
+}
+
+const columns: DataTableColumn<SampleRow>[] = [
+  {
+    id: 'name',
+    accessorFn: (row) => row.name,
+    header: 'Name',
+    cell: ({ row }) => row.original.name,
+  },
+  {
+    id: 'status',
+    accessorFn: (row) => row.status,
+    header: 'Status',
+    cell: ({ row }) => row.original.status,
+  },
+]
+
+const rows: SampleRow[] = [
+  { id: '1', name: 'Beta', status: 'Held' },
+  { id: '2', name: 'Alpha', status: 'Ready' },
+]
+
+describe('DataTable', () => {
+  it('renders rows and sorts from a column header', async () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+      />,
+    )
+
+    expect(screen.getByRole('table', { name: 'Sample table' })).toBeInTheDocument()
+    expect(screen.getAllByText(/Alpha|Beta/).map((node) => node.textContent)).toEqual(['Beta', 'Alpha'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }))
+
+    expect(screen.getAllByText(/Alpha|Beta/).map((node) => node.textContent)).toEqual(['Alpha', 'Beta'])
+  })
+
+  it('selects rows and reports the selection count', async () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+      />,
+    )
+
+    expect(screen.getByText('0 of 2 row(s) selected.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select row 1' }))
+    expect(screen.getByText('1 of 2 row(s) selected.')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select all rows on this page' }))
+    expect(screen.getByText('2 of 2 row(s) selected.')).toBeInTheDocument()
+  })
+
+  it('hides a column from the Columns menu', async () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+      />,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Columns' }))
+    const menu = await screen.findByRole('menu')
+    await userEvent.click(within(menu).getByRole('menuitemcheckbox', { name: 'Status' }))
+
+    expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument()
+  })
+
+  it('drives server pagination through the pagination controls', async () => {
+    const onPageChange = vi.fn()
+    render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={25}
+        page={1}
+        pageSize={10}
+        onPageChange={onPageChange}
+        itemLabel="rows"
+      />,
+    )
+
+    expect(screen.getByText('Page 1 of 3')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to previous page' })).toHaveAttribute('aria-disabled', 'true')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Go to next page' }))
+    await userEvent.click(screen.getByRole('link', { name: '2' }))
+
+    expect(onPageChange).toHaveBeenNthCalledWith(1, 2)
+    expect(onPageChange).toHaveBeenNthCalledWith(2, 2)
+  })
+})

@@ -6,13 +6,67 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input } from '@/components/atoms'
 import { DateTimePicker, FormField, StateBlock } from '@/components/molecules'
+import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout } from '@/components/templates'
-import { listAuditLogs } from '@/services/audit'
+import { listAuditLogs, type AuditLog as AuditLogEntry } from '@/services/audit'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { auditFilterFormSchema, emptyAuditFilters, summarizeMetadata, toAuditFilterQuery } from './AuditLog.Services'
 import type { AuditFilterDraft, AuditFilterQuery } from './AuditLog.Types'
 
 const PAGE_LIMIT = 10
+
+const auditColumns: DataTableColumn<AuditLogEntry>[] = [
+  {
+    id: 'timestamp',
+    accessorFn: (entry) => entry.createdAt,
+    header: 'Timestamp',
+    cell: ({ row }) => (
+      <span className="whitespace-nowrap text-slate-600">{formatDateTime(row.original.createdAt)}</span>
+    ),
+  },
+  {
+    id: 'actor',
+    accessorFn: (entry) => entry.actor,
+    header: 'Actor',
+    cell: ({ row }) => <span className="font-medium text-text-primary">{row.original.actor}</span>,
+  },
+  {
+    id: 'action',
+    accessorFn: (entry) => entry.action,
+    header: 'Action',
+    cell: ({ row }) => (
+      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-700">
+        {row.original.action}
+      </span>
+    ),
+  },
+  {
+    id: 'entity',
+    accessorFn: (entry) => entry.entityType,
+    header: 'Entity',
+    cell: ({ row }) => (
+      <span className="text-slate-600">
+        <span className="font-semibold text-text-primary">{row.original.entityType}</span>{' '}
+        <span className="font-mono text-2xs text-slate-400" title={row.original.entityId}>
+          {formatShortId(row.original.entityId)}
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: 'metadata',
+    accessorFn: (entry) => summarizeMetadata(entry.metadata),
+    header: 'Metadata',
+    cell: ({ row }) => {
+      const summary = summarizeMetadata(row.original.metadata)
+      return (
+        <code className="block max-w-[260px] truncate text-2xs text-slate-600" title={summary}>
+          {summary}
+        </code>
+      )
+    },
+  },
+]
 
 export function AuditLog() {
   const [applied, setApplied] = useState<AuditFilterQuery>({})
@@ -47,8 +101,6 @@ export function AuditLog() {
     setApplied({})
     setPage(1)
   }
-
-  const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / Math.max(1, data.meta.limit))) : 1
 
   return (
     <MainLayout active="audit">
@@ -131,9 +183,7 @@ export function AuditLog() {
           </div>
         </form>
 
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-label="Audit log entries">
+        <section aria-label="Audit log entries">
           {isPending ? (
             <StateBlock kind="loading" title="Loading audit logs…" />
           ) : isError ? (
@@ -150,72 +200,18 @@ export function AuditLog() {
               description="Adjust the filters or perform an operation to create audit events."
             />
           ) : (
-            <>
-              <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-                <table className="w-full min-w-[900px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                      <th className="pr-3 pb-3">Timestamp</th>
-                      <th className="pr-3 pb-3">Actor</th>
-                      <th className="pr-3 pb-3">Action</th>
-                      <th className="pr-3 pb-3">Entity</th>
-                      <th className="pb-3">Metadata</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {data.data.map((entry) => {
-                      const summary = summarizeMetadata(entry.metadata)
-                      return (
-                        <tr key={entry.id} className="transition-colors hover:bg-slate-50/80">
-                          <td className="py-3.5 pr-3 whitespace-nowrap text-slate-600">
-                            {formatDateTime(entry.createdAt)}
-                          </td>
-                          <td className="py-3.5 pr-3 font-medium text-text-primary">{entry.actor}</td>
-                          <td className="py-3.5 pr-3">
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-700">
-                              {entry.action}
-                            </span>
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            <span className="font-semibold text-text-primary">{entry.entityType}</span>{' '}
-                            <span className="font-mono text-2xs text-slate-400" title={entry.entityId}>
-                              {formatShortId(entry.entityId)}
-                            </span>
-                          </td>
-                          <td className="py-3.5">
-                            <code className="block max-w-[260px] truncate text-2xs text-slate-600" title={summary}>
-                              {summary}
-                            </code>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                <span>
-                  Page {data.meta.page} of {totalPages} · {data.meta.total} events
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}>
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((current) => current + 1)}>
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </>
+            <DataTable
+              columns={auditColumns}
+              data={data.data}
+              getRowId={(entry) => entry.id}
+              ariaLabel="Audit log entries"
+              total={data.meta.total}
+              page={data.meta.page}
+              pageSize={data.meta.limit}
+              onPageChange={setPage}
+              itemLabel="events"
+              minWidthClassName="min-w-[900px]"
+            />
           )}
         </section>
       </div>

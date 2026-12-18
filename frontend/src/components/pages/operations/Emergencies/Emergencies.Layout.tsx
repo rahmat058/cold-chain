@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Label, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, LinkButton, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
+import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import {
   createEmergency,
@@ -75,6 +76,57 @@ const typeFilterOptions = [
   { value: 'TEMPERATURE_BREACH', label: 'Temperature breach' },
 ]
 
+function affectedCargoSummary(emergency: Emergency) {
+  if (emergency.affectedShipments.length === 0) return '—'
+  const affectedPallets = emergency.affectedShipments.reduce((sum, shipment) => sum + shipment.affectedPallets, 0)
+  return `${emergency.affectedShipments.length} shipment${emergency.affectedShipments.length === 1 ? '' : 's'} · ${affectedPallets} pallets`
+}
+
+const emergencyColumns: DataTableColumn<Emergency>[] = [
+  {
+    id: 'truck',
+    accessorFn: (emergency) => emergency.truckNumber,
+    header: 'Truck',
+    cell: ({ row }) => <span className="font-semibold text-text-primary">{row.original.truckNumber}</span>,
+  },
+  {
+    id: 'type',
+    accessorFn: (emergency) => typeLabels[emergency.type],
+    header: 'Type',
+    cell: ({ row }) => <span className="text-slate-600">{typeLabels[row.original.type]}</span>,
+  },
+  {
+    id: 'severity',
+    accessorFn: (emergency) => emergency.severity,
+    header: 'Severity',
+    cell: ({ row }) => {
+      const severity = severityMeta[row.original.severity]
+      return <Badge label={severity.label} tone={severity.tone} />
+    },
+  },
+  {
+    id: 'status',
+    accessorFn: (emergency) => emergency.status,
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = statusMeta[row.original.status]
+      return <Badge label={status.label} tone={status.tone} />
+    },
+  },
+  {
+    id: 'affectedCargo',
+    accessorFn: (emergency) => affectedCargoSummary(emergency),
+    header: 'Affected Cargo',
+    cell: ({ row }) => <span className="text-slate-600">{affectedCargoSummary(row.original)}</span>,
+  },
+  {
+    id: 'reported',
+    accessorFn: (emergency) => emergency.createdAt,
+    header: 'Reported',
+    cell: ({ row }) => <span className="text-slate-600">{formatDateTime(row.original.createdAt)}</span>,
+  },
+]
+
 export function Emergencies() {
   const queryClient = useQueryClient()
   const [statusFilter, setStatusFilter] = useState<EmergencyStatus | ''>('')
@@ -142,7 +194,21 @@ export function Emergencies() {
 
   const { data, isPending, isError, error, refetch, isFetching } = emergenciesQuery
   const trucks = trucksQuery.data?.data ?? []
-  const totalPages = data ? Math.max(1, Math.ceil(data.meta.total / Math.max(1, data.meta.limit))) : 1
+  const columns: DataTableColumn<Emergency>[] = [
+    ...emergencyColumns,
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+      cell: ({ row }) => (
+        <LinkButton href={`/emergencies/${row.original.id}`} variant="secondary" size="sm">
+          View Details
+        </LinkButton>
+      ),
+    },
+  ]
 
   return (
     <MainLayout active="emergencies" alertCount={data?.meta.total ?? 0}>
@@ -222,63 +288,7 @@ export function Emergencies() {
           </Modal>
         ) : null}
 
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-label="Emergencies list">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
-            <div className="w-full sm:w-48">
-              <Label
-                htmlFor="emergencies-status-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Status
-              </Label>
-              <Select
-                id="emergencies-status-filter"
-                value={statusFilter}
-                onValueChange={(value) => {
-                  setStatusFilter(value as EmergencyStatus | '')
-                  setPage(1)
-                }}
-                options={statusFilterOptions}
-                className="bg-white"
-              />
-            </div>
-            <div className="w-full sm:w-40">
-              <Label
-                htmlFor="emergencies-severity-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Severity
-              </Label>
-              <Select
-                id="emergencies-severity-filter"
-                value={severityFilter}
-                onValueChange={(value) => {
-                  setSeverityFilter(value as Severity | '')
-                  setPage(1)
-                }}
-                options={severityFilterOptions}
-                className="bg-white"
-              />
-            </div>
-            <div className="w-full sm:w-52">
-              <Label
-                htmlFor="emergencies-type-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Type
-              </Label>
-              <Select
-                id="emergencies-type-filter"
-                value={typeFilter}
-                onValueChange={(value) => {
-                  setTypeFilter(value as EmergencyType | '')
-                  setPage(1)
-                }}
-                options={typeFilterOptions}
-                className="bg-white"
-              />
-            </div>
-          </div>
-
+        <section aria-label="Emergencies list">
           {isPending ? (
             <StateBlock kind="loading" title="Loading emergencies…" />
           ) : isError ? (
@@ -299,80 +309,52 @@ export function Emergencies() {
               }
             />
           ) : (
-            <>
-              <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-                <table className="w-full min-w-[820px] border-collapse text-left">
-                  <thead>
-                    <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                      <th className="pr-3 pb-3">Truck</th>
-                      <th className="pr-3 pb-3">Type</th>
-                      <th className="pr-3 pb-3">Severity</th>
-                      <th className="pr-3 pb-3">Status</th>
-                      <th className="pr-3 pb-3">Affected Cargo</th>
-                      <th className="pr-3 pb-3">Reported</th>
-                      <th className="pb-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-xs">
-                    {data.data.map((emergency) => {
-                      const status = statusMeta[emergency.status]
-                      const severity = severityMeta[emergency.severity]
-                      const affectedPallets = emergency.affectedShipments.reduce(
-                        (sum, shipment) => sum + shipment.affectedPallets,
-                        0,
-                      )
-                      return (
-                        <tr key={emergency.id} className="transition-colors hover:bg-slate-50/80">
-                          <td className="py-3.5 pr-3 font-semibold text-text-primary">{emergency.truckNumber}</td>
-                          <td className="py-3.5 pr-3 text-slate-600">{typeLabels[emergency.type]}</td>
-                          <td className="py-3.5 pr-3">
-                            <Badge label={severity.label} tone={severity.tone} />
-                          </td>
-                          <td className="py-3.5 pr-3">
-                            <Badge label={status.label} tone={status.tone} />
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">
-                            {emergency.affectedShipments.length > 0
-                              ? `${emergency.affectedShipments.length} shipment${emergency.affectedShipments.length === 1 ? '' : 's'} · ${affectedPallets} pallets`
-                              : '—'}
-                          </td>
-                          <td className="py-3.5 pr-3 text-slate-600">{formatDateTime(emergency.createdAt)}</td>
-                          <td className="py-3.5 text-right">
-                            <Link
-                              href={`/emergencies/${emergency.id}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-brand-600/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                              View Details
-                            </Link>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
-                <span>
-                  Page {data.meta.page} of {totalPages} · {data.meta.total} emergencies
-                </span>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((current) => Math.max(1, current - 1))}>
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage((current) => current + 1)}>
-                    Next
-                  </Button>
+            <DataTable
+              columns={columns}
+              data={data.data}
+              getRowId={(emergency) => emergency.id}
+              ariaLabel="Emergencies"
+              total={data.meta.total}
+              page={data.meta.page}
+              pageSize={data.meta.limit}
+              onPageChange={setPage}
+              itemLabel="emergencies"
+              minWidthClassName="min-w-[820px]"
+              toolbar={
+                <div className="flex flex-wrap items-center gap-3">
+                  <Select
+                    aria-label="Status"
+                    value={statusFilter}
+                    onValueChange={(value) => {
+                      setStatusFilter(value as EmergencyStatus | '')
+                      setPage(1)
+                    }}
+                    options={statusFilterOptions}
+                    className="w-full bg-surface sm:w-44"
+                  />
+                  <Select
+                    aria-label="Severity"
+                    value={severityFilter}
+                    onValueChange={(value) => {
+                      setSeverityFilter(value as Severity | '')
+                      setPage(1)
+                    }}
+                    options={severityFilterOptions}
+                    className="w-full bg-surface sm:w-40"
+                  />
+                  <Select
+                    aria-label="Type"
+                    value={typeFilter}
+                    onValueChange={(value) => {
+                      setTypeFilter(value as EmergencyType | '')
+                      setPage(1)
+                    }}
+                    options={typeFilterOptions}
+                    className="w-full bg-surface sm:w-48"
+                  />
                 </div>
-              </div>
-            </>
+              }
+            />
           )}
         </section>
       </div>

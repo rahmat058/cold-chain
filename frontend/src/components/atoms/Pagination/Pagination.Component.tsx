@@ -33,13 +33,33 @@ export function PaginationItem(props: PaginationItemProps) {
   return <li data-slot="pagination-item" {...props} />
 }
 
-export function PaginationLink({ className, isActive, size = 'icon-sm', ...props }: PaginationLinkProps) {
+export function PaginationLink({
+  className,
+  isActive,
+  disabled = false,
+  size = 'icon-sm',
+  onClick,
+  ...props
+}: PaginationLinkProps) {
   return (
     <a
       aria-current={isActive ? 'page' : undefined}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : undefined}
       data-slot="pagination-link"
       data-active={isActive}
-      className={buttonClassName(isActive ? 'secondary' : 'ghost', size, cn('px-2.5', className))}
+      className={buttonClassName(
+        isActive ? 'secondary' : 'ghost',
+        size,
+        cn('px-2.5', disabled && 'pointer-events-none opacity-50', className),
+      )}
+      onClick={(event) => {
+        if (disabled) {
+          event.preventDefault()
+          return
+        }
+        onClick?.(event)
+      }}
       {...props}
     />
   )

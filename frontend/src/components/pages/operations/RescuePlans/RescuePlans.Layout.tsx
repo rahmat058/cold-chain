@@ -3,13 +3,17 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Label, Select } from '@/components/atoms'
+import { Badge, LinkButton, Select } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
+import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout } from '@/components/templates'
 import type { RescuePlanStatus } from '@/services/rescue'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { emergencyTypeLabels, rescuePlanStatusMeta } from '@/utils/Status.Utils'
 import { loadRescuePlans } from './RescuePlans.Services'
+import type { RescuePlanListItem } from './RescuePlans.Types'
+
+const PAGE_LIMIT = 10
 
 const statusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -21,8 +25,81 @@ const statusFilterOptions = [
   { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
+const rescuePlanColumns: DataTableColumn<RescuePlanListItem>[] = [
+  {
+    id: 'plan',
+    accessorFn: (plan) => plan.rescuePlanId,
+    header: 'Plan',
+    cell: ({ row }) => (
+      <span className="font-semibold text-text-primary">{formatShortId(row.original.rescuePlanId)}</span>
+    ),
+  },
+  {
+    id: 'truck',
+    accessorFn: (plan) => plan.truckNumber,
+    header: 'Truck',
+    cell: ({ row }) => <span className="text-slate-600">{row.original.truckNumber}</span>,
+  },
+  {
+    id: 'emergency',
+    accessorFn: (plan) => emergencyTypeLabels[plan.emergencyType],
+    header: 'Emergency',
+    cell: ({ row }) => <span className="text-slate-600">{emergencyTypeLabels[row.original.emergencyType]}</span>,
+  },
+  {
+    id: 'status',
+    accessorFn: (plan) => plan.status,
+    header: 'Status',
+    cell: ({ row }) => {
+      const status = rescuePlanStatusMeta[row.original.status]
+      return <Badge label={status.label} tone={status.tone} />
+    },
+  },
+  {
+    id: 'version',
+    accessorFn: (plan) => plan.version,
+    header: 'Version',
+    cell: ({ row }) => <span className="text-slate-600">v{row.original.version}</span>,
+  },
+  {
+    id: 'coverage',
+    accessorFn: (plan) => plan.complete,
+    header: 'Coverage',
+    cell: ({ row }) => (
+      <Badge
+        label={row.original.complete ? 'Complete' : 'Incomplete'}
+        tone={row.original.complete ? 'success' : 'warning'}
+      />
+    ),
+  },
+  {
+    id: 'created',
+    accessorFn: (plan) => plan.createdAt,
+    header: 'Created',
+    cell: ({ row }) => <span className="text-slate-600">{formatDateTime(row.original.createdAt)}</span>,
+  },
+  {
+    id: 'actions',
+    header: 'Actions',
+    enableSorting: false,
+    enableHiding: false,
+    meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+    cell: ({ row }) => (
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <LinkButton href={`/emergencies/${row.original.emergencyId}`} variant="outline" size="sm">
+          Emergency
+        </LinkButton>
+        <LinkButton href={`/rescue-plans/${row.original.rescuePlanId}`} variant="secondary" size="sm">
+          View Plan
+        </LinkButton>
+      </div>
+    ),
+  },
+]
+
 export function RescuePlans() {
   const [statusFilter, setStatusFilter] = useState<RescuePlanStatus | ''>('')
+  const [page, setPage] = useState(1)
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['rescue-plans'],
@@ -31,6 +108,9 @@ export function RescuePlans() {
   })
 
   const plans = (data ?? []).filter((plan) => statusFilter === '' || plan.status === statusFilter)
+  const totalPages = Math.max(1, Math.ceil(plans.length / PAGE_LIMIT))
+  const currentPage = Math.min(page, totalPages)
+  const pagePlans = plans.slice((currentPage - 1) * PAGE_LIMIT, currentPage * PAGE_LIMIT)
 
   return (
     <MainLayout active="rescue">
@@ -49,27 +129,7 @@ export function RescuePlans() {
           </Link>
         </div>
 
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-label="Rescue plans list">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 className="m-0 text-base font-bold text-text-primary">Rescue Plans</h2>
-            <div className="w-full sm:w-52">
-              <Label
-                htmlFor="rescue-plans-status-filter"
-                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
-                Status
-              </Label>
-              <Select
-                id="rescue-plans-status-filter"
-                value={statusFilter}
-                onValueChange={(value) => setStatusFilter(value as RescuePlanStatus | '')}
-                options={statusFilterOptions}
-                className="bg-white"
-              />
-            </div>
-          </div>
-
+        <section aria-label="Rescue plans list">
           {isPending ? (
             <StateBlock kind="loading" title="Loading rescue plans…" />
           ) : isError ? (
@@ -86,61 +146,30 @@ export function RescuePlans() {
               description="Open an emergency and generate a rescue plan to see it here."
             />
           ) : (
-            <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-              <table className="w-full min-w-[820px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                    <th className="pr-3 pb-3">Plan</th>
-                    <th className="pr-3 pb-3">Truck</th>
-                    <th className="pr-3 pb-3">Emergency</th>
-                    <th className="pr-3 pb-3">Status</th>
-                    <th className="pr-3 pb-3">Version</th>
-                    <th className="pr-3 pb-3">Coverage</th>
-                    <th className="pr-3 pb-3">Created</th>
-                    <th className="pb-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {plans.map((plan) => {
-                    const status = rescuePlanStatusMeta[plan.status]
-                    return (
-                      <tr key={plan.rescuePlanId} className="transition-colors hover:bg-slate-50/80">
-                        <td className="py-3.5 pr-3 font-semibold text-text-primary">
-                          {formatShortId(plan.rescuePlanId)}
-                        </td>
-                        <td className="py-3.5 pr-3 text-slate-600">{plan.truckNumber}</td>
-                        <td className="py-3.5 pr-3 text-slate-600">{emergencyTypeLabels[plan.emergencyType]}</td>
-                        <td className="py-3.5 pr-3">
-                          <Badge label={status.label} tone={status.tone} />
-                        </td>
-                        <td className="py-3.5 pr-3 text-slate-600">v{plan.version}</td>
-                        <td className="py-3.5 pr-3">
-                          <Badge
-                            label={plan.complete ? 'Complete' : 'Incomplete'}
-                            tone={plan.complete ? 'success' : 'warning'}
-                          />
-                        </td>
-                        <td className="py-3.5 pr-3 text-slate-600">{formatDateTime(plan.createdAt)}</td>
-                        <td className="py-3.5">
-                          <div className="flex flex-wrap items-center justify-end gap-2">
-                            <Link
-                              href={`/emergencies/${plan.emergencyId}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                              Emergency
-                            </Link>
-                            <Link
-                              href={`/rescue-plans/${plan.rescuePlanId}`}
-                              className="inline-flex items-center justify-center rounded-lg border border-brand-600/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                              View Plan
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              columns={rescuePlanColumns}
+              data={pagePlans}
+              getRowId={(plan) => plan.rescuePlanId}
+              ariaLabel="Rescue plans"
+              total={plans.length}
+              page={currentPage}
+              pageSize={PAGE_LIMIT}
+              onPageChange={setPage}
+              itemLabel="rescue plans"
+              minWidthClassName="min-w-[820px]"
+              toolbar={
+                <Select
+                  aria-label="Status"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value as RescuePlanStatus | '')
+                    setPage(1)
+                  }}
+                  options={statusFilterOptions}
+                  className="w-full bg-surface sm:w-52"
+                />
+              }
+            />
           )}
         </section>
       </div>
