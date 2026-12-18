@@ -1,11 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Input } from '@/components/atoms'
-import { FormField, StateBlock } from '@/components/molecules'
+import { DateTimePicker, FormField, StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
 import { listAuditLogs } from '@/services/audit'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
@@ -18,6 +18,7 @@ export function AuditLog() {
   const [applied, setApplied] = useState<AuditFilterQuery>({})
   const [page, setPage] = useState(1)
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -90,10 +91,36 @@ export function AuditLog() {
               />
             </FormField>
             <FormField label="From" htmlFor="audit-from" error={errors.from?.message}>
-              <Input id="audit-from" type="datetime-local" invalid={Boolean(errors.from)} {...register('from')} />
+              <Controller
+                control={control}
+                name="from"
+                render={({ field }) => (
+                  <DateTimePicker
+                    id="audit-from"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    invalid={Boolean(errors.from)}
+                    placeholder="Start date & time"
+                  />
+                )}
+              />
             </FormField>
             <FormField label="To" htmlFor="audit-to" error={errors.to?.message}>
-              <Input id="audit-to" type="datetime-local" invalid={Boolean(errors.to)} {...register('to')} />
+              <Controller
+                control={control}
+                name="to"
+                render={({ field }) => (
+                  <DateTimePicker
+                    id="audit-to"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    invalid={Boolean(errors.to)}
+                    placeholder="End date & time"
+                  />
+                )}
+              />
             </FormField>
           </div>
           <div className="flex flex-wrap items-center gap-3">

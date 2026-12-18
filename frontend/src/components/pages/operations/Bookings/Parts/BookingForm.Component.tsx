@@ -3,7 +3,7 @@
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
-import { FormField } from '@/components/molecules'
+import { DateTimePicker, FormField } from '@/components/molecules'
 import { bookingFormSchema, generateIdempotencyKey, toBookingPayload } from '../Bookings.Services'
 import type { BookingFormProps, BookingFormValues } from '../Bookings.Types'
 
@@ -119,12 +119,20 @@ export function BookingForm({ initialValues, pending, serverError, onCancel, onS
           htmlFor="booking-delivery"
           error={errors.deliveryBy?.message}
           hint="Optional">
-          <Input
-            id="booking-delivery"
-            type="datetime-local"
-            invalid={Boolean(errors.deliveryBy)}
-            disabled={pending}
-            {...register('deliveryBy')}
+          <Controller
+            control={control}
+            name="deliveryBy"
+            render={({ field }) => (
+              <DateTimePicker
+                id="booking-delivery"
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                invalid={Boolean(errors.deliveryBy)}
+                disabled={pending}
+                placeholder="Select delivery deadline"
+              />
+            )}
           />
         </FormField>
 

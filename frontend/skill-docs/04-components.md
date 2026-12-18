@@ -15,6 +15,7 @@ Every component folder is one row. A new folder without a row fails review (see 
 | atoms     | Input            | shadcn Base UI input with token focus ring and invalid state                                                                  | `components/atoms/Input`                       | built  |
 | atoms     | Label            | shadcn form label with token styling and disabled states                                                                      | `components/atoms/Label`                       | built  |
 | atoms     | LinkButton       | navigation action matching the Button variants and sizes (Next.js `Link`)                                                     | `components/atoms/LinkButton`                  | built  |
+| atoms     | Pagination       | shadcn pagination navigation, content, item, link, previous, next and ellipsis controls with token styles                     | `components/atoms/Pagination`                  | built  |
 | atoms     | Progress         | shadcn Base UI progress primitives (root, track, indicator, label, value) with token colors                                   | `components/atoms/Progress`                    | built  |
 | atoms     | Select           | shadcn Base UI select primitives with an options-driven wrapper, trigger, portal menu and keyboard support                    | `components/atoms/Select`                      | built  |
 | atoms     | Separator        | shadcn Base UI separator with horizontal/vertical token styling                                                               | `components/atoms/Separator`                   | built  |
@@ -26,7 +27,7 @@ Every component folder is one row. A new folder without a row fails review (see 
 | atoms     | Tooltip          | shadcn Base UI tooltip provider, trigger and portal content with token styling                                                | `components/atoms/Tooltip`                     | built  |
 | molecules | Calendar         | shadcn calendar built on react-day-picker with token day, range and selection states                                          | `components/molecules/Calendar`                | built  |
 | molecules | Command          | shadcn/cmdk command palette with dialog, input group, groups, items and shortcuts                                             | `components/molecules/Command`                 | built  |
-| molecules | DateTimePicker   | date-time picker composing Calendar, Popover and Select for forms                                                             | `components/molecules/DateTimePicker`          | built  |
+| molecules | DateTimePicker   | date-time picker composing Calendar, Popover and Select for forms (dates + hour/minute/period)                                | `components/molecules/DateTimePicker`          | built  |
 | molecules | DropdownMenu     | shadcn Base UI menu primitives (items, labels, checkbox/radio items, submenus, shortcuts) using tokens                        | `components/molecules/DropdownMenu`            | built  |
 | molecules | Empty            | shadcn empty state with media, header, title, description and content slots                                                   | `components/molecules/Empty`                   | built  |
 | molecules | Field            | shadcn field set, legend, group, label, title, description, separator and error slots                                         | `components/molecules/Field`                   | built  |
@@ -60,7 +61,6 @@ Create these only when their screen needs them; reuse existing atoms and layers 
 | Layer     | Names                                                              | Purpose                                                                 |
 | --------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
 | atoms     | Spinner, IconButton                                                | loading indicator and icon-only action with accessible name and tooltip |
-| molecules | Pagination                                                         | shared list control (screens currently inline pagination markup)        |
 | molecules | Card, MetricCard                                                   | surface container and KPI card if reused beyond pages                   |
 | organisms | DataTable, TruckTable, BookingTable, EmergencyTable, AuditLogTable | data presentation if shared across screens                              |
 | organisms | TruckForm, BookingForm, EmergencyForm, RescueCandidateList         | workflows currently live in page `Parts/`                               |

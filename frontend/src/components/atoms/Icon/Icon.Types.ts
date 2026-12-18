@@ -13,6 +13,7 @@ export type IconName =
   | 'chevron-right'
   | 'chevron-up'
   | 'circle-check'
+  | 'ellipsis'
   | 'clipboard'
   | 'clock'
   | 'grid'
