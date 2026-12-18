@@ -1,4 +1,4 @@
-import { Icon, Select } from '@/components/atoms'
+import { Icon, Label, Select } from '@/components/atoms'
 import { formatDashboardStamp } from '../Dashboard.Services'
 import type { DashboardHeaderProps, DashboardRange } from '../Dashboard.Types'
 
@@ -29,9 +29,9 @@ export function DashboardHeader({ range, onRangeChange }: DashboardHeaderProps) 
         </div>
 
         <div>
-          <label htmlFor="dashboard-range" className="sr-only">
+          <Label htmlFor="dashboard-range" className="sr-only">
             Time range
-          </label>
+          </Label>
           <Select
             id="dashboard-range"
             value={range}

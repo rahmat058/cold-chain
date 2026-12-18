@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Button, Icon, type IconName } from '@/components/atoms'
+import { Button, Icon, Label, type IconName } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { MainLayoutProps, OperationsSection } from './MainLayout.Types'
 
@@ -141,9 +141,9 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
             </button>
 
             <div className="relative w-full max-w-80">
-              <label htmlFor="console-search" className="sr-only">
+              <Label htmlFor="console-search" className="sr-only">
                 Search shipments, trucks, or locations
-              </label>
+              </Label>
               <Icon
                 name="search"
                 size={16}

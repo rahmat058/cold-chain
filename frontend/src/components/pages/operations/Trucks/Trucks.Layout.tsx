@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Input, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, Input, Label, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout, Modal } from '@/components/templates'
 import {
@@ -154,9 +154,11 @@ export function Trucks() {
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-end">
               <div className="w-full sm:max-w-xs">
-                <label htmlFor="trucks-search" className="mb-1.5 block text-xs font-medium text-slate-600">
+                <Label
+                  htmlFor="trucks-search"
+                  className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                   Search
-                </label>
+                </Label>
                 <Input
                   id="trucks-search"
                   value={search}
@@ -168,9 +170,11 @@ export function Trucks() {
                 />
               </div>
               <div className="w-full sm:w-44">
-                <label htmlFor="trucks-status-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+                <Label
+                  htmlFor="trucks-status-filter"
+                  className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                   Status
-                </label>
+                </Label>
                 <Select
                   id="trucks-status-filter"
                   value={statusFilter}

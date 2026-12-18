@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Input, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, Input, Label, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout, Modal } from '@/components/templates'
 import {
@@ -194,9 +194,11 @@ export function Bookings() {
         <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card" aria-label="Bookings list">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="w-full sm:max-w-sm">
-              <label htmlFor="bookings-reference-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="bookings-reference-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Shipment reference
-              </label>
+              </Label>
               <Input
                 id="bookings-reference-filter"
                 value={referenceFilter}
@@ -208,9 +210,11 @@ export function Bookings() {
               />
             </div>
             <div className="w-full sm:w-44">
-              <label htmlFor="bookings-status-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="bookings-status-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Status
-              </label>
+              </Label>
               <Select
                 id="bookings-status-filter"
                 value={statusFilter}

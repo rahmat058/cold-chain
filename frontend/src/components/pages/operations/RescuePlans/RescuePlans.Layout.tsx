@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Select } from '@/components/atoms'
+import { Badge, Label, Select } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
 import type { RescuePlanStatus } from '@/services/rescue'
@@ -55,9 +55,11 @@ export function RescuePlans() {
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <h2 className="m-0 text-base font-bold text-text-primary">Rescue Plans</h2>
             <div className="w-full sm:w-52">
-              <label htmlFor="rescue-plans-status-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="rescue-plans-status-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Status
-              </label>
+              </Label>
               <Select
                 id="rescue-plans-status-filter"
                 value={statusFilter}

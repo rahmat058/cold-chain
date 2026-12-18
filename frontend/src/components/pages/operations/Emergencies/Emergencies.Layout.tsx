@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
+import { Badge, Button, Icon, Label, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout, Modal } from '@/components/templates'
 import {
@@ -227,9 +227,11 @@ export function Emergencies() {
           aria-label="Emergencies list">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="w-full sm:w-48">
-              <label htmlFor="emergencies-status-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="emergencies-status-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Status
-              </label>
+              </Label>
               <Select
                 id="emergencies-status-filter"
                 value={statusFilter}
@@ -242,9 +244,11 @@ export function Emergencies() {
               />
             </div>
             <div className="w-full sm:w-40">
-              <label htmlFor="emergencies-severity-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="emergencies-severity-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Severity
-              </label>
+              </Label>
               <Select
                 id="emergencies-severity-filter"
                 value={severityFilter}
@@ -257,9 +261,11 @@ export function Emergencies() {
               />
             </div>
             <div className="w-full sm:w-52">
-              <label htmlFor="emergencies-type-filter" className="mb-1.5 block text-xs font-medium text-slate-600">
+              <Label
+                htmlFor="emergencies-type-filter"
+                className="mb-1.5 block text-xs leading-normal font-medium text-text-secondary">
                 Type
-              </label>
+              </Label>
               <Select
                 id="emergencies-type-filter"
                 value={typeFilter}

@@ -74,7 +74,7 @@ export function TableCell({ className, ...props }: TableCellProps) {
   return (
     <td
       data-slot="table-cell"
-      className={cn('py-3.5 pr-3 align-middle [&:has([role=checkbox])]:pr-0', className)}
+      className={cn('py-3.5 pr-3 align-middle has-[[role=checkbox]]:pr-0', className)}
       {...props}
     />
   )
