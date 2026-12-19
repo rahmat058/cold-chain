@@ -3,3 +3,43 @@
 > Required by the submission brief: paste the original, unmodified AI coding agent log file here, showing the exact commands and prompts used to build the solution. Do not rewrite or summarize it.
 
 <!-- Append raw agent logs below this line. -->
+
+## Commit Log
+
+- `192a44a29578c43b94f6334392d894540854417a` (2026-12-17) Kazi Rahamatullah — initialize: cold-chain project
+- `efcd0caf615996a6d00ea769d28e53fea1b310bd` (2026-12-17) Kazi Rahamatullah — initialize: skills
+- `30c11abe5f6d49d5d4aae0369a30c4cbe2a842d7` (2026-12-17) Kazi Rahamatullah — refactor: skills
+- `18e21c6eace4d208969ab37273f5f1b3b4f7bf5a` (2026-12-17) Kazi Rahamatullah — refactor: skills
+- `6dc4edc54b1e55f2d02ff7d3833771812248eeaa` (2026-12-17) Kazi Rahamatullah — refactor: skills
+- `4447fd3dc00d47bd94ae2c2f005af11a278013e2` (2026-12-17) Kazi Rahamatullah — refactor: skills
+- `4e461668afd959b0790e814797e718b631fbce81` (2026-12-17) Kazi Rahamatullah — refactor: skills
+- `8c2fc3655b956c7b7e6a2273056c7c4636dafbaa` (2026-12-17) Kazi Rahamatullah — fix: docker compose build
+- `117df07ccc1758882c175eb2866e732b3f3db00f` (2026-12-17) Kazi Rahamatullah — added: starting docker command
+- `14498fbd75e55cae036ab4ffc2511c6a30d6405c` (2026-12-17) Kazi Rahamatullah — added: postgresql dashboard
+- `9166236b3d001c61cf67eb6f0104985dca7c8db3` (2026-12-17) Kazi Rahamatullah — added: lint stage and prettier
+- `9d8a6fae0c575308c3563832bd6ba22b8da44881` (2026-12-17) Kazi Rahamatullah — updated: skills
+- `c85c556ed9b4314d60d8f37ee3d1419833338023` (2026-12-17) Kazi Rahamatullah — updated: skills
+- `5a5027d5cf4a592f5cfe6d5190f3f3b388741254` (2026-12-17) Kazi Rahamatullah — updated: skills
+- `1194d7fd34cab1912b8de1f8d02e0e865ae8e0a1` (2026-12-17) Kazi Rahamatullah — updated: skills
+- `750295a876fb23e74ee75492cdad77221a911812` (2026-12-17) Kazi Rahamatullah — updated: skills
+- `c522cdf63defc7076610c7f10b17ea82204e2651` (2026-12-17) Kazi Rahamatullah — updated: font
+- `fb3fe3a24360017c366bb35525a7d482764514ac` (2026-12-17) Kazi Rahamatullah — added: all routes and frontend path
+- `8b6df0a7ae699c9a680c2203e4dd45cc480f824d` (2026-12-17) Kazi Rahamatullah — added: frontend and backend
+- `942237b5d196977c08696d64db463dbe3676eead` (2026-12-17) Kazi Rahamatullah — refactor: frontend hero
+- `441bd81aa0842778a620709919a908eaaca1cfe9` (2026-12-17) Kazi Rahamatullah — refactor: frontend hero
+- `b9a526c7c53dbfadd009fdee842f00d510f3a64f` (2026-12-17) Kazi Rahamatullah — refactor: frontend hero
+- `d1e6f93421f632c9b15ae953213bed2780a5fd6b` (2026-12-17) Kazi Rahamatullah — refactor: frontend
+- `db71ff0c6ec9bd29dfda67373e746a9578716c1b` (2026-12-17) Kazi Rahamatullah — refactor: frontend & backend
+- `797bb5eb24a166cbc016b19b6125c4ff241cf827` (2026-12-18) Kazi Rahamatullah — refactor: frontend & backend
+- `d2693f7e406c4af953d221f6c64760722d94a7e0` (2026-12-18) Kazi Rahamatullah — fixed: live preview instanly frontend in docker-compose file
+- `d12916e0ebdd204f5ace2020809f46f8819d7966` (2026-12-18) Kazi Rahamatullah — fixed: button style color
+- `be8f82b9a5fc319beb361ff1a977fb9990552577` (2026-12-18) Kazi Rahamatullah — fixed: bind method docker-compose file for backend related
+- `be592fa835ed42b160287f5965c1272095aedc30` (2026-12-18) Kazi Rahamatullah — refactor: skills
+- `56c14d8c8ec28dc83e5858f6e91727b4fc5d3ad7` (2026-12-18) Kazi Rahamatullah — added: sub agents
+- `c989d496dc90d4f369aa56721616b5b48234895b` (2026-12-18) Kazi Rahamatullah — refactor: rechart issue
+- `5502d31cd5538b2c4d84a5d02c7b5cf769a57d65` (2026-12-18) Kazi Rahamatullah — refactor: dashboard style
+- `671f271c59adc6c8b027e948a184df87efb616b8` (2026-12-18) Kazi Rahamatullah — refactor: dashboard style
+- `dc9dd0123556a3af2611a0056150558b45fc7a2c` (2026-12-18) Kazi Rahamatullah — refactor: dashboard style
+- `82dfc24ae0f1bac00e5e148f9fadc9179b167366` (2026-12-18) Kazi Rahamatullah — fixed: hydration issue
+- `352684fb84f5862cae902675334931f0e817e933` (2026-12-19) Kazi Rahamatullah — added: pagination component
+- `6b995f86adc76963367e34c0e82a3d0c65e86d23` (2026-12-19) Kazi Rahamatullah — added: data table component
