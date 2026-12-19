@@ -177,7 +177,7 @@ export function AuditLog() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit">Apply Filters</Button>
-            <Button type="button" variant="secondary" onClick={handleReset}>
+            <Button type="button" variant="destructive-soft" onClick={handleReset}>
               Reset
             </Button>
           </div>

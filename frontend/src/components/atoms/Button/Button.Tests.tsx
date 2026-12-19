@@ -34,6 +34,23 @@ describe('Button', () => {
     expect(destructiveButton).toHaveClass('hover:shadow-danger')
   })
 
+  it('supports soft outline and text danger variants', () => {
+    render(
+      <>
+        <Button variant="destructive-soft">Reset</Button>
+        <Button variant="destructive-text">Remove</Button>
+      </>,
+    )
+    const resetButton = screen.getByRole('button', { name: 'Reset' })
+    expect(resetButton).toHaveClass('border-danger/30')
+    expect(resetButton).toHaveClass('bg-rose-50')
+    expect(resetButton).toHaveClass('text-danger')
+    const removeButton = screen.getByRole('button', { name: 'Remove' })
+    expect(removeButton).toHaveClass('border-transparent')
+    expect(removeButton).toHaveClass('bg-transparent')
+    expect(removeButton).toHaveClass('text-danger')
+  })
+
   it('renders the disabled state', () => {
     render(<Button disabled>Disabled</Button>)
     expect(screen.getByRole('button', { name: 'Disabled' })).toBeDisabled()

@@ -12,6 +12,8 @@ export const buttonVariants = cva(
         secondary: 'border-brand-600/40 bg-surface text-brand-600 hover:bg-brand-50',
         ghost: 'border-transparent bg-transparent text-text-primary hover:bg-surface-subtle',
         destructive: 'border-danger/40 bg-surface text-danger hover:border-danger hover:bg-rose-50 hover:shadow-danger',
+        'destructive-soft': 'border-danger/30 bg-rose-50 text-danger hover:border-danger/50 hover:bg-rose-100',
+        'destructive-text': 'border-transparent bg-transparent text-danger hover:bg-rose-50',
         link: 'border-transparent bg-transparent text-brand-600 underline-offset-4 hover:underline',
       },
       size: {

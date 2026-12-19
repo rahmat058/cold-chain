@@ -187,7 +187,12 @@ export function TruckForm({ mode, initialValues, pending, serverError, onCancel,
                 />
               </FormField>
               {fields.length > 1 ? (
-                <Button type="button" variant="ghost" size="sm" onClick={() => remove(index)} disabled={pending}>
+                <Button
+                  type="button"
+                  variant="destructive-text"
+                  size="sm"
+                  onClick={() => remove(index)}
+                  disabled={pending}>
                   Remove
                 </Button>
               ) : null}
