@@ -74,6 +74,9 @@ describe('useRescuePlanDetail', () => {
     const { result } = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
     await waitFor(() => expect(result.current.plan).toBeDefined())
 
+    act(() => result.current.startRejectConfirm())
+    expect(result.current.isConfirmingReject).toBe(true)
+
     act(() => result.current.reject())
     expect(result.current.decisionError).toBe('A rejection reason is required.')
     expect(mockedRejectPlan).not.toHaveBeenCalled()
@@ -87,5 +90,19 @@ describe('useRescuePlanDetail', () => {
         reason: 'Not safe',
       }),
     )
+    await waitFor(() => expect(result.current.isConfirmingReject).toBe(false))
+  })
+
+  it('keeps approve and reject confirmations mutually exclusive', async () => {
+    const { result } = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
+    await waitFor(() => expect(result.current.plan).toBeDefined())
+
+    act(() => result.current.startApproveConfirm())
+    expect(result.current.isConfirmingApprove).toBe(true)
+    act(() => result.current.startRejectConfirm())
+    expect(result.current.isConfirmingApprove).toBe(false)
+    expect(result.current.isConfirmingReject).toBe(true)
+    act(() => result.current.cancelRejectConfirm())
+    expect(result.current.isConfirmingReject).toBe(false)
   })
 })

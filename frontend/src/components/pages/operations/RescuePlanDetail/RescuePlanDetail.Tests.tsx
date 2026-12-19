@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail as RescuePlanDetailData } from '@/services/rescue'
@@ -69,6 +69,19 @@ const samplePlan: RescuePlanDetailData = {
   ],
 }
 
+const incompletePlan: RescuePlanDetailData = {
+  ...samplePlan,
+  complete: false,
+  totalAffectedPallets: 4,
+  coveredPallets: 0,
+  candidates: [],
+  limitations: [
+    'ETA scoring uses deterministic straight-line distance at 60 km/h.',
+    'Incomplete rescue: only 0 of 4 affected pallets can be covered.',
+  ],
+  allocations: [],
+}
+
 describe('Rescue plan detail page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -93,15 +106,18 @@ describe('Rescue plan detail page', () => {
     expect(await screen.findByRole('heading', { name: /Rescue Plan/ })).toBeInTheDocument()
     expect(screen.getByText('Recommended')).toBeInTheDocument()
     expect(screen.getAllByText('TRUCK-003').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('SHIP-1001').length).toBeGreaterThan(0)
+
+    await userEvent.click(screen.getByRole('heading', { name: 'Rejected candidates' }))
     expect(screen.getByText('Blocked')).toBeInTheDocument()
     expect(screen.getByText('TRUCK-005')).toBeInTheDocument()
-    expect(screen.getAllByText('SHIP-1001').length).toBeGreaterThan(0)
   })
 
   it('approves a pending plan with a confirmation step', async () => {
     renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
     await screen.findByRole('heading', { name: /Rescue Plan/ })
     await userEvent.click(screen.getByRole('button', { name: 'Approve Plan' }))
+    expect(screen.getByRole('group', { name: 'Confirm approval' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Confirm approve' }))
 
     expect(mockedApprovePlan).toHaveBeenCalledWith('plan-1', {
@@ -111,11 +127,39 @@ describe('Rescue plan detail page', () => {
     expect(await screen.findByText('Rescue plan approved and dispatched.')).toBeInTheDocument()
   })
 
-  it('requires a rejection reason', async () => {
+  it('requires a rejection reason after opening the reject confirmation', async () => {
     renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
     await screen.findByRole('heading', { name: /Rescue Plan/ })
     await userEvent.click(screen.getByRole('button', { name: 'Reject Plan' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm reject' }))
     expect(screen.getByText('A rejection reason is required.')).toBeInTheDocument()
     expect(mockedRejectPlan).not.toHaveBeenCalled()
+
+    await userEvent.type(screen.getByLabelText('Rejection reason'), 'Not safe')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm reject' }))
+    await waitFor(() =>
+      expect(mockedRejectPlan).toHaveBeenCalledWith('plan-1', {
+        expectedVersion: 1,
+        dispatcher: 'Operations Team',
+        reason: 'Not safe',
+      }),
+    )
+    expect(await screen.findByText('Rescue plan rejected.')).toBeInTheDocument()
+  })
+
+  it('blocks approval for an incomplete plan and explains why', async () => {
+    mockedGetPlan.mockResolvedValueOnce(incompletePlan)
+    renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
+    await screen.findByRole('heading', { name: /Rescue Plan/ })
+
+    expect(screen.getByText('This rescue plan is incomplete and cannot be approved')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Approve Plan' })).toBeDisabled()
+    expect(screen.getByText('Approval is blocked until every affected pallet is covered.')).toBeInTheDocument()
+    expect(screen.getByText('No eligible rescue trucks were found')).toBeInTheDocument()
+    expect(screen.getByText('TRUCK-005')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Incomplete rescue: only 0 of 4 affected pallets can be covered.'),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText('Planner notes')).toBeInTheDocument()
   })
 })

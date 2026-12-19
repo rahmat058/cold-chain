@@ -11,6 +11,7 @@ export function useRescuePlanDetail(rescuePlanId: string) {
   const [dispatcher, setDispatcher] = useState('Operations Team')
   const [rejectReason, setRejectReason] = useState('')
   const [isConfirmingApprove, setIsConfirmingApprove] = useState(false)
+  const [isConfirmingReject, setIsConfirmingReject] = useState(false)
   const [decisionError, setDecisionError] = useState<string | null>(null)
   const [decisionMessage, setDecisionMessage] = useState<string | null>(null)
 
@@ -36,6 +37,7 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       setDecisionError(null)
       setDecisionMessage(input.action === 'approve' ? 'Rescue plan approved and dispatched.' : 'Rescue plan rejected.')
       setIsConfirmingApprove(false)
+      setIsConfirmingReject(false)
       setRejectReason('')
       void queryClient.invalidateQueries({ queryKey: ['rescue-plan', rescuePlanId] })
       void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
@@ -59,8 +61,21 @@ export function useRescuePlanDetail(rescuePlanId: string) {
     },
   })
 
-  const startApproveConfirm = () => setIsConfirmingApprove(true)
+  const startApproveConfirm = () => {
+    setDecisionError(null)
+    setIsConfirmingReject(false)
+    setIsConfirmingApprove(true)
+  }
   const cancelApproveConfirm = () => setIsConfirmingApprove(false)
+  const startRejectConfirm = () => {
+    setDecisionError(null)
+    setIsConfirmingApprove(false)
+    setIsConfirmingReject(true)
+  }
+  const cancelRejectConfirm = () => {
+    setIsConfirmingReject(false)
+    setDecisionError(null)
+  }
 
   const approve = () => {
     if (!plan) {
@@ -71,6 +86,7 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       return
     }
     setDecisionError(null)
+    setDecisionMessage(null)
     decisionMutation.mutate({
       action: 'approve',
       expectedVersion: plan.version,
@@ -91,6 +107,7 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       return
     }
     setDecisionError(null)
+    setDecisionMessage(null)
     decisionMutation.mutate({
       action: 'reject',
       expectedVersion: plan.version,
@@ -113,9 +130,13 @@ export function useRescuePlanDetail(rescuePlanId: string) {
     isConfirmingApprove,
     startApproveConfirm,
     cancelApproveConfirm,
+    isConfirmingReject,
+    startRejectConfirm,
+    cancelRejectConfirm,
     decisionError,
     decisionMessage,
     isSubmittingDecision: decisionMutation.isPending,
+    pendingAction: decisionMutation.isPending ? (decisionMutation.variables?.action ?? null) : null,
     approve,
     reject,
   }
