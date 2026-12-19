@@ -84,3 +84,6 @@
 
 - `6fb3d05f84137c1a8bab3dc93cca15bab7d13085` (2026-12-19) Kazi Rahamatullah — added: zustand global state management and update hooks for data fetching or clean architecture view
 - `fb49c5079012d0c4ea478581f1678515cc318144` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `3bc4aca14ad6b961e10a2d19a1f047c4d163cb03` (2026-12-19) Kazi Rahamatullah — fixed: hydration error
+- `b2c797f9bc715300749d5a8e493fee415dcbc6f7` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
