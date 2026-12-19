@@ -69,3 +69,6 @@
 
 - `6e6812d69c4afd40736b944c1af3504ebde6c1d4` (2026-12-19) Kazi Rahamatullah — updated: debounce default value
 - `6c9f9f534ef3eb3601fe9a0e52bc95ea18fe5ad9` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `cf3feffd1da7f8fc04fd925b4df2276b019db844` (2026-12-19) Kazi Rahamatullah — added: location under add trucks modal
+- `b8d23fdbaa9acc52b48db6f4292e2505149d2021` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
