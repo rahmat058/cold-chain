@@ -81,3 +81,6 @@
 
 - `f28df8f2ea35f52768c2e3c1245d49e5ac89b62a` (2026-12-19) Kazi Rahamatullah — added: tooltip and breadcrumb component
 - `f245398d6a9389e440c6fdbbe33c421edf99ec20` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `6fb3d05f84137c1a8bab3dc93cca15bab7d13085` (2026-12-19) Kazi Rahamatullah — added: zustand global state management and update hooks for data fetching or clean architecture view
+- `fb49c5079012d0c4ea478581f1678515cc318144` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
