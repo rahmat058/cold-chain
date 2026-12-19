@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { createTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
@@ -59,6 +59,23 @@ describe('Trucks page', () => {
     expect(await screen.findByText('No trucks found')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Truck number, origin or destination')).toBeInTheDocument()
     expect(container.querySelector('[data-slot="empty"]')).not.toBeNull()
+  })
+
+  it('debounces search requests by 500ms while typing', async () => {
+    renderWithProviders(<Trucks />)
+    await waitFor(() => expect(mockedListTrucks).toHaveBeenCalledTimes(1))
+
+    const searchInput = screen.getByPlaceholderText('Truck number, origin or destination')
+    fireEvent.change(searchInput, { target: { value: 'T' } })
+    fireEvent.change(searchInput, { target: { value: 'TR' } })
+    fireEvent.change(searchInput, { target: { value: 'TRU' } })
+
+    expect(mockedListTrucks).toHaveBeenCalledTimes(1)
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(mockedListTrucks).toHaveBeenCalledTimes(1)
+
+    await waitFor(() => expect(mockedListTrucks).toHaveBeenCalledTimes(2))
+    expect(mockedListTrucks).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'TRU' }))
   })
 
   it('shows an error state with retry', async () => {

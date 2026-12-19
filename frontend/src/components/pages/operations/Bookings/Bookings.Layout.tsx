@@ -114,7 +114,7 @@ export function Bookings() {
   const [creation, setCreation] = useState<BookingCreation | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
-  const debouncedReferenceFilter = useDebouncedValue(referenceFilter, 300)
+  const debouncedReferenceFilter = useDebouncedValue(referenceFilter)
   const referenceTerm = debouncedReferenceFilter.trim()
 
   const query = {

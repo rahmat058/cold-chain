@@ -98,7 +98,7 @@ export function Trucks() {
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [editingTruck, setEditingTruck] = useState<Truck | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const debouncedSearch = useDebouncedValue(search, 300)
+  const debouncedSearch = useDebouncedValue(search)
   const searchTerm = debouncedSearch.trim()
 
   const query = {
