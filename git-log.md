@@ -78,3 +78,6 @@
 
 - `63e69e46c28b75222c279347706211c56ad571f1` (2026-12-19) Kazi Rahamatullah — added: emergency notification toast
 - `a2ffebd3691cda30bcfa17cb0e3f7fce5c36a7fb` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `f28df8f2ea35f52768c2e3c1245d49e5ac89b62a` (2026-12-19) Kazi Rahamatullah — added: tooltip and breadcrumb component
+- `f245398d6a9389e440c6fdbbe33c421edf99ec20` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
