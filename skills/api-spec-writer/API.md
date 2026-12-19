@@ -359,10 +359,7 @@ Response `201`:
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": [
-          "Temperature range is compatible.",
-          "Four pallet slots are available."
-        ]
+        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
       }
     ],
     "rejectedCandidates": [
@@ -512,7 +509,7 @@ All values are derived from database state, never hardcoded.
 - IDs must be valid UUIDs.
 - Pallet counts must be positive integers.
 - Temperature values must be finite numbers with `min <= max`.
-- `truckNumber`, shipment reference and idempotency key must be non-empty and length-limited.
+- `truckNumber`, shipment reference and idempotency key must be non-empty and length-limited (`Idempotency-Key` maximum 200 characters).
 - Pagination must be bounded.
 - Enum fields must use supported values.
 - Reject unknown fields where practical to catch client mistakes.
@@ -862,10 +859,7 @@ Response: `201`
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": [
-          "Temperature range is compatible.",
-          "Four pallet slots are available."
-        ]
+        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
       }
     ],
     "rejectedCandidates": [

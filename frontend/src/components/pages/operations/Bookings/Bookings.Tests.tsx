@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { cancelBooking, createBooking, listBookings, type Booking } from '@/services/bookings'
 import { Bookings } from './Bookings.Layout'
+import { bookingFormSchema, emptyBookingForm } from './Bookings.Services'
 
 vi.mock('@/services/bookings', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/bookings')>()
@@ -125,5 +126,20 @@ describe('Bookings page', () => {
 
     expect(await screen.findByText('Shipment reference is required.')).toBeInTheDocument()
     expect(mockedCreateBooking).not.toHaveBeenCalled()
+  })
+
+  it('rejects an idempotency key longer than 200 characters', () => {
+    const result = bookingFormSchema.safeParse({
+      ...emptyBookingForm(),
+      reference: 'SHIP-KEY-LIMIT',
+      palletCount: '2',
+      idempotencyKey: 'k'.repeat(201),
+    })
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(
+        result.error.issues.some((issue) => issue.message === 'Idempotency key must be 200 characters or fewer.'),
+      ).toBe(true)
+    }
   })
 })

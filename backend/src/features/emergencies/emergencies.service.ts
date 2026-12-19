@@ -126,6 +126,21 @@ const fallbackAffectedFromRescueAllocations = (
   return [...grouped.values()].sort((a, b) => compareStableStrings(a.shipmentReference, b.shipmentReference))
 }
 
+const resolveAffectedShipments = async (
+  emergencyId: string,
+  truckId: string,
+  latestPlanExplanation?: Prisma.JsonValue,
+): Promise<AffectedShipmentDto[]> => {
+  if (latestPlanExplanation !== undefined) {
+    const parsed = parseAffectedFromExplanation(latestPlanExplanation)
+    if (parsed !== null) return parsed
+  }
+  const activeAllocations = await model.findActiveAllocationsForTruck(truckId)
+  if (activeAllocations.length > 0) return buildAffectedShipments(activeAllocations)
+  const rescueAllocations = await model.findRescueAllocationsForEmergency(emergencyId)
+  return fallbackAffectedFromRescueAllocations(rescueAllocations)
+}
+
 export const createEmergency = async (input: CreateEmergencyInput): Promise<EmergencyDto> => {
   return prisma.$transaction(
     async (tx) => {
@@ -187,8 +202,12 @@ export const listEmergencies = async (filters: EmergencyListFilters): Promise<Em
   ])
   const data = await Promise.all(
     records.map(async (record) => {
-      const allocations = await model.findActiveAllocationsForTruck(record.truckId)
-      return mapEmergency(record, buildAffectedShipments(allocations))
+      const affectedShipments = await resolveAffectedShipments(
+        record.id,
+        record.truckId,
+        record.rescuePlans[0]?.explanation,
+      )
+      return mapEmergency(record, affectedShipments)
     }),
   )
   return {
@@ -203,20 +222,8 @@ export const getEmergency = async (emergencyId: string): Promise<EmergencyDetail
     throw appError('NOT_FOUND', 'Emergency not found.')
   }
 
-  let affectedShipments: AffectedShipmentDto[] | null = null
   const latestPlan = emergency.rescuePlans[0]
-  if (latestPlan) {
-    affectedShipments = parseAffectedFromExplanation(latestPlan.explanation)
-  }
-  if (affectedShipments === null) {
-    const activeAllocations = await model.findActiveAllocationsForTruck(emergency.truckId)
-    if (activeAllocations.length > 0) {
-      affectedShipments = buildAffectedShipments(activeAllocations)
-    } else {
-      const rescueAllocations = await model.findRescueAllocationsForEmergency(emergencyId)
-      affectedShipments = fallbackAffectedFromRescueAllocations(rescueAllocations)
-    }
-  }
+  const affectedShipments = await resolveAffectedShipments(emergency.id, emergency.truckId, latestPlan?.explanation)
 
   const base = mapEmergency(emergency, affectedShipments)
   return {

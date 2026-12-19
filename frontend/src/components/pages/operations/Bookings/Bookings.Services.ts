@@ -31,7 +31,11 @@ export const bookingFormSchema: z.ZodType<BookingFormValues> = z
         (value) => value.trim() === '' || !Number.isNaN(new Date(value).getTime()),
         'Enter a valid delivery deadline.',
       ),
-    idempotencyKey: z.string().min(1, 'Idempotency key is required.'),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(1, 'Idempotency key is required.')
+      .max(200, 'Idempotency key must be 200 characters or fewer.'),
   })
   .refine((value) => Number(value.requiredMinTemp) <= Number(value.requiredMaxTemp), {
     message: 'Minimum temperature must be lower than maximum.',

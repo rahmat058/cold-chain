@@ -79,6 +79,11 @@ Rules:
 - Temperature zones are valid Celsius ranges; a truck may support multiple zones.
 - Capacity cannot be reduced below currently allocated capacity; status changes must preserve allocation records.
 
+Acceptance criteria:
+
+- Trucks list surfaces stored location (coordinates and/or origin/destination route) alongside status, capacity and temperature zones.
+- Truck form lets the operator edit coordinates and route; the dashboard fleet map reflects stored location.
+
 ### FR-02: Shipment booking (atomic split allocation)
 
 `POST /api/bookings` accepts a shipment (external reference, pallet count, required min/max temperature, origin, destination, optional urgency/deadline). The booking engine:
@@ -117,6 +122,7 @@ Rules:
 - Concurrent same-key requests create at most one booking.
 - Idempotency record, booking, allocations and stored response commit transactionally.
 - Request hash is computed from a canonical representation of the validated payload, not raw JSON property order.
+- `Idempotency-Key` is trimmed, non-empty and length-limited (maximum 200 characters) at the HTTP boundary.
 
 ### FR-04: Emergency creation
 
@@ -131,6 +137,10 @@ On creation, in one transaction:
 - Make the emergency available for rescue planning.
 
 A truck with an unresolved cooling failure is never a rescue candidate.
+
+Acceptance criteria:
+
+- Affected shipments and pallet quantities captured at emergency creation remain consistent between list and detail responses even after a rescue approval transfers or releases the source allocations (use the stored plan/emergency snapshot rather than recomputing solely from current active allocations).
 
 ### FR-05: Rescue planning
 
@@ -156,6 +166,8 @@ Stage B — scoring (only on eligible candidates):
 - No invented road ETAs or external routing.
 
 Plan output includes candidate trucks with proposed pallets, eligibility/rejection explanations, score and breakdown, planner version (`heuristic-v1`), creation timestamp, and whether the full affected cargo can be covered. Incomplete rescue is clearly marked and cannot be approved as complete. The planner recommends only; it does not reserve or dispatch capacity.
+
+The deterministic local `heuristic-v1` planner satisfies the assignment's local AI-assisted triage requirement: it runs offline with no paid API key or external AI call and is documented as an explainable local decision-support heuristic, not a trained model.
 
 ### FR-06: Rescue approval and rejection
 
@@ -307,17 +319,23 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - `skills/readme-writer/README.md`/`README.md` explains setup, architecture, demo flow, limitations and AI tools used.
 - `git-log.md` preserves original, unmodified AI coding agent logs.
 
+### Assignment submission checklist
+
+- `README.md` clearly states the single Docker build & run command (`docker compose up --build`) at the top and lists the AI coding agent(s) used.
+- `git-log.md` keeps the original, unmodified AI coding agent logs showing the commands and prompts used.
+- Manual submission steps outside the repository: publish the public GitHub repository link and email only that link to `assistant.hr@rajtechbd.com`.
+
 ## 12. Demo Scenarios (Acceptance)
 
-| Scenario                  | Given                                         | When                                 | Then                                                                                           |
-| ------------------------- | --------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| A: Split booking          | Two compatible trucks with 4 and 3 free slots | Shipment requests 6 pallets          | Allocation is 4 + 2; booking confirmed.                                                        |
-| B: Atomic rollback        | Eligible capacity appears sufficient          | One allocation step fails            | No booking or allocation rows remain.                                                          |
-| C: Concurrent last slot   | One truck has exactly 2 free slots            | Two concurrent 2-pallet bookings     | Exactly one succeeds; active total never exceeds capacity.                                     |
-| D: Idempotency replay     | Same booking payload and key submitted twice  | Second request arrives               | Both responses identify the same booking; only one booking exists.                             |
-| E: Idempotency misuse     | Same key, different payload                   | Second request arrives               | Returns `409 IDEMPOTENCY_KEY_REUSED`.                                                          |
-| F: Cooling failure rescue | Truck with active cargo loses cooling         | Emergency created and plan generated | Only temperature-compatible trucks with enough capacity are eligible.                          |
-| G: Conflicting approvals  | Pending plan                                  | Two concurrent approvals             | One succeeds, one returns `409 RESCUE_PLAN_ALREADY_PROCESSED`; rescue allocation created once. |
+| Scenario                  | Given                                         | When                                 | Then                                                                                                                                                            |
+| ------------------------- | --------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A: Split booking          | Two compatible trucks with 4 and 3 free slots | Shipment requests 6 pallets          | Allocation is 4 + 2; booking confirmed.                                                                                                                         |
+| B: Atomic rollback        | Eligible capacity appears sufficient          | One allocation step fails            | No booking or allocation rows remain; automated coverage includes a forced mid-transaction failure/rollback test in addition to insufficient-capacity rollback. |
+| C: Concurrent last slot   | One truck has exactly 2 free slots            | Two concurrent 2-pallet bookings     | Exactly one succeeds; active total never exceeds capacity.                                                                                                      |
+| D: Idempotency replay     | Same booking payload and key submitted twice  | Second request arrives               | Both responses identify the same booking; only one booking exists.                                                                                              |
+| E: Idempotency misuse     | Same key, different payload                   | Second request arrives               | Returns `409 IDEMPOTENCY_KEY_REUSED`.                                                                                                                           |
+| F: Cooling failure rescue | Truck with active cargo loses cooling         | Emergency created and plan generated | Only temperature-compatible trucks with enough capacity are eligible.                                                                                           |
+| G: Conflicting approvals  | Pending plan                                  | Two concurrent approvals             | One succeeds, one returns `409 RESCUE_PLAN_ALREADY_PROCESSED`; rescue allocation created once.                                                                  |
 
 ## 13. Assumptions and Open Decisions
 
@@ -327,6 +345,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - The local planner is heuristic-based and must not be described as a trained AI model.
 - **Decided prototype policies:** `COOLING_FAILURE` sets the affected truck to `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` sets it to `MAINTENANCE` until cleared. Rescue route policy requires the candidate truck's full origin/destination route to match the affected truck when both routes are present; missing route data uses a neutral score with a limitation exposed. Missing location or ETA uses neutral 50 scores with a limitation exposed.
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
+- **Decided prototype scope:** "real-time" means capacity, emergency and rescue state is server-derived and refreshed through TanStack Query invalidation/refetch after mutations and on refetch; live WebSocket/SSE push is out of scope for this prototype.
 - **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration tests. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
 
 ---

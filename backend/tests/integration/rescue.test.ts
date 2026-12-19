@@ -294,6 +294,19 @@ describe('emergency and rescue integration', () => {
       complete: true,
     })
 
+    const emergencyList = await request(app).get('/api/emergencies')
+    expect(emergencyList.status).toBe(200)
+    const listedEmergency = emergencyList.body.data.find((entry: { id: string }) => entry.id === emergencyId)
+    expect(listedEmergency.affectedShipments).toEqual([
+      {
+        shipmentId: cargo.shipment.id,
+        shipmentReference: 'SHIP-AFFECTED',
+        affectedPallets: 4,
+        requiredMinTemp: -22,
+        requiredMaxTemp: -18,
+      },
+    ])
+
     const actions = (await prisma.auditLog.findMany({ where: { entityId: planId } })).map((entry) => entry.action)
     expect(actions).toContain('RESCUE_PLAN_APPROVED')
     expect(actions).toContain('RESCUE_PLAN_DISPATCHED')

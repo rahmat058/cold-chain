@@ -48,7 +48,14 @@ export const listEmergencyRecords = (filters: EmergencyListFilters, client: Data
     skip: (filters.page - 1) * filters.limit,
     take: filters.limit,
     orderBy: { createdAt: 'desc' },
-    include: { truck: true },
+    include: {
+      truck: true,
+      rescuePlans: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: { explanation: true },
+      },
+    },
   })
 
 export const countEmergencyRecords = (filters: EmergencyListFilters, client: DatabaseClient = prisma) =>

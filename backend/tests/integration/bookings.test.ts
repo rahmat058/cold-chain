@@ -107,6 +107,65 @@ describe('booking engine integration', () => {
     expect(await prisma.idempotencyRecord.count()).toBe(0)
   })
 
+  it('rolls back a split booking when an allocation insert fails mid-transaction', async () => {
+    await createTestTruck({ truckNumber: 'TRUCK-ROLLBACK-A', totalCapacity: 4 })
+    const truckB = await createTestTruck({ truckNumber: 'TRUCK-ROLLBACK-B', totalCapacity: 3 })
+
+    await prisma.$executeRawUnsafe(`
+      CREATE OR REPLACE FUNCTION test_fail_split_allocation() RETURNS trigger AS $$
+      BEGIN
+        IF NEW."truckId" = '${truckB.id}'::uuid THEN
+          RAISE EXCEPTION 'forced allocation failure';
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+    `)
+    await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS test_fail_split_allocation_trigger ON "BookingAllocation"`)
+    await prisma.$executeRawUnsafe(`
+      CREATE TRIGGER test_fail_split_allocation_trigger
+      BEFORE INSERT ON "BookingAllocation"
+      FOR EACH ROW EXECUTE FUNCTION test_fail_split_allocation();
+    `)
+
+    try {
+      const res = await request(app)
+        .post('/api/bookings')
+        .set('Idempotency-Key', 'forced-rollback-key')
+        .send(bookingPayload('SHIP-FORCED-ROLLBACK', 6))
+
+      expect(res.status).toBe(500)
+      expect(res.body.error.code).toBe('INTERNAL_ERROR')
+      expect(await prisma.booking.count()).toBe(0)
+      expect(await prisma.bookingAllocation.count()).toBe(0)
+      expect(await prisma.shipment.count()).toBe(0)
+      expect(await prisma.idempotencyRecord.count()).toBe(0)
+      expect(await prisma.auditLog.count()).toBe(0)
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP TRIGGER IF EXISTS test_fail_split_allocation_trigger ON "BookingAllocation"`)
+      await prisma.$executeRawUnsafe(`DROP FUNCTION IF EXISTS test_fail_split_allocation()`)
+    }
+  })
+
+  it('rejects an Idempotency-Key longer than 200 characters and accepts the boundary length', async () => {
+    await createTestTruck({ truckNumber: 'TRUCK-KEY-LIMIT', totalCapacity: 4 })
+
+    const tooLong = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'k'.repeat(201))
+      .send(bookingPayload('SHIP-KEY-TOO-LONG', 2))
+    expect(tooLong.status).toBe(400)
+    expect(tooLong.body.error.code).toBe('VALIDATION_ERROR')
+    expect(await prisma.booking.count()).toBe(0)
+
+    const boundary = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'k'.repeat(200))
+      .send(bookingPayload('SHIP-KEY-BOUNDARY', 2))
+    expect(boundary.status).toBe(201)
+    expect(await prisma.booking.count()).toBe(1)
+  })
+
   it('rejects a shipment with no temperature-compatible truck', async () => {
     await createTestTruck({
       truckNumber: 'TRUCK-CHILLED',

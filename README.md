@@ -1,17 +1,17 @@
 # ColdChain Pro — RajTech Cold-Chain Cargo Capacity & Emergency Re-allocation Platform
 
+## Quick start
+
+```bash
+docker compose up --build
+```
+
 ## App folder READMEs
 
 Detailed guides with folder structure trees and implementation flows:
 
 - [Frontend README](./frontend/README.md) — Next.js operations console structure, how the emergency detail page and rescue-plan detail page work, and how plan approval/rejection is handled in the UI.
 - [Backend README](./backend/README.md) — Express/Prisma API structure, how emergency create/detail/edit work, and the transactional rescue plan approval and rejection flow.
-
-## Quick start
-
-```bash
-docker compose up --build
-```
 
 Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health` and interactive API documentation (Swagger UI) at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
