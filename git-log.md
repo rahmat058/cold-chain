@@ -103,3 +103,6 @@
 
 - `503e2a1b501cf13c7aa645613a7244e374215c4d` (2026-12-19) Kazi Rahamatullah — updated: prd file and apply that way some feature
 - `b319d1ef002c670d1d02ac2b6e29950ec920dea3` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `e43c1846bc40ac12a5fc0f595b2f64ae04f0f96c` (2026-12-20) Kazi Rahamatullah — review: code review fix high and medium issue
+- `fdff549f6a064f858574f6bf7a10a61676a950da` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
