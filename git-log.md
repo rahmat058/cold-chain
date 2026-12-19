@@ -50,3 +50,7 @@
 - `ab2c8693725677ffb510775676c9841030ca0d26` (2026-12-19) Kazi Rahamatullah — added: skeletion in data table
 - `1fdf68d8d02f00b43dbc57c8fa0a9674fa9f9fdf` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
 - `b45f1390a143162b6cd974a79062636346c9debe` (2026-12-19) Kazi Rahamatullah — updated: dashboard loading skeleton and site scrollbar
+
+- `46813f381949cc05065878cf25b4e720fc09e315` (2026-12-19) Kazi Rahamatullah — Merge branch 'main' of https://github.com/rahmat058/cold-chain
+- `0ed97a3093f24d304629749450d198846b4edd51` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+- `ee0f117be15a1b3efcaa4f548c5878bde7aa17ea` (2026-12-19) Kazi Rahamatullah — refactor: button styles
