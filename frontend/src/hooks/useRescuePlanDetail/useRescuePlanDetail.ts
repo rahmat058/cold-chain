@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { notifySuccess } from '@/components/molecules'
 import { approvePlan, getPlan, rejectPlan, type ApprovePlanResult, type RejectPlanResult } from '@/services/rescue'
 
 type DecisionInput =
@@ -13,7 +14,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
   const [isConfirmingApprove, setIsConfirmingApprove] = useState(false)
   const [isConfirmingReject, setIsConfirmingReject] = useState(false)
   const [decisionError, setDecisionError] = useState<string | null>(null)
-  const [decisionMessage, setDecisionMessage] = useState<string | null>(null)
 
   const planQuery = useQuery({
     queryKey: ['rescue-plan', rescuePlanId],
@@ -35,7 +35,11 @@ export function useRescuePlanDetail(rescuePlanId: string) {
     },
     onSuccess: (_result, input) => {
       setDecisionError(null)
-      setDecisionMessage(input.action === 'approve' ? 'Rescue plan approved and dispatched.' : 'Rescue plan rejected.')
+      if (input.action === 'approve') {
+        notifySuccess('Rescue plan approved and dispatched.')
+      } else {
+        notifySuccess('Rescue plan rejected.')
+      }
       setIsConfirmingApprove(false)
       setIsConfirmingReject(false)
       setRejectReason('')
@@ -52,7 +56,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       }
     },
     onError: (mutationFailure) => {
-      setDecisionMessage(null)
       setDecisionError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to update the rescue plan.')
       void queryClient.invalidateQueries({ queryKey: ['rescue-plan', rescuePlanId] })
       if (plan) {
@@ -86,7 +89,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       return
     }
     setDecisionError(null)
-    setDecisionMessage(null)
     decisionMutation.mutate({
       action: 'approve',
       expectedVersion: plan.version,
@@ -107,7 +109,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
       return
     }
     setDecisionError(null)
-    setDecisionMessage(null)
     decisionMutation.mutate({
       action: 'reject',
       expectedVersion: plan.version,
@@ -134,7 +135,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
     startRejectConfirm,
     cancelRejectConfirm,
     decisionError,
-    decisionMessage,
     isSubmittingDecision: decisionMutation.isPending,
     pendingAction: decisionMutation.isPending ? (decisionMutation.variables?.action ?? null) : null,
     approve,

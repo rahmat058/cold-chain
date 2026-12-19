@@ -33,7 +33,6 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
     startRejectConfirm,
     cancelRejectConfirm,
     decisionError,
-    decisionMessage,
     pendingAction,
     approve,
     reject,
@@ -66,15 +65,6 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
     <MainLayout active="rescue">
       <div className="space-y-5">
         <RescuePlanHeader plan={plan} />
-
-        {decisionMessage ? (
-          <p
-            className="m-0 flex items-start gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-800 shadow-soft"
-            role="status">
-            <Icon name="circle-check" size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-emerald-600" />
-            <span>{decisionMessage}</span>
-          </p>
-        ) : null}
 
         {!plan.complete ? (
           <section

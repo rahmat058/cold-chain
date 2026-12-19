@@ -1,4 +1,4 @@
-import { act, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail } from '@/services/rescue'
 import { renderHookWithProviders } from '@/test/render'
@@ -66,7 +66,7 @@ describe('useRescuePlanDetail', () => {
         dispatcher: 'Operations Team',
       }),
     )
-    await waitFor(() => expect(result.current.decisionMessage).toBe('Rescue plan approved and dispatched.'))
+    await waitFor(() => expect(screen.getByText('Rescue plan approved and dispatched.')).toBeInTheDocument())
     expect(result.current.isConfirmingApprove).toBe(false)
   })
 
@@ -91,6 +91,7 @@ describe('useRescuePlanDetail', () => {
       }),
     )
     await waitFor(() => expect(result.current.isConfirmingReject).toBe(false))
+    await waitFor(() => expect(screen.getByText('Rescue plan rejected.')).toBeInTheDocument())
   })
 
   it('keeps approve and reject confirmations mutually exclusive', async () => {
