@@ -20,11 +20,15 @@ One table. No exceptions.
 | Service types       | lowercase dotted                                   | `services/trucks/trucks.types.ts`                                   |
 | Service mapper      | lowercase dotted                                   | `services/trucks/trucks.mapper.ts`                                  |
 | Hook file           | `useX.ts` inside `hooks/useX/`                     | `hooks/useActor/useActor.ts`                                        |
+| Hook tests          | `useX.Tests.ts` inside `hooks/useX/`               | `hooks/useDebouncedValue/useDebouncedValue.Tests.ts`                |
+| Global UI store     | `<domain>.store.ts` inside `store/<domain>/`       | `store/alerts/alerts.store.ts`                                      |
+| Store types         | `<domain>.types.ts` inside `store/<domain>/`       | `store/alerts/alerts.types.ts`                                      |
+| Store tests         | `<domain>.Tests.ts` inside `store/<domain>/`       | `store/alerts/alerts.Tests.ts`                                      |
 | Mock (temporary)    | lowercase dotted                                   | `mocks/trucks.mock.ts`                                              |
 | Next.js route entry | lowercase framework file                           | `src/app/page.tsx`, `src/app/trucks/page.tsx`, `src/app/layout.tsx` |
 | Next.js provider    | lowercase framework file                           | `src/app/providers.tsx`                                             |
 
-Page folders drop `Services.ts` when they have no data, and drop `Parts/` when they have no page-local parts. No `X.Slice.ts` or `X.Saga.ts` files exist in this prototype; use TanStack Query and local state per `frontend/skill-docs/07-state-management.md`.
+Page folders drop `Services.ts` when they have no data, and drop `Parts/` when they have no page-local parts. No `X.Slice.ts` or `X.Saga.ts` files exist; server state uses TanStack Query, shared global UI state uses Zustand under `store/<domain>/`, and screen state uses hooks/local state per `frontend/skill-docs/07-state-management.md`.
 
 ## Folders
 
@@ -58,6 +62,7 @@ Page folders drop `Services.ts` when they have no data, and drop `Parts/` when t
 | `components/button/index.tsx`   | `components/atoms/Button/index.ts`                 |
 | `services/HttpService.ts`       | `services/http/http.service.ts`                    |
 | `hooks/useActor.ts`             | `hooks/useActor/useActor.ts`                       |
+| `components/Alerts.Store.ts`    | `store/alerts/alerts.store.ts`                     |
 | `pages/Dashboard/Dashboard.tsx` | `pages/operations/Dashboard/Dashboard.Layout.tsx`  |
 | `TruckPage.Component.tsx`       | `Trucks.Layout.tsx`                                |
 | `src/app/TrucksPage.tsx`        | `src/app/trucks/page.tsx`                          |

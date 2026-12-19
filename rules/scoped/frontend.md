@@ -16,7 +16,8 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 - Only `services/http` talks to the network (axios). Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
 - Components never hold mock objects. A temporary mock lives behind the service seam per `frontend/skill-docs/10-mocks.md`; final UI mutations call the real backend.
 - Every component/service folder has an `index.ts` barrel and exports through the layer barrel. Cross-layer imports use the `@/` alias; relative imports stay inside one folder.
-- Use TanStack Query for server state, `react-hook-form` with Zod (`@hookform/resolvers/zod`) for forms, and local state for UI state; no Redux/store/slices/sagas in this prototype.
+- Use TanStack Query for server state, Zustand (`src/store/`) only for small shared global UI state such as the notification alert badge count, `react-hook-form` with Zod (`@hookform/resolvers/zod`) for forms, and local state for screen UI state; no Redux/slices/sagas in this prototype.
+- Reusable stateful logic and screen data/state hooks live under `src/hooks/useX/` (folder-per-hook with tests). Zustand stores live under `src/store/<domain>/<domain>.store.ts`; never store server list/detail data in Zustand.
 
 ## Naming
 

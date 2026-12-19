@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useAlertStore } from '@/store/alerts'
 import { MainLayout } from './MainLayout.Component'
 
 describe('MainLayout', () => {
+  afterEach(() => {
+    useAlertStore.setState({ alertCount: 0 })
+  })
   it('renders children inside the main slot', () => {
     render(
       <MainLayout active="overview">
@@ -56,13 +60,31 @@ describe('MainLayout', () => {
     expect(expandButton).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('shows the active alert count on the emergencies link and notification bell', () => {
+  it('shows the global alert count on the emergencies link and notification bell', () => {
+    useAlertStore.getState().setAlertCount(3)
+
     render(
-      <MainLayout active="overview" alertCount={3}>
+      <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
     )
     expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
     expect(screen.getAllByText('3')).toHaveLength(2)
+  })
+
+  it('updates both badges when the global alert store changes', () => {
+    render(
+      <MainLayout active="overview">
+        <p>Console content</p>
+      </MainLayout>,
+    )
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.queryByText('5')).not.toBeInTheDocument()
+
+    act(() => {
+      useAlertStore.getState().setAlertCount(5)
+    })
+
+    expect(screen.getAllByText('5')).toHaveLength(2)
   })
 })

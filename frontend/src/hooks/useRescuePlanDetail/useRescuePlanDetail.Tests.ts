@@ -1,0 +1,91 @@
+import { act, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail } from '@/services/rescue'
+import { renderHookWithProviders } from '@/test/render'
+import { useRescuePlanDetail } from './useRescuePlanDetail'
+
+vi.mock('@/services/rescue', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/rescue')>()
+  return { ...actual, getPlan: vi.fn(), approvePlan: vi.fn(), rejectPlan: vi.fn() }
+})
+
+const mockedGetPlan = vi.mocked(getPlan)
+const mockedApprovePlan = vi.mocked(approvePlan)
+const mockedRejectPlan = vi.mocked(rejectPlan)
+
+const samplePlan: RescuePlanDetail = {
+  rescuePlanId: 'plan-1',
+  emergencyId: 'emergency-1',
+  version: 2,
+  status: 'PENDING_APPROVAL',
+  plannerVersion: 'heuristic-v1',
+  createdAt: '2026-12-17T08:45:00.000Z',
+  updatedAt: '2026-12-17T08:45:00.000Z',
+  approvedBy: null,
+  decisionReason: null,
+  complete: true,
+  totalAffectedPallets: 8,
+  coveredPallets: 8,
+  candidates: [],
+  rejectedCandidates: [],
+  limitations: [],
+  affectedShipments: [],
+  allocations: [],
+}
+
+describe('useRescuePlanDetail', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockedGetPlan.mockResolvedValue(samplePlan)
+    mockedApprovePlan.mockResolvedValue({
+      rescuePlanId: 'plan-1',
+      status: 'DISPATCHED',
+      approvedBy: 'Operations Team',
+      allocations: [],
+    })
+    mockedRejectPlan.mockResolvedValue({
+      rescuePlanId: 'plan-1',
+      status: 'REJECTED',
+      dispatcher: 'Operations Team',
+      reason: 'Not safe',
+      rejectedAt: '2026-12-17T10:00:00.000Z',
+    })
+  })
+
+  it('approves a plan with the current version', async () => {
+    const { result } = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
+    await waitFor(() => expect(result.current.plan?.version).toBe(2))
+
+    act(() => result.current.startApproveConfirm())
+    expect(result.current.isConfirmingApprove).toBe(true)
+
+    act(() => result.current.approve())
+    await waitFor(() =>
+      expect(mockedApprovePlan).toHaveBeenCalledWith('plan-1', {
+        expectedVersion: 2,
+        dispatcher: 'Operations Team',
+      }),
+    )
+    await waitFor(() => expect(result.current.decisionMessage).toBe('Rescue plan approved and dispatched.'))
+    expect(result.current.isConfirmingApprove).toBe(false)
+  })
+
+  it('requires a rejection reason before rejecting', async () => {
+    const { result } = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
+    await waitFor(() => expect(result.current.plan).toBeDefined())
+
+    act(() => result.current.reject())
+    expect(result.current.decisionError).toBe('A rejection reason is required.')
+    expect(mockedRejectPlan).not.toHaveBeenCalled()
+
+    act(() => result.current.setRejectReason('Not safe'))
+    act(() => result.current.reject())
+    await waitFor(() =>
+      expect(mockedRejectPlan).toHaveBeenCalledWith('plan-1', {
+        expectedVersion: 2,
+        dispatcher: 'Operations Team',
+        reason: 'Not safe',
+      }),
+    )
+  })
+})

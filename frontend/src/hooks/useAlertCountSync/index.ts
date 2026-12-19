@@ -1,0 +1,1 @@
+export { useAlertCountSync } from './useAlertCountSync'

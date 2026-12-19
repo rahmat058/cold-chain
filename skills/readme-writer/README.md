@@ -57,7 +57,7 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 
 | Layer    | Choice                                                                                                                 |
 | -------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Axios, Tailwind CSS v4 with design tokens |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Axios, Tailwind CSS v4 with design tokens |
 | Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                            |
 | Database | PostgreSQL 16                                                                                                          |
 | Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                      |

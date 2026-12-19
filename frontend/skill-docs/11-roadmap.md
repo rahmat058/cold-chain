@@ -8,13 +8,14 @@ The frontend runs on **Next.js latest (16.5.2) App Router** + React 19 + TypeScr
 | ------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Framework / routing | Next.js latest App Router                                   | `src/app/`                                                                                                                           |
 | Server state        | TanStack Query                                              | `src/app/providers.tsx`, page/domain services                                                                                        |
+| Global UI state     | Zustand                                                     | `src/store/alerts/`, `src/hooks/useAlertCount*`, synced in `src/app/providers.tsx`                                                   |
 | Styling             | Tailwind CSS v4 + design tokens matched to the HTML mockups | `src/styles/`, `postcss.config.mjs`, `frontend/skill-docs/03-design-tokens.md`, `frontend/skill-docs/design-system-writer/DESIGN.md` |
 | UI primitives       | shadcn/Base UI components restyled with design tokens       | `src/components/atoms/`, `src/components/molecules/`, `src/components/templates/`                                                    |
 | Charts              | Recharts                                                    | `src/components/pages/operations/Dashboard/Parts/DashboardCharts.Component.tsx`                                                      |
 | Tests               | Vitest + Testing Library                                    | `vitest.config.ts`, `src/test/*`                                                                                                     |
 | HTTP boundary       | Axios `http` wrapper with typed `ApiError`                  | `src/services/http/`                                                                                                                 |
 
-No Redux/store/saga is planned. Forms use local state + Zod validation and the service/TanStack Query mutation pattern.
+Server state uses TanStack Query; shared global UI state (notification alert badge count) uses Zustand; forms use `react-hook-form` + Zod validation; screen data/state logic lives in hooks under `src/hooks/`. No Redux/slices/sagas.
 
 ## Built end to end
 

@@ -1,26 +1,14 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Input, Textarea } from '@/components/atoms'
 import { FormField, StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
-import {
-  approvePlan,
-  getPlan,
-  rejectPlan,
-  type ApprovePlanResult,
-  type RejectPlanResult,
-  type RescueCandidate,
-} from '@/services/rescue'
+import { useRescuePlanDetail } from '@/hooks/useRescuePlanDetail'
+import type { RescueCandidate } from '@/services/rescue'
 import { formatDateTime, formatShortId, formatTemperatureRange } from '@/utils/Format.Utils'
 import { rescueAllocationStatusMeta, rescuePlanStatusMeta } from '@/utils/Status.Utils'
 import type { RescuePlanDetailProps } from './RescuePlanDetail.Types'
-
-type DecisionInput =
-  | { action: 'approve'; expectedVersion: number; dispatcher: string }
-  | { action: 'reject'; expectedVersion: number; dispatcher: string; reason: string }
 
 function ScoreBreakdown({ candidate }: { candidate: RescueCandidate }) {
   const items = [
@@ -42,62 +30,26 @@ function ScoreBreakdown({ candidate }: { candidate: RescueCandidate }) {
 }
 
 export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
-  const queryClient = useQueryClient()
-  const [dispatcher, setDispatcher] = useState('Operations Team')
-  const [rejectReason, setRejectReason] = useState('')
-  const [isConfirmingApprove, setIsConfirmingApprove] = useState(false)
-  const [decisionError, setDecisionError] = useState<string | null>(null)
-  const [decisionMessage, setDecisionMessage] = useState<string | null>(null)
-
   const {
-    data: plan,
+    plan,
     isPending,
     isError,
     error,
     refetch,
     isFetching,
-  } = useQuery({
-    queryKey: ['rescue-plan', rescuePlanId],
-    queryFn: () => getPlan(rescuePlanId),
-    retry: false,
-  })
-
-  const decisionMutation = useMutation<ApprovePlanResult | RejectPlanResult, Error, DecisionInput>({
-    mutationFn: (input: DecisionInput) => {
-      if (input.action === 'approve') {
-        return approvePlan(rescuePlanId, { expectedVersion: input.expectedVersion, dispatcher: input.dispatcher })
-      }
-      return rejectPlan(rescuePlanId, {
-        expectedVersion: input.expectedVersion,
-        dispatcher: input.dispatcher,
-        reason: input.reason,
-      })
-    },
-    onSuccess: (_result, input) => {
-      setDecisionError(null)
-      setDecisionMessage(input.action === 'approve' ? 'Rescue plan approved and dispatched.' : 'Rescue plan rejected.')
-      setIsConfirmingApprove(false)
-      setRejectReason('')
-      void queryClient.invalidateQueries({ queryKey: ['rescue-plan', rescuePlanId] })
-      void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
-      void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
-      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
-      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] })
-      if (plan) {
-        void queryClient.invalidateQueries({ queryKey: ['emergency', plan.emergencyId] })
-      }
-    },
-    onError: (mutationFailure) => {
-      setDecisionMessage(null)
-      setDecisionError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to update the rescue plan.')
-      void queryClient.invalidateQueries({ queryKey: ['rescue-plan', rescuePlanId] })
-      if (plan) {
-        void queryClient.invalidateQueries({ queryKey: ['emergency', plan.emergencyId] })
-      }
-    },
-  })
+    dispatcher,
+    setDispatcher,
+    rejectReason,
+    setRejectReason,
+    isConfirmingApprove,
+    startApproveConfirm,
+    cancelApproveConfirm,
+    decisionError,
+    decisionMessage,
+    isSubmittingDecision,
+    approve,
+    reject,
+  } = useRescuePlanDetail(rescuePlanId)
 
   if (isPending) {
     return (
@@ -123,37 +75,6 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
   const status = rescuePlanStatusMeta[plan.status]
   const isPendingApproval = plan.status === 'PENDING_APPROVAL'
   const recommendedCandidateId = plan.candidates.find((candidate) => candidate.proposedPallets > 0)?.truckId
-
-  const handleApprove = () => {
-    if (dispatcher.trim() === '') {
-      setDecisionError('Enter the dispatcher label.')
-      return
-    }
-    setDecisionError(null)
-    decisionMutation.mutate({
-      action: 'approve',
-      expectedVersion: plan.version,
-      dispatcher: dispatcher.trim(),
-    })
-  }
-
-  const handleReject = () => {
-    if (dispatcher.trim() === '') {
-      setDecisionError('Enter the dispatcher label.')
-      return
-    }
-    if (rejectReason.trim() === '') {
-      setDecisionError('A rejection reason is required.')
-      return
-    }
-    setDecisionError(null)
-    decisionMutation.mutate({
-      action: 'reject',
-      expectedVersion: plan.version,
-      dispatcher: dispatcher.trim(),
-      reason: rejectReason.trim(),
-    })
-  }
 
   return (
     <MainLayout active="rescue">
@@ -251,7 +172,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
                 id="rescue-dispatcher"
                 value={dispatcher}
                 onChange={(event) => setDispatcher(event.target.value)}
-                disabled={decisionMutation.isPending}
+                disabled={isSubmittingDecision}
                 className="max-w-sm"
               />
             </FormField>
@@ -259,23 +180,15 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
             <div className="flex flex-wrap items-center gap-3">
               {isConfirmingApprove ? (
                 <>
-                  <Button
-                    variant="default"
-                    disabled={decisionMutation.isPending || !plan.complete}
-                    onClick={handleApprove}>
-                    {decisionMutation.isPending ? 'Approving…' : 'Confirm approve'}
+                  <Button variant="default" disabled={isSubmittingDecision || !plan.complete} onClick={approve}>
+                    {isSubmittingDecision ? 'Approving…' : 'Confirm approve'}
                   </Button>
-                  <Button
-                    variant="destructive"
-                    disabled={decisionMutation.isPending}
-                    onClick={() => setIsConfirmingApprove(false)}>
+                  <Button variant="destructive" disabled={isSubmittingDecision} onClick={cancelApproveConfirm}>
                     Cancel
                   </Button>
                 </>
               ) : (
-                <Button
-                  onClick={() => setIsConfirmingApprove(true)}
-                  disabled={decisionMutation.isPending || !plan.complete}>
+                <Button onClick={startApproveConfirm} disabled={isSubmittingDecision || !plan.complete}>
                   Approve Plan
                 </Button>
               )}
@@ -288,11 +201,11 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
                   value={rejectReason}
                   onChange={(event) => setRejectReason(event.target.value)}
                   placeholder="Explain why this rescue plan is rejected."
-                  disabled={decisionMutation.isPending}
+                  disabled={isSubmittingDecision}
                 />
               </FormField>
-              <Button variant="destructive" disabled={decisionMutation.isPending} onClick={handleReject}>
-                {decisionMutation.isPending ? 'Submitting…' : 'Reject Plan'}
+              <Button variant="destructive" disabled={isSubmittingDecision} onClick={reject}>
+                {isSubmittingDecision ? 'Submitting…' : 'Reject Plan'}
               </Button>
             </div>
           </section>

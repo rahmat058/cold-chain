@@ -96,7 +96,7 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 
 | Layer    | Choice                                                                                                          |
 | -------- | --------------------------------------------------------------------------------------------------------------- |
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Tailwind CSS v4 with design tokens |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Tailwind CSS v4 with design tokens |
 | Backend  | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup                                                            |
 | Database | PostgreSQL 16                                                                                                   |
 | Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                         |

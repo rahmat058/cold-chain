@@ -14,7 +14,8 @@ The step list every feature follows, human or agent.
 | an API call                         | service      | `src/services/<domain>/`                                            |
 | page-specific data wrapper          | page service | `pages/operations/X/X.Services.ts`                                  |
 | temporary fixture                   | mock         | `src/mocks/<domain>.mock.ts`                                        |
-| reusable stateful logic             | hook         | `src/hooks/useX/`                                                   |
+| reusable or screen stateful logic   | hook         | `src/hooks/useX/`                                                   |
+| shared global UI state              | store        | `src/store/<domain>/`                                               |
 | a pure function                     | util         | `src/utils/<domain>/`                                               |
 | a shared type                       | type         | `src/types/`                                                        |
 | color/spacing/type token            | design token | `src/styles/tokens/`                                                |
@@ -27,7 +28,7 @@ The step list every feature follows, human or agent.
 4. Create the folder and files. Add the `index.ts` barrel; export from the layer barrel.
 5. Write `X.Types.ts` before markup, aligned with `skills/api-spec-writer/API.md` request/response shapes. No `any`.
 6. Route data through a service; only `services/http` calls axios. If the endpoint is not wired, use a temporary mock behind `X.Services.ts`, never inside a component.
-7. For data screens, use TanStack Query (`useQuery`/`useMutation`) and invalidate affected keys after mutations. No Redux/slices/sagas.
+7. For data screens, use TanStack Query (`useQuery`/`useMutation`) inside hooks under `src/hooks/useX/` and invalidate affected keys after mutations. Use Zustand (`src/store/`) only for small shared global UI state such as the notification alert badge count; never store server lists/details there. No Redux/slices/sagas.
 8. For a route, add `src/app/<segment>/page.tsx` importing the page folder; mark it `"use client"` only when it needs hooks/state/query. Do not import another page.
 9. Style with Tailwind CSS utility classes from the `@theme` tokens (no `.module.css` files, arbitrary hex or magic spacing). Use `cn()` from `@/utils/ClassNames.Utils` for conditional classes. Handle loading, empty, error, pending, conflict and filled states; use design guardrail `frontend/skill-docs/design-system-writer/DESIGN.md`.
 10. Update registries (`frontend/skill-docs/04-components.md`, `06-services.md`, `10-mocks.md`, `11-roadmap.md`) and tests, review `frontend/skill-docs/13-review-checklist.md`, then run:
@@ -60,16 +61,17 @@ The step list every feature follows, human or agent.
 
 ## Do not
 
-| Do not                                         | Why                                                      |
-| ---------------------------------------------- | -------------------------------------------------------- |
-| call `axios`/`fetch` in a component            | only `services/http` owns the network boundary           |
-| import a page from a page                      | duplicated state, broken isolation                       |
-| add Redux/slices/sagas                         | TanStack Query + local state are the prototype standard  |
-| hardcode a color or spacing                    | breaks design tokens and fails review                    |
-| create a `*.module.css` / styles file          | Tailwind utility classes are the project styling pattern |
-| return fake success on failed backend mutation | violates assignment accuracy requirements                |
-| skip a layer or registry row                   | next person builds a duplicate / review fails            |
-| add a folder without a barrel                  | imports get deep and brittle                             |
+| Do not                                         | Why                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------- |
+| call `axios`/`fetch` in a component            | only `services/http` owns the network boundary                              |
+| import a page from a page                      | duplicated state, broken isolation                                          |
+| add Redux/slices/sagas                         | TanStack Query + Zustand (small shared UI state) + hooks are the standard   |
+| copy server lists/details into Zustand         | TanStack Query owns server state; Zustand is for small shared UI state only |
+| hardcode a color or spacing                    | breaks design tokens and fails review                                       |
+| create a `*.module.css` / styles file          | Tailwind utility classes are the project styling pattern                    |
+| return fake success on failed backend mutation | violates assignment accuracy requirements                                   |
+| skip a layer or registry row                   | next person builds a duplicate / review fails                               |
+| add a folder without a barrel                  | imports get deep and brittle                                                |
 
 ## Definition of done
 

@@ -1,0 +1,1 @@
+export { useRescuePlanDetail } from './useRescuePlanDetail'

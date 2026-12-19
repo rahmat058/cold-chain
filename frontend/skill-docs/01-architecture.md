@@ -6,12 +6,12 @@ Requirement sources: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`
 
 ## Next.js entry points
 
-| File                         | Job                                             |
-| ---------------------------- | ----------------------------------------------- |
-| `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers   |
-| `src/app/providers.tsx`      | client TanStack Query provider (`"use client"`) |
-| `src/app/page.tsx`           | `/` marketing landing entry                     |
-| `src/app/<segment>/page.tsx` | route entry for each operations screen (built)  |
+| File                         | Job                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers                                               |
+| `src/app/providers.tsx`      | client TanStack Query provider, tooltip/toast providers and global UI sync (`"use client"`) |
+| `src/app/page.tsx`           | `/` marketing landing entry                                                                 |
+| `src/app/<segment>/page.tsx` | route entry for each operations screen (built)                                              |
 
 Server Components are the default. Add `"use client"` only where hooks, local state, TanStack Query or browser APIs are needed.
 
@@ -36,7 +36,8 @@ styles/tokens -> Tailwind `@theme` tokens
 | templates | layout shells with slots (`MainLayout`, `ErrorView`, `EmptyState`) | data fetching                        |
 | pages     | screen state, page `X.Services.ts`, `Parts/`                       | imports another page                 |
 | services  | requests, mapping through `services/http`                          | React or JSX                         |
-| hooks     | reusable stateful logic                                            | JSX                                  |
+| hooks     | reusable stateful logic and screen data/state hooks                | JSX                                  |
+| store     | small shared global UI state via Zustand (e.g. alert badge count)  | server lists/details, JSX, network   |
 | utils     | pure functions                                                     | imports from the app                 |
 
 No layer may import a layer above it. A page never imports another page. Shared pieces move up to the lowest layer that can own them.
@@ -88,15 +89,16 @@ No login, signup or authentication screens are built; authentication is out of s
 
 ## Where state lives
 
-| State                                | Home                                          | Reason                                                |
-| ------------------------------------ | --------------------------------------------- | ----------------------------------------------------- |
-| server lists, detail data, mutations | TanStack Query via page/domain service        | cache, refetch and invalidation for real API data     |
-| form inputs                          | react-hook-form + Zod validation              | one screen owns the draft                             |
-| filters/search/sort                  | local state; URL search params when shareable | list screen owns it                                   |
-| dispatcher/actor label               | local demo state or simple field              | UI is not a security boundary; audit attribution only |
-| modal/drawer open state              | local state                                   | one interaction owns it                               |
+| State                                | Home                                               | Reason                                                |
+| ------------------------------------ | -------------------------------------------------- | ----------------------------------------------------- |
+| server lists, detail data, mutations | TanStack Query via page/domain service             | cache, refetch and invalidation for real API data     |
+| shared global UI state               | Zustand store in `src/store/`, read via a hook     | one source for sidebar + navbar alert badges          |
+| form inputs                          | react-hook-form + Zod validation                   | one screen owns the draft                             |
+| filters/search/sort                  | screen hook/local state; URL params when shareable | list screen owns it                                   |
+| dispatcher/actor label               | local demo state or simple field                   | UI is not a security boundary; audit attribution only |
+| modal/drawer open state              | `useFormModal` hook or local state                 | one interaction owns it                               |
 
-No Redux/store/saga layer is part of this prototype. If two unrelated screens need server data, share the query key/service, not duplicated state.
+Server lists and details stay in TanStack Query. Zustand (`src/store/`) is limited to small shared global UI state such as the notification alert badge count; never copy server lists/details into it. If two unrelated screens need server data, share the query key/service. No Redux/slices/sagas layer is part of this prototype.
 
 ## Env
 

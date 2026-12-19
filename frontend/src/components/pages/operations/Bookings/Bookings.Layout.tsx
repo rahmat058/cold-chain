@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Badge,
   Button,
@@ -12,16 +10,14 @@ import {
   TooltipTrigger,
   type BadgeTone,
 } from '@/components/atoms'
-import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
+import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import { cancelBooking, createBooking, listBookings, type Booking, type BookingStatus } from '@/services/bookings'
+import { useBookings, BOOKINGS_PAGE_LIMIT } from '@/hooks/useBookings'
+import type { Booking, BookingStatus } from '@/services/bookings'
 import { formatTemperatureRange } from '@/utils/Format.Utils'
 import { BookingForm } from './Parts/BookingForm.Component'
 import { emptyBookingForm, formatBookingDate } from './Bookings.Services'
-
-const PAGE_LIMIT = 10
 
 const statusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -106,90 +102,32 @@ const bookingColumns: DataTableColumn<Booking>[] = [
 ]
 
 export function Bookings() {
-  const queryClient = useQueryClient()
-  const [statusFilter, setStatusFilter] = useState<BookingStatus | ''>('')
-  const [referenceFilter, setReferenceFilter] = useState('')
-  const [page, setPage] = useState(1)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [formVersion, setFormVersion] = useState(0)
-  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
-  const [mutationError, setMutationError] = useState<string | null>(null)
-  const debouncedReferenceFilter = useDebouncedValue(referenceFilter)
-  const referenceTerm = debouncedReferenceFilter.trim()
-
-  const query = {
-    status: statusFilter === '' ? undefined : statusFilter,
-    shipmentReference: referenceTerm === '' ? undefined : referenceTerm,
+  const {
+    statusFilter,
+    referenceFilter,
     page,
-    limit: PAGE_LIMIT,
-  }
-
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['bookings', query],
-    queryFn: () => listBookings(query),
-    retry: false,
-  })
-
-  const createMutation = useMutation({
-    mutationFn: (variables: { payload: Parameters<typeof createBooking>[0]; idempotencyKey: string }) =>
-      createBooking(variables.payload, variables.idempotencyKey),
-    onSuccess: (result) => {
-      setIsFormOpen(false)
-      setMutationError(null)
-      setFormVersion((version) => version + 1)
-      const truckLabel = result.allocations.length === 1 ? 'truck' : 'trucks'
-      const allocationSummary = result.allocations
-        .map((allocation) => `${allocation.truckNumber}: ${allocation.palletCount} pallets`)
-        .join(', ')
-      notifySuccess(
-        'Booking confirmed',
-        `Allocated ${result.totalAllocated} pallets across ${result.allocations.length} ${truckLabel} — ${allocationSummary}.`,
-      )
-      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
-      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-    onError: (mutationFailure) => {
-      setMutationError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to create booking.')
-    },
-  })
-
-  const cancelMutation = useMutation({
-    mutationFn: (bookingId: string) => cancelBooking(bookingId),
-    onSuccess: (booking) => {
-      setConfirmCancelId(null)
-      setMutationError(null)
-      notifySuccess('Booking cancelled', `${booking.shipment.reference} cancelled.`)
-      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
-      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-    onError: (mutationFailure) => {
-      setConfirmCancelId(null)
-      notifyDanger(
-        'Unable to cancel booking',
-        mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.',
-      )
-      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
-    },
-  })
-
-  const openForm = () => {
-    setMutationError(null)
-    setFormVersion((version) => version + 1)
-    setIsFormOpen(true)
-  }
-
-  const closeForm = () => {
-    setIsFormOpen(false)
-    createMutation.reset()
-    setMutationError(null)
-  }
-
-  const handleSubmit = (payload: Parameters<typeof createBooking>[0], idempotencyKey: string) => {
-    setMutationError(null)
-    createMutation.mutate({ payload, idempotencyKey })
-  }
+    setPage,
+    updateReferenceFilter,
+    updateStatusFilter,
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    isFormOpen,
+    formVersion,
+    isCreating,
+    mutationError,
+    openForm,
+    closeForm,
+    submitBooking,
+    confirmCancelId,
+    requestCancel,
+    dismissCancel,
+    cancelBookingById,
+    isCancelling,
+  } = useBookings()
 
   const columns: DataTableColumn<Booking>[] = [
     ...bookingColumns,
@@ -214,15 +152,15 @@ export function Bookings() {
                       variant="destructive"
                       size="icon-sm"
                       aria-label="Confirm cancel"
-                      disabled={cancelMutation.isPending}
-                      onClick={() => cancelMutation.mutate(booking.bookingId)}
+                      disabled={isCancelling}
+                      onClick={() => cancelBookingById(booking.bookingId)}
                     />
                   }>
                   <Icon
-                    name={cancelMutation.isPending ? 'loader' : 'check'}
+                    name={isCancelling ? 'loader' : 'check'}
                     size={15}
                     strokeWidth={2}
-                    className={cancelMutation.isPending ? 'animate-spin' : undefined}
+                    className={isCancelling ? 'animate-spin' : undefined}
                   />
                 </TooltipTrigger>
                 <TooltipContent>Confirm cancellation</TooltipContent>
@@ -234,8 +172,8 @@ export function Bookings() {
                       variant="secondary"
                       size="icon-sm"
                       aria-label="Keep booking"
-                      disabled={cancelMutation.isPending}
-                      onClick={() => setConfirmCancelId(null)}
+                      disabled={isCancelling}
+                      onClick={dismissCancel}
                     />
                   }>
                   <Icon name="x" size={15} strokeWidth={2} />
@@ -253,8 +191,8 @@ export function Bookings() {
                   variant="destructive"
                   size="icon-sm"
                   aria-label={`Cancel booking ${booking.shipment.reference}`}
-                  disabled={cancelMutation.isPending}
-                  onClick={() => setConfirmCancelId(booking.bookingId)}
+                  disabled={isCancelling}
+                  onClick={() => requestCancel(booking.bookingId)}
                 />
               }>
               <Icon name="x" size={15} strokeWidth={2} />
@@ -288,15 +226,15 @@ export function Bookings() {
             title="New Booking"
             description="Allocate pallet slots atomically across eligible trucks."
             size="lg"
-            closeDisabled={createMutation.isPending}
+            closeDisabled={isCreating}
             onClose={closeForm}>
             <BookingForm
               key={formVersion}
               initialValues={emptyBookingForm()}
-              pending={createMutation.isPending}
+              pending={isCreating}
               serverError={mutationError}
               onCancel={closeForm}
-              onSubmit={handleSubmit}
+              onSubmit={submitBooking}
             />
           </Modal>
         ) : null}
@@ -331,26 +269,20 @@ export function Bookings() {
               ariaLabel="Bookings"
               total={data?.meta.total ?? 0}
               page={data?.meta.page ?? page}
-              pageSize={data?.meta.limit ?? PAGE_LIMIT}
+              pageSize={data?.meta.limit ?? BOOKINGS_PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="bookings"
               minWidthClassName="min-w-[860px]"
               search={{
                 value: referenceFilter,
-                onChange: (value) => {
-                  setReferenceFilter(value)
-                  setPage(1)
-                },
+                onChange: updateReferenceFilter,
                 placeholder: 'Filter shipment reference...',
               }}
               toolbar={
                 <Select
                   aria-label="Status"
                   value={statusFilter}
-                  onValueChange={(value) => {
-                    setStatusFilter(value as BookingStatus | '')
-                    setPage(1)
-                  }}
+                  onValueChange={(value) => updateStatusFilter(value as BookingStatus | '')}
                   options={statusFilterOptions}
                   className="w-full bg-surface sm:w-44"
                 />

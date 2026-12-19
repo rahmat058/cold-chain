@@ -1,13 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, LinkButton, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
-import { getEmergency } from '@/services/emergencies'
-import { generatePlan } from '@/services/rescue'
+import { useEmergencyDetail } from '@/hooks/useEmergencyDetail'
 import { formatDateTime, formatTemperatureRange, formatShortId } from '@/utils/Format.Utils'
 import {
   emergencySeverityMeta,
@@ -18,31 +15,18 @@ import {
 import type { EmergencyDetailProps } from './EmergencyDetail.Types'
 
 export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
-  const queryClient = useQueryClient()
-  const [generatedPlanId, setGeneratedPlanId] = useState<string | null>(null)
-  const [generateError, setGenerateError] = useState<string | null>(null)
-
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['emergency', emergencyId],
-    queryFn: () => getEmergency(emergencyId),
-    retry: false,
-  })
-
-  const generateMutation = useMutation({
-    mutationFn: () => generatePlan(emergencyId),
-    onSuccess: (plan) => {
-      setGenerateError(null)
-      setGeneratedPlanId(plan.rescuePlanId)
-      void queryClient.invalidateQueries({ queryKey: ['emergency', emergencyId] })
-      void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
-      void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-    onError: (mutationFailure) => {
-      setGeneratedPlanId(null)
-      setGenerateError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to generate a rescue plan.')
-    },
-  })
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    generatedPlanId,
+    generateError,
+    isGenerating,
+    generateRescuePlan,
+  } = useEmergencyDetail(emergencyId)
 
   if (isPending) {
     return (
@@ -83,9 +67,9 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
               {emergencyTypeLabels[data.type]} · reported {formatDateTime(data.createdAt)}
             </p>
           </div>
-          <Button onClick={() => generateMutation.mutate()} disabled={generateMutation.isPending}>
+          <Button onClick={generateRescuePlan} disabled={isGenerating}>
             <Icon name="shield-plus" size={16} strokeWidth={2} />
-            {generateMutation.isPending ? 'Generating…' : 'Generate Rescue Plan'}
+            {isGenerating ? 'Generating…' : 'Generate Rescue Plan'}
           </Button>
         </div>
 

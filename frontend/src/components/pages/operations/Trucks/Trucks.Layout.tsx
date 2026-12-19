@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Badge,
   Button,
@@ -12,22 +10,13 @@ import {
   TooltipTrigger,
   type BadgeTone,
 } from '@/components/atoms'
-import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
+import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
-import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import {
-  createTruck,
-  listTrucks,
-  updateTruck,
-  type CreateTruckPayload,
-  type Truck,
-  type TruckStatus,
-} from '@/services/trucks'
+import { useTrucks, TRUCKS_PAGE_LIMIT } from '@/hooks/useTrucks'
+import type { Truck, TruckStatus } from '@/services/trucks'
 import { TruckForm } from './Parts/TruckForm.Component'
 import { emptyTruckForm, formatTemperatureZones, truckToFormValues } from './Trucks.Services'
-
-const PAGE_LIMIT = 10
 
 const statusFilterOptions = [
   { value: '', label: 'All statuses' },
@@ -100,79 +89,30 @@ const truckColumns: DataTableColumn<Truck>[] = [
 ]
 
 export function Trucks() {
-  const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<TruckStatus | ''>('')
-  const [page, setPage] = useState(1)
-  const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
-  const [editingTruck, setEditingTruck] = useState<Truck | null>(null)
-  const debouncedSearch = useDebouncedValue(search)
-  const searchTerm = debouncedSearch.trim()
-
-  const query = {
-    search: searchTerm === '' ? undefined : searchTerm,
-    status: statusFilter === '' ? undefined : statusFilter,
+  const {
+    search,
+    statusFilter,
     page,
-    limit: PAGE_LIMIT,
-  }
-
-  const { data, isPending, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['trucks', query],
-    queryFn: () => listTrucks(query),
-    retry: false,
-  })
-
-  const mutation = useMutation({
-    mutationFn: (variables: { mode: 'create' | 'edit'; truckId?: string; payload: CreateTruckPayload }) =>
-      variables.mode === 'create'
-        ? createTruck(variables.payload)
-        : updateTruck(variables.truckId as string, variables.payload),
-    onSuccess: (saved, variables) => {
-      setFormMode(null)
-      setEditingTruck(null)
-      if (variables.mode === 'create') {
-        setPage(1)
-      }
-      notifySuccess(
-        variables.mode === 'create' ? 'Truck created' : 'Truck updated',
-        `${saved.truckNumber} ${variables.mode === 'create' ? 'was created' : 'was updated'} successfully.`,
-      )
-      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-    },
-    onError: (mutationFailure) => {
-      notifyDanger(
-        'Unable to save truck',
-        mutationFailure instanceof Error ? mutationFailure.message : 'Unable to save truck.',
-      )
-    },
-  })
-
-  const openCreate = () => {
-    mutation.reset()
-    setEditingTruck(null)
-    setFormMode('create')
-  }
-
-  const openEdit = (truck: Truck) => {
-    mutation.reset()
-    setEditingTruck(truck)
-    setFormMode('edit')
-  }
-
-  const closeForm = () => {
-    setFormMode(null)
-    setEditingTruck(null)
-    mutation.reset()
-  }
-
-  const handleSubmit = (payload: CreateTruckPayload) => {
-    if (formMode === 'edit' && editingTruck) {
-      mutation.mutate({ mode: 'edit', truckId: editingTruck.id, payload })
-    } else {
-      mutation.mutate({ mode: 'create', payload })
-    }
-  }
+    setPage,
+    updateSearch,
+    updateStatusFilter,
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    isFormOpen,
+    formVersion,
+    formMode,
+    editingTruck,
+    isSaving,
+    serverError,
+    openCreate,
+    openEdit,
+    closeForm,
+    submitTruck,
+  } = useTrucks()
 
   const columns: DataTableColumn<Truck>[] = [
     ...truckColumns,
@@ -217,29 +157,23 @@ export function Trucks() {
           </Button>
         </div>
 
-        {formMode ? (
+        {formMode && isFormOpen ? (
           <Modal
             open
             title={formMode === 'create' ? 'Add Truck' : `Edit ${editingTruck?.truckNumber ?? 'Truck'}`}
             description="Manage fleet status, routes, temperature zones and derived pallet capacity."
             size="lg"
-            closeDisabled={mutation.isPending}
+            closeDisabled={isSaving}
             onClose={closeForm}>
             <TruckForm
-              key={editingTruck?.id ?? 'create'}
+              key={formVersion}
               mode={formMode}
               truckNumber={editingTruck?.truckNumber}
               initialValues={editingTruck ? truckToFormValues(editingTruck) : emptyTruckForm()}
-              pending={mutation.isPending}
-              serverError={
-                mutation.isError
-                  ? mutation.error instanceof Error
-                    ? mutation.error.message
-                    : 'Unable to save truck.'
-                  : null
-              }
+              pending={isSaving}
+              serverError={serverError}
               onCancel={closeForm}
-              onSubmit={handleSubmit}
+              onSubmit={submitTruck}
             />
           </Modal>
         ) : null}
@@ -274,26 +208,20 @@ export function Trucks() {
               ariaLabel="Fleet"
               total={data?.meta.total ?? 0}
               page={data?.meta.page ?? page}
-              pageSize={data?.meta.limit ?? PAGE_LIMIT}
+              pageSize={data?.meta.limit ?? TRUCKS_PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="trucks"
               minWidthClassName="min-w-[760px]"
               search={{
                 value: search,
-                onChange: (value) => {
-                  setSearch(value)
-                  setPage(1)
-                },
+                onChange: updateSearch,
                 placeholder: 'Truck number, origin or destination',
               }}
               toolbar={
                 <Select
                   aria-label="Status"
                   value={statusFilter}
-                  onValueChange={(value) => {
-                    setStatusFilter(value as TruckStatus | '')
-                    setPage(1)
-                  }}
+                  onValueChange={(value) => updateStatusFilter(value as TruckStatus | '')}
                   options={statusFilterOptions}
                   className="w-full bg-surface sm:w-44"
                 />

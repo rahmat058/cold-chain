@@ -21,11 +21,9 @@ export function Dashboard() {
     retry: false,
   })
 
-  const alertCount = data?.overview.activeEmergencies ?? 0
-
   if (isPending) {
     return (
-      <MainLayout active="overview" alertCount={alertCount}>
+      <MainLayout active="overview">
         <div className="space-y-6">
           <DashboardHeader range={range} onRangeChange={setRange} />
           <DashboardSkeleton />
@@ -36,7 +34,7 @@ export function Dashboard() {
 
   if (isError) {
     return (
-      <MainLayout active="overview" alertCount={alertCount}>
+      <MainLayout active="overview">
         <div className="space-y-6">
           <DashboardHeader range={range} onRangeChange={setRange} />
           <div
@@ -60,7 +58,7 @@ export function Dashboard() {
       data.emergencies.length === 0)
   ) {
     return (
-      <MainLayout active="overview" alertCount={alertCount}>
+      <MainLayout active="overview">
         <div className="space-y-6">
           <DashboardHeader range={range} onRangeChange={setRange} />
           <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-sm text-slate-500 shadow-card">
@@ -83,7 +81,7 @@ export function Dashboard() {
   )
 
   return (
-    <MainLayout active="overview" alertCount={alertCount}>
+    <MainLayout active="overview">
       <div className="space-y-6">
         <DashboardHeader range={range} onRangeChange={setRange} />
         <DashboardKpiRow overview={data.overview} />

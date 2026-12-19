@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import Link from 'next/link'
 import { Button, Icon, Label, type IconName } from '@/components/atoms'
+import { useAlertCount } from '@/hooks/useAlertCount'
+import { useSidebarLayout } from '@/hooks/useSidebarLayout'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { MainLayoutProps, OperationsSection } from './MainLayout.Types'
 
@@ -15,9 +16,10 @@ const navItems: Array<{ key: OperationsSection; label: string; href: string; ico
   { key: 'audit', label: 'Audit log', href: '/audit-logs', icon: 'reports' },
 ]
 
-export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps) {
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+export function MainLayout({ active, children }: MainLayoutProps) {
+  const alertCount = useAlertCount()
+  const { isMobileSidebarOpen, isSidebarCollapsed, openMobileSidebar, closeMobileSidebar, toggleSidebarCollapsed } =
+    useSidebarLayout()
 
   return (
     <div className="flex h-screen overflow-hidden bg-canvas font-sans text-text-primary antialiased">
@@ -27,7 +29,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
           isMobileSidebarOpen ? 'block' : 'hidden',
         )}
         aria-hidden="true"
-        onClick={() => setIsMobileSidebarOpen(false)}
+        onClick={closeMobileSidebar}
       />
 
       <aside
@@ -54,7 +56,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
             size="sm"
             className="h-8 w-8 shrink-0 p-0 lg:hidden"
             aria-label="Close sidebar"
-            onClick={() => setIsMobileSidebarOpen(false)}>
+            onClick={closeMobileSidebar}>
             <Icon name="x" size={18} strokeWidth={2} />
           </Button>
         </div>
@@ -81,7 +83,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
                   isSidebarCollapsed && 'lg:justify-center lg:px-2.5',
                 )}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => setIsMobileSidebarOpen(false)}>
+                onClick={closeMobileSidebar}>
                 <span className={cn('flex items-center gap-3', isSidebarCollapsed && 'lg:gap-0')}>
                   <Icon name={item.icon} size={20} strokeWidth={isActive ? 1.9 : 1.8} />
                   <span className={cn(isSidebarCollapsed && 'lg:sr-only')}>{item.label}</span>
@@ -128,7 +130,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
               aria-label="Open sidebar"
               aria-expanded={isMobileSidebarOpen}
               aria-controls="sidebar"
-              onClick={() => setIsMobileSidebarOpen(true)}>
+              onClick={openMobileSidebar}>
               <Icon name="menu" size={20} strokeWidth={2} />
             </button>
 
@@ -139,7 +141,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
               title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!isSidebarCollapsed}
               aria-controls="sidebar"
-              onClick={() => setIsSidebarCollapsed((current) => !current)}>
+              onClick={toggleSidebarCollapsed}>
               <Icon name={isSidebarCollapsed ? 'panel-left-open' : 'panel-left-close'} size={20} strokeWidth={2} />
             </button>
 

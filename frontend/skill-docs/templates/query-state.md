@@ -1,6 +1,6 @@
 # Template: query state (TanStack Query)
 
-Use this instead of Redux slices/sagas. Provider: `src/app/providers.tsx`. Data calls go through `X.Services.ts` → `services/<domain>` → `services/http`.
+Use this instead of Redux slices/sagas. Provider: `src/app/providers.tsx`. Data calls go through `X.Services.ts` → `services/<domain>` → `services/http`. Zustand stores under `src/store/` are only for small shared global UI state (e.g. the alert badge count), never server lists/details.
 
 ## Page/service contract
 
@@ -60,7 +60,7 @@ const mutation = useMutation({
 - Disable submit/approve/reject while `mutation.isPending`; show loading label.
 - Preserve form input on error; show `ApiError.message` plainly; for conflicts (capacity changed, already processed, idempotency key reused) refresh affected queries.
 - On success update UI only after the backend confirms; refresh/invalidate affected queries.
-- No `useState` copy of server data; no Redux/store/slice/saga.
+- No `useState` copy of server data; server data never goes into Zustand/Redux; no Redux/store/slice/saga for server state.
 
 ## Rules
 

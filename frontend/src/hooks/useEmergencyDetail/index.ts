@@ -1,0 +1,1 @@
+export { useEmergencyDetail } from './useEmergencyDetail'

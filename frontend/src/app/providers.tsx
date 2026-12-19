@@ -1,9 +1,20 @@
 'use client'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { TooltipProvider } from '@/components/atoms'
 import { Toaster } from '@/components/molecules'
+import { useAlertCountSync } from '@/hooks/useAlertCountSync'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+function RuntimeProviders({ children }: { children: ReactNode }) {
+  useAlertCountSync()
+
+  return (
+    <TooltipProvider>
+      <Toaster>{children}</Toaster>
+    </TooltipProvider>
+  )
+}
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
@@ -20,9 +31,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster>{children}</Toaster>
-      </TooltipProvider>
+      <RuntimeProviders>{children}</RuntimeProviders>
     </QueryClientProvider>
   )
 }

@@ -56,15 +56,17 @@ Use this before a merge or before calling a task done.
 
 ## Data and state
 
-| Check                  | Fails when                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| server state home      | server data stored in Redux/store/slice or copied into unrelated local state     |
-| TanStack Query usage   | page uses `useQuery`/`useMutation` with stable keys and invalidation on mutation |
-| real backend mutations | UI fakes success or returns mock data for failed backend mutation                |
-| states covered         | loading, empty, error, filled, pending, conflict not all handled                 |
-| conflict UX            | API conflict message not shown in plain language or no refresh after conflict    |
-| pending action         | submit/approve/reject button not disabled while pending                          |
-| network boundary       | component imports `http`/`axios` directly instead of service                     |
+| Check                  | Fails when                                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| server state home      | server list/detail data stored in Zustand/global store or copied into unrelated local state                      |
+| global store scope     | Zustand store holds server lists/details or large data instead of small shared UI state (e.g. alert badge count) |
+| hooks placement        | reusable/screen stateful logic left inline in the view instead of `src/hooks/useX/` with tests                   |
+| TanStack Query usage   | page uses `useQuery`/`useMutation` with stable keys and invalidation on mutation                                 |
+| real backend mutations | UI fakes success or returns mock data for failed backend mutation                                                |
+| states covered         | loading, empty, error, filled, pending, conflict not all handled                                                 |
+| conflict UX            | API conflict message not shown in plain language or no refresh after conflict                                    |
+| pending action         | submit/approve/reject button not disabled while pending                                                          |
+| network boundary       | component imports `http`/`axios` directly instead of service                                                     |
 
 ## Accessibility
 

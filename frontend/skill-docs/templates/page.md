@@ -14,7 +14,7 @@ components/pages/operations/X/
 └── index.ts
 ```
 
-Do **not** create `X.Slice.ts` or `X.Saga.ts`; use TanStack Query + local state per `frontend/skill-docs/07-state-management.md`. Pages never import other pages. Pages render screen content; route entries in `src/app/` stay thin and follow `frontend/skill-docs/08-routing.md`.
+Do **not** create `X.Slice.ts` or `X.Saga.ts`; use TanStack Query for server state, hooks (`src/hooks/useX/`) for screen logic, Zustand only for small shared global UI state, and local state for UI per `frontend/skill-docs/07-state-management.md`. Pages never import other pages. Pages render screen content; route entries in `src/app/` stay thin and follow `frontend/skill-docs/08-routing.md`.
 
 ## X.Types.ts
 

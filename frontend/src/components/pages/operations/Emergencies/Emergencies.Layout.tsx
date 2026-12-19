@@ -1,7 +1,5 @@
 'use client'
 
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Badge,
   Button,
@@ -13,22 +11,13 @@ import {
   TooltipTrigger,
   type BadgeTone,
 } from '@/components/atoms'
-import { notifyWarning, StateBlock } from '@/components/molecules'
+import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
-import {
-  createEmergency,
-  listEmergencies,
-  type Emergency,
-  type EmergencyStatus,
-  type EmergencyType,
-  type Severity,
-} from '@/services/emergencies'
-import { listTrucks } from '@/services/trucks'
+import { useEmergencies, EMERGENCIES_PAGE_LIMIT } from '@/hooks/useEmergencies'
+import type { Emergency, EmergencyStatus, EmergencyType, Severity } from '@/services/emergencies'
 import { formatDateTime } from '@/utils/Format.Utils'
 import { EmergencyForm } from './Parts/EmergencyForm.Component'
-
-const PAGE_LIMIT = 10
 
 const statusMeta: Record<EmergencyStatus, { label: string; tone: BadgeTone }> = {
   DETECTED: { label: 'Detected', tone: 'danger' },
@@ -137,79 +126,31 @@ const emergencyColumns: DataTableColumn<Emergency>[] = [
 ]
 
 export function Emergencies() {
-  const queryClient = useQueryClient()
-  const [statusFilter, setStatusFilter] = useState<EmergencyStatus | ''>('')
-  const [severityFilter, setSeverityFilter] = useState<Severity | ''>('')
-  const [typeFilter, setTypeFilter] = useState<EmergencyType | ''>('')
-  const [page, setPage] = useState(1)
-  const [isFormOpen, setIsFormOpen] = useState(false)
-  const [formVersion, setFormVersion] = useState(0)
-  const [mutationError, setMutationError] = useState<string | null>(null)
-
-  const query = {
-    status: statusFilter === '' ? undefined : statusFilter,
-    severity: severityFilter === '' ? undefined : severityFilter,
-    type: typeFilter === '' ? undefined : typeFilter,
+  const {
+    statusFilter,
+    severityFilter,
+    typeFilter,
     page,
-    limit: PAGE_LIMIT,
-  }
+    setPage,
+    updateStatusFilter,
+    updateSeverityFilter,
+    updateTypeFilter,
+    data,
+    isPending,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    trucks,
+    isFormOpen,
+    formVersion,
+    isCreating,
+    mutationError,
+    openForm,
+    closeForm,
+    submitEmergency,
+  } = useEmergencies()
 
-  const emergenciesQuery = useQuery({
-    queryKey: ['emergencies', query],
-    queryFn: () => listEmergencies(query),
-    retry: false,
-  })
-
-  const trucksQuery = useQuery({
-    queryKey: ['trucks', 'all'],
-    queryFn: () => listTrucks({ limit: 100 }),
-    retry: false,
-  })
-
-  const createMutation = useMutation({
-    mutationFn: (variables: Parameters<typeof createEmergency>[0]) => createEmergency(variables),
-    onSuccess: (emergency) => {
-      setIsFormOpen(false)
-      setMutationError(null)
-      setFormVersion((version) => version + 1)
-      setPage(1)
-      const affectedCount = emergency.affectedShipments.length
-      const shipmentLabel = affectedCount === 1 ? 'shipment' : 'shipments'
-      const shipmentSummary = emergency.affectedShipments
-        .map((shipment) => `${shipment.shipmentReference}: ${shipment.affectedPallets} pallets`)
-        .join(', ')
-      notifyWarning(
-        `Emergency reported for ${emergency.truckNumber}`,
-        `${typeLabels[emergency.type]} · ${severityMeta[emergency.severity].label} severity · ${affectedCount} affected ${shipmentLabel}${shipmentSummary ? ` — ${shipmentSummary}` : ''}.`,
-      )
-      void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
-    },
-    onError: (mutationFailure) => {
-      setMutationError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to create emergency.')
-    },
-  })
-
-  const openForm = () => {
-    setMutationError(null)
-    setFormVersion((version) => version + 1)
-    setIsFormOpen(true)
-  }
-
-  const closeForm = () => {
-    setIsFormOpen(false)
-    createMutation.reset()
-    setMutationError(null)
-  }
-
-  const handleSubmit = (payload: Parameters<typeof createEmergency>[0]) => {
-    setMutationError(null)
-    createMutation.mutate(payload)
-  }
-
-  const { data, isPending, isError, error, refetch, isFetching } = emergenciesQuery
-  const trucks = trucksQuery.data?.data ?? []
   const columns: DataTableColumn<Emergency>[] = [
     ...emergencyColumns,
     {
@@ -238,7 +179,7 @@ export function Emergencies() {
   ]
 
   return (
-    <MainLayout active="emergencies" alertCount={data?.meta.total ?? 0}>
+    <MainLayout active="emergencies">
       <div className="space-y-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -259,15 +200,15 @@ export function Emergencies() {
             title="Report Emergency"
             description="Report cooling failures and temperature breaches for immediate rescue planning."
             size="lg"
-            closeDisabled={createMutation.isPending}
+            closeDisabled={isCreating}
             onClose={closeForm}>
             <EmergencyForm
               key={formVersion}
               trucks={trucks}
-              pending={createMutation.isPending}
+              pending={isCreating}
               serverError={mutationError}
               onCancel={closeForm}
-              onSubmit={handleSubmit}
+              onSubmit={submitEmergency}
             />
           </Modal>
         ) : null}
@@ -302,7 +243,7 @@ export function Emergencies() {
               ariaLabel="Emergencies"
               total={data?.meta.total ?? 0}
               page={data?.meta.page ?? page}
-              pageSize={data?.meta.limit ?? PAGE_LIMIT}
+              pageSize={data?.meta.limit ?? EMERGENCIES_PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="emergencies"
               minWidthClassName="min-w-[820px]"
@@ -311,30 +252,21 @@ export function Emergencies() {
                   <Select
                     aria-label="Status"
                     value={statusFilter}
-                    onValueChange={(value) => {
-                      setStatusFilter(value as EmergencyStatus | '')
-                      setPage(1)
-                    }}
+                    onValueChange={(value) => updateStatusFilter(value as EmergencyStatus | '')}
                     options={statusFilterOptions}
                     className="w-full bg-surface sm:w-44"
                   />
                   <Select
                     aria-label="Severity"
                     value={severityFilter}
-                    onValueChange={(value) => {
-                      setSeverityFilter(value as Severity | '')
-                      setPage(1)
-                    }}
+                    onValueChange={(value) => updateSeverityFilter(value as Severity | '')}
                     options={severityFilterOptions}
                     className="w-full bg-surface sm:w-40"
                   />
                   <Select
                     aria-label="Type"
                     value={typeFilter}
-                    onValueChange={(value) => {
-                      setTypeFilter(value as EmergencyType | '')
-                      setPage(1)
-                    }}
+                    onValueChange={(value) => updateTypeFilter(value as EmergencyType | '')}
                     options={typeFilterOptions}
                     className="w-full bg-surface sm:w-48"
                   />

@@ -19,7 +19,7 @@ src/
 └── test/            test setup and render helper
 ```
 
-Optional folders appear only when needed: `hooks/` (reusable stateful logic), `utils/` (pure helpers), `types/` (shared app types), `mocks/` (temporary service-layer fixtures). Do not create `src/routes/` or `src/store/`; Next.js App Router handles routing and TanStack Query handles server state.
+Optional folders appear only when needed: `hooks/` (reusable stateful logic and screen hooks), `store/` (Zustand stores for small shared global UI state), `utils/` (pure helpers), `types/` (shared app types), `mocks/` (temporary service-layer fixtures). Do not create `src/routes/`; Next.js App Router handles routing, TanStack Query handles server state, and Zustand handles only small shared UI state.
 
 | Folder                 | Put here                                                                              | Do not put here                       |
 | ---------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -33,7 +33,8 @@ Optional folders appear only when needed: `hooks/` (reusable stateful logic), `u
 | `services`             | typed requests/mappers via `http`, domain services                                    | React/JSX or store imports            |
 | `config`               | env parsing, constants                                                                | secrets                               |
 | `test`                 | setup, custom render with providers                                                   | product behavior tests                |
-| `hooks`                | `useX` stateful hooks                                                                 | JSX                                   |
+| `hooks`                | `useX` stateful hooks and screen data/state hooks                                     | JSX                                   |
+| `store`                | Zustand stores for small shared global UI state (e.g. alert badge count)              | server lists/details, JSX, network    |
 | `utils`                | `X.Utils.ts` pure functions                                                           | app imports                           |
 
 ## Page folder
@@ -63,5 +64,7 @@ A page without data drops `Services`; a page without named parts drops `Parts/`.
 | pages      | `components/pages/marketing`, `components/pages/operations`                                                                                | `Landing` and live `Dashboard` (KPIs, charts, map, tables)                                                                                                                                                                                        |
 | services   | `services/http`, `services/trucks`, `services/bookings`, `services/emergencies`, `services/rescue`, `services/audit`, `services/dashboard` | real HTTP wrapper and typed API integration for all PRD domains                                                                                                                                                                                   |
 | tests      | `vitest.config.ts`, `src/test`                                                                                                             | Vitest + Testing Library configured                                                                                                                                                                                                               |
+| hooks      | `src/hooks`                                                                                                                                | `useDebouncedValue`, `useIsMobile`, `useAlertCount`, `useAlertCountSync`, `useSidebarLayout`, `useFormModal`, `useTrucks`, `useBookings`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`                                           |
+| store      | `src/store`                                                                                                                                | `alerts` Zustand store for the shared notification badge count                                                                                                                                                                                    |
 
 `frontend/skill-docs/11-roadmap.md` lists what is still to wire, and `frontend/skill-docs/04-components.md` has the component registry rows.
