@@ -5,6 +5,7 @@ import type {
   EmergencyDetail,
   EmergencyListResult,
   EmergencyQuery,
+  UpdateEmergencyPayload,
 } from './emergencies.types'
 
 export function createEmergency(payload: CreateEmergencyPayload): Promise<Emergency> {
@@ -17,4 +18,8 @@ export function listEmergencies(query: EmergencyQuery = {}): Promise<EmergencyLi
 
 export function getEmergency(emergencyId: string): Promise<EmergencyDetail> {
   return http.get<EmergencyDetail>(`/emergencies/${emergencyId}`)
+}
+
+export function updateEmergency(emergencyId: string, payload: UpdateEmergencyPayload): Promise<EmergencyDetail> {
+  return http.patch<EmergencyDetail>(`/emergencies/${emergencyId}`, payload)
 }

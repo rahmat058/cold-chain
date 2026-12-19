@@ -1,4 +1,4 @@
-import type { CreateEmergencyPayload, EmergencyType, Severity } from '@/services/emergencies'
+import type { CreateEmergencyPayload, EmergencyType, Severity, UpdateEmergencyPayload } from '@/services/emergencies'
 import type { Truck } from '@/services/trucks'
 
 export interface EmergencyFormValues {
@@ -9,10 +9,16 @@ export interface EmergencyFormValues {
   observedTemp: string
 }
 
+export type EmergencyFormMode = 'create' | 'edit'
+export type EmergencyFormPayload = CreateEmergencyPayload | UpdateEmergencyPayload
+
 export interface EmergencyFormProps {
+  mode: EmergencyFormMode
   trucks: Truck[]
+  truckNumber?: string
+  initialValues: EmergencyFormValues
   pending: boolean
   serverError: string | null
   onCancel: () => void
-  onSubmit: (payload: CreateEmergencyPayload) => void
+  onSubmit: (payload: EmergencyFormPayload) => void
 }

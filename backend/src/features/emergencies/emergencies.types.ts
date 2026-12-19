@@ -20,6 +20,12 @@ export interface CreateEmergencyInput {
   observedTemp?: number
 }
 
+export interface UpdateEmergencyInput {
+  severity?: Severity
+  description?: string
+  observedTemp?: number | null
+}
+
 export interface EmergencyListFilters {
   status?: EmergencyStatus
   severity?: Severity

@@ -1,17 +1,24 @@
 import { useState } from 'react'
-import { notifyWarning } from '@/components/molecules'
+import { notifySuccess, notifyWarning } from '@/components/molecules'
 import { useFormModal } from '@/hooks/useFormModal'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createEmergency,
   listEmergencies,
+  updateEmergency,
+  type CreateEmergencyPayload,
+  type Emergency,
   type EmergencyStatus,
   type EmergencyType,
   type Severity,
+  type UpdateEmergencyPayload,
 } from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
 
 export const EMERGENCIES_PAGE_LIMIT = 10
+
+type EmergencyFormMode = 'create' | 'edit'
+type EmergencyFormPayload = CreateEmergencyPayload | UpdateEmergencyPayload
 
 const emergencyTypeLabels: Record<EmergencyType, string> = {
   COOLING_FAILURE: 'Cooling failure',
@@ -25,6 +32,12 @@ const severityLabels: Record<Severity, string> = {
   CRITICAL: 'Critical',
 }
 
+interface SaveEmergencyVariables {
+  mode: EmergencyFormMode
+  emergencyId?: string
+  payload: EmergencyFormPayload
+}
+
 export function useEmergencies() {
   const queryClient = useQueryClient()
   const formModal = useFormModal()
@@ -32,7 +45,8 @@ export function useEmergencies() {
   const [severityFilter, setSeverityFilter] = useState<Severity | ''>('')
   const [typeFilter, setTypeFilter] = useState<EmergencyType | ''>('')
   const [page, setPage] = useState(1)
-  const [mutationError, setMutationError] = useState<string | null>(null)
+  const [formMode, setFormMode] = useState<EmergencyFormMode | null>(null)
+  const [editingEmergency, setEditingEmergency] = useState<Emergency | null>(null)
 
   const query = {
     status: statusFilter === '' ? undefined : statusFilter,
@@ -54,29 +68,36 @@ export function useEmergencies() {
     retry: false,
   })
 
-  const createMutation = useMutation({
-    mutationFn: (variables: Parameters<typeof createEmergency>[0]) => createEmergency(variables),
-    onSuccess: (emergency) => {
-      setMutationError(null)
-      formModal.resetForm()
+  const mutation = useMutation({
+    mutationFn: (variables: SaveEmergencyVariables) =>
+      variables.mode === 'create'
+        ? createEmergency(variables.payload as CreateEmergencyPayload)
+        : updateEmergency(variables.emergencyId as string, variables.payload as UpdateEmergencyPayload),
+    onSuccess: (emergency, variables) => {
+      setFormMode(null)
+      setEditingEmergency(null)
       formModal.close()
-      setPage(1)
-      const affectedCount = emergency.affectedShipments.length
-      const shipmentLabel = affectedCount === 1 ? 'shipment' : 'shipments'
-      const shipmentSummary = emergency.affectedShipments
-        .map((shipment) => `${shipment.shipmentReference}: ${shipment.affectedPallets} pallets`)
-        .join(', ')
-      notifyWarning(
-        `Emergency reported for ${emergency.truckNumber}`,
-        `${emergencyTypeLabels[emergency.type]} · ${severityLabels[emergency.severity]} severity · ${affectedCount} affected ${shipmentLabel}${shipmentSummary ? ` — ${shipmentSummary}` : ''}.`,
-      )
+      if (variables.mode === 'create') {
+        setPage(1)
+        const affectedCount = emergency.affectedShipments.length
+        const shipmentLabel = affectedCount === 1 ? 'shipment' : 'shipments'
+        const shipmentSummary = emergency.affectedShipments
+          .map((shipment) => `${shipment.shipmentReference}: ${shipment.affectedPallets} pallets`)
+          .join(', ')
+        notifyWarning(
+          `Emergency reported for ${emergency.truckNumber}`,
+          `${emergencyTypeLabels[emergency.type]} · ${severityLabels[emergency.severity]} severity · ${affectedCount} affected ${shipmentLabel}${shipmentSummary ? ` — ${shipmentSummary}` : ''}.`,
+        )
+      } else {
+        notifySuccess('Emergency updated', `${emergency.truckNumber} was updated successfully.`)
+      }
       void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
+      void queryClient.invalidateQueries({ queryKey: ['emergency', emergency.id] })
+      void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
       void queryClient.invalidateQueries({ queryKey: ['alerts'] })
-    },
-    onError: (mutationFailure) => {
-      setMutationError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to create emergency.')
+      void queryClient.invalidateQueries({ queryKey: ['audit-logs'] })
     },
   })
 
@@ -96,19 +117,32 @@ export function useEmergencies() {
   }
 
   const openForm = () => {
-    setMutationError(null)
+    mutation.reset()
+    setEditingEmergency(null)
+    setFormMode('create')
+    formModal.open()
+  }
+
+  const openEdit = (emergency: Emergency) => {
+    mutation.reset()
+    setEditingEmergency(emergency)
+    setFormMode('edit')
     formModal.open()
   }
 
   const closeForm = () => {
+    setFormMode(null)
+    setEditingEmergency(null)
+    mutation.reset()
     formModal.close()
-    createMutation.reset()
-    setMutationError(null)
   }
 
-  const submitEmergency = (payload: Parameters<typeof createEmergency>[0]) => {
-    setMutationError(null)
-    createMutation.mutate(payload)
+  const submitEmergency = (payload: EmergencyFormPayload) => {
+    if (formMode === 'edit' && editingEmergency) {
+      mutation.mutate({ mode: 'edit', emergencyId: editingEmergency.id, payload })
+      return
+    }
+    mutation.mutate({ mode: 'create', payload })
   }
 
   return {
@@ -129,9 +163,16 @@ export function useEmergencies() {
     trucks: trucksQuery.data?.data ?? [],
     isFormOpen: formModal.isOpen,
     formVersion: formModal.formVersion,
-    isCreating: createMutation.isPending,
-    mutationError,
+    formMode,
+    editingEmergency,
+    isSaving: mutation.isPending,
+    mutationError: mutation.isError
+      ? mutation.error instanceof Error
+        ? mutation.error.message
+        : 'Unable to save emergency.'
+      : null,
     openForm,
+    openEdit,
     closeForm,
     submitEmergency,
   }

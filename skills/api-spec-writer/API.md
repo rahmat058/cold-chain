@@ -302,6 +302,25 @@ Filters: `status`, `severity`, `type`, `page`, `limit` (bounded).
 
 Returns emergency, affected cargo and associated rescue plans.
 
+### `PATCH /api/emergencies/:emergencyId`
+
+Updates editable report fields on an existing emergency.
+
+Request body (at least one field):
+
+```json
+{
+  "severity": "HIGH",
+  "description": "Cooling unit stopped responding; temperature rising.",
+  "observedTemp": -4.5
+}
+```
+
+- Editable fields: `severity`, `description`, `observedTemp` (`null` clears the reading).
+- Reject unknown fields; `truckId`, `type` and `status` stay fixed after reporting.
+- Locks the emergency row, writes an `EMERGENCY_UPDATED` audit event with `changedFields`/`from`/`to`, and returns `200` with the updated emergency detail (affected cargo and rescue plans included).
+- Unknown ID -> `404 NOT_FOUND`; empty or invalid body -> `400 VALIDATION_ERROR`.
+
 ## 6. Rescue Planning
 
 ### `POST /api/emergencies/:emergencyId/plan`
@@ -340,7 +359,10 @@ Response `201`:
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
+        "reasons": [
+          "Temperature range is compatible.",
+          "Four pallet slots are available."
+        ]
       }
     ],
     "rejectedCandidates": [
@@ -801,6 +823,10 @@ Filters:
 
 Returns emergency, affected cargo, and associated rescue plans.
 
+##### `PATCH /api/emergencies/:emergencyId`
+
+Updates editable report fields (`severity`, `description`, `observedTemp`) with audit logging. Truck, type and status stay fixed.
+
 #### 6. Rescue Planning
 
 ##### `POST /api/emergencies/:emergencyId/plan`
@@ -836,7 +862,10 @@ Response: `201`
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
+        "reasons": [
+          "Temperature range is compatible.",
+          "Four pallet slots are available."
+        ]
       }
     ],
     "rejectedCandidates": [

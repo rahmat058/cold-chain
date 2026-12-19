@@ -71,6 +71,9 @@ describe('Emergency detail page', () => {
   it('renders emergency summary, affected cargo and rescue plan history', async () => {
     renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
     expect(await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })).toBeInTheDocument()
+    expect(screen.getByText('Compressor failed')).toBeInTheDocument()
+    expect(screen.getByText('Report details')).toBeInTheDocument()
+    expect(screen.getByText('Rescue planning')).toBeInTheDocument()
     expect(screen.getByText('SHIP-1001')).toBeInTheDocument()
     expect(screen.getAllByText('8').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: 'View plan plan-1' })).toHaveAttribute('href', '/rescue-plans/plan-1')

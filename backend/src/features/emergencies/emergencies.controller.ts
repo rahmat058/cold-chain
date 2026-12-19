@@ -2,8 +2,13 @@ import { asyncHandler } from '../../shared/async.js'
 import { sendSuccess } from '../../shared/http.js'
 import { requestQuery } from '../../shared/request.js'
 import * as service from './emergencies.service.js'
-import { createEmergencySchema, emergencyIdParamSchema, listEmergenciesQuerySchema } from './emergencies.validation.js'
-import type { CreateEmergencyInput, EmergencyListFilters } from './emergencies.types.js'
+import {
+  createEmergencySchema,
+  emergencyIdParamSchema,
+  listEmergenciesQuerySchema,
+  updateEmergencySchema,
+} from './emergencies.validation.js'
+import type { CreateEmergencyInput, EmergencyListFilters, UpdateEmergencyInput } from './emergencies.types.js'
 
 export const create = asyncHandler(async (req, res) => {
   const input = createEmergencySchema.parse(req.body) as CreateEmergencyInput
@@ -20,5 +25,12 @@ export const list = asyncHandler(async (req, res) => {
 export const getById = asyncHandler(async (req, res) => {
   const { emergencyId } = emergencyIdParamSchema.parse(req.params)
   const result = await service.getEmergency(emergencyId)
+  sendSuccess(res, result)
+})
+
+export const update = asyncHandler(async (req, res) => {
+  const { emergencyId } = emergencyIdParamSchema.parse(req.params)
+  const input = updateEmergencySchema.parse(req.body) as UpdateEmergencyInput
+  const result = await service.updateEmergency(emergencyId, input)
   sendSuccess(res, result)
 })

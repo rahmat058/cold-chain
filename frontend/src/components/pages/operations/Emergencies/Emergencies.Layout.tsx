@@ -18,6 +18,7 @@ import { useEmergencies, EMERGENCIES_PAGE_LIMIT } from '@/hooks/useEmergencies'
 import type { Emergency, EmergencyStatus, EmergencyType, Severity } from '@/services/emergencies'
 import { formatDateTime } from '@/utils/Format.Utils'
 import { EmergencyForm } from './Parts/EmergencyForm.Component'
+import { emergencyToFormValues, emptyEmergencyForm } from './Emergencies.Services'
 
 const statusMeta: Record<EmergencyStatus, { label: string; tone: BadgeTone }> = {
   DETECTED: { label: 'Detected', tone: 'danger' },
@@ -144,9 +145,12 @@ export function Emergencies() {
     trucks,
     isFormOpen,
     formVersion,
-    isCreating,
+    formMode,
+    editingEmergency,
+    isSaving,
     mutationError,
     openForm,
+    openEdit,
     closeForm,
     submitEmergency,
   } = useEmergencies()
@@ -160,20 +164,36 @@ export function Emergencies() {
       enableHiding: false,
       meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
       cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <LinkButton
-                href={`/emergencies/${row.original.id}`}
-                variant="secondary"
-                size="icon-sm"
-                aria-label={`View details for ${row.original.truckNumber}`}>
-                <Icon name="clipboard" size={15} strokeWidth={2} />
-              </LinkButton>
-            }
-          />
-          <TooltipContent>View details</TooltipContent>
-        </Tooltip>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <LinkButton
+                  href={`/emergencies/${row.original.id}`}
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={`View details for ${row.original.truckNumber}`}>
+                  <Icon name="clipboard" size={15} strokeWidth={2} />
+                </LinkButton>
+              }
+            />
+            <TooltipContent>View details</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={`Edit emergency for ${row.original.truckNumber}`}
+                  onClick={() => openEdit(row.original)}
+                />
+              }>
+              <Icon name="pencil" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Edit emergency</TooltipContent>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -194,18 +214,29 @@ export function Emergencies() {
           </Button>
         </div>
 
-        {isFormOpen ? (
+        {formMode && isFormOpen ? (
           <Modal
             open
-            title="Report Emergency"
-            description="Report cooling failures and temperature breaches for immediate rescue planning."
+            title={formMode === 'create' ? 'Report Emergency' : `Edit Emergency ${editingEmergency?.truckNumber ?? ''}`}
+            description={
+              formMode === 'create'
+                ? 'Report cooling failures and temperature breaches for immediate rescue planning.'
+                : 'Update severity, observed temperature and report notes. Truck and type stay fixed.'
+            }
             size="lg"
-            closeDisabled={isCreating}
+            closeDisabled={isSaving}
             onClose={closeForm}>
             <EmergencyForm
               key={formVersion}
+              mode={formMode}
               trucks={trucks}
-              pending={isCreating}
+              truckNumber={editingEmergency?.truckNumber}
+              initialValues={
+                editingEmergency
+                  ? emergencyToFormValues(editingEmergency)
+                  : { ...emptyEmergencyForm(), truckId: trucks[0]?.id ?? '' }
+              }
+              pending={isSaving}
               serverError={mutationError}
               onCancel={closeForm}
               onSubmit={submitEmergency}

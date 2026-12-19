@@ -1,17 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { Badge, Button, Icon, LinkButton, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
+import { Icon } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
 import { useEmergencyDetail } from '@/hooks/useEmergencyDetail'
-import { formatDateTime, formatTemperatureRange, formatShortId } from '@/utils/Format.Utils'
-import {
-  emergencySeverityMeta,
-  emergencyStatusMeta,
-  emergencyTypeLabels,
-  rescuePlanStatusMeta,
-} from '@/utils/Status.Utils'
+import { EmergencyCargo } from './Parts/EmergencyCargo.Component'
+import { EmergencyDetailHeader } from './Parts/EmergencyDetailHeader.Component'
+import { EmergencyDetailSkeleton } from './Parts/EmergencyDetailSkeleton.Component'
+import { EmergencyPlans } from './Parts/EmergencyPlans.Component'
+import { EmergencyReportDetails } from './Parts/EmergencyReportDetails.Component'
+import { EmergencyRescuePanel } from './Parts/EmergencyRescuePanel.Component'
 import type { EmergencyDetailProps } from './EmergencyDetail.Types'
 
 export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
@@ -31,7 +30,7 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
   if (isPending) {
     return (
       <MainLayout active="emergencies">
-        <StateBlock kind="loading" title="Loading emergency…" />
+        <EmergencyDetailSkeleton />
       </MainLayout>
     )
   }
@@ -49,188 +48,50 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
     )
   }
 
-  const status = emergencyStatusMeta[data.status]
-  const severity = emergencySeverityMeta[data.severity]
-
   return (
     <MainLayout active="emergencies">
-      <div className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Link
-              href="/emergencies"
-              className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline">
-              ← Back to emergencies
-            </Link>
-            <h1 className="text-2xl font-bold tracking-tight text-text-primary">Emergency {data.truckNumber}</h1>
-            <p className="mt-0.5 text-sm text-slate-500">
-              {emergencyTypeLabels[data.type]} · reported {formatDateTime(data.createdAt)}
-            </p>
-          </div>
-          <Button onClick={generateRescuePlan} disabled={isGenerating}>
-            <Icon name="shield-plus" size={16} strokeWidth={2} />
-            {isGenerating ? 'Generating…' : 'Generate Rescue Plan'}
-          </Button>
-        </div>
+      <div className="space-y-5">
+        <EmergencyDetailHeader emergency={data} />
 
         {generatedPlanId ? (
-          <p
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+          <div
+            className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 shadow-soft sm:flex-row sm:items-center sm:justify-between"
             role="status">
-            Rescue plan generated.{' '}
-            <Link href={`/rescue-plans/${generatedPlanId}`} className="font-semibold underline">
+            <p className="m-0 flex items-start gap-2.5 text-sm font-medium text-emerald-800">
+              <Icon name="circle-check" size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-emerald-600" />
+              <span>Rescue plan generated.</span>
+            </p>
+            <Link
+              href={`/rescue-plans/${generatedPlanId}`}
+              className="inline-flex items-center justify-center gap-1.5 self-start rounded-lg border border-emerald-600/30 bg-white px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-soft transition-colors hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 sm:self-auto">
               Open rescue plan
+              <Icon name="arrow-right" size={14} strokeWidth={2} />
             </Link>
-          </p>
+          </div>
         ) : null}
 
         {generateError ? (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
-            {generateError}
+          <p
+            className="m-0 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm font-medium text-rose-700 shadow-soft"
+            role="alert">
+            <Icon name="octagon-x" size={18} strokeWidth={2} className="mt-0.5 shrink-0 text-rose-600" />
+            <span>{generateError}</span>
           </p>
         ) : null}
 
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-label="Emergency summary">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Truck</p>
-              <p className="mt-1 text-sm font-semibold text-text-primary">{data.truckNumber}</p>
-            </div>
-            <div>
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Type</p>
-              <p className="mt-1 text-sm font-semibold text-text-primary">{emergencyTypeLabels[data.type]}</p>
-            </div>
-            <div>
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Severity</p>
-              <div className="mt-1">
-                <Badge label={severity.label} tone={severity.tone} />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Status</p>
-              <div className="mt-1">
-                <Badge label={status.label} tone={status.tone} />
-              </div>
-            </div>
-            <div>
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Observed temp</p>
-              <p className="mt-1 text-sm font-semibold text-text-primary">
-                {data.observedTemp === null ? '—' : `${data.observedTemp}°C`}
-              </p>
-            </div>
-            <div className="sm:col-span-2 lg:col-span-3">
-              <p className="text-2xs font-medium tracking-wide text-slate-400 uppercase">Description</p>
-              <p className="mt-1 text-sm text-slate-600">{data.description}</p>
-            </div>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <EmergencyRescuePanel
+            className="xl:sticky xl:top-6 xl:order-2 xl:col-span-4 xl:self-start"
+            emergency={data}
+            isGenerating={isGenerating}
+            onGenerate={generateRescuePlan}
+          />
+          <div className="space-y-5 xl:order-1 xl:col-span-8">
+            <EmergencyReportDetails emergency={data} />
+            <EmergencyCargo shipments={data.affectedShipments} />
+            <EmergencyPlans plans={data.rescuePlans} />
           </div>
-        </section>
-
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-labelledby="affected-cargo-title">
-          <h2 id="affected-cargo-title" className="mb-4 text-base font-bold text-text-primary">
-            Affected Cargo
-          </h2>
-          {data.affectedShipments.length === 0 ? (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-              No active cargo is affected by this emergency.
-            </p>
-          ) : (
-            <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-              <table className="w-full min-w-[520px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                    <th className="pr-3 pb-3">Shipment</th>
-                    <th className="pr-3 pb-3">Affected Pallets</th>
-                    <th className="pb-3">Required Temp.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {data.affectedShipments.map((shipment) => (
-                    <tr key={shipment.shipmentId}>
-                      <td className="py-3.5 pr-3 font-semibold text-text-primary">{shipment.shipmentReference}</td>
-                      <td className="py-3.5 pr-3 text-slate-600">{shipment.affectedPallets}</td>
-                      <td className="py-3.5 text-slate-600">
-                        {formatTemperatureRange(shipment.requiredMinTemp, shipment.requiredMaxTemp)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
-        <section
-          className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
-          aria-labelledby="rescue-plan-history-title">
-          <h2 id="rescue-plan-history-title" className="mb-4 text-base font-bold text-text-primary">
-            Rescue Plans
-          </h2>
-          {data.rescuePlans.length === 0 ? (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-500">
-              No rescue plans yet. Generate a plan to find eligible rescue trucks.
-            </p>
-          ) : (
-            <div className="custom-scroll -mx-5 overflow-x-auto px-5">
-              <table className="w-full min-w-[680px] border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
-                    <th className="pr-3 pb-3">Plan</th>
-                    <th className="pr-3 pb-3">Status</th>
-                    <th className="pr-3 pb-3">Version</th>
-                    <th className="pr-3 pb-3">Planner</th>
-                    <th className="pr-3 pb-3">Coverage</th>
-                    <th className="pr-3 pb-3">Created</th>
-                    <th className="pb-3 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
-                  {data.rescuePlans.map((plan) => {
-                    const planStatus = rescuePlanStatusMeta[plan.status]
-                    return (
-                      <tr key={plan.rescuePlanId} className="transition-colors hover:bg-slate-50/80">
-                        <td className="py-3.5 pr-3 font-semibold text-text-primary">
-                          {formatShortId(plan.rescuePlanId)}
-                        </td>
-                        <td className="py-3.5 pr-3">
-                          <Badge label={planStatus.label} tone={planStatus.tone} />
-                        </td>
-                        <td className="py-3.5 pr-3 text-slate-600">v{plan.version}</td>
-                        <td className="py-3.5 pr-3 text-slate-600">{plan.plannerVersion}</td>
-                        <td className="py-3.5 pr-3">
-                          <Badge
-                            label={plan.complete ? 'Complete' : 'Incomplete'}
-                            tone={plan.complete ? 'success' : 'warning'}
-                          />
-                        </td>
-                        <td className="py-3.5 pr-3 text-slate-600">{formatDateTime(plan.createdAt)}</td>
-                        <td className="py-3.5 text-right">
-                          <Tooltip>
-                            <TooltipTrigger
-                              render={
-                                <LinkButton
-                                  href={`/rescue-plans/${plan.rescuePlanId}`}
-                                  variant="outline"
-                                  size="icon-sm"
-                                  aria-label={`View plan ${formatShortId(plan.rescuePlanId)}`}>
-                                  <Icon name="clipboard" size={15} strokeWidth={2} />
-                                </LinkButton>
-                              }
-                            />
-                            <TooltipContent>View plan</TooltipContent>
-                          </Tooltip>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        </div>
       </div>
     </MainLayout>
   )

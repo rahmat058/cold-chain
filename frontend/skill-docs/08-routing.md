@@ -24,7 +24,7 @@ Operations console routes map to component folders under `src/components/pages/o
 | `/dashboard`                   | Operations overview                       | `pages/operations/Dashboard`        | built  |
 | `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | built  |
 | `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | built  |
-| `/emergencies`                 | Emergency list + create                   | `pages/operations/Emergencies`      | built  |
+| `/emergencies`                 | Emergency list + create/edit              | `pages/operations/Emergencies`      | built  |
 | `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | built  |
 | `/rescue-plans`                | Rescue operations list                    | `pages/operations/RescuePlans`      | built  |
 | `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject       | `pages/operations/RescuePlanDetail` | built  |

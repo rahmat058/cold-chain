@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { CreateEmergencyPayload } from '@/services/emergencies'
+import type { CreateEmergencyPayload, Emergency, UpdateEmergencyPayload } from '@/services/emergencies'
 import type { EmergencyFormValues } from './Emergencies.Types'
 
 export const emergencyFormSchema: z.ZodType<EmergencyFormValues> = z.object({
@@ -23,6 +23,24 @@ export function toEmergencyPayload(values: EmergencyFormValues): CreateEmergency
     severity: values.severity,
     description: values.description.trim(),
     observedTemp: values.observedTemp.trim() === '' ? undefined : Number(values.observedTemp.trim()),
+  }
+}
+
+export function toEmergencyUpdatePayload(values: EmergencyFormValues): UpdateEmergencyPayload {
+  return {
+    severity: values.severity,
+    description: values.description.trim(),
+    observedTemp: values.observedTemp.trim() === '' ? null : Number(values.observedTemp.trim()),
+  }
+}
+
+export function emergencyToFormValues(emergency: Emergency): EmergencyFormValues {
+  return {
+    truckId: emergency.truckId,
+    type: emergency.type,
+    severity: emergency.severity,
+    description: emergency.description,
+    observedTemp: emergency.observedTemp === null ? '' : String(emergency.observedTemp),
   }
 }
 

@@ -29,6 +29,7 @@ describe('Swagger API documentation', () => {
     expect(res.body.openapi).toBe('3.0.3')
     expect(res.body.info.title).toBe('ColdChain Pro API')
     expect(res.body.paths['/api/bookings'].post).toBeDefined()
+    expect(res.body.paths['/api/emergencies/{emergencyId}'].patch).toBeDefined()
     expect(res.body.paths['/api/rescue-plans/{rescuePlanId}/approve'].post).toBeDefined()
   })
 

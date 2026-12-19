@@ -1,13 +1,13 @@
 import { act, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmergency, listEmergencies, type Emergency } from '@/services/emergencies'
+import { createEmergency, listEmergencies, updateEmergency, type Emergency } from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
 import { renderHookWithProviders } from '@/test/render'
 import { useEmergencies } from './useEmergencies'
 
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
-  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn() }
+  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn(), updateEmergency: vi.fn() }
 })
 
 vi.mock('@/services/trucks', async (importOriginal) => {
@@ -17,6 +17,7 @@ vi.mock('@/services/trucks', async (importOriginal) => {
 
 const mockedListEmergencies = vi.mocked(listEmergencies)
 const mockedCreateEmergency = vi.mocked(createEmergency)
+const mockedUpdateEmergency = vi.mocked(updateEmergency)
 const mockedListTrucks = vi.mocked(listTrucks)
 
 const sampleEmergency: Emergency = {
@@ -46,6 +47,11 @@ describe('useEmergencies', () => {
     vi.clearAllMocks()
     mockedListEmergencies.mockResolvedValue({ data: [sampleEmergency], meta: { page: 1, limit: 10, total: 1 } })
     mockedCreateEmergency.mockResolvedValue(sampleEmergency)
+    mockedUpdateEmergency.mockResolvedValue({
+      ...sampleEmergency,
+      rescuePlans: [],
+      description: 'Updated report notes',
+    })
     mockedListTrucks.mockResolvedValue({
       data: [
         {
@@ -94,6 +100,33 @@ describe('useEmergencies', () => {
     )
 
     await waitFor(() => expect(mockedCreateEmergency).toHaveBeenCalledOnce())
+    await waitFor(() => expect(result.current.isFormOpen).toBe(false))
+  })
+
+  it('updates an emergency in edit mode and closes the modal on success', async () => {
+    const { result } = renderHookWithProviders(() => useEmergencies())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    act(() => result.current.openEdit(sampleEmergency))
+    expect(result.current.isFormOpen).toBe(true)
+    expect(result.current.formMode).toBe('edit')
+    expect(result.current.editingEmergency?.id).toBe('emergency-1')
+
+    act(() =>
+      result.current.submitEmergency({
+        severity: 'CRITICAL',
+        description: 'Updated report notes',
+        observedTemp: -8.5,
+      }),
+    )
+
+    await waitFor(() =>
+      expect(mockedUpdateEmergency).toHaveBeenCalledWith('emergency-1', {
+        severity: 'CRITICAL',
+        description: 'Updated report notes',
+        observedTemp: -8.5,
+      }),
+    )
     await waitFor(() => expect(result.current.isFormOpen).toBe(false))
   })
 })

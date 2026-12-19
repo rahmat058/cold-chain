@@ -23,6 +23,12 @@ export interface CreateEmergencyPayload {
   observedTemp?: number
 }
 
+export interface UpdateEmergencyPayload {
+  severity?: Severity
+  description?: string
+  observedTemp?: number | null
+}
+
 export interface EmergencyQuery {
   status?: EmergencyStatus
   severity?: Severity

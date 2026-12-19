@@ -123,14 +123,14 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 1. Zod validation: `truckId` UUID, `type` (`COOLING_FAILURE | TEMPERATURE_BREACH`), `severity` (`LOW | MEDIUM | HIGH | CRITICAL`), `description` non-empty length-limited, `observedTemp` optional finite Celsius; truck must exist (`404`).
 2. Transaction: persist `Emergency` (`DETECTED`); apply truck status policy — `COOLING_FAILURE` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` uses explicit documented policy (flag approval); find active allocations on truck -> affected shipments and pallet quantities; write audit events; commit.
 3. Response includes emergency and `affectedShipments` (shipmentId, reference, affectedPallets, requiredMinTemp, requiredMaxTemp).
-4. Queries: `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and rescue plans.
+4. Queries: `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and rescue plans; `PATCH /api/emergencies/:emergencyId` updates editable report fields (`severity`, `description`, `observedTemp`, `null` clears reading) under a row lock with an `EMERGENCY_UPDATED` audit event — truck, type and status stay fixed.
 5. Hard rule: truck with unresolved cooling failure is never a rescue candidate.
 
 **Database:** `Emergency`, `Truck`, `BookingAllocation`, `Shipment`, `AuditLog`.
 
-**API endpoints:** `POST /api/emergencies`, `GET /api/emergencies`, `GET /api/emergencies/:emergencyId`.
+**API endpoints:** `POST /api/emergencies`, `GET /api/emergencies`, `GET /api/emergencies/:emergencyId`, `PATCH /api/emergencies/:emergencyId`.
 
-**Frontend:** Emergencies list with filters; create form (truck selector, type, severity, description, observedTemp), pending state, success shows affected cargo; emergency detail shows summary, affected shipments table, plan history, generate action; loading/empty/error states.
+**Frontend:** Emergencies list with filters; create form (truck selector, type, severity, description, observedTemp) and edit form (editable severity, observed temperature, description with truck/type read-only); pending state; success shows affected cargo; emergency detail shows report details, affected shipments, rescue planning panel and plan history; loading/empty/error states.
 
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` alerts/severity, tables, forms, emergency detail layout.
 

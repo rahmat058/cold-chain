@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, http } from '@/services/http'
-import { createEmergency, getEmergency, listEmergencies } from './emergencies.service'
+import { createEmergency, getEmergency, listEmergencies, updateEmergency } from './emergencies.service'
 import type { CreateEmergencyPayload, Emergency, EmergencyDetail } from './emergencies.types'
 
 vi.mock('@/services/http', async (importOriginal) => {
@@ -87,6 +87,18 @@ describe('emergencies.service', () => {
     expect(http.get).toHaveBeenCalledWith('/emergencies/emergency-1')
     expect(result.affectedShipments).toHaveLength(1)
     expect(result.rescuePlans[0]).toMatchObject({ rescuePlanId: 'plan-1', complete: true })
+  })
+
+  it('updates an emergency report through PATCH', async () => {
+    vi.mocked(http.patch).mockResolvedValue({ ...detail, severity: 'HIGH', observedTemp: -4.5 })
+    await expect(
+      updateEmergency('emergency-1', { severity: 'HIGH', description: 'Updated notes', observedTemp: -4.5 }),
+    ).resolves.toMatchObject({ severity: 'HIGH', observedTemp: -4.5 })
+    expect(http.patch).toHaveBeenCalledWith('/emergencies/emergency-1', {
+      severity: 'HIGH',
+      description: 'Updated notes',
+      observedTemp: -4.5,
+    })
   })
 
   it('propagates a typed error from the http layer', async () => {

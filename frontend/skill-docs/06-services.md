@@ -2,15 +2,15 @@
 
 Pages and components never call `http` or `axios` directly. They call their page `X.Services.ts` or a domain service under `src/services/<domain>/`.
 
-| Folder                 | Entry                                                               | Endpoints                                                                                                                             | Status |
-| ---------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| `services/http`        | `http.get/getWithMeta/post/patch`, axios client, `ApiError`         | base `/api` network boundary                                                                                                          | ready  |
-| `services/dashboard`   | `getOverview`                                                       | `GET /api/dashboard/overview` (Dashboard page also aggregates trucks, bookings, emergencies lists through their services)             | ready  |
-| `services/trucks`      | `listTrucks`, `getTruck`, `createTruck`, `updateTruck`              | `/api/trucks`, `/api/trucks/:truckId` (Trucks page + Emergency form truck picker)                                                     | ready  |
-| `services/bookings`    | `createBooking`, `listBookings`, `getBooking`, `cancelBooking`      | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel` (Bookings page; create sends `Idempotency-Key`)        | ready  |
-| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency`                | `/api/emergencies`, `/api/emergencies/:emergencyId` (Emergencies list/create + detail; RescuePlans page aggregates plan summaries)    | ready  |
-| `services/rescue`      | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan` | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject` | ready  |
-| `services/audit`       | `listAuditLogs`                                                     | `GET /api/audit-logs` (AuditLog page filters/pagination)                                                                              | ready  |
+| Folder                 | Entry                                                                   | Endpoints                                                                                                                               | Status |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `services/http`        | `http.get/getWithMeta/post/patch`, axios client, `ApiError`             | base `/api` network boundary                                                                                                            | ready  |
+| `services/dashboard`   | `getOverview`                                                           | `GET /api/dashboard/overview` (Dashboard page also aggregates trucks, bookings, emergencies lists through their services)               | ready  |
+| `services/trucks`      | `listTrucks`, `getTruck`, `createTruck`, `updateTruck`                  | `/api/trucks`, `/api/trucks/:truckId` (Trucks page + Emergency form truck picker)                                                       | ready  |
+| `services/bookings`    | `createBooking`, `listBookings`, `getBooking`, `cancelBooking`          | `/api/bookings`, `/api/bookings/:bookingId`, `/api/bookings/:bookingId/cancel` (Bookings page; create sends `Idempotency-Key`)          | ready  |
+| `services/emergencies` | `createEmergency`, `listEmergencies`, `getEmergency`, `updateEmergency` | `/api/emergencies`, `/api/emergencies/:emergencyId` (Emergencies list create/edit + detail; RescuePlans page aggregates plan summaries) | ready  |
+| `services/rescue`      | `generatePlan`, `listPlans`, `getPlan`, `approvePlan`, `rejectPlan`     | `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/approve`, `/reject`   | ready  |
+| `services/audit`       | `listAuditLogs`                                                         | `GET /api/audit-logs` (AuditLog page filters/pagination)                                                                                | ready  |
 
 ## Service boundary rules
 

@@ -16,6 +16,7 @@ import type {
   EmergencyListResult,
   EmergencyType,
   RescuePlanSummaryDto,
+  UpdateEmergencyInput,
 } from './emergencies.types.js'
 
 export const EMERGENCY_TRUCK_STATUS_POLICY: Record<EmergencyType, 'OUT_OF_SERVICE' | 'MAINTENANCE'> = {
@@ -222,4 +223,64 @@ export const getEmergency = async (emergencyId: string): Promise<EmergencyDetail
     ...base,
     rescuePlans: emergency.rescuePlans.map(parsePlanSummary),
   }
+}
+
+export const updateEmergency = async (
+  emergencyId: string,
+  input: UpdateEmergencyInput,
+): Promise<EmergencyDetailDto> => {
+  await prisma.$transaction(
+    async (tx) => {
+      const locked = await model.lockEmergencyRow(tx, emergencyId)
+      if (!locked) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+      const existing = await model.findEmergencyById(emergencyId, tx)
+      if (!existing) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+
+      const data: Prisma.EmergencyUpdateInput = {}
+      const from: Record<string, unknown> = {}
+      const to: Record<string, unknown> = {}
+
+      if (input.severity !== undefined && input.severity !== existing.severity) {
+        data.severity = input.severity
+        from.severity = existing.severity
+        to.severity = input.severity
+      }
+      if (input.description !== undefined && input.description !== existing.description) {
+        data.description = input.description
+        from.description = existing.description
+        to.description = input.description
+      }
+      if (input.observedTemp !== undefined) {
+        const currentTemp = toNumber(existing.observedTemp)
+        if (currentTemp !== input.observedTemp) {
+          data.observedTemp = input.observedTemp
+          from.observedTemp = currentTemp
+          to.observedTemp = input.observedTemp
+        }
+      }
+
+      if (Object.keys(to).length === 0) {
+        return
+      }
+
+      await model.updateEmergencyRecord(emergencyId, data, tx)
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'EMERGENCY_UPDATED',
+          entityType: 'EMERGENCY',
+          entityId: emergencyId,
+          metadata: { changedFields: Object.keys(to), from, to },
+        },
+        tx,
+      )
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
+
+  return getEmergency(emergencyId)
 }

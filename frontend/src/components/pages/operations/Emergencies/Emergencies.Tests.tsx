@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
-import { createEmergency, listEmergencies, type Emergency } from '@/services/emergencies'
+import { createEmergency, listEmergencies, updateEmergency, type Emergency } from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
 import { Emergencies } from './Emergencies.Layout'
 
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
-  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn() }
+  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn(), updateEmergency: vi.fn() }
 })
 
 vi.mock('@/services/trucks', async (importOriginal) => {
@@ -18,6 +18,7 @@ vi.mock('@/services/trucks', async (importOriginal) => {
 
 const mockedListEmergencies = vi.mocked(listEmergencies)
 const mockedCreateEmergency = vi.mocked(createEmergency)
+const mockedUpdateEmergency = vi.mocked(updateEmergency)
 const mockedListTrucks = vi.mocked(listTrucks)
 
 const sampleEmergency: Emergency = {
@@ -47,6 +48,11 @@ describe('Emergencies page', () => {
     vi.clearAllMocks()
     mockedListEmergencies.mockResolvedValue({ data: [sampleEmergency], meta: { page: 1, limit: 10, total: 1 } })
     mockedCreateEmergency.mockResolvedValue(sampleEmergency)
+    mockedUpdateEmergency.mockResolvedValue({
+      ...sampleEmergency,
+      rescuePlans: [],
+      description: 'Updated report notes',
+    })
     mockedListTrucks.mockResolvedValue({
       data: [
         {
@@ -74,6 +80,7 @@ describe('Emergencies page', () => {
     expect(screen.getAllByText('Pending approval').length).toBeGreaterThan(0)
     expect(screen.getByText('1 shipment · 8 pallets')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View details for TRUCK-001' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit emergency for TRUCK-001' })).toBeInTheDocument()
   })
 
   it('creates an emergency and shows affected cargo', async () => {
@@ -96,5 +103,26 @@ describe('Emergencies page', () => {
     expect(
       screen.getByText('Cooling failure · Critical severity · 1 affected shipment — SHIP-1001: 8 pallets.'),
     ).toBeInTheDocument()
+  })
+
+  it('edits an emergency from the row action', async () => {
+    renderWithProviders(<Emergencies />)
+    await screen.findByText('TRUCK-001')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit emergency for TRUCK-001' }))
+    expect(screen.getByRole('dialog', { name: 'Edit Emergency TRUCK-001' })).toBeInTheDocument()
+
+    const description = screen.getByLabelText('Description')
+    await userEvent.clear(description)
+    await userEvent.type(description, 'Updated report notes')
+    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() =>
+      expect(mockedUpdateEmergency).toHaveBeenCalledWith('emergency-1', {
+        severity: 'CRITICAL',
+        description: 'Updated report notes',
+        observedTemp: -8.5,
+      }),
+    )
+    expect(await screen.findByText('Emergency updated')).toBeInTheDocument()
   })
 })

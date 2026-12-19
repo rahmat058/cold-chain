@@ -108,6 +108,19 @@ export const updateEmergencyStatusIfCurrent = (
     data: { status },
   })
 
+export const lockEmergencyRow = async (tx: Prisma.TransactionClient, emergencyId: string): Promise<boolean> => {
+  const rows = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Emergency" WHERE "id" = ${emergencyId}::uuid FOR UPDATE
+  `
+  return rows.length > 0
+}
+
+export const updateEmergencyRecord = (
+  emergencyId: string,
+  data: Prisma.EmergencyUpdateInput,
+  client: DatabaseClient = prisma,
+) => client.emergency.update({ where: { id: emergencyId }, data, include: { truck: true } })
+
 export const findRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
   client.rescueAllocation.findMany({
     where: { rescuePlan: { emergencyId } },

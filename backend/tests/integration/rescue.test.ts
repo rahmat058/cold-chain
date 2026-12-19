@@ -122,6 +122,51 @@ describe('emergency and rescue integration', () => {
     expect(updated.status).toBe('MAINTENANCE')
   })
 
+  it('updates editable emergency report fields and audits the change', async () => {
+    const { affected } = await setupRescueScenario()
+    const created = await createEmergency(affected.id)
+    const emergencyId = created.body.data.id as string
+
+    const update = await request(app).patch(`/api/emergencies/${emergencyId}`).send({
+      severity: 'LOW',
+      description: 'Cooling restored temporarily; monitoring closely.',
+      observedTemp: null,
+    })
+    expect(update.status).toBe(200)
+    expect(update.body.data).toMatchObject({
+      id: emergencyId,
+      truckId: affected.id,
+      type: 'COOLING_FAILURE',
+      severity: 'LOW',
+      status: 'DETECTED',
+      description: 'Cooling restored temporarily; monitoring closely.',
+      observedTemp: null,
+    })
+    expect(update.body.data.affectedShipments).toHaveLength(1)
+
+    const audit = await prisma.auditLog.findMany({ where: { action: 'EMERGENCY_UPDATED', entityId: emergencyId } })
+    expect(audit).toHaveLength(1)
+    expect(audit[0]?.metadata).toMatchObject({
+      changedFields: expect.arrayContaining(['severity', 'description', 'observedTemp']),
+      from: { severity: 'CRITICAL', observedTemp: -5 },
+      to: { severity: 'LOW', observedTemp: null },
+    })
+
+    const empty = await request(app).patch(`/api/emergencies/${emergencyId}`).send({})
+    expect(empty.status).toBe(400)
+    expect(empty.body.error.code).toBe('VALIDATION_ERROR')
+
+    const unknownField = await request(app).patch(`/api/emergencies/${emergencyId}`).send({ status: 'COMPLETED' })
+    expect(unknownField.status).toBe(400)
+    expect(unknownField.body.error.code).toBe('VALIDATION_ERROR')
+
+    const missing = await request(app)
+      .patch('/api/emergencies/00000000-0000-4000-8000-000000000000')
+      .send({ severity: 'HIGH' })
+    expect(missing.status).toBe(404)
+    expect(missing.body.error.code).toBe('NOT_FOUND')
+  })
+
   it('generates a deterministic plan with eligible candidates, rejected reasons and limitations', async () => {
     const { affected, cargo, rescue, chilled, otherRoute, maintenance, outOfService, full } =
       await setupRescueScenario()

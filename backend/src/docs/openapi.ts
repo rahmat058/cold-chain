@@ -555,6 +555,46 @@ export const openApiDocument = {
           '500': { $ref: '#/components/responses/InternalError' },
         },
       },
+      patch: {
+        tags: ['Emergencies'],
+        summary: 'Update an emergency report',
+        description:
+          'Updates the editable report fields (severity, description, observedTemp) under a row lock and records an audit event. Truck, type and status cannot be changed.',
+        operationId: 'updateEmergency',
+        parameters: [{ $ref: '#/components/parameters/EmergencyIdPath' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpdateEmergencyRequest' },
+              example: {
+                severity: 'HIGH',
+                description: 'Cooling unit stopped responding; temperature rising.',
+                observedTemp: -4.5,
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Emergency updated with affected cargo and associated rescue plans.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: {
+                    data: { $ref: '#/components/schemas/EmergencyDetail' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
     },
     '/api/emergencies/{emergencyId}/plan': {
       post: {
@@ -1394,6 +1434,16 @@ export const openApiDocument = {
           severity: { $ref: '#/components/schemas/Severity' },
           description: { type: 'string', minLength: 1, maxLength: 1000 },
           observedTemp: { type: 'number' },
+        },
+      },
+      UpdateEmergencyRequest: {
+        type: 'object',
+        additionalProperties: false,
+        minProperties: 1,
+        properties: {
+          severity: { $ref: '#/components/schemas/Severity' },
+          description: { type: 'string', minLength: 1, maxLength: 1000 },
+          observedTemp: { type: 'number', nullable: true },
         },
       },
       AffectedShipment: {

@@ -3,9 +3,9 @@
 import { useEffect } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Input, Select, Textarea } from '@/components/atoms'
+import { Button, Icon, Input, Select, Textarea } from '@/components/atoms'
 import { FormField } from '@/components/molecules'
-import { emergencyFormSchema, emptyEmergencyForm, toEmergencyPayload } from '../Emergencies.Services'
+import { emergencyFormSchema, toEmergencyPayload, toEmergencyUpdatePayload } from '../Emergencies.Services'
 import type { EmergencyFormProps, EmergencyFormValues } from '../Emergencies.Types'
 
 const typeOptions = [
@@ -20,7 +20,16 @@ const severityOptions = [
   { value: 'CRITICAL', label: 'Critical' },
 ]
 
-export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit }: EmergencyFormProps) {
+export function EmergencyForm({
+  mode,
+  trucks,
+  truckNumber,
+  initialValues,
+  pending,
+  serverError,
+  onCancel,
+  onSubmit,
+}: EmergencyFormProps) {
   const {
     register,
     control,
@@ -30,72 +39,99 @@ export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit
     formState: { errors },
   } = useForm<EmergencyFormValues>({
     resolver: zodResolver(emergencyFormSchema),
-    defaultValues: {
-      ...emptyEmergencyForm(),
-      truckId: trucks[0]?.id ?? '',
-    },
+    defaultValues: initialValues,
     mode: 'onSubmit',
   })
 
   useEffect(() => {
-    if (getValues('truckId') === '' && trucks[0]) {
+    if (mode === 'create' && getValues('truckId') === '' && trucks[0]) {
       setValue('truckId', trucks[0].id, { shouldValidate: true })
     }
-  }, [trucks, getValues, setValue])
+  }, [mode, trucks, getValues, setValue])
 
   const truckOptions = trucks.map((truck) => ({
     value: truck.id,
     label: `${truck.truckNumber} · ${truck.status}`,
   }))
+  const typeLabel = typeOptions.find((option) => option.value === initialValues.type)?.label ?? initialValues.type
+  const isEdit = mode === 'edit'
 
   return (
-    <form onSubmit={handleSubmit((values) => onSubmit(toEmergencyPayload(values)))} className="space-y-5" noValidate>
+    <form
+      onSubmit={handleSubmit((values) =>
+        onSubmit(isEdit ? toEmergencyUpdatePayload(values) : toEmergencyPayload(values)),
+      )}
+      className="space-y-5"
+      noValidate>
       {serverError ? (
         <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
           {serverError}
         </p>
       ) : null}
 
+      {isEdit ? (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <input type="hidden" {...register('truckId')} />
+          <input type="hidden" {...register('type')} />
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">Truck</p>
+            <p className="mt-1 mb-0 flex items-center gap-1.5 text-sm font-semibold text-text-primary">
+              <Icon name="truck" size={15} strokeWidth={2} className="text-brand-500" />
+              {truckNumber ?? '—'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3">
+            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">Emergency type</p>
+            <p className="mt-1 mb-0 flex items-center gap-1.5 text-sm font-semibold text-text-primary">
+              <Icon name="alert-triangle" size={15} strokeWidth={2} className="text-amber-500" />
+              {typeLabel}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <FormField
+            label="Truck"
+            htmlFor="emergency-truck"
+            error={errors.truckId?.message}
+            hint="Cooling failure sets the truck out of service.">
+            <Controller
+              control={control}
+              name="truckId"
+              render={({ field }) => (
+                <Select
+                  id="emergency-truck"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={truckOptions}
+                  placeholder={trucks.length === 0 ? 'No trucks available' : 'Select a truck'}
+                  invalid={Boolean(errors.truckId)}
+                  disabled={trucks.length === 0 || pending}
+                />
+              )}
+            />
+          </FormField>
+
+          <FormField label="Emergency type" htmlFor="emergency-type" error={errors.type?.message}>
+            <Controller
+              control={control}
+              name="type"
+              render={({ field }) => (
+                <Select
+                  id="emergency-type"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={typeOptions}
+                  invalid={Boolean(errors.type)}
+                  disabled={pending}
+                />
+              )}
+            />
+          </FormField>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <FormField
-          label="Truck"
-          htmlFor="emergency-truck"
-          error={errors.truckId?.message}
-          hint="Cooling failure sets the truck out of service.">
-          <Controller
-            control={control}
-            name="truckId"
-            render={({ field }) => (
-              <Select
-                id="emergency-truck"
-                value={field.value}
-                onValueChange={field.onChange}
-                options={truckOptions}
-                placeholder={trucks.length === 0 ? 'No trucks available' : 'Select a truck'}
-                invalid={Boolean(errors.truckId)}
-                disabled={trucks.length === 0 || pending}
-              />
-            )}
-          />
-        </FormField>
-
-        <FormField label="Emergency type" htmlFor="emergency-type" error={errors.type?.message}>
-          <Controller
-            control={control}
-            name="type"
-            render={({ field }) => (
-              <Select
-                id="emergency-type"
-                value={field.value}
-                onValueChange={field.onChange}
-                options={typeOptions}
-                invalid={Boolean(errors.type)}
-                disabled={pending}
-              />
-            )}
-          />
-        </FormField>
-
         <FormField label="Severity" htmlFor="emergency-severity" error={errors.severity?.message}>
           <Controller
             control={control}
@@ -117,7 +153,7 @@ export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit
           label="Observed temperature (°C)"
           htmlFor="emergency-temp"
           error={errors.observedTemp?.message}
-          hint="Optional">
+          hint="Optional — clear the field to remove the reading.">
           <Input
             id="emergency-temp"
             type="number"
@@ -145,8 +181,8 @@ export function EmergencyForm({ trucks, pending, serverError, onCancel, onSubmit
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
-        <Button type="submit" disabled={pending || trucks.length === 0}>
-          {pending ? 'Reporting…' : 'Create Emergency'}
+        <Button type="submit" disabled={pending || (mode === 'create' && trucks.length === 0)}>
+          {pending ? (isEdit ? 'Saving…' : 'Reporting…') : isEdit ? 'Save Changes' : 'Create Emergency'}
         </Button>
         <Button type="button" variant="destructive" onClick={onCancel} disabled={pending}>
           Cancel

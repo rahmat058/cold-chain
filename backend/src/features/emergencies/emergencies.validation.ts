@@ -24,6 +24,15 @@ export const createEmergencySchema = z
   })
   .strict()
 
+export const updateEmergencySchema = z
+  .object({
+    severity: severitySchema.optional(),
+    description: z.string().trim().min(1).max(1000).optional(),
+    observedTemp: z.number().finite().nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, { message: 'At least one field must be provided.' })
+
 export const listEmergenciesQuerySchema = z
   .object({
     status: emergencyStatusSchema.optional(),
