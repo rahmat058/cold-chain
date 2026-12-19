@@ -6,6 +6,7 @@ import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import {
   createTruck,
   listTrucks,
@@ -97,9 +98,11 @@ export function Trucks() {
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [editingTruck, setEditingTruck] = useState<Truck | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const debouncedSearch = useDebouncedValue(search, 300)
+  const searchTerm = debouncedSearch.trim()
 
   const query = {
-    search: search.trim() === '' ? undefined : search.trim(),
+    search: searchTerm === '' ? undefined : searchTerm,
     status: statusFilter === '' ? undefined : statusFilter,
     page,
     limit: PAGE_LIMIT,
@@ -229,22 +232,24 @@ export function Trucks() {
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !isPending && (!data || data.data.length === 0) ? (
-            <StateBlock
-              kind="empty"
-              title="No trucks found"
-              description={
-                search || statusFilter
-                  ? 'Try different filters or add a new truck.'
-                  : 'Add the first truck to start planning capacity.'
-              }
-            />
           ) : (
             <DataTable
               columns={columns}
               data={data?.data ?? []}
               isLoading={isPending}
               loadingLabel="Loading trucks…"
+              emptyState={
+                <StateBlock
+                  kind="empty"
+                  icon="truck"
+                  title="No trucks found"
+                  description={
+                    search || statusFilter
+                      ? 'Try different filters or add a new truck.'
+                      : 'Add the first truck to start planning capacity.'
+                  }
+                />
+              }
               getRowId={(truck) => truck.id}
               ariaLabel="Fleet"
               total={data?.meta.total ?? 0}

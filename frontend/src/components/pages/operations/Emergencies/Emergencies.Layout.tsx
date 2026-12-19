@@ -296,22 +296,24 @@ export function Emergencies() {
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !isPending && (!data || data.data.length === 0) ? (
-            <StateBlock
-              kind="empty"
-              title="No emergencies found"
-              description={
-                statusFilter || severityFilter || typeFilter
-                  ? 'Try different filters.'
-                  : 'Report an emergency when a truck loses cooling.'
-              }
-            />
           ) : (
             <DataTable
               columns={columns}
               data={data?.data ?? []}
               isLoading={isPending}
               loadingLabel="Loading emergencies…"
+              emptyState={
+                <StateBlock
+                  kind="empty"
+                  icon="alert-triangle"
+                  title="No emergencies found"
+                  description={
+                    statusFilter || severityFilter || typeFilter
+                      ? 'Try different filters.'
+                      : 'Report an emergency when a truck loses cooling.'
+                  }
+                />
+              }
               getRowId={(emergency) => emergency.id}
               ariaLabel="Emergencies"
               total={data?.meta.total ?? 0}

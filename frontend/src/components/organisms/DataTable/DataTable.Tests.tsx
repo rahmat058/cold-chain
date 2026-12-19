@@ -123,6 +123,28 @@ describe('DataTable', () => {
     expect(container.querySelectorAll('tbody [data-slot="skeleton"]')).toHaveLength(9)
   })
 
+  it('renders the empty state while keeping the toolbar visible', () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={[]}
+        emptyState={<p>Nothing found</p>}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={0}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+        search={{ value: '', onChange: vi.fn(), placeholder: 'Search rows' }}
+      />,
+    )
+
+    expect(screen.getByText('Nothing found')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Search rows')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('drives server pagination through the pagination controls', async () => {
     const onPageChange = vi.fn()
     render(

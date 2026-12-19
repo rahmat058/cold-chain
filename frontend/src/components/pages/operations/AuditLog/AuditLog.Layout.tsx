@@ -193,18 +193,20 @@ export function AuditLog() {
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !isPending && (!data || data.data.length === 0) ? (
-            <StateBlock
-              kind="empty"
-              title="No audit events found"
-              description="Adjust the filters or perform an operation to create audit events."
-            />
           ) : (
             <DataTable
               columns={auditColumns}
               data={data?.data ?? []}
               isLoading={isPending}
               loadingLabel="Loading audit logs…"
+              emptyState={
+                <StateBlock
+                  kind="empty"
+                  icon="reports"
+                  title="No audit events found"
+                  description="Adjust the filters or perform an operation to create audit events."
+                />
+              }
               getRowId={(entry) => entry.id}
               ariaLabel="Audit log entries"
               total={data?.meta.total ?? 0}

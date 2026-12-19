@@ -53,6 +53,14 @@ describe('Trucks page', () => {
     expect(within(row).getByText('2 available')).toBeInTheDocument()
   })
 
+  it('shows the empty state with the search controls still visible', async () => {
+    mockedListTrucks.mockResolvedValueOnce({ data: [], meta: { page: 1, limit: 10, total: 0 } })
+    const { container } = renderWithProviders(<Trucks />)
+    expect(await screen.findByText('No trucks found')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('Truck number, origin or destination')).toBeInTheDocument()
+    expect(container.querySelector('[data-slot="empty"]')).not.toBeNull()
+  })
+
   it('shows an error state with retry', async () => {
     mockedListTrucks.mockRejectedValueOnce(new Error('Trucks unavailable'))
     renderWithProviders(<Trucks />)

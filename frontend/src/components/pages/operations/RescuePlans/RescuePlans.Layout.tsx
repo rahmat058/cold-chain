@@ -137,18 +137,20 @@ export function RescuePlans() {
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !isPending && plans.length === 0 ? (
-            <StateBlock
-              kind="empty"
-              title="No rescue plans found"
-              description="Open an emergency and generate a rescue plan to see it here."
-            />
           ) : (
             <DataTable
               columns={rescuePlanColumns}
               data={pagePlans}
               isLoading={isPending}
               loadingLabel="Loading rescue plans…"
+              emptyState={
+                <StateBlock
+                  kind="empty"
+                  icon="shield-plus"
+                  title="No rescue plans found"
+                  description="Open an emergency and generate a rescue plan to see it here."
+                />
+              }
               getRowId={(plan) => plan.rescuePlanId}
               ariaLabel="Rescue plans"
               total={plans.length}

@@ -6,6 +6,7 @@ import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
+import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import {
   cancelBooking,
   createBooking,
@@ -113,10 +114,12 @@ export function Bookings() {
   const [creation, setCreation] = useState<BookingCreation | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
+  const debouncedReferenceFilter = useDebouncedValue(referenceFilter, 300)
+  const referenceTerm = debouncedReferenceFilter.trim()
 
   const query = {
     status: statusFilter === '' ? undefined : statusFilter,
-    shipmentReference: referenceFilter.trim() === '' ? undefined : referenceFilter.trim(),
+    shipmentReference: referenceTerm === '' ? undefined : referenceTerm,
     page,
     limit: PAGE_LIMIT,
   }
@@ -312,22 +315,24 @@ export function Bookings() {
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !isPending && (!data || data.data.length === 0) ? (
-            <StateBlock
-              kind="empty"
-              title="No bookings found"
-              description={
-                referenceFilter || statusFilter
-                  ? 'Try different filters.'
-                  : 'Create the first booking to allocate cargo.'
-              }
-            />
           ) : (
             <DataTable
               columns={columns}
               data={data?.data ?? []}
               isLoading={isPending}
               loadingLabel="Loading bookings…"
+              emptyState={
+                <StateBlock
+                  kind="empty"
+                  icon="box"
+                  title="No bookings found"
+                  description={
+                    referenceFilter || statusFilter
+                      ? 'Try different filters.'
+                      : 'Create the first booking to allocate cargo.'
+                  }
+                />
+              }
               getRowId={(booking) => booking.bookingId}
               ariaLabel="Bookings"
               total={data?.meta.total ?? 0}

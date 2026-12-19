@@ -30,6 +30,7 @@ export interface DataTableProps<TData extends RowData> {
   itemLabel: string
   isLoading?: boolean
   loadingLabel?: string
+  emptyState?: ReactNode
   enableRowSelection?: boolean
   search?: DataTableSearchConfig
   toolbar?: ReactNode

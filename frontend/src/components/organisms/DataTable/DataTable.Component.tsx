@@ -87,6 +87,7 @@ export function DataTable<TData extends RowData>({
   itemLabel,
   isLoading = false,
   loadingLabel,
+  emptyState,
   enableRowSelection = true,
   search,
   toolbar,
@@ -114,6 +115,7 @@ export function DataTable<TData extends RowData>({
   const pageItems = getPageItems(page, totalPages)
   const skeletonRowCount = Math.min(Math.max(pageSize, 1), 10)
   const skeletonHeaders = headerGroups[0]?.headers ?? []
+  const showEmptyState = !isLoading && rows.length === 0 && emptyState !== undefined
 
   return (
     <div className="space-y-3" aria-busy={isLoading || undefined}>
@@ -163,112 +165,116 @@ export function DataTable<TData extends RowData>({
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
-        <Table aria-label={ariaLabel} className={minWidthClassName}>
-          <TableHeader className="[&_tr]:border-border">
-            {headerGroups.map((headerGroup) => (
-              <TableRow key={headerGroup.id} className="border-border hover:bg-transparent">
-                {headerGroup.headers.map((header) => {
-                  const meta = header.column.columnDef.meta
-                  const sortDirection = header.column.getIsSorted()
-                  const canSort = header.column.getCanSort() && header.column.id !== 'select'
-                  const align = alignClass(meta?.align)
-                  return (
-                    <TableHead
-                      key={header.id}
-                      aria-sort={
-                        sortDirection === 'asc'
-                          ? 'ascending'
-                          : sortDirection === 'desc'
-                            ? 'descending'
-                            : canSort
-                              ? 'none'
-                              : undefined
-                      }
-                      className={cn(
-                        'h-11 px-4 py-2.5 text-xs font-medium tracking-normal text-text-secondary normal-case',
-                        align,
-                        meta?.headerClassName,
-                      )}>
-                      {header.isPlaceholder ? null : canSort ? (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          className={cn(
-                            'h-8 gap-1.5 px-2 text-xs font-medium tracking-normal text-text-secondary normal-case hover:bg-surface-subtle hover:text-text-primary',
-                            meta?.align !== 'right' && '-ml-2',
-                            meta?.align === 'right' && '-mr-2',
-                          )}
-                          onClick={header.column.getToggleSortingHandler()}>
-                          <table.FlexRender header={header} />
-                          <Icon
-                            name={
-                              sortDirection === 'asc'
-                                ? 'arrow-up'
-                                : sortDirection === 'desc'
-                                  ? 'arrow-down'
-                                  : 'arrow-up-down'
-                            }
-                            size={13}
-                            strokeWidth={2}
-                            className={sortDirection ? 'text-brand-600' : 'text-text-muted'}
-                          />
-                        </Button>
-                      ) : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </TableHead>
-                  )
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody className="divide-border text-sm">
-            {isLoading
-              ? Array.from({ length: skeletonRowCount }, (_, rowIndex) => (
-                  <TableRow key={`skeleton-row-${rowIndex}`} className="border-border hover:bg-transparent">
-                    {skeletonHeaders.map((header, columnIndex) => {
-                      const meta = header.column.columnDef.meta
-                      const align = meta?.align
-                      return (
-                        <TableCell
-                          key={`skeleton-cell-${header.id}`}
-                          className={cn('py-3.5', alignClass(align), meta?.cellClassName)}>
-                          <Skeleton
-                            className={cn(
-                              skeletonCellWidthClass(header.column.id, columnIndex),
-                              align === 'right' && 'ml-auto',
-                              align === 'center' && 'mx-auto',
-                            )}
-                          />
-                        </TableCell>
-                      )
-                    })}
-                  </TableRow>
-                ))
-              : rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() ? 'selected' : undefined}
-                    className="border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70">
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell
-                        key={cell.id}
+      {showEmptyState ? (
+        emptyState
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-card">
+          <Table aria-label={ariaLabel} className={minWidthClassName}>
+            <TableHeader className="[&_tr]:border-border">
+              {headerGroups.map((headerGroup) => (
+                <TableRow key={headerGroup.id} className="border-border hover:bg-transparent">
+                  {headerGroup.headers.map((header) => {
+                    const meta = header.column.columnDef.meta
+                    const sortDirection = header.column.getIsSorted()
+                    const canSort = header.column.getCanSort() && header.column.id !== 'select'
+                    const align = alignClass(meta?.align)
+                    return (
+                      <TableHead
+                        key={header.id}
+                        aria-sort={
+                          sortDirection === 'asc'
+                            ? 'ascending'
+                            : sortDirection === 'desc'
+                              ? 'descending'
+                              : canSort
+                                ? 'none'
+                                : undefined
+                        }
                         className={cn(
-                          'py-3.5',
-                          alignClass(cell.column.columnDef.meta?.align),
-                          cell.column.columnDef.meta?.cellClassName,
+                          'h-11 px-4 py-2.5 text-xs font-medium tracking-normal text-text-secondary normal-case',
+                          align,
+                          meta?.headerClassName,
                         )}>
-                        <table.FlexRender cell={cell} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-          </TableBody>
-        </Table>
-      </div>
+                        {header.isPlaceholder ? null : canSort ? (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className={cn(
+                              'h-8 gap-1.5 px-2 text-xs font-medium tracking-normal text-text-secondary normal-case hover:bg-surface-subtle hover:text-text-primary',
+                              meta?.align !== 'right' && '-ml-2',
+                              meta?.align === 'right' && '-mr-2',
+                            )}
+                            onClick={header.column.getToggleSortingHandler()}>
+                            <table.FlexRender header={header} />
+                            <Icon
+                              name={
+                                sortDirection === 'asc'
+                                  ? 'arrow-up'
+                                  : sortDirection === 'desc'
+                                    ? 'arrow-down'
+                                    : 'arrow-up-down'
+                              }
+                              size={13}
+                              strokeWidth={2}
+                              className={sortDirection ? 'text-brand-600' : 'text-text-muted'}
+                            />
+                          </Button>
+                        ) : (
+                          <table.FlexRender header={header} />
+                        )}
+                      </TableHead>
+                    )
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody className="divide-border text-sm">
+              {isLoading
+                ? Array.from({ length: skeletonRowCount }, (_, rowIndex) => (
+                    <TableRow key={`skeleton-row-${rowIndex}`} className="border-border hover:bg-transparent">
+                      {skeletonHeaders.map((header, columnIndex) => {
+                        const meta = header.column.columnDef.meta
+                        const align = meta?.align
+                        return (
+                          <TableCell
+                            key={`skeleton-cell-${header.id}`}
+                            className={cn('py-3.5', alignClass(align), meta?.cellClassName)}>
+                            <Skeleton
+                              className={cn(
+                                skeletonCellWidthClass(header.column.id, columnIndex),
+                                align === 'right' && 'ml-auto',
+                                align === 'center' && 'mx-auto',
+                              )}
+                            />
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))
+                : rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() ? 'selected' : undefined}
+                      className="border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70">
+                      {row.getVisibleCells().map((cell) => (
+                        <TableCell
+                          key={cell.id}
+                          className={cn(
+                            'py-3.5',
+                            alignClass(cell.column.columnDef.meta?.align),
+                            cell.column.columnDef.meta?.cellClassName,
+                          )}>
+                          <table.FlexRender cell={cell} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
-      {isLoading ? (
+      {showEmptyState ? null : isLoading ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Skeleton className="h-4 w-40" />
           <div className="flex items-center gap-1.5">
