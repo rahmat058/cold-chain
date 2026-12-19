@@ -75,3 +75,6 @@
 
 - `685e6e93b9962f5f303fa8bd130dbc0c5dd9e7d9` (2026-12-19) Kazi Rahamatullah — fixed: toast notification after truck added successfully
 - `638e0c1616b27384391c88cfcb2be02ff4645867` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `63e69e46c28b75222c279347706211c56ad571f1` (2026-12-19) Kazi Rahamatullah — added: emergency notification toast
+- `a2ffebd3691cda30bcfa17cb0e3f7fce5c36a7fb` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
