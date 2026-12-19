@@ -37,7 +37,7 @@ export function TooltipContent({
           data-slot="tooltip-content"
           data-side={side}
           className={cn(
-            'z-[60] inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-navy-900 px-3 py-1.5 text-xs text-white shadow-popover outline-none',
+            'relative z-[60] inline-flex w-fit max-w-xs items-center gap-1.5 rounded-md bg-navy-900 px-3 py-2 text-xs leading-4 text-white shadow-popover outline-none',
             'origin-(--transform-origin) duration-150 fade-in-0 fade-out-0 zoom-in-95 zoom-out-95 data-[ending-style]:animate-out data-[starting-style]:animate-in motion-reduce:animate-none',
             'data-[side=bottom]:slide-in-from-top-2 data-[side=bottom]:slide-out-to-top-2',
             'data-[side=left]:slide-in-from-right-2 data-[side=left]:slide-out-to-right-2',
@@ -47,7 +47,13 @@ export function TooltipContent({
           )}
           {...props}>
           {children}
-          <TooltipPrimitive.Arrow className="z-[60] size-2.5 translate-y-[calc(-50%-2px)] rotate-45 rounded-[2px] bg-navy-900 fill-navy-900" />
+          <TooltipPrimitive.Arrow
+            data-side={side}
+            className={cn(
+              'z-[60] size-2.5 rotate-45 rounded-[2px] bg-navy-900 fill-navy-900',
+              'data-[side=bottom]:-top-[5px] data-[side=left]:-right-[5px] data-[side=right]:-left-[5px] data-[side=top]:-bottom-[5px]',
+            )}
+          />
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>

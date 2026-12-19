@@ -34,9 +34,12 @@ describe('Rescue plans page', () => {
     expect(await screen.findByText('b1111111')).toBeInTheDocument()
     expect(screen.getByText('TRUCK-001')).toBeInTheDocument()
     expect(screen.getByText('Complete')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'View Plan' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'View plan b1111111' })).toHaveAttribute(
       'href',
       '/rescue-plans/b1111111-1111-4111-8111-111111111111',
     )
+    const emergencyLink = screen.getByRole('link', { name: 'View emergency for TRUCK-001' })
+    expect(emergencyLink).toHaveAttribute('href', '/emergencies/a1111111-1111-4111-8111-111111111111')
+    expect(emergencyLink).toHaveClass('text-amber-600')
   })
 })

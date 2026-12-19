@@ -73,7 +73,7 @@ describe('Emergency detail page', () => {
     expect(await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })).toBeInTheDocument()
     expect(screen.getByText('SHIP-1001')).toBeInTheDocument()
     expect(screen.getAllByText('8').length).toBeGreaterThan(0)
-    expect(screen.getByRole('link', { name: 'View Plan' })).toHaveAttribute('href', '/rescue-plans/plan-1')
+    expect(screen.getByRole('link', { name: 'View plan plan-1' })).toHaveAttribute('href', '/rescue-plans/plan-1')
   })
 
   it('generates a rescue plan from the emergency', async () => {

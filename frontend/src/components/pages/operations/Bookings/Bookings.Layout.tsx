@@ -2,7 +2,16 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
+import {
+  Badge,
+  Button,
+  Icon,
+  Select,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  type BadgeTone,
+} from '@/components/atoms'
 import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
@@ -198,31 +207,60 @@ export function Bookings() {
         if (isConfirming) {
           return (
             <div className="flex flex-wrap items-center justify-end gap-2">
-              <Button
-                variant="destructive"
-                size="sm"
-                disabled={cancelMutation.isPending}
-                onClick={() => cancelMutation.mutate(booking.bookingId)}>
-                {cancelMutation.isPending ? 'Cancelling…' : 'Confirm cancel'}
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={cancelMutation.isPending}
-                onClick={() => setConfirmCancelId(null)}>
-                Keep
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="destructive"
+                      size="icon-sm"
+                      aria-label="Confirm cancel"
+                      disabled={cancelMutation.isPending}
+                      onClick={() => cancelMutation.mutate(booking.bookingId)}
+                    />
+                  }>
+                  <Icon
+                    name={cancelMutation.isPending ? 'loader' : 'check'}
+                    size={15}
+                    strokeWidth={2}
+                    className={cancelMutation.isPending ? 'animate-spin' : undefined}
+                  />
+                </TooltipTrigger>
+                <TooltipContent>Confirm cancellation</TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="secondary"
+                      size="icon-sm"
+                      aria-label="Keep booking"
+                      disabled={cancelMutation.isPending}
+                      onClick={() => setConfirmCancelId(null)}
+                    />
+                  }>
+                  <Icon name="x" size={15} strokeWidth={2} />
+                </TooltipTrigger>
+                <TooltipContent>Keep booking</TooltipContent>
+              </Tooltip>
             </div>
           )
         }
         return (
-          <Button
-            variant="destructive"
-            size="sm"
-            disabled={cancelMutation.isPending}
-            onClick={() => setConfirmCancelId(booking.bookingId)}>
-            Cancel
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="destructive"
+                  size="icon-sm"
+                  aria-label={`Cancel booking ${booking.shipment.reference}`}
+                  disabled={cancelMutation.isPending}
+                  onClick={() => setConfirmCancelId(booking.bookingId)}
+                />
+              }>
+              <Icon name="x" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Cancel booking</TooltipContent>
+          </Tooltip>
         )
       },
     },

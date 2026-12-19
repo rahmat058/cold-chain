@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon } from '@/components/atoms'
+import { Badge, Button, Icon, LinkButton, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { MainLayout } from '@/components/templates'
 import { getEmergency } from '@/services/emergencies'
@@ -224,11 +224,20 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
                         </td>
                         <td className="py-3.5 pr-3 text-slate-600">{formatDateTime(plan.createdAt)}</td>
                         <td className="py-3.5 text-right">
-                          <Link
-                            href={`/rescue-plans/${plan.rescuePlanId}`}
-                            className="inline-flex items-center justify-center rounded-lg border border-brand-600/40 bg-white/90 px-3 py-1.5 text-xs font-semibold text-brand-600 transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                            View Plan
-                          </Link>
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <LinkButton
+                                  href={`/rescue-plans/${plan.rescuePlanId}`}
+                                  variant="outline"
+                                  size="icon-sm"
+                                  aria-label={`View plan ${formatShortId(plan.rescuePlanId)}`}>
+                                  <Icon name="clipboard" size={15} strokeWidth={2} />
+                                </LinkButton>
+                              }
+                            />
+                            <TooltipContent>View plan</TooltipContent>
+                          </Tooltip>
                         </td>
                       </tr>
                     )

@@ -73,7 +73,7 @@ describe('Bookings page', () => {
     expect(row).not.toBeNull()
     if (!row) return
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Cancel' }))
+    await userEvent.click(within(row).getByRole('button', { name: 'Cancel booking SHIP-1001' }))
     await userEvent.click(within(row).getByRole('button', { name: 'Confirm cancel' }))
     expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1')
     expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()

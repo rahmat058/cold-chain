@@ -51,6 +51,15 @@ describe('Trucks page', () => {
     expect(within(row).getByText('Dhaka → Chattogram')).toBeInTheDocument()
     expect(within(row).getByText(/8\/10/)).toBeInTheDocument()
     expect(within(row).getByText('2 available')).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Edit TRUCK-001' })).toBeInTheDocument()
+  })
+
+  it('shows a tooltip when hovering an action icon', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.hover(screen.getByRole('button', { name: 'Edit TRUCK-001' }))
+    expect(await screen.findByText('Edit truck')).toBeInTheDocument()
   })
 
   it('shows the empty state with the search controls still visible', async () => {

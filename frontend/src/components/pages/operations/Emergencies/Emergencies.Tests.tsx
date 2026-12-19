@@ -73,6 +73,7 @@ describe('Emergencies page', () => {
     expect(screen.getAllByText('Cooling failure').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Pending approval').length).toBeGreaterThan(0)
     expect(screen.getByText('1 shipment · 8 pallets')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'View details for TRUCK-001' })).toBeInTheDocument()
   })
 
   it('creates an emergency and shows affected cargo', async () => {

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Badge, LinkButton, Select } from '@/components/atoms'
+import { Badge, Icon, LinkButton, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout } from '@/components/templates'
@@ -86,12 +86,35 @@ const rescuePlanColumns: DataTableColumn<RescuePlanListItem>[] = [
     meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
     cell: ({ row }) => (
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <LinkButton href={`/emergencies/${row.original.emergencyId}`} variant="outline" size="sm">
-          Emergency
-        </LinkButton>
-        <LinkButton href={`/rescue-plans/${row.original.rescuePlanId}`} variant="secondary" size="sm">
-          View Plan
-        </LinkButton>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <LinkButton
+                href={`/emergencies/${row.original.emergencyId}`}
+                variant="outline"
+                size="icon-sm"
+                className="border-amber-200 bg-amber-50 text-amber-600 hover:border-amber-300 hover:bg-amber-100"
+                aria-label={`View emergency for ${row.original.truckNumber}`}>
+                <Icon name="alert-triangle" size={15} strokeWidth={2} />
+              </LinkButton>
+            }
+          />
+          <TooltipContent>View emergency</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <LinkButton
+                href={`/rescue-plans/${row.original.rescuePlanId}`}
+                variant="secondary"
+                size="icon-sm"
+                aria-label={`View plan ${formatShortId(row.original.rescuePlanId)}`}>
+                <Icon name="clipboard" size={15} strokeWidth={2} />
+              </LinkButton>
+            }
+          />
+          <TooltipContent>View plan</TooltipContent>
+        </Tooltip>
       </div>
     ),
   },

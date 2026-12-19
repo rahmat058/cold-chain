@@ -2,7 +2,16 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
+import {
+  Badge,
+  Button,
+  Icon,
+  Select,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  type BadgeTone,
+} from '@/components/atoms'
 import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
@@ -174,10 +183,20 @@ export function Trucks() {
       enableHiding: false,
       meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
       cell: ({ row }) => (
-        <Button variant="secondary" size="sm" onClick={() => openEdit(row.original)}>
-          <Icon name="pencil" size={14} strokeWidth={2} />
-          Edit
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="secondary"
+                size="icon-sm"
+                aria-label={`Edit ${row.original.truckNumber}`}
+                onClick={() => openEdit(row.original)}
+              />
+            }>
+            <Icon name="pencil" size={15} strokeWidth={2} />
+          </TooltipTrigger>
+          <TooltipContent>Edit truck</TooltipContent>
+        </Tooltip>
       ),
     },
   ]

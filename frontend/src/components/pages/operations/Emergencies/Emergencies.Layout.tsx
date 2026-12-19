@@ -2,7 +2,17 @@
 
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Badge, Button, Icon, LinkButton, Select, type BadgeTone } from '@/components/atoms'
+import {
+  Badge,
+  Button,
+  Icon,
+  LinkButton,
+  Select,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  type BadgeTone,
+} from '@/components/atoms'
 import { notifyWarning, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
@@ -209,9 +219,20 @@ export function Emergencies() {
       enableHiding: false,
       meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
       cell: ({ row }) => (
-        <LinkButton href={`/emergencies/${row.original.id}`} variant="secondary" size="sm">
-          View Details
-        </LinkButton>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <LinkButton
+                href={`/emergencies/${row.original.id}`}
+                variant="secondary"
+                size="icon-sm"
+                aria-label={`View details for ${row.original.truckNumber}`}>
+                <Icon name="clipboard" size={15} strokeWidth={2} />
+              </LinkButton>
+            }
+          />
+          <TooltipContent>View details</TooltipContent>
+        </Tooltip>
       ),
     },
   ]
