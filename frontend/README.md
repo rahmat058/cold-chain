@@ -89,6 +89,176 @@ frontend/
 - Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.
 - Styling uses Tailwind utilities mapped from design tokens plus `cn()` for conditional classes. Status always pairs color with a label/icon.
 
+## End-to-end operations flow
+
+This is the full path from fleet setup to a dispatcher decision. Every stage uses the real backend through a domain service and TanStack Query; no mock success states exist.
+
+```mermaid
+flowchart TD
+    A["/trucks - Create or edit trucks"] -->|"POST /api/trucks or PATCH /api/trucks/:truckId"| B["Fleet ready: AVAILABLE truck with capacity, temperature zones, route, coordinates"]
+    B --> C["/bookings - Create booking"]
+    C -->|"POST /api/bookings with Idempotency-Key"| D["Booking CONFIRMED + ACTIVE BookingAllocation rows"]
+    D --> E["/emergencies - Report emergency on a truck"]
+    E -->|"POST /api/emergencies"| F["Emergency DETECTED, affected cargo found from active allocations, truck status policy applied"]
+    F --> G["/emergencies/:emergencyId - Generate Rescue Plan"]
+    G -->|"POST /api/emergencies/:emergencyId/plan"| H{"Plan complete? coveredPallets equals totalAffectedPallets"}
+    H -->|"No - incomplete"| I["Approve Plan disabled with amber warning; Reject Plan available with reason"]
+    I -->|"Fix fleet availability or compatibility, then generate again"| G
+    H -->|"Yes - PENDING_APPROVAL"| J["/rescue-plans/:rescuePlanId - Review candidates and coverage"]
+    J --> K{"Dispatcher decision"}
+    K -->|"Approve Plan -> Confirm approve<br/>POST /api/rescue-plans/:rescuePlanId/approve"| L["Plan DISPATCHED: source allocation transferred or released, destination capacity reserved, emergency DISPATCHED"]
+    K -->|"Reject Plan -> Confirm reject<br/>POST /api/rescue-plans/:rescuePlanId/reject"| M["Plan REJECTED with dispatcher reason; Rejected plans cannot be approved later"]
+    L --> N["Audit log entries + toast: Rescue plan approved and dispatched."]
+    M --> O["Audit log entries + toast: Rescue plan rejected."]
+```
+
+### Stage-by-stage data example
+
+The example below mirrors the seed scenario: a frozen shipment on `TRUCK-001` breaks down, and `TRUCK-003` is the only compatible rescue truck.
+
+**1. Add trucks (`/trucks`)**
+
+Request: `POST /api/trucks`
+
+```json
+{
+  "truckNumber": "TRUCK-003",
+  "totalCapacity": 12,
+  "status": "AVAILABLE",
+  "origin": "Dhaka",
+  "destination": "Chattogram",
+  "latitude": 23.8103,
+  "longitude": 90.4125,
+  "temperatureZones": [{ "minTemp": -25, "maxTemp": -15 }]
+}
+```
+
+Stored truck: `id = <truck-003-uuid>`, `availablePallets = 12` (derived from active allocations, never stored as a mutable field). Create the affected truck (`TRUCK-001`, `AVAILABLE`, `totalCapacity = 10`, zone `-25..-15`, `Dhaka -> Chattogram`) the same way.
+
+**2. Book cargo onto the affected truck (`/bookings`)**
+
+Request: `POST /api/bookings` with header `Idempotency-Key: booking-seed-1001`
+
+```json
+{
+  "shipment": {
+    "reference": "SHIP-1001",
+    "palletCount": 4,
+    "requiredMinTemp": -22,
+    "requiredMaxTemp": -18,
+    "origin": "Dhaka",
+    "destination": "Chattogram",
+    "urgency": "HIGH",
+    "deliveryBy": "2026-12-26T12:00:00.000Z"
+  }
+}
+```
+
+Response `201`: booking `CONFIRMED`, allocation of `4` pallets to `TRUCK-001` (`status = ACTIVE`). `TRUCK-001` now has `availablePallets = 10 - 4 = 6`. The active allocation is what an emergency later treats as affected cargo.
+
+**3. Report the emergency (`/emergencies`)**
+
+Request: `POST /api/emergencies`
+
+```json
+{
+  "truckId": "<truck-001-uuid>",
+  "type": "COOLING_FAILURE",
+  "severity": "CRITICAL",
+  "description": "Cooling unit stopped responding.",
+  "observedTemp": -5
+}
+```
+
+Result: emergency `DETECTED` on `TRUCK-001`; `COOLING_FAILURE` sets the truck to `OUT_OF_SERVICE`; affected cargo is `SHIP-1001`, `4` pallets, required range `-22..-18`. Write an audit event for the emergency and truck status change.
+
+**4. Generate a rescue plan (`/emergencies/:emergencyId`)**
+
+Request: `POST /api/emergencies/:emergencyId/plan` with `{ "strategy": "BALANCED" }`.
+
+Planner result (`heuristic-v1`):
+
+```json
+{
+  "rescuePlanId": "<rescue-plan-uuid>",
+  "version": 1,
+  "status": "PENDING_APPROVAL",
+  "plannerVersion": "heuristic-v1",
+  "complete": true,
+  "candidates": [
+    {
+      "truckId": "<truck-003-uuid>",
+      "truckNumber": "TRUCK-003",
+      "eligible": true,
+      "proposedPallets": 4,
+      "score": 91.5,
+      "scoreBreakdown": { "distance": 95, "eta": 90, "capacityFit": 85, "routeCompatibility": 100 }
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "truckId": "<truck-001-uuid>",
+      "truckNumber": "TRUCK-001",
+      "reasons": ["The affected truck is excluded from rescue candidates."]
+    }
+  ],
+  "limitations": ["ETA scoring uses deterministic straight-line distance at 60 km/h."]
+}
+```
+
+`complete` is `true` only when `uncoveredPallets === 0`, meaning every affected pallet is assigned to an eligible truck. Eligible filters: not the affected truck, status `AVAILABLE`, temperature zones cover cargo range, `availablePallets > 0`, and matching origin/destination route (missing route data scores neutral). After generation the emergency status becomes `PENDING_APPROVAL`.
+
+**5. Approve or reject (`/rescue-plans/:rescuePlanId`)**
+
+Approve request: `POST /api/rescue-plans/:rescuePlanId/approve`
+
+```json
+{ "expectedVersion": 1, "dispatcher": "Operations Team" }
+```
+
+Approve is allowed only when all of these hold:
+
+- `plan.status === 'PENDING_APPROVAL'`
+- `plan.complete === true` (otherwise the button is disabled, the amber warning is shown, and the backend rejects with `422 TRUCK_NOT_ELIGIBLE`)
+- `expectedVersion` matches the plan's current `version`
+- `dispatcher` is non-empty
+
+On success the backend runs one PostgreSQL transaction: conditionally transitions the plan to `DISPATCHED`, revalidates candidate truck status/temperature/capacity and active source allocations, transfers or releases source allocations, reserves destination capacity, sets the emergency to `DISPATCHED`, and writes audit events. Response `200`:
+
+```json
+{
+  "rescuePlanId": "<rescue-plan-uuid>",
+  "status": "DISPATCHED",
+  "approvedBy": "Operations Team",
+  "allocations": [
+    { "truckId": "<truck-003-uuid>", "truckNumber": "TRUCK-003", "shipmentId": "<shipment-uuid>", "palletCount": 4 }
+  ]
+}
+```
+
+The frontend shows the toast `Rescue plan approved and dispatched.` and invalidates `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']` and the parent emergency.
+
+Reject request: `POST /api/rescue-plans/:rescuePlanId/reject`
+
+```json
+{ "expectedVersion": 1, "dispatcher": "Operations Team", "reason": "Alternative transport arranged." }
+```
+
+Reject requires a non-empty reason and only works on a pending plan. It sets the plan to `REJECTED`, records dispatcher, reason and timestamp, and shows the toast `Rescue plan rejected.`. Rejected plans cannot be approved later; the emergency is also marked `REJECTED` when no other pending plan exists.
+
+Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` or `422 TRUCK_NOT_ELIGIBLE` stay visible as a plain-language alert in the decision panel, and the plan/emergency queries are invalidated so the latest server state is rendered.
+
+### Frontend route to API map
+
+| Screen                        | Page component            | Hook                  | Service call                                            |
+| ----------------------------- | ------------------------- | --------------------- | ------------------------------------------------------- |
+| `/trucks`                     | `Trucks.Layout`           | `useTrucks`           | `listTrucks`, `createTruck`, `updateTruck`              |
+| `/bookings`                   | `Bookings.Layout`         | `useBookings`         | `listBookings`, `createBooking`, `cancelBooking`        |
+| `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`      | `listEmergencies`, `createEmergency`, `updateEmergency` |
+| `/emergencies/:emergencyId`   | `EmergencyDetail.Layout`  | `useEmergencyDetail`  | `getEmergency`, `generatePlan`                          |
+| `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail` | `getPlan`, `approvePlan`, `rejectPlan`                  |
+| `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`     | `listAuditLogs`                                         |
+
 ## How the emergency detail page works
 
 Route: `/emergencies/[emergencyId]` → `src/app/emergencies/[emergencyId]/page.tsx` → `EmergencyDetail.Layout`.
