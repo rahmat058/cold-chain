@@ -4,13 +4,19 @@ import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Input } from '@/components/atoms'
+import { Badge, Button, Input } from '@/components/atoms'
 import { DateTimePicker, FormField, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout } from '@/components/templates'
 import { listAuditLogs, type AuditLog as AuditLogEntry } from '@/services/audit'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
-import { auditFilterFormSchema, emptyAuditFilters, summarizeMetadata, toAuditFilterQuery } from './AuditLog.Services'
+import {
+  auditActionTone,
+  auditFilterFormSchema,
+  emptyAuditFilters,
+  summarizeMetadata,
+  toAuditFilterQuery,
+} from './AuditLog.Services'
 import type { AuditFilterDraft, AuditFilterQuery } from './AuditLog.Types'
 
 const PAGE_LIMIT = 10
@@ -34,11 +40,7 @@ const auditColumns: DataTableColumn<AuditLogEntry>[] = [
     id: 'action',
     accessorFn: (entry) => entry.action,
     header: 'Action',
-    cell: ({ row }) => (
-      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-2xs font-semibold text-slate-700">
-        {row.original.action}
-      </span>
-    ),
+    cell: ({ row }) => <Badge label={row.original.action} tone={auditActionTone(row.original.action)} />,
   },
   {
     id: 'entity',
@@ -177,7 +179,7 @@ export function AuditLog() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit">Apply Filters</Button>
-            <Button type="button" variant="destructive-soft" onClick={handleReset}>
+            <Button type="button" variant="destructive" onClick={handleReset}>
               Reset
             </Button>
           </div>

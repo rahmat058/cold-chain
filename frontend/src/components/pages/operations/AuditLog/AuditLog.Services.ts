@@ -69,6 +69,31 @@ export function emptyAuditFilters(): AuditFilterDraft {
   return { entityType: '', entityId: '', action: '', from: '', to: '' }
 }
 
+export type AuditActionTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
+
+export function auditActionTone(action: string): AuditActionTone {
+  if (
+    action.includes('CONFLICT') ||
+    action.includes('FAILED') ||
+    action.endsWith('_CANCELLED') ||
+    action.endsWith('_REJECTED') ||
+    action.endsWith('_RELEASED')
+  ) {
+    return 'danger'
+  }
+  if (action.includes('STATUS_CHANGED')) return 'warning'
+  if (action.endsWith('_UPDATED') || action.endsWith('_TRANSFERRED')) return 'info'
+  if (
+    action.endsWith('_CREATED') ||
+    action.includes('APPROVED') ||
+    action.includes('GENERATED') ||
+    action.includes('DISPATCHED')
+  ) {
+    return 'success'
+  }
+  return 'neutral'
+}
+
 export function summarizeMetadata(metadata: Record<string, unknown> | null): string {
   if (!metadata) return '—'
   try {

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { listAuditLogs, type AuditLog as AuditLogEntry } from '@/services/audit'
 import { AuditLog } from './AuditLog.Layout'
+import { auditActionTone } from './AuditLog.Services'
 
 vi.mock('@/services/audit', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/audit')>()
@@ -30,10 +31,20 @@ describe('Audit log page', () => {
 
   it('lists audit entries with metadata summary', async () => {
     renderWithProviders(<AuditLog />)
-    expect(await screen.findByText('RESCUE_PLAN_GENERATED')).toBeInTheDocument()
+    expect(await screen.findByText('RESCUE_PLAN_GENERATED')).toHaveClass('bg-emerald-50')
     expect(screen.getByText('system')).toBeInTheDocument()
     expect(screen.getByText('RESCUE_PLAN')).toBeInTheDocument()
     expect(screen.getByText(/complete/)).toBeInTheDocument()
+  })
+
+  it('maps audit actions to semantic badge tones', () => {
+    expect(auditActionTone('TRUCK_CREATED')).toBe('success')
+    expect(auditActionTone('TRUCK_UPDATED')).toBe('info')
+    expect(auditActionTone('TRUCK_STATUS_CHANGED')).toBe('warning')
+    expect(auditActionTone('BOOKING_CANCELLED')).toBe('danger')
+    expect(auditActionTone('IDEMPOTENCY_CONFLICT')).toBe('danger')
+    expect(auditActionTone('RESCUE_PLAN_GENERATED')).toBe('success')
+    expect(auditActionTone('UNKNOWN_EVENT')).toBe('neutral')
   })
 
   it('applies filters and sends them to the service', async () => {

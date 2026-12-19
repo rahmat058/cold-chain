@@ -216,7 +216,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Landing brand marks use the supplied mockup SVGs; the operations sidebar uses the `Icon` atom (`lucide-react`).
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).
 - Data tables: subtle dividers, header text 11–12 px uppercase muted, row padding `py-3.5`, status chips in a consistent column, horizontal scroll via `.custom-scroll`.
-- Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/blue-tinted border; ghost transparent with dark label; destructive red outline/text; `destructive-soft` soft red-tinted outline; `destructive-text` red text without border; visible hover/focus/disabled/loading states; disable while requests are pending.
+- Buttons: primary brand blue fill with white label; secondary white fill/brand blue text/blue-tinted border; ghost transparent with dark label; destructive red outline/text; `destructive-text` red text without border; visible hover/focus/disabled/loading states; disable while requests are pending.
 - Charts: use **Recharts** (`recharts` dependency) for the dashboard temperature distribution donut with palette from `temperature` tokens, center total label and legend rows; never color-only.
 
 ## Hard rules
