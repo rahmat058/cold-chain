@@ -47,7 +47,7 @@ export const listTruckRecords = (filters: TruckListFilters, client: DatabaseClie
     where: buildTruckWhere(filters),
     skip: (filters.page - 1) * filters.limit,
     take: filters.limit,
-    orderBy: { truckNumber: 'asc' },
+    orderBy: [{ createdAt: 'desc' }, { truckNumber: 'asc' }],
     include: truckInclude,
   })
 

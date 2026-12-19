@@ -84,6 +84,26 @@ describe('truck and dashboard integration', () => {
     expect(actions).toContain('TRUCK_STATUS_CHANGED')
   })
 
+  it('lists the newest truck first', async () => {
+    const older = await createTestTruck({ truckNumber: 'TRUCK-OLD' })
+    const newer = await createTestTruck({ truckNumber: 'TRUCK-NEW' })
+    await prisma.truck.update({
+      where: { id: older.id },
+      data: { createdAt: new Date('2026-01-01T00:00:00.000Z') },
+    })
+    await prisma.truck.update({
+      where: { id: newer.id },
+      data: { createdAt: new Date('2026-01-02T00:00:00.000Z') },
+    })
+
+    const list = await request(app).get('/api/trucks')
+    expect(list.status).toBe(200)
+    expect(list.body.data.map((truck: { truckNumber: string }) => truck.truckNumber)).toEqual([
+      'TRUCK-NEW',
+      'TRUCK-OLD',
+    ])
+  })
+
   it('returns filtered and paginated audit logs', async () => {
     const truck = await createTestTruck({ truckNumber: 'TRUCK-AUDIT' })
     const auditResponse = await request(app).get('/api/audit-logs').query({ limit: 1 })

@@ -12,8 +12,18 @@ export {
   ToastTitle,
   ToastViewport,
 } from './Toast.Component'
-export { createToastManager, toast, useToastManager } from './Toast.Utils'
+export {
+  createToastManager,
+  notify,
+  notifyDanger,
+  notifyInfo,
+  notifySuccess,
+  notifyWarning,
+  toast,
+  useToastManager,
+} from './Toast.Utils'
 export type {
+  NotifyOptions,
   ToasterProps,
   ToastActionProps,
   ToastCloseProps,
@@ -24,5 +34,6 @@ export type {
   ToastProps,
   ToastProviderProps,
   ToastTitleProps,
+  ToastTone,
   ToastViewportProps,
 } from './Toast.Types'

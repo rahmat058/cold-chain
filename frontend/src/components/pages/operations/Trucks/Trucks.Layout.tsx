@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
-import { StateBlock } from '@/components/molecules'
+import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -97,7 +97,6 @@ export function Trucks() {
   const [page, setPage] = useState(1)
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [editingTruck, setEditingTruck] = useState<Truck | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search)
   const searchTerm = debouncedSearch.trim()
 
@@ -122,9 +121,21 @@ export function Trucks() {
     onSuccess: (saved, variables) => {
       setFormMode(null)
       setEditingTruck(null)
-      setNotice(`${saved.truckNumber} ${variables.mode === 'create' ? 'created' : 'updated'}.`)
+      if (variables.mode === 'create') {
+        setPage(1)
+      }
+      notifySuccess(
+        variables.mode === 'create' ? 'Truck created' : 'Truck updated',
+        `${saved.truckNumber} ${variables.mode === 'create' ? 'was created' : 'was updated'} successfully.`,
+      )
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+    onError: (mutationFailure) => {
+      notifyDanger(
+        'Unable to save truck',
+        mutationFailure instanceof Error ? mutationFailure.message : 'Unable to save truck.',
+      )
     },
   })
 
@@ -132,14 +143,12 @@ export function Trucks() {
     mutation.reset()
     setEditingTruck(null)
     setFormMode('create')
-    setNotice(null)
   }
 
   const openEdit = (truck: Truck) => {
     mutation.reset()
     setEditingTruck(truck)
     setFormMode('edit')
-    setNotice(null)
   }
 
   const closeForm = () => {
@@ -188,14 +197,6 @@ export function Trucks() {
             Add Truck
           </Button>
         </div>
-
-        {notice ? (
-          <p
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-            role="status">
-            {notice}
-          </p>
-        ) : null}
 
         {formMode ? (
           <Modal

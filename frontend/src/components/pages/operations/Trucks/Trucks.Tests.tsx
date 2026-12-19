@@ -107,7 +107,8 @@ describe('Trucks page', () => {
     expect(screen.getByLabelText('Longitude')).toHaveValue(91.41553)
   })
 
-  it('creates a truck through the form', async () => {
+  it('creates a truck through the form and shows a success toast', async () => {
+    mockedCreateTruck.mockResolvedValueOnce({ ...sampleTruck, id: 'truck-10', truckNumber: 'TRUCK-010' })
     renderWithProviders(<Trucks />)
     await screen.findByText('TRUCK-001')
     await userEvent.click(screen.getByRole('button', { name: 'Add Truck' }))
@@ -125,5 +126,7 @@ describe('Trucks page', () => {
       totalCapacity: 12,
       temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
     })
+    expect(await screen.findByText('Truck created')).toBeInTheDocument()
+    expect(screen.getByText('TRUCK-010 was created successfully.')).toBeInTheDocument()
   })
 })

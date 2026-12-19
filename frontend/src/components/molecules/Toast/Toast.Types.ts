@@ -1,5 +1,14 @@
 import type { Toast as ToastPrimitive } from '@base-ui/react/toast'
 
+export type ToastTone = 'success' | 'info' | 'warning' | 'danger'
+
+export interface NotifyOptions {
+  title: string
+  description?: string
+  tone?: ToastTone
+  timeout?: number
+}
+
 export type ToastProviderProps = ToastPrimitive.Provider.Props
 export type ToastPortalProps = ToastPrimitive.Portal.Props
 export type ToastViewportProps = ToastPrimitive.Viewport.Props

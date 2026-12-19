@@ -20,6 +20,47 @@ import type {
 
 const toastManagerInstance = toast
 
+interface ToastToneStyle {
+  card: string
+  icon: string
+  ring: string
+}
+
+const defaultToastTone: ToastToneStyle = {
+  card: 'border-border',
+  icon: 'bg-slate-100 text-slate-600',
+  ring: 'ring-slate-200',
+}
+
+const toastToneMeta: Record<string, ToastToneStyle> = {
+  success: {
+    card: 'border-emerald-200',
+    icon: 'bg-emerald-50 text-emerald-600',
+    ring: 'ring-emerald-200',
+  },
+  info: {
+    card: 'border-sky-200',
+    icon: 'bg-sky-50 text-sky-600',
+    ring: 'ring-sky-200',
+  },
+  warning: {
+    card: 'border-amber-200',
+    icon: 'bg-amber-50 text-amber-600',
+    ring: 'ring-amber-200',
+  },
+  danger: {
+    card: 'border-rose-200',
+    icon: 'bg-rose-50 text-rose-600',
+    ring: 'ring-rose-200',
+  },
+  error: {
+    card: 'border-rose-200',
+    icon: 'bg-rose-50 text-rose-600',
+    ring: 'ring-rose-200',
+  },
+  loading: defaultToastTone,
+}
+
 export function ToastProvider({ ...props }: ToastProviderProps) {
   return <ToastPrimitive.Provider {...props} />
 }
@@ -33,7 +74,7 @@ export function ToastViewport({ className, ...props }: ToastViewportProps) {
     <ToastPrimitive.Viewport
       data-slot="toast-viewport"
       className={cn(
-        'pointer-events-none fixed inset-x-4 bottom-4 z-[60] mx-auto w-auto max-w-sm outline-none sm:right-4 sm:left-auto sm:mx-0 sm:w-full',
+        'pointer-events-none fixed top-4 right-4 left-4 z-[60] flex w-auto flex-col gap-3 outline-none sm:left-auto sm:w-full sm:max-w-sm',
         className,
       )}
       {...props}
@@ -46,17 +87,11 @@ export function Toast({ className, ...props }: ToastProps) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        'group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-2xl border border-border bg-surface text-text-primary shadow-popover outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-        '[--gap:0.75rem] [--height:var(--toast-frontmost-height,var(--toast-height))] [--offset-y:calc(var(--toast-offset-y)*-1+calc(var(--toast-index)*var(--gap)*-1)+var(--toast-swipe-movement-y))] [--peek:0.75rem] [--scale:calc(max(0,1-(var(--toast-index)*0.1)))] [--shrink:calc(1-var(--scale))]',
-        'h-(--height) [transform:translateX(var(--toast-swipe-movement-x))_translateY(calc(var(--toast-swipe-movement-y)-(var(--toast-index)*var(--peek))-(var(--shrink)*var(--height))))_scale(var(--scale))] [transition:transform_500ms_cubic-bezier(0.22,1,0.36,1),opacity_500ms,height_150ms]',
-        'after:absolute after:top-full after:left-0 after:h-[calc(var(--gap)+1px)] after:w-full after:content-[""]',
-        'data-expanded:h-(--toast-height) data-expanded:[transform:translateX(var(--toast-swipe-movement-x))_translateY(var(--offset-y))]',
-        'data-limited:opacity-0 data-starting-style:[transform:translateY(150%)]',
-        '[&[data-ending-style]:not([data-limited]):not([data-swipe-direction])]:[transform:translateY(150%)]',
-        'data-ending-style:data-[swipe-direction=down]:[transform:translateY(calc(var(--toast-swipe-movement-y)+150%))]',
-        'data-ending-style:data-[swipe-direction=left]:[transform:translateX(calc(var(--toast-swipe-movement-x)-150%))_translateY(var(--offset-y))]',
-        'data-ending-style:data-[swipe-direction=right]:[transform:translateX(calc(var(--toast-swipe-movement-x)+150%))_translateY(var(--offset-y))]',
-        'data-ending-style:data-[swipe-direction=up]:[transform:translateY(calc(var(--toast-swipe-movement-y)-150%))]',
+        'group/toast pointer-events-auto relative w-full origin-top-right rounded-xl border border-border bg-surface text-text-primary shadow-popover outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
+        'transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform',
+        'data-starting-style:translate-x-[110%] data-starting-style:opacity-0',
+        'data-ending-style:translate-x-[110%] data-ending-style:opacity-0',
+        'motion-reduce:transition-none',
         className,
       )}
       {...props}
@@ -68,10 +103,7 @@ export function ToastContent({ className, ...props }: ToastContentProps) {
   return (
     <ToastPrimitive.Content
       data-slot="toast-content"
-      className={cn(
-        'flex h-full items-center gap-3 overflow-hidden p-4 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] data-behind:opacity-0 data-expanded:opacity-100',
-        className,
-      )}
+      className={cn('flex items-start gap-3 p-4', className)}
       {...props}
     />
   )
@@ -81,7 +113,7 @@ export function ToastTitle({ className, ...props }: ToastTitleProps) {
   return (
     <ToastPrimitive.Title
       data-slot="toast-title"
-      className={cn('text-sm font-semibold text-text-primary', className)}
+      className={cn('text-sm leading-5 font-semibold text-text-primary', className)}
       {...props}
     />
   )
@@ -91,7 +123,7 @@ export function ToastDescription({ className, ...props }: ToastDescriptionProps)
   return (
     <ToastPrimitive.Description
       data-slot="toast-description"
-      className={cn('text-sm text-text-secondary', className)}
+      className={cn('mt-0.5 text-sm leading-5 text-text-secondary', className)}
       {...props}
     />
   )
@@ -119,7 +151,7 @@ export function ToastClose({
       aria-label="Close toast"
       render={render}
       className={cn(
-        'relative shrink-0 text-text-secondary after:absolute after:-inset-2 after:content-[""] hover:text-text-primary',
+        'relative shrink-0 text-text-muted after:absolute after:-inset-2 after:content-[""] hover:text-text-primary',
         className,
       )}
       {...props}>
@@ -130,40 +162,49 @@ export function ToastClose({
 
 export function ToastIcon({ type }: ToastIconProps) {
   let iconName: IconName | null = null
-  let iconClassName: string | undefined
+  let iconTone = 'info'
 
   if (type === 'success') {
     iconName = 'circle-check'
-    iconClassName = 'text-success'
+    iconTone = 'success'
   }
 
   if (type === 'info') {
     iconName = 'info'
-    iconClassName = 'text-info'
+    iconTone = 'info'
   }
 
   if (type === 'warning') {
     iconName = 'alert-triangle'
-    iconClassName = 'text-warning'
+    iconTone = 'warning'
   }
 
-  if (type === 'error') {
+  if (type === 'danger' || type === 'error') {
     iconName = 'octagon-x'
-    iconClassName = 'text-danger'
+    iconTone = 'danger'
   }
 
   if (type === 'loading') {
     iconName = 'loader'
-    iconClassName = 'animate-spin'
+    iconTone = 'loading'
   }
 
   if (!iconName) {
     return null
   }
 
+  const tone = toastToneMeta[iconTone] ?? defaultToastTone
+
   return (
-    <span data-slot="toast-icon" className="shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4">
-      <Icon name={iconName} size={16} className={iconClassName} />
+    <span
+      data-slot="toast-icon"
+      data-tone={iconTone}
+      className={cn(
+        'flex size-8 shrink-0 items-center justify-center rounded-full ring-1 [&_svg]:pointer-events-none',
+        tone.icon,
+        tone.ring,
+      )}>
+      <Icon name={iconName} size={17} strokeWidth={2} className={cn(type === 'loading' && 'animate-spin')} />
     </span>
   )
 }
@@ -171,19 +212,22 @@ export function ToastIcon({ type }: ToastIconProps) {
 export function ToastList() {
   const { toasts } = ToastPrimitive.useToastManager()
 
-  return toasts.map((toastItem) => (
-    <Toast key={toastItem.id} toast={toastItem}>
-      <ToastContent>
-        <ToastIcon type={toastItem.type} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <ToastTitle />
-          <ToastDescription />
-        </div>
-        <ToastAction />
-        <ToastClose />
-      </ToastContent>
-    </Toast>
-  ))
+  return toasts.map((toastItem) => {
+    const tone = (toastItem.type && toastToneMeta[toastItem.type]?.card) || defaultToastTone.card
+    return (
+      <Toast key={toastItem.id} toast={toastItem} className={tone}>
+        <ToastContent>
+          <ToastIcon type={toastItem.type} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <ToastTitle />
+            <ToastDescription />
+          </div>
+          <ToastAction />
+          <ToastClose />
+        </ToastContent>
+      </Toast>
+    )
+  })
 }
 
 export function Toaster({ children, toastManager = toastManagerInstance, ...props }: ToasterProps) {
