@@ -66,3 +66,6 @@
 
 - `04bd51c1b32844fba70ed71cf0b51d0804ea73b9` (2026-12-19) Kazi Rahamatullah — added: empty component and debounce functionality
 - `0d3b424ed318188299eb3f3c6bc65935fa889a37` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `6e6812d69c4afd40736b944c1af3504ebde6c1d4` (2026-12-19) Kazi Rahamatullah — updated: debounce default value
+- `6c9f9f534ef3eb3601fe9a0e52bc95ea18fe5ad9` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
