@@ -1,0 +1,167 @@
+# ColdChain Pro — Frontend Operations Console
+
+Next.js latest (App Router) + React 19 + TypeScript operations console for the ColdChain Pro cold-chain capacity and emergency re-allocation platform.
+
+Related documentation:
+
+- [Root README](../README.md) — quick start, Docker Compose, architecture overview.
+- [Backend README](../backend/README.md) — Express/Prisma/PostgreSQL API, invariants and rescue approval transaction.
+- [Frontend conventions](./skill-docs/README.md) — architecture, naming, services, design tokens, testing and agent setup.
+- Requirement docs: [`../skills/prd-writer/PRD.md`](../skills/prd-writer/PRD.md), [`../skills/api-spec-writer/API.md`](../skills/api-spec-writer/API.md).
+
+## Stack
+
+| Piece         | Choice                                                                           |
+| ------------- | -------------------------------------------------------------------------------- |
+| Framework     | Next.js 16.5.2 App Router + React 19                                             |
+| Language      | TypeScript (strict)                                                              |
+| Server state  | TanStack Query                                                                   |
+| Global UI     | Zustand (`src/store/alerts`) for the shared alert badge count                    |
+| Forms         | `react-hook-form` + Zod resolvers                                                |
+| Styling       | Tailwind CSS v4 with design tokens in `src/styles` and `@theme` in `globals.css` |
+| UI primitives | Atoms/molecules/templates built on Radix/Base UI and `lucide-react` icons        |
+| Charts        | Recharts (dashboard temperature distribution)                                    |
+| Tests         | Vitest + Testing Library + user-event                                            |
+| Build         | `next build` (standalone Docker image supported)                                 |
+
+## Folder structure
+
+```text
+frontend/
+├── src/
+│   ├── app/                         # Next.js App Router route entries
+│   │   ├── layout.tsx               # root HTML, metadata, global styles
+│   │   ├── providers.tsx            # TanStack Query client provider
+│   │   ├── page.tsx                 # marketing landing page
+│   │   ├── dashboard/page.tsx       # operations overview
+│   │   ├── trucks/page.tsx          # trucks list + create/edit
+│   │   ├── bookings/page.tsx        # bookings list + booking form/cancel
+│   │   ├── emergencies/page.tsx     # emergencies list + create/edit
+│   │   ├── emergencies/[emergencyId]/page.tsx  # emergency detail
+│   │   ├── rescue-plans/page.tsx    # rescue operations list
+│   │   ├── rescue-plans/[rescuePlanId]/page.tsx # rescue plan detail + decision
+│   │   └── audit-logs/page.tsx      # audit log list
+│   ├── components/
+│   │   ├── atoms/                   # Button, Input, Textarea, Select, Badge, Icon, LinkButton,
+│   │   │                            # Skeleton, Tooltip, Pagination, Progress, Table, Alert, ...
+│   │   ├── molecules/               # FormField, Empty, StateBlock, Toast, Tabs, Calendar,
+│   │   │                            # DateTimePicker, LocationPicker, RouteMap, Popover, ...
+│   │   ├── organisms/               # DataTable (sorting, filters, pagination, column visibility)
+│   │   ├── templates/               # MainLayout, Modal, Dialog, Sheet, Drawer, Sidebar
+│   │   └── pages/
+│   │       ├── marketing/Landing/   # public landing page
+│   │       └── operations/
+│   │           ├── Dashboard/       # KPIs, temperature chart, shipments, fleet map
+│   │           ├── Trucks/          # fleet table + create/edit form
+│   │           ├── Bookings/        # booking list + form + cancel confirmation
+│   │           ├── Emergencies/     # list, report/edit form, services, tests
+│   │           ├── EmergencyDetail/ # gradient header, stat tiles, report details,
+│   │           │                    # affected cargo, rescue plans, rescue planning panel, skeleton
+│   │           ├── RescuePlans/     # rescue operations list
+│   │           ├── RescuePlanDetail/# header, candidates, cargo coverage, rejected candidates,
+│   │           │                    # planner notes, decision panel, skeleton, tests
+│   │           └── AuditLog/        # audit filter bar + paginated table
+│   ├── hooks/                       # useEmergencies, useEmergencyDetail, useRescuePlanDetail,
+│   │                                # useTrucks, useBookings, useAlertCount, useFormModal, ...
+│   ├── services/                    # http axios boundary + domain services
+│   │   ├── http/                    # base URL, envelopes, typed ApiError
+│   │   ├── emergencies/             # list/get/create/update
+│   │   ├── rescue/                  # generatePlan, listPlans, getPlan, approvePlan, rejectPlan
+│   │   ├── trucks/, bookings/, audit/, dashboard/
+│   ├── store/alerts/                # Zustand alert badge store
+│   ├── styles/                      # globals.css + token layers (colors, spacing, typography)
+│   ├── utils/                       # ClassNames, Format, Status, Location helpers
+│   └── test/                        # Vitest setup + renderWithProviders helpers
+├── public/                          # brand logos, icons and images
+├── skill-docs/                      # frontend guardrails, registries, design system, templates
+├── Dockerfile
+├── next.config.ts, vitest.config.ts, eslint.config.mjs, tsconfig.json, postcss.config.mjs
+├── package.json, pnpm-lock.yaml
+└── README.md
+```
+
+## Architecture and data flow
+
+- Layering is one direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer.
+- Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...`; a page never imports another page.
+- Components and pages never call the network directly. TanStack Query hooks under `src/hooks/useX/` call domain services under `src/services/<domain>/`, and only `services/http` uses axios.
+- Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success.
+- Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.
+- Styling uses Tailwind utilities mapped from design tokens plus `cn()` for conditional classes. Status always pairs color with a label/icon.
+
+## How the emergency detail page works
+
+Route: `/emergencies/[emergencyId]` → `src/app/emergencies/[emergencyId]/page.tsx` → `EmergencyDetail.Layout`.
+
+1. **Data loading.** `useEmergencyDetail(emergencyId)` runs a TanStack Query with key `['emergency', emergencyId]`, calling `getEmergency` → `GET /api/emergencies/:emergencyId` through `services/emergencies`. The response contains the emergency, affected shipments and its rescue-plan summaries.
+2. **States.** While pending, `EmergencyDetailSkeleton` mirrors the final layout. A load failure renders `StateBlock` with a retry action. Filled data renders the page inside `MainLayout active="emergencies"`.
+3. **Header and summary.** `EmergencyDetailHeader` shows a gradient header with:
+   - a styled "Back to emergencies" link to `/emergencies`;
+   - title `Emergency TRUCK-###`, short emergency ID, type/casing-normalized metadata chips, reported/updated timestamps;
+   - severity and status badges with icons;
+   - four color-coded stat tiles: affected pallets and shipment count, observed temperature, severity, and rescue-plan count with latest plan status.
+4. **Main content and side panel.** The responsive grid places `EmergencyRescuePanel` as a sticky right column on large screens (first on mobile):
+   - The panel explains the deterministic planner and calls `generateRescuePlan()` → `generatePlan(emergencyId, 'BALANCED')` → `POST /api/emergencies/:emergencyId/plan`.
+   - While pending the button shows a spinner and is disabled. On success the hook stores `generatedPlanId`, shows a green "Rescue plan generated." banner with an "Open rescue plan" link to `/rescue-plans/:rescuePlanId`, and invalidates `['emergency', id]`, `['emergencies']`, `['rescue-plans']` and `['dashboard']` queries. On failure the API error message is shown in a red alert.
+   - The panel also shows the latest plan summary with status/complete badges and an "Open latest plan" link, or an empty-state message when no plan exists.
+   - `EmergencyReportDetails` shows the report description and truck/type/timestamps.
+   - `EmergencyCargo` lists affected shipments (shipment, affected pallets, required temperature range) with a styled empty state when none are affected.
+   - `EmergencyPlans` lists all plan summaries (plan ID, status, version, planner, complete/incomplete coverage, created date, view-plan action) or an empty state prompting plan generation.
+5. **Editing from the list.** On `/emergencies`, each row has a pencil "Edit emergency" action next to "View details". It opens `EmergencyForm` in edit mode prefilled from the row (`emergencyToFormValues`). Truck and type are shown read-only; severity, observed temperature and description are editable. Submit calls `submitEmergency` → `updateEmergency` → `PATCH /api/emergencies/:emergencyId`, then closes the modal, shows an "Emergency updated" toast and invalidates emergencies, emergency detail, rescue plans, dashboard, trucks, alerts and audit logs. Server/conflict errors remain visible inside the modal.
+
+## How the rescue plan detail and approval flow works
+
+Route: `/rescue-plans/[rescuePlanId]` → `src/app/rescue-plans/[rescuePlanId]/page.tsx` → `RescuePlanDetail.Layout`.
+
+1. **Data loading.** `useRescuePlanDetail(rescuePlanId)` queries `['rescue-plan', rescuePlanId]` via `getPlan` → `GET /api/rescue-plans/:rescuePlanId`. The hook owns dispatcher input, reject reason, approve/reject confirmation state, pending action and decision messages.
+2. **Page content.** `RescuePlanHeader` shows status/completeness badges, coverage progress and decision summary. `RescueCandidates` ranks eligible trucks with score breakdown bars; `RescueCargo` shows per-shipment Covered/Partial/Uncovered status; `RejectedCandidates` lists filtered trucks; planner notes are displayed without duplicated incomplete-limitation text.
+3. **Incomplete plans.** When `plan.complete` is false, the page shows an amber warning that only `coveredPallets / totalAffectedPallets` can be covered and links back to the emergency. The "Approve Plan" button is disabled and annotated; the hook and backend also refuse approval. Rejection with a reason remains available.
+4. **Approve a plan.**
+   - The dispatcher label (default `Operations Team`) is required and recorded with the decision.
+   - Clicking "Approve Plan" opens an inline confirmation block showing how many pallets transfer to how many rescue trucks; this requires a second click on "Confirm approve".
+   - `approve()` calls `approvePlan(rescuePlanId, { expectedVersion: plan.version, dispatcher })` → `POST /api/rescue-plans/:rescuePlanId/approve`.
+   - While pending, all decision controls are disabled and buttons show Approving… / Rejecting….
+   - Success shows "Rescue plan approved and dispatched." and invalidates `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']` and the parent emergency detail. The refetched plan shows status `DISPATCHED` and the decision panel switches to a recorded-outcome view (decided by, timestamp, reason if any).
+   - On error (for example `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` or `422 TRUCK_NOT_ELIGIBLE`), the plain-language API message is shown as an alert and the plan/emergency queries are invalidated so the latest server state appears.
+5. **Reject a plan.** "Reject Plan" opens an inline form requiring a rejection reason (max 500 characters). "Confirm reject" calls `reject()` → `rejectPlan(...)` → `POST /api/rescue-plans/:rescuePlanId/reject`. Success shows "Rescue plan rejected."; recorded outcome shows the reason. Rejected plans cannot be approved later.
+6. **Backend guarantee.** The frontend sends `expectedVersion`; the backend performs the conditional `PENDING_APPROVAL` + version transition, completeness check, candidate revalidation and atomic allocation transfer under PostgreSQL locks. Two concurrent approvals yield one success and one `409 RESCUE_PLAN_ALREADY_PROCESSED`. Full transaction details are in the [backend README](../backend/README.md).
+
+## Scripts
+
+Run from `frontend/`:
+
+| Command             | Purpose                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| `pnpm dev`          | Next.js dev server on `http://localhost:3000`                 |
+| `pnpm build`        | production build                                              |
+| `pnpm start`        | run the production build on port 3000                         |
+| `pnpm typecheck`    | `tsc --noEmit`                                                |
+| `pnpm lint`         | ESLint                                                        |
+| `pnpm format`       | Prettier write                                                |
+| `pnpm format:check` | Prettier check                                                |
+| `pnpm test`         | Vitest run                                                    |
+| `pnpm check`        | typecheck + lint + format:check + test (does not run `build`) |
+
+## Environment variables
+
+Defined in `.env.example`; never commit a real `.env`.
+
+| Variable              | Purpose                                                                    |
+| --------------------- | -------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` | Backend base URL used by `services/http` (default `http://localhost:4000`) |
+| `NEXT_PUBLIC_APP_ENV` | Runtime label exposed to the browser                                       |
+
+## Tests
+
+- Page tests mock domain services and exercise real user interactions: `Emergencies.Tests.tsx` covers listing, creating and editing; `EmergencyDetail.Tests.tsx` covers detail rendering and rescue-plan generation; `RescuePlanDetail.Tests.tsx` covers approval confirmation, rejection reason validation and incomplete-plan blocking.
+- Hook tests cover query loading, mutations, invalidation and modal/decision state (`useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useTrucks`, `useBookings`).
+- Service tests verify HTTP paths, payloads, envelopes and typed errors.
+
+Full pre-finish verification:
+
+```bash
+cd frontend
+pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
+```
+
+See also [`skill-docs/13-review-checklist.md`](./skill-docs/13-review-checklist.md).

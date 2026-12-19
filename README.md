@@ -1,5 +1,12 @@
 # ColdChain Pro — RajTech Cold-Chain Cargo Capacity & Emergency Re-allocation Platform
 
+## App folder READMEs
+
+Detailed guides with folder structure trees and implementation flows:
+
+- [Frontend README](./frontend/README.md) — Next.js operations console structure, how the emergency detail page and rescue-plan detail page work, and how plan approval/rejection is handled in the UI.
+- [Backend README](./backend/README.md) — Express/Prisma API structure, how emergency create/detail/edit work, and the transactional rescue plan approval and rejection flow.
+
 ## Quick start
 
 ```bash
@@ -94,13 +101,13 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 
 ## Tech stack
 
-| Layer    | Choice                                                                                                          |
-| -------- | --------------------------------------------------------------------------------------------------------------- |
+| Layer    | Choice                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Tailwind CSS v4 with design tokens |
-| Backend  | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup                                                            |
-| Database | PostgreSQL 16                                                                                                   |
-| Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                         |
-| Runtime  | Docker Compose from the repo root                                                                               |
+| Backend  | Express 5 + TypeScript, Zod, Prisma 6, Winston, tsup                                                                                       |
+| Database | PostgreSQL 16                                                                                                                              |
+| Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                                                    |
+| Runtime  | Docker Compose from the repo root                                                                                                          |
 
 ## Folder structure
 
@@ -117,14 +124,15 @@ cold-chain/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                 # Next.js App Router (app/), styles/tokens, components, services, config, test
 │   ├── next.config.ts, vitest.config.ts
+│   ├── README.md            # frontend folder guide, tree and emergency/rescue UI flows
 │   └── Dockerfile
 ├── backend/
 │   ├── prisma/              # schema.prisma + migrations
 │   ├── skill-docs/          # backend README + templates (router, controller, validation, service, model, types, test, checklist)
-│   ├── src/                 # bootstrap, shared, features/*, seed
+│   ├── src/                 # bootstrap, shared, docs, features/*, seed
 │   ├── tests/               # unit + integration
 │   ├── Dockerfile, docker-entrypoint.sh
-│   └── README.md
+│   └── README.md            # backend folder guide, tree, emergency/approval transaction flows
 ```
 
 ## AI coding agents
@@ -195,7 +203,7 @@ Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`
 - `POST/GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`
-- `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`
+- `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`, `PATCH /api/emergencies/:emergencyId`
 - `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans`
 - `GET /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
 - `GET /api/audit-logs`

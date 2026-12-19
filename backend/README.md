@@ -2,12 +2,11 @@
 
 Express + TypeScript + Prisma + PostgreSQL backend for the RajTech cold-chain cargo capacity and emergency re-allocation platform.
 
-Source of truth for domain and API requirements:
+Related documentation:
 
-- `../skills/prd-writer/PRD.md`
-- `../skills/api-spec-writer/API.md`
-- `../skills/backend-writer/DATABASE.md`
-- `../skills/plan-writer/PLAN.md`
+- [Root README](../README.md) — quick start, Docker Compose and project overview.
+- [Frontend README](../frontend/README.md) — operations console routes, emergency detail and rescue decision UI flow.
+- Requirement docs: [`../skills/prd-writer/PRD.md`](../skills/prd-writer/PRD.md), [`../skills/api-spec-writer/API.md`](../skills/api-spec-writer/API.md), [`../skills/backend-writer/DATABASE.md`](../skills/backend-writer/DATABASE.md), [`../skills/plan-writer/PLAN.md`](../skills/plan-writer/PLAN.md).
 
 ## Agent rules
 
@@ -34,33 +33,46 @@ Backend templates and the feature done checklist live in `skill-docs/README.md` 
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma        # data model from skills/backend-writer/DATABASE.md
+│   ├── schema.prisma        # Truck, Shipment, Booking, BookingAllocation, Emergency,
+│   │                        # RescuePlan, RescueAllocation, AuditLog, IdempotencyRecord
 │   └── migrations/          # SQL migrations (prisma migrate)
 ├── src/
 │   ├── server.ts            # bootstrap -> listen -> graceful shutdown
-│   ├── app.ts               # Express app, middleware, /health, /api mount
-│   ├── bootstrap/           # env (zod), logger, prisma client, shutdown
-│   ├── shared/              # error envelope, async handler, pagination, idempotency helpers
-│   ├── features/            # one modular feature per folder
-│   │   ├── health/          # /health, /health/ready
-│   │   ├── trucks/          # router, controller, service, model, validation, types
-│   │   ├── bookings/        # idempotent booking engine
-│   │   ├── emergencies/     # emergency creation and queries
-│   │   ├── rescue/          # deterministic planner + dispatcher decisions
-│   │   ├── audit/           # append-only audit log
+│   ├── app.ts               # Express app, middleware, /health, /api route mounts, Swagger docs
+│   ├── bootstrap/           # env (zod), logger (winston), prisma client, shutdown handling
+│   ├── docs/                # openapi.ts contract + swagger.ts UI/JSON mounting
+│   ├── shared/              # cross-cutting primitives owned by no single feature:
+│   │   ├── error.ts         # AppError + single error middleware
+│   │   ├── http.ts          # success envelope helper
+│   │   ├── async.ts         # async handler wrapper
+│   │   ├── locks.ts         # sorted truck row locks (`SELECT ... FOR UPDATE`)
+│   │   ├── capacity.ts      # derived capacity from active allocations/reservations
+│   │   ├── idempotency.ts   # canonical request hashing
+│   │   ├── temperature.ts   # zone/range compatibility checks
+│   │   ├── routing.ts       # route compatibility / allocation helpers
+│   │   ├── pagination.ts, request.ts, numbers.ts
+│   ├── features/            # one feature module per folder, each with the same file pattern
+│   │   ├── health/          # /health, /api/health, /health/ready
+│   │   ├── trucks/          # router, controller, validation, service, model, types
+│   │   ├── bookings/        # atomic split booking + durable idempotency + cancel
+│   │   ├── emergencies/     # create, list/detail, PATCH report edit, affected cargo, audit
+│   │   ├── rescue/          # deterministic planner, plan history, approve/reject transactions
+│   │   ├── audit/           # append-only audit log queries
 │   │   └── dashboard/       # database-derived KPI aggregation
-│   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations
+│   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations + emergency/plan
 ├── tests/
-│   ├── unit/                # shared primitives and route-level tests
-│   └── integration/         # real PostgreSQL concurrency/transaction tests
-└── Dockerfile
+│   ├── unit/                # shared primitives, planner math and Swagger contract tests
+│   └── integration/         # real PostgreSQL transaction/concurrency tests (rescue, bookings, trucks)
+├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
+├── Dockerfile, docker-entrypoint.sh
+└── README.md
 ```
 
-Every feature folder follows the same convention: `<name>.router.ts` wires routes, `<name>.controller.ts` validates input and stays thin, `<name>.service.ts` owns business invariants and transactions, `<name>.model.ts` is the Prisma data-access boundary, `<name>.validation.ts` holds Zod schemas, and `<name>.types.ts` holds module types.
+Every feature folder follows the same convention: `<name>.router.ts` wires routes, `<name>.controller.ts` validates input and stays thin, `<name>.service.ts` owns business invariants and transactions, `<name>.model.ts` is the Prisma data-access boundary, `<name>.validation.ts` holds Zod schemas, and `<name>.types.ts` holds module types. Cross-cutting helpers live in `src/shared/`; bootstrap lives in `src/bootstrap/`.
 
 ## Status
 
-The backend feature APIs are implemented and tested against PostgreSQL: trucks with derived capacity, atomic split booking with durable idempotency, emergency creation with affected cargo and truck-status policy, deterministic two-stage rescue planning, concurrent-safe approval/rejection, append-only audit logs and dashboard overview. Unit and real PostgreSQL integration tests cover the PRD demo scenarios. The frontend domain service layer is aligned with the API contract; operations console screens beyond the dashboard remain to be wired.
+All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity, atomic split booking with durable idempotency, emergency creation with affected cargo and truck-status policy, emergency report editing with audit logging, deterministic two-stage rescue planning, concurrent-safe approval/rejection, append-only audit logs and dashboard overview. The frontend is wired to these endpoints for every operations screen, including the redesigned emergency detail and rescue plan detail decision flow. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
 
 ## API documentation
 
@@ -113,14 +125,71 @@ Full stack from the repo root: `docker compose up --build`.
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 document)
-- `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/rescue-plans`, `/api/audit-logs`, `/api/dashboard/overview`
+- `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/api/audit-logs`, `/api/dashboard/overview`
+
+Key emergency and rescue routes:
+
+- `POST /api/emergencies` — create a report, apply truck status policy, capture affected cargo and audit.
+- `GET /api/emergencies` — filtered/paginated list.
+- `GET /api/emergencies/:emergencyId` — emergency detail with affected cargo and rescue plans.
+- `PATCH /api/emergencies/:emergencyId` — edit `severity`, `description`, `observedTemp` (`null` clears reading).
+- `POST /api/emergencies/:emergencyId/plan` — deterministic plan generation (`{ strategy: "BALANCED" }`).
+- `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId` — plan history/detail.
+- `POST /api/rescue-plans/:rescuePlanId/approve` — approve and dispatch a pending plan atomically.
+- `POST /api/rescue-plans/:rescuePlanId/reject` — reject a pending plan with a reason.
 
 Response and error envelopes follow `../skills/api-spec-writer/API.md`: success is `{ data, meta? }`, errors are `{ error: { code, message, details } }`.
+
+## How emergencies work
+
+### Create and list/detail
+
+1. `POST /api/emergencies` validates the body with Zod (`truckId` UUID, supported `type`/`severity`, non-empty length-limited `description`, optional finite `observedTemp`) and rejects unknown fields. The truck must exist (`404 NOT_FOUND`).
+2. Inside one PostgreSQL transaction the service persists the emergency as `DETECTED`, applies the truck status policy (`COOLING_FAILURE -> OUT_OF_SERVICE`; `TEMPERATURE_BREACH -> MAINTENANCE`), finds active `BookingAllocation` rows on the truck (bookings `CONFIRMED`/`DISRUPTED`) to build `affectedShipments`, and writes audit events (emergency creation, truck status change).
+3. `GET /api/emergencies` applies `status`, `severity`, `type`, `page` and `limit` filters with bounded pagination. `GET /api/emergencies/:emergencyId` returns the emergency, affected shipments and rescue-plan summaries; unknown IDs return `404 NOT_FOUND`.
+4. A truck with an unresolved cooling failure (`OUT_OF_SERVICE`) is never eligible as a rescue candidate.
+
+### Edit a report
+
+1. `PATCH /api/emergencies/:emergencyId` accepts at least one of `severity`, `description`, `observedTemp` (`null` clears the stored reading). Truck, type and status cannot be changed after reporting; unknown fields and empty bodies return `400 VALIDATION_ERROR`.
+2. The service opens a transaction, locks the emergency row with `SELECT ... FOR UPDATE`, compares incoming values with the current record, updates only changed fields and writes an `EMERGENCY_UPDATED` audit event containing `changedFields`, `from` and `to`.
+3. The response is the refreshed emergency detail with affected shipments and rescue-plan summaries, so the frontend can update its list/detail caches.
+
+## How rescue planning and approval work
+
+### Plan generation
+
+1. `POST /api/emergencies/:emergencyId/plan` opens one PostgreSQL transaction, locks the emergency row and reloads all trucks (locked in sorted ID order) with derived available capacity, then builds affected units from active allocations on the affected truck and runs the deterministic two-stage planner in `rescue.planner.ts` (planner version `heuristic-v1`).
+2. Stage A applies hard eligibility filters (candidate status, not the affected truck, temperature-zone coverage, remaining derived capacity, route policy) and records rejection reasons. Stage B scores only eligible candidates with fixed weights (distance 40, ETA 30, capacity fit 20, route compatibility 10) and deterministic tie-breaks.
+3. The plan is persisted as `PENDING_APPROVAL`, version `1`, with proposed `RescueAllocation` rows, an explanation JSON snapshot (candidates, rejected candidates, score breakdowns, limitations, `complete` flag) and `plannerVersion: heuristic-v1`. If full cargo cannot be covered the plan is marked incomplete (`complete: false`) and cannot be approved as complete. Generation is advisory only — no capacity is reserved. The emergency moves to `PENDING_APPROVAL` when needed, and `RESCUE_PLAN_GENERATED` plus an emergency status audit event are written.
+
+### Approve flow (transaction and locks)
+
+`POST /api/rescue-plans/:rescuePlanId/approve` with `{ expectedVersion, dispatcher }`:
+
+1. The service runs everything in one PostgreSQL transaction (`timeout: 15s`). It locks the emergency row first (`SELECT ... FOR UPDATE` via `model.lockEmergencyRow`), keeping emergency-level decisions serialized.
+2. Conditional transition: update only when `status = PENDING_APPROVAL` and `version = expectedVersion`, setting `status = DISPATCHED`, incrementing `version`, recording `approvedBy = dispatcher` and `updatedAt`. If the update count is not 1 (already processed or stale version), it throws `409 RESCUE_PLAN_ALREADY_PROCESSED`. Concurrent approvals therefore have exactly one winner.
+3. Completeness check: the stored explanation must have `complete: true`; otherwise it throws `422 TRUCK_NOT_ELIGIBLE` ("Incomplete rescue plans cannot be approved as complete") and the transaction rolls back.
+4. Lock all involved trucks in sorted ID order (`lockTruckRows` combines candidate truck IDs and the affected truck ID). For every proposed allocation group it revalidates:
+   - the candidate is not the affected truck and is still `AVAILABLE`;
+   - its temperature zones still cover each shipment's required range (`zonesCoverRange`);
+   - available capacity derived from active allocations/reservations still covers the demanded pallets. Any failure throws `409 RESCUE_CAPACITY_CHANGED`.
+5. Source allocations are locked and validated: the source allocation must belong to the affected truck, still be `ACTIVE`, come from a `CONFIRMED` or `DISRUPTED` booking and match the shipment, and the total transferred from a source allocation must not exceed its pallet count (`409 RESCUE_CAPACITY_CHANGED` otherwise).
+6. Allocations are transferred atomically without double counting: plan allocations move `PROPOSED -> DISPATCHED`; each source allocation is either marked `TRANSFERRED` (with `releasedAt`) when fully moved or decremented by the transferred pallet count when partial. Because capacity is always derived from active allocation rows, the affected truck loses capacity and rescue trucks gain it within the same commit.
+7. Audit events are written inside the transaction: `ALLOCATION_TRANSFERRED`, `RESCUE_ALLOCATION_DISPATCHED`, emergency status change to `DISPATCHED` (when not already dispatched), `RESCUE_PLAN_APPROVED` and `RESCUE_PLAN_DISPATCHED`. A unique-constraint violation from a competing emergency-level approval also maps to `409 RESCUE_PLAN_ALREADY_PROCESSED`. Retrying approval after success cannot create a duplicate dispatch because the plan is no longer `PENDING_APPROVAL` at the expected version.
+8. Response `200` returns `{ rescuePlanId, status: "DISPATCHED", approvedBy, allocations: [{ truckId, truckNumber, shipmentId, palletCount }] }`.
+
+### Reject flow
+
+`POST /api/rescue-plans/:rescuePlanId/reject` with `{ expectedVersion, dispatcher, reason }` locks the emergency row and performs the same conditional `PENDING_APPROVAL` + version transition, setting `status = REJECTED`, `decisionReason = reason`, `approvedBy = dispatcher` and incrementing the version. A stale/already-processed plan returns `409 RESCUE_PLAN_ALREADY_PROCESSED`. If no other pending plans remain and the emergency is still in `DETECTED`/`PLANNING`/`PENDING_APPROVAL`/`APPROVED`, the emergency is marked `REJECTED`. `RESCUE_PLAN_REJECTED` and the emergency status change are audited; rejected plans can never be approved later.
+
+The frontend flow that confirms and calls these endpoints is documented in the [frontend README](../frontend/README.md).
 
 ## Non-negotiable backend invariants
 
 - Capacity is derived from active allocation rows, never a stale `availableCapacity` column.
 - Booking and rescue approval run in one PostgreSQL transaction with sorted `SELECT ... FOR UPDATE` locks.
 - Idempotency is durable in `IdempotencyRecord` with a unique key and canonical request hash.
-- Planner filters are deterministic; scoring only runs on eligible candidates.
+- Planner filters are deterministic; scoring only runs on eligible candidates; incomplete plans cannot be approved as complete.
+- Emergency edits lock the row, update only report fields and write an audit event.
 - No authentication in this prototype, but never trust client-supplied totals, scores, eligibility or capacity.
