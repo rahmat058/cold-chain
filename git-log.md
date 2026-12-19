@@ -72,3 +72,6 @@
 
 - `cf3feffd1da7f8fc04fd925b4df2276b019db844` (2026-12-19) Kazi Rahamatullah — added: location under add trucks modal
 - `b8d23fdbaa9acc52b48db6f4292e2505149d2021` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `685e6e93b9962f5f303fa8bd130dbc0c5dd9e7d9` (2026-12-19) Kazi Rahamatullah — fixed: toast notification after truck added successfully
+- `638e0c1616b27384391c88cfcb2be02ff4645867` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
