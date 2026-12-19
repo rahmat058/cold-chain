@@ -97,3 +97,6 @@
 - `d0b0ba5acc5af9e0b96f0be136503e2707f7a577` (2026-12-19) Kazi Rahamatullah — added: readme.md file both frontend and backend folders
 - `7a93723f00f071d1e5164a13c4bbf2d419e34548` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
 - `c4aefc89b1f597a9bf48900a97025a0824c22b68` (2026-12-19) Kazi Rahamatullah — refactor: approve plan
+
+- `15d752757b29b6d614cdd18fce2fbfe41f5558a4` (2026-12-19) Kazi Rahamatullah — refactor: approve plan diagram
+- `0fdf23196c1e033b77b256524f84e03d4f5da6a0` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
