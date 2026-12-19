@@ -46,3 +46,7 @@
 
 - `406f965d8d6181d8332acc50696693729c49e029` (2026-12-19) Kazi Rahamatullah — added: git log workflows
 - `70e79edc15aab9a9919e2680856f212ff5e946cd` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `ab2c8693725677ffb510775676c9841030ca0d26` (2026-12-19) Kazi Rahamatullah — added: skeletion in data table
+- `1fdf68d8d02f00b43dbc57c8fa0a9674fa9f9fdf` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+- `b45f1390a143162b6cd974a79062636346c9debe` (2026-12-19) Kazi Rahamatullah — updated: dashboard loading skeleton and site scrollbar
