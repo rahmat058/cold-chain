@@ -43,3 +43,6 @@
 - `82dfc24ae0f1bac00e5e148f9fadc9179b167366` (2026-12-18) Kazi Rahamatullah — fixed: hydration issue
 - `352684fb84f5862cae902675334931f0e817e933` (2026-12-19) Kazi Rahamatullah — added: pagination component
 - `6b995f86adc76963367e34c0e82a3d0c65e86d23` (2026-12-19) Kazi Rahamatullah — added: data table component
+
+- `406f965d8d6181d8332acc50696693729c49e029` (2026-12-19) Kazi Rahamatullah — added: git log workflows
+- `70e79edc15aab9a9919e2680856f212ff5e946cd` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
