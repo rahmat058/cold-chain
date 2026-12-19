@@ -9,6 +9,7 @@ import { DashboardFleetMap } from './Parts/DashboardFleetMap.Component'
 import { DashboardHeader } from './Parts/DashboardHeader.Component'
 import { DashboardKpiRow } from './Parts/DashboardKpiRow.Component'
 import { DashboardShipments } from './Parts/DashboardShipments.Component'
+import { DashboardSkeleton } from './Parts/DashboardSkeleton.Component'
 import { filterByTimeRange, loadDashboardData } from './Dashboard.Services'
 import type { DashboardRange } from './Dashboard.Types'
 
@@ -25,11 +26,9 @@ export function Dashboard() {
   if (isPending) {
     return (
       <MainLayout active="overview" alertCount={alertCount}>
-        <div className="space-y-6" aria-busy="true" aria-live="polite">
+        <div className="space-y-6">
           <DashboardHeader range={range} onRangeChange={setRange} />
-          <p className="rounded-2xl border border-slate-200/70 bg-white p-6 text-sm text-slate-500 shadow-card">
-            Loading operations dashboard…
-          </p>
+          <DashboardSkeleton />
         </div>
       </MainLayout>
     )

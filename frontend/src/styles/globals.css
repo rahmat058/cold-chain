@@ -185,19 +185,27 @@
   }
 }
 
+.custom-scroll {
+  scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+  scrollbar-width: thin;
+}
+
 .custom-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 .custom-scroll::-webkit-scrollbar-track {
-  border-radius: 9999px;
-  background: #f1f5f9;
+  background: transparent;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: #cbd5e1;
+  background: rgb(148 163 184 / 0.45);
+}
+
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 116 139 / 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

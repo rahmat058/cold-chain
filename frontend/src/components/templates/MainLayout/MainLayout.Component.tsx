@@ -20,7 +20,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
 
   return (
-    <div className="flex min-h-screen overflow-x-hidden bg-canvas font-sans text-text-primary antialiased">
+    <div className="flex h-screen overflow-hidden bg-canvas font-sans text-text-primary antialiased">
       <div
         className={cn(
           'fixed inset-0 z-30 bg-slate-900/50 backdrop-blur-xs lg:hidden',
@@ -33,7 +33,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
       <aside
         id="sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex w-[250px] shrink-0 flex-col bg-navy-900 text-white transition-all duration-300 ease-in-out lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex h-screen w-[250px] shrink-0 flex-col bg-navy-900 text-white transition-all duration-300 ease-in-out lg:static lg:translate-x-0',
           isSidebarCollapsed && 'lg:w-[76px]',
           isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}>
@@ -60,7 +60,10 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
         </div>
 
         <nav
-          className={cn('flex-1 space-y-1.5 overflow-y-auto py-5', isSidebarCollapsed ? 'px-3.5 lg:px-3' : 'px-3.5')}
+          className={cn(
+            'custom-scroll flex-1 space-y-1.5 overflow-y-auto py-5',
+            isSidebarCollapsed ? 'px-3.5 lg:px-3' : 'px-3.5',
+          )}
           aria-label="Sidebar Navigation">
           {navItems.map((item) => {
             const isActive = active === item.key
@@ -116,8 +119,8 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 sm:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200/80 bg-white px-4 sm:px-6">
           <div className="flex max-w-md flex-1 items-center gap-3">
             <button
               type="button"
@@ -183,7 +186,7 @@ export function MainLayout({ active, alertCount = 0, children }: MainLayoutProps
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+        <main className="custom-scroll min-w-0 flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       </div>
     </div>
   )

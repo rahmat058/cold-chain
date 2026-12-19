@@ -99,10 +99,12 @@ const sampleData: DashboardData = {
 }
 
 describe('Dashboard page', () => {
-  it('shows the loading state', () => {
+  it('shows a card-matched loading skeleton', () => {
     mockedLoadDashboardData.mockReturnValue(new Promise<DashboardData>(() => undefined))
-    renderWithProviders(<Dashboard />)
+    const { container } = renderWithProviders(<Dashboard />)
     expect(screen.getByText('Loading operations dashboard…')).toBeInTheDocument()
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(container.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(0)
   })
 
   it('shows the error state and retries the request', async () => {
