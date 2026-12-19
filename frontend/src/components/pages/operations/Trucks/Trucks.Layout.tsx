@@ -222,16 +222,14 @@ export function Trucks() {
         ) : null}
 
         <section aria-label="Fleet list">
-          {isPending ? (
-            <StateBlock kind="loading" title="Loading trucks…" />
-          ) : isError ? (
+          {isError ? (
             <StateBlock
               kind="error"
               title={error instanceof Error ? error.message : 'Unable to load trucks.'}
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !data || data.data.length === 0 ? (
+          ) : !isPending && (!data || data.data.length === 0) ? (
             <StateBlock
               kind="empty"
               title="No trucks found"
@@ -244,12 +242,14 @@ export function Trucks() {
           ) : (
             <DataTable
               columns={columns}
-              data={data.data}
+              data={data?.data ?? []}
+              isLoading={isPending}
+              loadingLabel="Loading trucks…"
               getRowId={(truck) => truck.id}
               ariaLabel="Fleet"
-              total={data.meta.total}
-              page={data.meta.page}
-              pageSize={data.meta.limit}
+              total={data?.meta.total ?? 0}
+              page={data?.meta.page ?? page}
+              pageSize={data?.meta.limit ?? PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="trucks"
               minWidthClassName="min-w-[760px]"

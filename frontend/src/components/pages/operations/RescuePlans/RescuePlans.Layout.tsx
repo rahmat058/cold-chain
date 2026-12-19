@@ -130,16 +130,14 @@ export function RescuePlans() {
         </div>
 
         <section aria-label="Rescue plans list">
-          {isPending ? (
-            <StateBlock kind="loading" title="Loading rescue plans…" />
-          ) : isError ? (
+          {isError ? (
             <StateBlock
               kind="error"
               title={error instanceof Error ? error.message : 'Unable to load rescue plans.'}
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : plans.length === 0 ? (
+          ) : !isPending && plans.length === 0 ? (
             <StateBlock
               kind="empty"
               title="No rescue plans found"
@@ -149,6 +147,8 @@ export function RescuePlans() {
             <DataTable
               columns={rescuePlanColumns}
               data={pagePlans}
+              isLoading={isPending}
+              loadingLabel="Loading rescue plans…"
               getRowId={(plan) => plan.rescuePlanId}
               ariaLabel="Rescue plans"
               total={plans.length}

@@ -14,6 +14,7 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -35,6 +36,14 @@ function alignClass(align: DataTableColumnMeta['align']) {
   if (align === 'right') return 'text-right'
   if (align === 'center') return 'text-center'
   return ''
+}
+
+const skeletonWidths = ['w-28', 'w-20', 'w-24', 'w-32', 'w-16', 'w-24', 'w-20', 'w-28']
+
+function skeletonCellWidthClass(columnId: string, columnIndex: number) {
+  if (columnId === 'select') return 'mx-auto h-4 w-4 rounded'
+  if (columnId === 'actions') return 'h-8 w-20'
+  return `h-4 ${skeletonWidths[columnIndex % skeletonWidths.length]}`
 }
 
 function createSelectionColumn<TData extends RowData>(): DataTableColumn<TData> {
@@ -76,6 +85,8 @@ export function DataTable<TData extends RowData>({
   pageSize,
   onPageChange,
   itemLabel,
+  isLoading = false,
+  loadingLabel,
   enableRowSelection = true,
   search,
   toolbar,
@@ -101,9 +112,16 @@ export function DataTable<TData extends RowData>({
   const selectedCount = rows.filter((row) => row.getIsSelected()).length
   const totalPages = Math.max(1, Math.ceil(total / Math.max(1, pageSize)))
   const pageItems = getPageItems(page, totalPages)
+  const skeletonRowCount = Math.min(Math.max(pageSize, 1), 10)
+  const skeletonHeaders = headerGroups[0]?.headers ?? []
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" aria-busy={isLoading || undefined}>
+      {isLoading ? (
+        <span role="status" aria-live="polite" className="sr-only">
+          {loadingLabel ?? `Loading ${itemLabel}…`}
+        </span>
+      ) : null}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
           {search ? (
@@ -117,7 +135,7 @@ export function DataTable<TData extends RowData>({
           ) : null}
           {toolbar}
         </div>
-        {hideableColumns.length > 0 ? (
+        {hideableColumns.length > 0 && !isLoading ? (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -206,89 +224,123 @@ export function DataTable<TData extends RowData>({
             ))}
           </TableHeader>
           <TableBody className="divide-border text-sm">
-            {rows.map((row) => (
-              <TableRow
-                key={row.id}
-                data-state={row.getIsSelected() ? 'selected' : undefined}
-                className="border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70">
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell
-                    key={cell.id}
-                    className={cn(
-                      'py-3.5',
-                      alignClass(cell.column.columnDef.meta?.align),
-                      cell.column.columnDef.meta?.cellClassName,
-                    )}>
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
+            {isLoading
+              ? Array.from({ length: skeletonRowCount }, (_, rowIndex) => (
+                  <TableRow key={`skeleton-row-${rowIndex}`} className="border-border hover:bg-transparent">
+                    {skeletonHeaders.map((header, columnIndex) => {
+                      const meta = header.column.columnDef.meta
+                      const align = meta?.align
+                      return (
+                        <TableCell
+                          key={`skeleton-cell-${header.id}`}
+                          className={cn('py-3.5', alignClass(align), meta?.cellClassName)}>
+                          <Skeleton
+                            className={cn(
+                              skeletonCellWidthClass(header.column.id, columnIndex),
+                              align === 'right' && 'ml-auto',
+                              align === 'center' && 'mx-auto',
+                            )}
+                          />
+                        </TableCell>
+                      )
+                    })}
+                  </TableRow>
+                ))
+              : rows.map((row) => (
+                  <TableRow
+                    key={row.id}
+                    data-state={row.getIsSelected() ? 'selected' : undefined}
+                    className="border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70">
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={cn(
+                          'py-3.5',
+                          alignClass(cell.column.columnDef.meta?.align),
+                          cell.column.columnDef.meta?.cellClassName,
+                        )}>
+                        <table.FlexRender cell={cell} />
+                      </TableCell>
+                    ))}
+                  </TableRow>
                 ))}
-              </TableRow>
-            ))}
           </TableBody>
         </Table>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
-          <span>
-            Page {page} of {totalPages}
-          </span>
-          <span aria-hidden>·</span>
-          <span>
-            {total} {itemLabel}
-          </span>
-          {enableRowSelection ? (
-            <>
-              <span aria-hidden>·</span>
-              <span>
-                {selectedCount} of {rows.length} row(s) selected.
-              </span>
-            </>
-          ) : null}
+      {isLoading ? (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Skeleton className="h-4 w-40" />
+          <div className="flex items-center gap-1.5">
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-8" />
+            <Skeleton className="h-8 w-24" />
+          </div>
         </div>
-        <Pagination className="mx-0 w-auto">
-          <PaginationContent>
-            <PaginationItem>
-              <PaginationPrevious
-                href="#"
-                disabled={page <= 1}
-                onClick={(event) => {
-                  event.preventDefault()
-                  if (page > 1) onPageChange(page - 1)
-                }}
-              />
-            </PaginationItem>
-            {pageItems.map((item, index) => (
-              <PaginationItem key={item === 'ellipsis' ? `ellipsis-${index}` : item}>
-                {item === 'ellipsis' ? (
-                  <PaginationEllipsis />
-                ) : (
-                  <PaginationLink
-                    href="#"
-                    size="icon-sm"
-                    isActive={item === page}
-                    onClick={(event) => {
-                      event.preventDefault()
-                      if (item !== page) onPageChange(item)
-                    }}>
-                    {item}
-                  </PaginationLink>
-                )}
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <span aria-hidden>·</span>
+            <span>
+              {total} {itemLabel}
+            </span>
+            {enableRowSelection ? (
+              <>
+                <span aria-hidden>·</span>
+                <span>
+                  {selectedCount} of {rows.length} row(s) selected.
+                </span>
+              </>
+            ) : null}
+          </div>
+          <Pagination className="mx-0 w-auto">
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  href="#"
+                  disabled={page <= 1}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    if (page > 1) onPageChange(page - 1)
+                  }}
+                />
               </PaginationItem>
-            ))}
-            <PaginationItem>
-              <PaginationNext
-                href="#"
-                disabled={page >= totalPages}
-                onClick={(event) => {
-                  event.preventDefault()
-                  if (page < totalPages) onPageChange(page + 1)
-                }}
-              />
-            </PaginationItem>
-          </PaginationContent>
-        </Pagination>
-      </div>
+              {pageItems.map((item, index) => (
+                <PaginationItem key={item === 'ellipsis' ? `ellipsis-${index}` : item}>
+                  {item === 'ellipsis' ? (
+                    <PaginationEllipsis />
+                  ) : (
+                    <PaginationLink
+                      href="#"
+                      size="icon-sm"
+                      isActive={item === page}
+                      onClick={(event) => {
+                        event.preventDefault()
+                        if (item !== page) onPageChange(item)
+                      }}>
+                      {item}
+                    </PaginationLink>
+                  )}
+                </PaginationItem>
+              ))}
+              <PaginationItem>
+                <PaginationNext
+                  href="#"
+                  disabled={page >= totalPages}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    if (page < totalPages) onPageChange(page + 1)
+                  }}
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
     </div>
   )
 }

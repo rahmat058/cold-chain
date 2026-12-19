@@ -99,6 +99,30 @@ describe('DataTable', () => {
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument()
   })
 
+  it('renders skeleton rows matching the table while loading', () => {
+    const { container } = render(
+      <DataTable
+        columns={columns}
+        data={[]}
+        isLoading
+        loadingLabel="Loading rows…"
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={0}
+        page={1}
+        pageSize={3}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+      />,
+    )
+
+    expect(screen.getByRole('table', { name: 'Sample table' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('Loading rows…')
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(3)
+    expect(container.querySelectorAll('tbody [data-slot="skeleton"]')).toHaveLength(9)
+  })
+
   it('drives server pagination through the pagination controls', async () => {
     const onPageChange = vi.fn()
     render(

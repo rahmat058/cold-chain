@@ -289,16 +289,14 @@ export function Emergencies() {
         ) : null}
 
         <section aria-label="Emergencies list">
-          {isPending ? (
-            <StateBlock kind="loading" title="Loading emergencies…" />
-          ) : isError ? (
+          {isError ? (
             <StateBlock
               kind="error"
               title={error instanceof Error ? error.message : 'Unable to load emergencies.'}
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !data || data.data.length === 0 ? (
+          ) : !isPending && (!data || data.data.length === 0) ? (
             <StateBlock
               kind="empty"
               title="No emergencies found"
@@ -311,12 +309,14 @@ export function Emergencies() {
           ) : (
             <DataTable
               columns={columns}
-              data={data.data}
+              data={data?.data ?? []}
+              isLoading={isPending}
+              loadingLabel="Loading emergencies…"
               getRowId={(emergency) => emergency.id}
               ariaLabel="Emergencies"
-              total={data.meta.total}
-              page={data.meta.page}
-              pageSize={data.meta.limit}
+              total={data?.meta.total ?? 0}
+              page={data?.meta.page ?? page}
+              pageSize={data?.meta.limit ?? PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="emergencies"
               minWidthClassName="min-w-[820px]"

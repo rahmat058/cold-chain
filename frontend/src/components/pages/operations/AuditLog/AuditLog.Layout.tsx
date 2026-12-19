@@ -184,16 +184,14 @@ export function AuditLog() {
         </form>
 
         <section aria-label="Audit log entries">
-          {isPending ? (
-            <StateBlock kind="loading" title="Loading audit logs…" />
-          ) : isError ? (
+          {isError ? (
             <StateBlock
               kind="error"
               title={error instanceof Error ? error.message : 'Unable to load audit logs.'}
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !data || data.data.length === 0 ? (
+          ) : !isPending && (!data || data.data.length === 0) ? (
             <StateBlock
               kind="empty"
               title="No audit events found"
@@ -202,12 +200,14 @@ export function AuditLog() {
           ) : (
             <DataTable
               columns={auditColumns}
-              data={data.data}
+              data={data?.data ?? []}
+              isLoading={isPending}
+              loadingLabel="Loading audit logs…"
               getRowId={(entry) => entry.id}
               ariaLabel="Audit log entries"
-              total={data.meta.total}
-              page={data.meta.page}
-              pageSize={data.meta.limit}
+              total={data?.meta.total ?? 0}
+              page={data?.meta.page ?? page}
+              pageSize={data?.meta.limit ?? PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="events"
               minWidthClassName="min-w-[900px]"

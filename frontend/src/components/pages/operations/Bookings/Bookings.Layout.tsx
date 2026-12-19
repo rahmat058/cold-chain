@@ -305,16 +305,14 @@ export function Bookings() {
         ) : null}
 
         <section aria-label="Bookings list">
-          {isPending ? (
-            <StateBlock kind="loading" title="Loading bookings…" />
-          ) : isError ? (
+          {isError ? (
             <StateBlock
               kind="error"
               title={error instanceof Error ? error.message : 'Unable to load bookings.'}
               onRetry={() => void refetch()}
               retrying={isFetching}
             />
-          ) : !data || data.data.length === 0 ? (
+          ) : !isPending && (!data || data.data.length === 0) ? (
             <StateBlock
               kind="empty"
               title="No bookings found"
@@ -327,12 +325,14 @@ export function Bookings() {
           ) : (
             <DataTable
               columns={columns}
-              data={data.data}
+              data={data?.data ?? []}
+              isLoading={isPending}
+              loadingLabel="Loading bookings…"
               getRowId={(booking) => booking.bookingId}
               ariaLabel="Bookings"
-              total={data.meta.total}
-              page={data.meta.page}
-              pageSize={data.meta.limit}
+              total={data?.meta.total ?? 0}
+              page={data?.meta.page ?? page}
+              pageSize={data?.meta.limit ?? PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="bookings"
               minWidthClassName="min-w-[860px]"

@@ -28,6 +28,8 @@ export interface DataTableProps<TData extends RowData> {
   pageSize: number
   onPageChange: (page: number) => void
   itemLabel: string
+  isLoading?: boolean
+  loadingLabel?: string
   enableRowSelection?: boolean
   search?: DataTableSearchConfig
   toolbar?: ReactNode
