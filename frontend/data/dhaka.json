@@ -1,0 +1,93 @@
+[
+  {
+    "id": "1",
+    "name": "Dhaka",
+    "bn_name": "ঢাকা",
+    "latitude": 23.7115253,
+    "longitude": 90.4111451
+  },
+  {
+    "id": "2",
+    "name": "Faridpur",
+    "bn_name": "ফরিদপুর",
+    "latitude": 23.6070822,
+    "longitude": 89.8429406
+  },
+  {
+    "id": "3",
+    "name": "Gazipur",
+    "bn_name": "গাজীপুর",
+    "latitude": 24.0022858,
+    "longitude": 90.4264283
+  },
+  {
+    "id": "4",
+    "name": "Gopalganj",
+    "bn_name": "গোপালগঞ্জ",
+    "latitude": 23.0050857,
+    "longitude": 89.8266059
+  },
+  {
+    "id": "6",
+    "name": "Kishoreganj",
+    "bn_name": "কিশোরগঞ্জ",
+    "latitude": 24.444937,
+    "longitude": 90.776575
+  },
+  {
+    "id": "7",
+    "name": "Madaripur",
+    "bn_name": "মাদারীপুর",
+    "latitude": 23.164102,
+    "longitude": 90.1896805
+  },
+  {
+    "id": "8",
+    "name": "Manikganj",
+    "bn_name": "মানিকগঞ্জ",
+    "latitude": 23.8644,
+    "longitude": 90.0047
+  },
+  {
+    "id": "9",
+    "name": "Munshiganj",
+    "bn_name": "মুন্সিগঞ্জ",
+    "latitude": 23.5422,
+    "longitude": 90.5305
+  },
+  {
+    "id": "11",
+    "name": "Narayanganj",
+    "bn_name": "নারায়াণগঞ্জ",
+    "latitude": 23.63366,
+    "longitude": 90.496482
+  },
+  {
+    "id": "12",
+    "name": "Narsingdi",
+    "bn_name": "নরসিংদী",
+    "latitude": 23.932233,
+    "longitude": 90.71541
+  },
+  {
+    "id": "14",
+    "name": "Rajbari",
+    "bn_name": "রাজবাড়ি",
+    "latitude": 23.7574305,
+    "longitude": 89.6444665
+  },
+  {
+    "id": "15",
+    "name": "Shariatpur",
+    "bn_name": "শরীয়তপুর",
+    "latitude": 23.2423,
+    "longitude": 90.4348
+  },
+  {
+    "id": "17",
+    "name": "Tangail",
+    "bn_name": "টাঙ্গাইল",
+    "latitude": 24.2513,
+    "longitude": 89.9167
+  }
+]

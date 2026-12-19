@@ -1,0 +1,30 @@
+[
+  {
+    "id": "5",
+    "name": "Jamalpur",
+    "bn_name": "জামালপুর",
+    "latitude": 24.937533,
+    "longitude": 89.937775
+  },
+  {
+    "id": "10",
+    "name": "Mymensingh",
+    "bn_name": "ময়মনসিংহ",
+    "latitude": 24.7471,
+    "longitude": 90.4203
+  },
+  {
+    "id": "13",
+    "name": "Netrokona",
+    "bn_name": "নেত্রকোণা",
+    "latitude": 24.870955,
+    "longitude": 90.727887
+  },
+  {
+    "id": "16",
+    "name": "Sherpur",
+    "bn_name": "শেরপুর",
+    "latitude": 25.0204933,
+    "longitude": 90.0152966
+  }
+]

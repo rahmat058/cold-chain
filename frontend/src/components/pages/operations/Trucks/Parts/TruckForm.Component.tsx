@@ -4,8 +4,10 @@ import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
 import { FormField } from '@/components/molecules'
+import { findDistrictLocation } from '@/utils/Location.Utils'
 import { truckFormSchema, toTruckPayload } from '../Trucks.Services'
 import type { TruckFormProps, TruckFormValues } from '../Trucks.Types'
+import { LocationPicker } from './LocationPicker.Component'
 
 const statusOptions = [
   { value: 'AVAILABLE', label: 'Available' },
@@ -24,6 +26,7 @@ export function TruckForm({ mode, initialValues, pending, serverError, onCancel,
     register,
     control,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<TruckFormValues>({
     resolver: zodResolver(truckFormSchema),
@@ -39,6 +42,13 @@ export function TruckForm({ mode, initialValues, pending, serverError, onCancel,
   const zoneErrors = Array.isArray(errors.temperatureZones)
     ? (errors.temperatureZones as unknown as ZoneFieldErrors[])
     : []
+
+  const applyLocationCoordinates = (locationName: string) => {
+    const district = findDistrictLocation(locationName)
+    if (!district) return
+    setValue('latitude', String(district.latitude), { shouldDirty: true, shouldValidate: true })
+    setValue('longitude', String(district.longitude), { shouldDirty: true, shouldValidate: true })
+  }
 
   return (
     <form onSubmit={handleSubmit((values) => onSubmit(toTruckPayload(values)))} className="space-y-5" noValidate>
@@ -90,22 +100,42 @@ export function TruckForm({ mode, initialValues, pending, serverError, onCancel,
         </FormField>
 
         <FormField label="Origin" htmlFor="truck-origin" error={errors.origin?.message}>
-          <Input
-            id="truck-origin"
-            placeholder="Dhaka"
-            invalid={Boolean(errors.origin)}
-            disabled={pending}
-            {...register('origin')}
+          <Controller
+            control={control}
+            name="origin"
+            render={({ field }) => (
+              <LocationPicker
+                id="truck-origin"
+                value={field.value}
+                placeholder="Select origin district"
+                invalid={Boolean(errors.origin)}
+                disabled={pending}
+                onSelect={(value) => {
+                  field.onChange(value)
+                  applyLocationCoordinates(value)
+                }}
+              />
+            )}
           />
         </FormField>
 
         <FormField label="Destination" htmlFor="truck-destination" error={errors.destination?.message}>
-          <Input
-            id="truck-destination"
-            placeholder="Chattogram"
-            invalid={Boolean(errors.destination)}
-            disabled={pending}
-            {...register('destination')}
+          <Controller
+            control={control}
+            name="destination"
+            render={({ field }) => (
+              <LocationPicker
+                id="truck-destination"
+                value={field.value}
+                placeholder="Select destination district"
+                invalid={Boolean(errors.destination)}
+                disabled={pending}
+                onSelect={(value) => {
+                  field.onChange(value)
+                  applyLocationCoordinates(value)
+                }}
+              />
+            )}
           />
         </FormField>
 

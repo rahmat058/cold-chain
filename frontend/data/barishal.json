@@ -1,0 +1,44 @@
+[
+  {
+    "id": "34",
+    "name": "Barguna",
+    "bn_name": "বরগুনা",
+    "latitude": 22.0953,
+    "longitude": 90.1121
+  },
+  {
+    "id": "35",
+    "name": "Barishal",
+    "bn_name": "বরিশাল",
+    "latitude": 22.701,
+    "longitude": 90.3535
+  },
+  {
+    "id": "36",
+    "name": "Bhola",
+    "bn_name": "ভোলা",
+    "latitude": 22.685923,
+    "longitude": 90.648179
+  },
+  {
+    "id": "37",
+    "name": "Jhalokati",
+    "bn_name": "ঝালকাঠি",
+    "latitude": 22.6406,
+    "longitude": 90.1987
+  },
+  {
+    "id": "38",
+    "name": "Patuakhali",
+    "bn_name": "পটুয়াখালী",
+    "latitude": 22.3596316,
+    "longitude": 90.3298712
+  },
+  {
+    "id": "39",
+    "name": "Pirojpur",
+    "bn_name": "পিরোজপুর",
+    "latitude": 22.5841,
+    "longitude": 89.972
+  }
+]

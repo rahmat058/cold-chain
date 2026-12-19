@@ -1,0 +1,58 @@
+[
+  {
+    "id": "26",
+    "name": "Dinajpur",
+    "bn_name": "দিনাজপুর",
+    "latitude": 25.6217061,
+    "longitude": 88.6354504
+  },
+  {
+    "id": "27",
+    "name": "Gaibandha",
+    "bn_name": "গাইবান্ধা",
+    "latitude": 25.328751,
+    "longitude": 89.528088
+  },
+  {
+    "id": "28",
+    "name": "Kurigram",
+    "bn_name": "কুড়িগ্রাম",
+    "latitude": 25.805445,
+    "longitude": 89.636174
+  },
+  {
+    "id": "29",
+    "name": "Lalmonirhat",
+    "bn_name": "লালমনিরহাট",
+    "latitude": 25.9923,
+    "longitude": 89.2847
+  },
+  {
+    "id": "30",
+    "name": "Nilphamari",
+    "bn_name": "নীলফামারী",
+    "latitude": 25.931794,
+    "longitude": 88.856006
+  },
+  {
+    "id": "31",
+    "name": "Panchagarh",
+    "bn_name": "পঞ্চগড়",
+    "latitude": 26.3411,
+    "longitude": 88.5541606
+  },
+  {
+    "id": "32",
+    "name": "Rangpur",
+    "bn_name": "রংপুর",
+    "latitude": 25.7558096,
+    "longitude": 89.244462
+  },
+  {
+    "id": "33",
+    "name": "Thakurgaon",
+    "bn_name": "ঠাকুরগাঁও",
+    "latitude": 26.0336945,
+    "longitude": 88.4616834
+  }
+]

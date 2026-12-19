@@ -1,0 +1,72 @@
+[
+  {
+    "id": "55",
+    "name": "Bagerhat",
+    "bn_name": "বাগেরহাট",
+    "latitude": 22.651568,
+    "longitude": 89.785938
+  },
+  {
+    "id": "56",
+    "name": "Chuadanga",
+    "bn_name": "চুয়াডাঙ্গা",
+    "latitude": 23.6401961,
+    "longitude": 88.841841
+  },
+  {
+    "id": "57",
+    "name": "Jashore",
+    "bn_name": "যশোর",
+    "latitude": 23.16643,
+    "longitude": 89.2081126
+  },
+  {
+    "id": "58",
+    "name": "Jhenaidah",
+    "bn_name": "ঝিনাইদহ",
+    "latitude": 23.5448176,
+    "longitude": 89.1539213
+  },
+  {
+    "id": "59",
+    "name": "Khulna",
+    "bn_name": "খুলনা",
+    "latitude": 22.815774,
+    "longitude": 89.568679
+  },
+  {
+    "id": "60",
+    "name": "Kushtia",
+    "bn_name": "কুষ্টিয়া",
+    "latitude": 23.901258,
+    "longitude": 89.120482
+  },
+  {
+    "id": "61",
+    "name": "Magura",
+    "bn_name": "মাগুরা",
+    "latitude": 23.487337,
+    "longitude": 89.419956
+  },
+  {
+    "id": "62",
+    "name": "Meherpur",
+    "bn_name": "মেহেরপুর",
+    "latitude": 23.762213,
+    "longitude": 88.631821
+  },
+  {
+    "id": "63",
+    "name": "Narail",
+    "bn_name": "নড়াইল",
+    "latitude": 23.172534,
+    "longitude": 89.512672
+  },
+  {
+    "id": "64",
+    "name": "Satkhira",
+    "bn_name": "সাতক্ষীরা",
+    "latitude": 22.7185,
+    "longitude": 89.0705
+  }
+]

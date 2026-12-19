@@ -86,6 +86,27 @@ describe('Trucks page', () => {
     expect(await screen.findByText('TRUCK-001')).toBeInTheDocument()
   })
 
+  it('shows divisions first and fills coordinates when a district is selected from the side menu', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+    await userEvent.click(screen.getByRole('button', { name: 'Add Truck' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Origin' }))
+    expect(await screen.findByRole('menuitem', { name: 'Dhaka' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Gazipur' })).not.toBeInTheDocument()
+
+    await userEvent.hover(screen.getByRole('menuitem', { name: 'Dhaka' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Gazipur' }))
+    expect(screen.getByLabelText('Latitude')).toHaveValue(24.0022858)
+    expect(screen.getByLabelText('Longitude')).toHaveValue(90.4264283)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Destination' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: 'Sylhet' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Habiganj' }))
+    expect(screen.getByLabelText('Latitude')).toHaveValue(24.374945)
+    expect(screen.getByLabelText('Longitude')).toHaveValue(91.41553)
+  })
+
   it('creates a truck through the form', async () => {
     renderWithProviders(<Trucks />)
     await screen.findByText('TRUCK-001')

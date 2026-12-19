@@ -1,0 +1,30 @@
+[
+  {
+    "id": "51",
+    "name": "Habiganj",
+    "bn_name": "হবিগঞ্জ",
+    "latitude": 24.374945,
+    "longitude": 91.41553
+  },
+  {
+    "id": "52",
+    "name": "Maulvibazar",
+    "bn_name": "মৌলভীবাজার",
+    "latitude": 24.482934,
+    "longitude": 91.777417
+  },
+  {
+    "id": "53",
+    "name": "Sunamganj",
+    "bn_name": "সুনামগঞ্জ",
+    "latitude": 25.0658042,
+    "longitude": 91.3950115
+  },
+  {
+    "id": "54",
+    "name": "Sylhet",
+    "bn_name": "সিলেট",
+    "latitude": 24.8897956,
+    "longitude": 91.8697894
+  }
+]
