@@ -14,7 +14,7 @@ Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `s
   - `<feature>.types.ts` — module types.
 - Cross-cutting primitives live in `src/shared/`: `error.ts` (AppError + error middleware), `http.ts` (success envelope), `async.ts`, `pagination.ts`, `idempotency.ts`, `request.ts`. Bootstrap (env, logger, Prisma client, shutdown) lives in `src/bootstrap/`.
 - Mount every new router in `src/app.ts` under `/api` (or root for `/health`). Keep `/health` and `/health/ready` working.
-- For any new/changed API feature, follow `skills/backend-feature/SKILL.md`, use backend templates, verify with `backend/skill-docs/templates/checklist.md`, and use `skills/testing-writer/TESTING.md` and `skills/debugging-writer/DEBUGGING.md` for tests/debugging.
+- For any new/changed API feature, follow `.commandcode/skills/backend-feature/SKILL.md`, use backend templates, verify with `backend/skill-docs/templates/checklist.md`, and use `skills/testing-writer/TESTING.md` and `skills/debugging-writer/DEBUGGING.md` for tests/debugging.
 
 ## Non-negotiable invariants
 
@@ -35,4 +35,4 @@ Source of truth: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `s
 - Do not use SQLite as a substitute for PostgreSQL concurrency tests. Do not use in-memory state for idempotency or capacity. Do not use mock data as the final backend.
 - Seed data must be deterministic and idempotent (`src/seed/seed.ts`).
 - Verify with `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build` in `backend/` (`pnpm check` covers typecheck + format:check + test, not build). Keep `.env` local/ignored; only `.env.example` with safe placeholders is committed.
-- For debugging failures, follow `skills/debugging-writer/DEBUGGING.md` / `SKILL.md`; do not bypass checks or weaken tests.
+- For debugging failures, follow `skills/debugging-writer/DEBUGGING.md` / `.commandcode/skills/debugging-writer/SKILL.md`; do not bypass checks or weaken tests.

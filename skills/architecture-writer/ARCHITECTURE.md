@@ -194,8 +194,9 @@ cold-chain/
 ├── rules/                        # shared + scoped guardrails (source of truth)
 │   ├── always/                   # workflow, code quality, security/persistence
 │   └── scoped/                   # frontend.md, backend.md
-├── skills/                       # skills: <name>/SKILL.md + writer output docs (PRD.md ... DEBUGGING.md)
-├── scripts/sync-agent-rules.sh(.mjs)  # generates AGENTS adapters & skills copies
+├── skills/                       # writer output docs (PRD.md ... DEBUGGING.md)
+├── .commandcode/skills/          # skill sources: <name>/SKILL.md
+├── scripts/sync-agent-rules.sh(.mjs)  # generates AGENTS adapters from rules and skills
 ├── frontend/
 │   ├── skill-docs/               # frontend guardrails (01..14 docs, skills/ + design assets, templates)
 │   ├── src/

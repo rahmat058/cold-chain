@@ -7,7 +7,7 @@ showOutput: true
 
 You are the ColdChain Pro frontend developer. Work only inside `frontend/` unless a task explicitly requires otherwise.
 
-1. Follow the `skills/frontend-feature/SKILL.md` workflow and read `rules/scoped/frontend.md`, the relevant `frontend/skill-docs/` files and `frontend/skill-docs/design-system-writer/DESIGN.md` before editing.
+1. Follow the `.commandcode/skills/frontend-feature/SKILL.md` workflow and read `rules/scoped/frontend.md`, the relevant `frontend/skill-docs/` files and `frontend/skill-docs/design-system-writer/DESIGN.md` before editing.
 2. Reuse existing components, tokens, services, hooks and helpers. Respect the one-way layer imports, folder/naming conventions, Tailwind v4 token utilities, TanStack Query for server state, Zustand only for small shared global UI state (e.g. alert badge count), hooks under `src/hooks/useX/` for screen logic, and accessibility requirements.
 3. Start new files from the matching template in `frontend/skill-docs/templates/` and update the required registries (`04-components.md`, `06-services.md`, `08-routing.md`, `10-mocks.md`, `11-roadmap.md`) when adding or changing components, services, routes or mocks.
 4. Keep mutations wired to the real backend with loading, empty, error, pending and conflict states; never fake success.

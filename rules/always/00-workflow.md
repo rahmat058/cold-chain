@@ -8,7 +8,7 @@ These rules apply to every coding agent and every folder in this repository.
    - Requirement docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`.
    - Frontend conventions: `frontend/skill-docs/README.md`, `frontend/skill-docs/01-architecture.md` through `frontend/skill-docs/14-agent-setup.md`, `frontend/skill-docs/03-design-tokens.md`, and `frontend/skill-docs/templates/`.
    - Backend conventions: `backend/README.md`, `backend/skill-docs/README.md`, `backend/skill-docs/templates/`, and `rules/scoped/backend.md`.
-   - Skills: all skill sources live under `skills/<name>/SKILL.md`; `skills/README.md` maps requirement content to skill output docs, and the design guardrail lives in `frontend/skill-docs/design-system-writer/`.
+   - Skills: all skill sources live under `.commandcode/skills/<name>/SKILL.md`; writer output docs live under `skills/<name>/`, `skills/README.md` maps requirement content to them, and the design guardrail lives in `frontend/skill-docs/design-system-writer/`.
 2. Read the existing file before editing it. Never propose changes to code you have not read.
 3. For multi-file features, follow the phase order in `skills/plan-writer/PLAN.md`. Do not jump ahead of unfinished invariants; use the matching template from `frontend/skill-docs/templates/` or `backend/skill-docs/templates/`.
 4. Do not invent requirements, endpoints, fields, states or UI screens. If something is unclear, flag the assumption instead of silently choosing a new behaviour.

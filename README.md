@@ -117,8 +117,9 @@ cold-chain/
 ├── .env.example             # root Compose overrides (safe placeholders)
 ├── AGENTS.md                # generated agent rules (source: rules/)
 ├── rules/                   # shared + scoped guardrails (single source of truth)
-├── skills/                  # skills: <name>/SKILL.md + writer output docs (PRD.md, ...)
-├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
+├── skills/                  # writer output docs (PRD.md, ...)
+├── .commandcode/skills/     # skill sources: <name>/SKILL.md
+├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters from rules and skills
 ├── git-log.md               # required original AI agent logs
 ├── frontend/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
@@ -139,7 +140,7 @@ cold-chain/
 
 Agents used to build this project: **Command Code**.
 
-Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
+Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
 scripts/sync-agent-rules.sh

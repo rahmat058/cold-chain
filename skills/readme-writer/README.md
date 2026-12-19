@@ -14,7 +14,7 @@ Run this single command from the repository root after `git pull` to build and s
 
 Agents used to build this project: **Command Code**.
 
-All coding agents read shared sources and generated adapters. Edit only `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
+All coding agents read shared sources and generated adapters. Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
 scripts/sync-agent-rules.sh
@@ -76,8 +76,9 @@ cold-chain/
 ├── rules/                       # shared + scoped guardrails (source of truth)
 │   ├── always/                  # workflow, code quality, security/persistence
 │   └── scoped/                  # frontend.md, backend.md
-├── skills/                      # skills: <name>/SKILL.md + writer output docs (PRD.md ... DEBUGGING.md)
-├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters and skills copies
+├── skills/                      # writer output docs (PRD.md ... DEBUGGING.md)
+├── .commandcode/skills/         # skill sources: <name>/SKILL.md
+├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters from rules and skills
 ├── frontend/
 │   ├── skill-docs/              # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                     # Next.js App Router (app/), styles/tokens, components, services, config, test

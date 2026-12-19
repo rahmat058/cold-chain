@@ -61,4 +61,4 @@ A change is not done when a marker file is still empty for the code that changed
 | page query/mutation           | yes, loading/empty/error/filled + conflict/pending behavior |
 | route entry                   | import/render smoke check via page test/fixture             |
 
-Backend integration/concurrency scenarios (idempotency, last-slot booking, concurrent approvals) are covered by backend tests against real PostgreSQL per `skills/testing-writer/TESTING.md` and `skills/backend-feature/SKILL.md`; frontend tests verify the UI surfaces the real backend states and never fakes success.
+Backend integration/concurrency scenarios (idempotency, last-slot booking, concurrent approvals) are covered by backend tests against real PostgreSQL per `skills/testing-writer/TESTING.md` and `.commandcode/skills/backend-feature/SKILL.md`; frontend tests verify the UI surfaces the real backend states and never fakes success.

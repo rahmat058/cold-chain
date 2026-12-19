@@ -22,7 +22,7 @@ Reading order for anyone joining this app, human or agent.
 | [14-agent-setup.md](./14-agent-setup.md)                           | to see which AI editor reads which rule file                                                         |
 | [design-system-writer/DESIGN.md](./design-system-writer/DESIGN.md) | before visual/UX work. full assignment design style guide + landing content + asset notes            |
 | [design-system-writer/assets/](./design-system-writer/assets)      | brand logos, icons and UI mockup references                                                          |
-| [skills/README.md](../../skills/README.md)                         | all skill sources (`skills/<name>/SKILL.md`), assignment content mapping and generated adapter rules |
+| [skills/README.md](../../skills/README.md)                         | all skill sources (`.commandcode/skills/<name>/SKILL.md`), writer output docs under `skills/<name>/`, assignment content mapping and adapter sync rules |
 | [templates/](./templates)                                          | copy-paste file sets: atom, molecule, organism, page, service, query-state, form, test               |
 | [decisions/](./decisions)                                          | why the shape is what it is                                                                          |
 

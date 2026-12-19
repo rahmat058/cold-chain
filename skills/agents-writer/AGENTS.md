@@ -1,7 +1,7 @@
 # ColdChain Pro — Agent System Design (skills/agents-writer/AGENTS.md)
 
 > Source of truth for AI coding agent rules, skills, workflows and collaboration in this repository.
-> Derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/`, `skills/`, and `scripts/sync-agent-rules.mjs`.
+> Derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/`, `.commandcode/skills/`, and `scripts/sync-agent-rules.mjs`.
 
 ## 1. Scope: Runtime Agents vs Coding Agents
 
@@ -31,7 +31,7 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 | `rules/always/20-security-and-data.md`                              | Secrets, transactions/locks, capacity, idempotency, audit, no auth                                                                                                                                                                       |
 | `rules/scoped/frontend.md`                                          | Frontend layers, naming, tokens, accessibility, screens, guardrails                                                                                                                                                                      |
 | `rules/scoped/backend.md`                                           | Backend feature pattern, invariants, testing and commands                                                                                                                                                                                |
-| `skills/<name>/SKILL.md`                                            | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) beside `SKILL.md`. The design-system-writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/` |
+| `.commandcode/skills/<name>/SKILL.md`                               | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) under `skills/<name>/`; never duplicate `SKILL.md` under `skills/`. The design-system-writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/` |
 | `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/` | Frontend conventions, registries, guardrails and copy-paste templates                                                                                                                                                                    |
 | `backend/skill-docs/README.md`, `backend/skill-docs/templates/`     | Backend feature templates and done checklist                                                                                                                                                                                             |
 
@@ -41,9 +41,9 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 
 - Root/project rules: `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md`.
 - Tool rules: currently none beyond `AGENTS.md`; additional tool adapters can be added later.
-- Tool skills copies: `.commandcode/skills/<name>/SKILL.md`.
+- Tool skills source: `.commandcode/skills/<name>/SKILL.md` (never duplicate under `skills/`).
 
-Workflow: edit `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`) only, then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Do not hand-edit generated adapters.
+Workflow: edit `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`) only, then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Do not hand-edit generated adapters.
 
 ## 4. Available Skills, Triggers and Inputs/Outputs
 
@@ -54,7 +54,7 @@ Workflow: edit `rules/` or `skills/<name>/SKILL.md` (and each writer skill's out
 | `architecture-writer`  | Defining system architecture                           | `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`                                                         | `skills/architecture-writer/ARCHITECTURE.md`         |
 | `backend-writer`       | Designing database/backend guide                       | `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`                                                                                                               | `skills/backend-writer/DATABASE.md`                  |
 | `api-spec-writer`      | Writing API specification                              | `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/prd-writer/PRD.md`                                                                                                                                             | `skills/api-spec-writer/API.md`                      |
-| `agents-writer`        | Designing agent system docs                            | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `rules/`, `skills/`                                                                                                                               | `skills/agents-writer/AGENTS.md`                     |
+| `agents-writer`        | Designing agent system docs                            | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `rules/`, `.commandcode/skills/`                                                                                                                               | `skills/agents-writer/AGENTS.md`                     |
 | `readme-writer`        | Writing README                                         | all docs under `skills/` + repo facts                                                                                                                                                                                                        | `skills/readme-writer/README.md`                     |
 | `plan-writer`          | Writing implementation plan                            | `skills/plan-writer/PLAN.md`, `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`                                                                                 | `skills/plan-writer/PLAN.md`                         |
 | `setup-guide-writer`   | Writing setup guide                                    | `skills/plan-writer/PLAN.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, repo setup files                                                                                                                         | `skills/setup-guide-writer/SETUP.md`                 |
@@ -62,11 +62,11 @@ Workflow: edit `rules/` or `skills/<name>/SKILL.md` (and each writer skill's out
 | `integrations-writer`  | External integrations guide                            | `skills/prd-writer/PRD.md`, `skills/plan-writer/PLAN.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`                                                                                                               | `skills/integrations-writer/INTEGRATIONS.md`         |
 | `testing-writer`       | Testing and QA guide                                   | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Testing plan), `skills/prd-writer/PRD.md` — `5. Features and Functional Requirements` (FR-01..FR-08), `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`    | `skills/testing-writer/TESTING.md`                   |
 | `debugging-writer`     | Debugging playbook                                     | `skills/plan-writer/PLAN.md` — `6. Cross-Cutting Workstreams` (Error handling and observability), `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue), `skills/prd-writer/PRD.md`, `skills/backend-writer/DATABASE.md` | `skills/debugging-writer/DEBUGGING.md`               |
-| `agent-refactor-skill` | Refactoring writer skills/prompts                      | `skills/`                                                                                                                                                                                                                                    | Reference prompt bundle                              |
+| `agent-refactor-skill` | Refactoring writer skills/prompts                      | `.commandcode/skills/`                                                                                                                                                                                                                                    | Reference prompt bundle                              |
 | `frontend-feature`     | Any UI/service/mock/hook/page change under `frontend/` | Frontend docs + design guardrails + task                                                                                                                                                                                                     | Feature files, registry updates, tests               |
 | `backend-feature`      | Any backend feature change under `backend/`            | Backend rules + migrated project docs under `skills/` + task                                                                                                                                                                                 | Feature module files, Prisma changes, tests          |
 
-Skill triggers: the user explicitly invokes a skill (`/<skill-name>`), or the task clearly matches a skill description. Skill sources are never modified in generated copies.
+Skill triggers: the user explicitly invokes a skill (`/<skill-name>`), or the task clearly matches a skill description. Skill sources live in `.commandcode/skills/<name>/SKILL.md` and are never duplicated under `skills/`.
 
 ## 5. When Agents Run (Workflow Triggers)
 
@@ -185,16 +185,16 @@ Human approval is required for:
 
 ## 14. Scalability of the Agent System
 
-- Single source in `rules/` and `skills/`; generated copies keep N tools aligned without duplicate edits.
+- Single source in `rules/` and `.commandcode/skills/`; generated AGENTS adapters keep N tools aligned without duplicate edits.
 - Adding a new coding agent: add a generated adapter target to `scripts/sync-agent-rules.mjs` if needed, run sync, verify `--check`.
-- Adding a new skill: create `skills/<name>/SKILL.md` (and its output doc beside it if it is a writer skill), sync adapters, update docs/README references.
+- Adding a new skill: create `.commandcode/skills/<name>/SKILL.md` (and its output doc under `skills/<name>/` if it is a writer skill), sync adapters, update docs/README references.
 - Adding a new feature skill/feature: follow the phase order and feature module file pattern; update registries and docs in the same change.
 
 ## 15. Example Agent Workflows
 
 ### Workflow A — Implement booking engine (backend)
 
-1. Read `skills/prd-writer/PRD.md` FR-02/FR-03, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/scoped/backend.md`, `skills/backend-feature/SKILL.md`.
+1. Read `skills/prd-writer/PRD.md` FR-02/FR-03, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/scoped/backend.md`, `.commandcode/skills/backend-feature/SKILL.md`.
 2. Verify existing `bookings` feature files and Prisma schema before editing.
 3. Implement Zod validation, canonical hashing, service transaction with sorted locks, deterministic split allocation, durable idempotency, audit writes, error mapping.
 4. Add unit tests + PostgreSQL integration tests for split, rollback, replay, key misuse, concurrent last slot.
@@ -202,7 +202,7 @@ Human approval is required for:
 
 ### Workflow B — Build an operations screen (frontend)
 
-1. Read `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/api-spec-writer/API.md`, `frontend/skill-docs/01-architecture.md` through `14-agent-setup.md`, `skills/frontend-feature/SKILL.md`.
+1. Read `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/api-spec-writer/API.md`, `frontend/skill-docs/01-architecture.md` through `14-agent-setup.md`, `.commandcode/skills/frontend-feature/SKILL.md`.
 2. Check `frontend/skill-docs/04-components.md` for reuse; create only needed cold-chain components with naming conventions, tokens and layer imports.
 3. Implement service + page wiring to the real backend; handle loading/empty/error/pending/conflict/success states; accessible labels/focus.
 4. Update registries/docs (`04-components.md`, `06-services.md`, `11-roadmap.md`) in the same change.

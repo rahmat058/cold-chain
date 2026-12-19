@@ -25,6 +25,6 @@
 
 ## Agent adapters
 
-- `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/**` are the current generated adapters.
-- Never edit generated adapters by hand. Edit the source in `rules/` or `skills/<name>/SKILL.md` (and each writer skill's output doc beside it; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`.
-- Project subagents live directly in `.commandcode/agents/*.md`: `code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer` and `skills-maintainer`. They align with `rules/` and `skills/` and load on the next turn; delegate to the matching subagent when a task fits its description.
+- `AGENTS.md`, `frontend/AGENTS.md` and `backend/AGENTS.md` are the current generated adapters.
+- Never edit generated adapters by hand. Edit the source in `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Never duplicate `SKILL.md` under `skills/`.
+- Project subagents live directly in `.commandcode/agents/*.md`: `code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer` and `skills-maintainer`. They align with `rules/` and `.commandcode/skills/` and load on the next turn; delegate to the matching subagent when a task fits its description.

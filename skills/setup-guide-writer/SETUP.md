@@ -37,7 +37,8 @@ cold-chain/
 ├── backend/                        # Express + Prisma + PostgreSQL API
 ├── frontend/                       # Next.js (latest) + React 19 operations console
 ├── rules/                          # agent guardrails (source of truth)
-├── skills/                         # skills: <name>/SKILL.md + writer output docs (PRD.md ...)
+├── skills/                         # writer output docs (PRD.md ...)
+├── .commandcode/skills/            # skill sources: <name>/SKILL.md
 ├── frontend/skill-docs/            # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 ├── backend/skill-docs/             # backend README + templates
 ├── scripts/                        # agent adapter sync and helper scripts
@@ -178,7 +179,7 @@ docker compose up --build
 ## 9. AI Agents and MCP Setup
 
 - No MCP servers and no runtime AI agents are configured or required.
-- Coding agents read shared rules/skills. Sources live in `rules/` and `skills/<name>/SKILL.md` (each writer skill keeps its output doc beside `SKILL.md`; design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` and `.commandcode/skills/`.
+- Coding agents read shared rules/skills. Sources live in `rules/` and `.commandcode/skills/<name>/SKILL.md` (each writer skill keeps its output doc under `skills/<name>/`; design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md` and `backend/AGENTS.md`.
 - After changing rule/skill sources, run from repo root:
 
 ```bash

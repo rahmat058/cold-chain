@@ -7,7 +7,7 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 - Next.js latest (16.5.2) App Router + React 19 + TypeScript. Route entries live in `src/app/` (`layout.tsx`, `providers.tsx`, `page.tsx`, nested `page.tsx` files); no react-router.
 - Server Components by default. Add `"use client"` only to files that need hooks, local state, TanStack Query or browser APIs.
 - Environment variables exposed to the browser use `NEXT_PUBLIC_*` and are parsed once in `src/config/env.ts`. Never put secrets in them.
-- Frontend/design skill sources live in `skills/` (`frontend-feature`, `design-system-writer`); the design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`. Templates live in `frontend/skill-docs/templates/`.
+- Frontend/design skill sources live in `.commandcode/skills/` (`frontend-feature`, `design-system-writer`); the design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`. Templates live in `frontend/skill-docs/templates/`.
 
 ## Layers and imports
 

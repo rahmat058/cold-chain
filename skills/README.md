@@ -1,6 +1,6 @@
 # Skill docs
 
-Every skill lives in its own folder under `skills/<name>/SKILL.md` (documentation-writing + feature skills). Writer skills keep their self-contained output doc beside `SKILL.md` with the numeric prefix removed (`PRD.md`, `DESIGN.md`, `API.md`, ...); the design guardrail `DESIGN.md` + `assets/` live in `frontend/skill-docs/design-system-writer/`. Requirement content is stored inside those docs (primary sections + clearly labeled `Reference:` archival copies), so the skills do not depend on any external requirements folder.
+Every skill lives in its own folder under `.commandcode/skills/<name>/SKILL.md` (documentation-writing + feature skills). Writer skills keep their self-contained output doc under `skills/<name>/` with the numeric prefix removed (`PRD.md`, `DESIGN.md`, `API.md`, ...); the design guardrail `DESIGN.md` + `assets/` live in `frontend/skill-docs/design-system-writer/`. Requirement content is stored inside those docs (primary sections + clearly labeled `Reference:` archival copies), so the skills do not depend on any external requirements folder.
 
 ## Requirement content → skill docs
 
@@ -15,24 +15,24 @@ Every skill lives in its own folder under `skills/<name>/SKILL.md` (documentatio
 
 ## Skills → output docs
 
-| Skill                  | Source file                            | Output doc                                           |
-| ---------------------- | -------------------------------------- | ---------------------------------------------------- |
-| `prd-writer`           | `skills/prd-writer/SKILL.md`           | `skills/prd-writer/PRD.md`                           |
-| `design-system-writer` | `skills/design-system-writer/SKILL.md` | `frontend/skill-docs/design-system-writer/DESIGN.md` |
-| `architecture-writer`  | `skills/architecture-writer/SKILL.md`  | `skills/architecture-writer/ARCHITECTURE.md`         |
-| `backend-writer`       | `skills/backend-writer/SKILL.md`       | `skills/backend-writer/DATABASE.md`                  |
-| `api-spec-writer`      | `skills/api-spec-writer/SKILL.md`      | `skills/api-spec-writer/API.md`                      |
-| `agents-writer`        | `skills/agents-writer/SKILL.md`        | `skills/agents-writer/AGENTS.md`                     |
-| `readme-writer`        | `skills/readme-writer/SKILL.md`        | `skills/readme-writer/README.md`                     |
-| `plan-writer`          | `skills/plan-writer/SKILL.md`          | `skills/plan-writer/PLAN.md`                         |
-| `setup-guide-writer`   | `skills/setup-guide-writer/SKILL.md`   | `skills/setup-guide-writer/SETUP.md`                 |
-| `features-writer`      | `skills/features-writer/SKILL.md`      | `skills/features-writer/FEATURES.md`                 |
-| `integrations-writer`  | `skills/integrations-writer/SKILL.md`  | `skills/integrations-writer/INTEGRATIONS.md`         |
-| `testing-writer`       | `skills/testing-writer/SKILL.md`       | `skills/testing-writer/TESTING.md`                   |
-| `debugging-writer`     | `skills/debugging-writer/SKILL.md`     | `skills/debugging-writer/DEBUGGING.md`               |
-| `agent-refactor-skill` | `skills/agent-refactor-skill/SKILL.md` | Reference prompt bundle for the doc-writing skills   |
-| `frontend-feature`     | `skills/frontend-feature/SKILL.md`     | Frontend feature files, registry updates, tests      |
-| `backend-feature`      | `skills/backend-feature/SKILL.md`      | Backend feature module files, Prisma changes, tests  |
+| Skill                  | Source file                                  | Output doc                                           |
+| ---------------------- | -------------------------------------------- | ---------------------------------------------------- |
+| `prd-writer`           | `.commandcode/skills/prd-writer/SKILL.md`           | `skills/prd-writer/PRD.md`                           |
+| `design-system-writer` | `.commandcode/skills/design-system-writer/SKILL.md` | `frontend/skill-docs/design-system-writer/DESIGN.md` |
+| `architecture-writer`  | `.commandcode/skills/architecture-writer/SKILL.md`  | `skills/architecture-writer/ARCHITECTURE.md`         |
+| `backend-writer`       | `.commandcode/skills/backend-writer/SKILL.md`       | `skills/backend-writer/DATABASE.md`                  |
+| `api-spec-writer`      | `.commandcode/skills/api-spec-writer/SKILL.md`      | `skills/api-spec-writer/API.md`                      |
+| `agents-writer`        | `.commandcode/skills/agents-writer/SKILL.md`        | `skills/agents-writer/AGENTS.md`                     |
+| `readme-writer`        | `.commandcode/skills/readme-writer/SKILL.md`        | `skills/readme-writer/README.md`                     |
+| `plan-writer`          | `.commandcode/skills/plan-writer/SKILL.md`          | `skills/plan-writer/PLAN.md`                         |
+| `setup-guide-writer`   | `.commandcode/skills/setup-guide-writer/SKILL.md`   | `skills/setup-guide-writer/SETUP.md`                 |
+| `features-writer`      | `.commandcode/skills/features-writer/SKILL.md`      | `skills/features-writer/FEATURES.md`                 |
+| `integrations-writer`  | `.commandcode/skills/integrations-writer/SKILL.md`  | `skills/integrations-writer/INTEGRATIONS.md`         |
+| `testing-writer`       | `.commandcode/skills/testing-writer/SKILL.md`       | `skills/testing-writer/TESTING.md`                   |
+| `debugging-writer`     | `.commandcode/skills/debugging-writer/SKILL.md`     | `skills/debugging-writer/DEBUGGING.md`               |
+| `agent-refactor-skill` | `.commandcode/skills/agent-refactor-skill/SKILL.md` | Reference prompt bundle for the doc-writing skills   |
+| `frontend-feature`     | `.commandcode/skills/frontend-feature/SKILL.md`     | Frontend feature files, registry updates, tests      |
+| `backend-feature`      | `.commandcode/skills/backend-feature/SKILL.md`      | Backend feature module files, Prisma changes, tests  |
 
 ## Project guardrails and templates
 
@@ -44,13 +44,13 @@ Every skill lives in its own folder under `skills/<name>/SKILL.md` (documentatio
 
 ## How any agent uses them
 
-The source of truth stays under `skills/` (all `<name>/SKILL.md` sources, including `design-system-writer` and `frontend-feature`). `scripts/sync-agent-rules.sh` copies every skill's `SKILL.md` into the tool-specific skill directory (`.commandcode/skills/<name>/SKILL.md`) so Command Code reads the same instructions. Writer output docs remain beside their source `skills/<name>/` folder, and the design output guardrail (`DESIGN.md`) + assets remain in `frontend/skill-docs/design-system-writer/`; generated skill directories contain only `SKILL.md` copies.
+The source of truth for skills is `.commandcode/skills/<name>/SKILL.md` (all skills, including `design-system-writer` and `frontend-feature`); never duplicate `SKILL.md` under `skills/`. `scripts/sync-agent-rules.sh` reads those skill files to regenerate the `AGENTS.md` adapters. Writer output docs live under `skills/<name>/`, and the design output guardrail (`DESIGN.md`) + assets remain in `frontend/skill-docs/design-system-writer/`.
 
 - Command Code: `/prd-writer` or `/skill:prd-writer`
-- Any other agent: read the matching `skills/<name>/SKILL.md` directly and follow the prompt
+- Any other agent: read the matching `.commandcode/skills/<name>/SKILL.md` directly and follow the prompt
 - Other tool adapters can be added later in `scripts/sync-agent-rules.mjs`
 
-Never edit the generated copies. Change the source file under `skills/` and run `scripts/sync-agent-rules.sh`.
+Never duplicate `SKILL.md` under `skills/`. Edit the source file under `.commandcode/skills/` (or a rule under `rules/`) and run `scripts/sync-agent-rules.sh`.
 
 ## Project subagents
 
