@@ -16,15 +16,6 @@ export interface TruckFormValues {
   temperatureZones: TruckZoneFormValue[]
 }
 
-export interface LocationPickerProps {
-  id: string
-  value: string
-  placeholder: string
-  disabled?: boolean
-  invalid?: boolean
-  onSelect: (districtName: string) => void
-}
-
 export interface TruckFormProps {
   mode: 'create' | 'edit'
   truckNumber?: string

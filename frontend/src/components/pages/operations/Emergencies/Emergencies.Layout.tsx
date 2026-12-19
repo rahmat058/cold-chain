@@ -1,10 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, LinkButton, Select, type BadgeTone } from '@/components/atoms'
-import { StateBlock } from '@/components/molecules'
+import { notifyWarning, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import {
@@ -135,7 +134,6 @@ export function Emergencies() {
   const [page, setPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [formVersion, setFormVersion] = useState(0)
-  const [created, setCreated] = useState<Emergency | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
 
   const query = {
@@ -161,10 +159,19 @@ export function Emergencies() {
   const createMutation = useMutation({
     mutationFn: (variables: Parameters<typeof createEmergency>[0]) => createEmergency(variables),
     onSuccess: (emergency) => {
-      setCreated(emergency)
       setIsFormOpen(false)
       setMutationError(null)
       setFormVersion((version) => version + 1)
+      setPage(1)
+      const affectedCount = emergency.affectedShipments.length
+      const shipmentLabel = affectedCount === 1 ? 'shipment' : 'shipments'
+      const shipmentSummary = emergency.affectedShipments
+        .map((shipment) => `${shipment.shipmentReference}: ${shipment.affectedPallets} pallets`)
+        .join(', ')
+      notifyWarning(
+        `Emergency reported for ${emergency.truckNumber}`,
+        `${typeLabels[emergency.type]} · ${severityMeta[emergency.severity].label} severity · ${affectedCount} affected ${shipmentLabel}${shipmentSummary ? ` — ${shipmentSummary}` : ''}.`,
+      )
       void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
@@ -175,7 +182,6 @@ export function Emergencies() {
   })
 
   const openForm = () => {
-    setCreated(null)
     setMutationError(null)
     setFormVersion((version) => version + 1)
     setIsFormOpen(true)
@@ -225,49 +231,6 @@ export function Emergencies() {
             New Emergency
           </Button>
         </div>
-
-        {mutationError && !isFormOpen ? (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
-            {mutationError}
-          </p>
-        ) : null}
-
-        {created ? (
-          <section
-            className="space-y-2 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900"
-            aria-label="Emergency created"
-            role="status">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="m-0 text-base font-bold">Emergency reported for {created.truckNumber}</h2>
-              <Link
-                href={`/emergencies/${created.id}`}
-                className="text-xs font-semibold text-brand-600 hover:underline">
-                Open emergency detail
-              </Link>
-            </div>
-            <p className="m-0">
-              {typeLabels[created.type]} · {severityMeta[created.severity].label} severity ·{' '}
-              {created.affectedShipments.length} affected shipment
-              {created.affectedShipments.length === 1 ? '' : 's'}
-            </p>
-            {created.affectedShipments.length > 0 ? (
-              <ul className="m-0 list-none space-y-1 p-0">
-                {created.affectedShipments.map((shipment) => (
-                  <li key={shipment.shipmentId} className="text-xs">
-                    {shipment.shipmentReference}: {shipment.affectedPallets} pallets ({shipment.requiredMinTemp}°C to{' '}
-                    {shipment.requiredMaxTemp}°C)
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <button
-              type="button"
-              className="cursor-pointer text-xs font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-              onClick={() => setCreated(null)}>
-              Dismiss
-            </button>
-          </section>
-        ) : null}
 
         {isFormOpen ? (
           <Modal

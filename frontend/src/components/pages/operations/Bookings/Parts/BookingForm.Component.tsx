@@ -3,7 +3,7 @@
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
-import { DateTimePicker, FormField } from '@/components/molecules'
+import { DateTimePicker, FormField, LocationPicker } from '@/components/molecules'
 import { bookingFormSchema, generateIdempotencyKey, toBookingPayload } from '../Bookings.Services'
 import type { BookingFormProps, BookingFormValues } from '../Bookings.Types'
 
@@ -85,15 +85,36 @@ export function BookingForm({ initialValues, pending, serverError, onCancel, onS
         </FormField>
 
         <FormField label="Origin" htmlFor="booking-origin" error={errors.origin?.message}>
-          <Input id="booking-origin" invalid={Boolean(errors.origin)} disabled={pending} {...register('origin')} />
+          <Controller
+            control={control}
+            name="origin"
+            render={({ field }) => (
+              <LocationPicker
+                id="booking-origin"
+                value={field.value}
+                placeholder="Select origin district"
+                invalid={Boolean(errors.origin)}
+                disabled={pending}
+                onSelect={field.onChange}
+              />
+            )}
+          />
         </FormField>
 
         <FormField label="Destination" htmlFor="booking-destination" error={errors.destination?.message}>
-          <Input
-            id="booking-destination"
-            invalid={Boolean(errors.destination)}
-            disabled={pending}
-            {...register('destination')}
+          <Controller
+            control={control}
+            name="destination"
+            render={({ field }) => (
+              <LocationPicker
+                id="booking-destination"
+                value={field.value}
+                placeholder="Select destination district"
+                invalid={Boolean(errors.destination)}
+                disabled={pending}
+                onSelect={field.onChange}
+              />
+            )}
           />
         </FormField>
 

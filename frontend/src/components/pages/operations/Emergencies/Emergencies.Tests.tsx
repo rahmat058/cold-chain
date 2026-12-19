@@ -91,5 +91,9 @@ describe('Emergencies page', () => {
       type: 'COOLING_FAILURE',
       description: 'Compressor failed',
     })
+    expect(await screen.findByText('Emergency reported for TRUCK-001')).toBeInTheDocument()
+    expect(
+      screen.getByText('Cooling failure · Critical severity · 1 affected shipment — SHIP-1001: 8 pallets.'),
+    ).toBeInTheDocument()
   })
 })

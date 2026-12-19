@@ -12,7 +12,7 @@ import {
 } from '@/components/molecules'
 import { cn } from '@/utils/ClassNames.Utils'
 import { bdDivisions, findDistrictLocation } from '@/utils/Location.Utils'
-import type { LocationPickerProps } from '../Trucks.Types'
+import type { LocationPickerProps } from './LocationPicker.Types'
 
 export function LocationPicker({
   id,

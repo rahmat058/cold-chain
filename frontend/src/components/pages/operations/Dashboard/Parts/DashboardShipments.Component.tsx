@@ -6,7 +6,7 @@ import { DashboardSectionLink } from './DashboardSectionLink.Component'
 
 const statusMeta: Record<BookingStatus, { label: string; tone: BadgeTone }> = {
   CONFIRMED: { label: 'Confirmed', tone: 'success' },
-  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'danger' },
   DISRUPTED: { label: 'Disrupted', tone: 'danger' },
   COMPLETED: { label: 'Completed', tone: 'info' },
 }
@@ -48,7 +48,7 @@ export function DashboardShipments({ bookings }: DashboardShipmentsProps) {
                 <th scope="col" className="pr-3 pb-3">
                   Status
                 </th>
-                <th scope="col" className="pb-3 text-right">
+                <th scope="col" className="pb-3">
                   ETA
                 </th>
               </tr>
@@ -68,9 +68,7 @@ export function DashboardShipments({ bookings }: DashboardShipmentsProps) {
                     <td className="py-3.5 pr-3">
                       <Badge label={meta.label} tone={meta.tone} />
                     </td>
-                    <td className="py-3.5 text-right font-medium text-slate-600">
-                      {formatEta(booking.shipment.deliveryBy)}
-                    </td>
+                    <td className="py-3.5 font-medium text-slate-600">{formatEta(booking.shipment.deliveryBy)}</td>
                   </tr>
                 )
               })}

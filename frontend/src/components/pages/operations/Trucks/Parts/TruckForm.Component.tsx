@@ -3,11 +3,10 @@
 import { Controller, useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
-import { FormField } from '@/components/molecules'
+import { FormField, LocationPicker } from '@/components/molecules'
 import { findDistrictLocation } from '@/utils/Location.Utils'
 import { truckFormSchema, toTruckPayload } from '../Trucks.Services'
 import type { TruckFormProps, TruckFormValues } from '../Trucks.Types'
-import { LocationPicker } from './LocationPicker.Component'
 
 const statusOptions = [
   { value: 'AVAILABLE', label: 'Available' },

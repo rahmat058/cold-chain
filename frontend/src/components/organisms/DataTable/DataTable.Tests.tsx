@@ -54,6 +54,37 @@ describe('DataTable', () => {
     expect(screen.getAllByText(/Alpha|Beta/).map((node) => node.textContent)).toEqual(['Alpha', 'Beta'])
   })
 
+  it('left-aligns header labels and right-aligns only the actions header', () => {
+    const columnsWithActions: DataTableColumn<SampleRow>[] = [
+      ...columns,
+      {
+        id: 'actions',
+        header: 'Actions',
+        enableSorting: false,
+        meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+        cell: () => 'Edit',
+      },
+    ]
+
+    render(
+      <DataTable
+        columns={columnsWithActions}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+      />,
+    )
+
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveClass('text-left')
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toHaveClass('text-left')
+    expect(screen.getByRole('columnheader', { name: 'Actions' })).toHaveClass('text-right')
+  })
+
   it('selects rows and reports the selection count', async () => {
     render(
       <DataTable

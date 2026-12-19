@@ -35,7 +35,7 @@ import type { DataTableColumn, DataTableColumnMeta, DataTableProps } from './Dat
 function alignClass(align: DataTableColumnMeta['align']) {
   if (align === 'right') return 'text-right'
   if (align === 'center') return 'text-center'
-  return ''
+  return 'text-left'
 }
 
 const skeletonWidths = ['w-28', 'w-20', 'w-24', 'w-32', 'w-16', 'w-24', 'w-20', 'w-28']
@@ -191,7 +191,7 @@ export function DataTable<TData extends RowData>({
                                 : undefined
                         }
                         className={cn(
-                          'h-11 px-4 py-2.5 text-xs font-medium tracking-normal text-text-secondary normal-case',
+                          'h-11 px-4 py-2.5 text-left text-xs font-medium tracking-normal text-text-secondary normal-case',
                           align,
                           meta?.headerClassName,
                         )}>
@@ -200,9 +200,9 @@ export function DataTable<TData extends RowData>({
                             variant="ghost"
                             size="xs"
                             className={cn(
-                              'h-8 gap-1.5 px-2 text-xs font-medium tracking-normal text-text-secondary normal-case hover:bg-surface-subtle hover:text-text-primary',
+                              'h-8 justify-start gap-1.5 px-2 text-xs font-medium tracking-normal text-text-secondary normal-case hover:bg-surface-subtle hover:text-text-primary',
                               meta?.align !== 'right' && '-ml-2',
-                              meta?.align === 'right' && '-mr-2',
+                              meta?.align === 'right' && '-mr-2 justify-end',
                             )}
                             onClick={header.column.getToggleSortingHandler()}>
                             <table.FlexRender header={header} />
@@ -238,7 +238,7 @@ export function DataTable<TData extends RowData>({
                         return (
                           <TableCell
                             key={`skeleton-cell-${header.id}`}
-                            className={cn('py-3.5', alignClass(align), meta?.cellClassName)}>
+                            className={cn('px-4 py-3.5', alignClass(align), meta?.cellClassName)}>
                             <Skeleton
                               className={cn(
                                 skeletonCellWidthClass(header.column.id, columnIndex),
@@ -260,7 +260,7 @@ export function DataTable<TData extends RowData>({
                         <TableCell
                           key={cell.id}
                           className={cn(
-                            'py-3.5',
+                            'px-4 py-3.5',
                             alignClass(cell.column.columnDef.meta?.align),
                             cell.column.columnDef.meta?.cellClassName,
                           )}>

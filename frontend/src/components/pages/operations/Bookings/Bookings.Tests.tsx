@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { cancelBooking, createBooking, listBookings, type Booking } from '@/services/bookings'
@@ -76,7 +76,44 @@ describe('Bookings page', () => {
     await userEvent.click(within(row).getByRole('button', { name: 'Cancel' }))
     await userEvent.click(within(row).getByRole('button', { name: 'Confirm cancel' }))
     expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1')
-    expect(await screen.findByText('SHIP-1001 cancelled.')).toBeInTheDocument()
+    expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()
+    expect(screen.getByText('SHIP-1001 cancelled.')).toBeInTheDocument()
+  })
+
+  it('selects origin and destination districts from the cascading location picker', async () => {
+    renderWithProviders(<Bookings />)
+    await screen.findByText('SHIP-1001')
+    await userEvent.click(screen.getByRole('button', { name: 'New Booking' }))
+
+    await userEvent.type(screen.getByLabelText('Shipment reference'), 'SHIP-2002')
+    await userEvent.type(screen.getByLabelText('Pallet count'), '4')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Origin' }))
+    expect(await screen.findByRole('menuitem', { name: 'Dhaka' })).toBeInTheDocument()
+    expect(screen.queryByRole('menuitem', { name: 'Gazipur' })).not.toBeInTheDocument()
+    await userEvent.hover(screen.getByRole('menuitem', { name: 'Dhaka' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Gazipur' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Destination' }))
+    await userEvent.hover(await screen.findByRole('menuitem', { name: 'Sylhet' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Habiganj' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm Booking' }))
+
+    await waitFor(() => expect(mockedCreateBooking).toHaveBeenCalledOnce())
+    expect(mockedCreateBooking.mock.calls[0]?.[0].shipment).toMatchObject({
+      reference: 'SHIP-2002',
+      palletCount: 4,
+      origin: 'Gazipur',
+      destination: 'Habiganj',
+    })
+
+    const toastDialog = await screen.findByRole('dialog', { name: 'Booking confirmed' })
+    expect(screen.getByText('Allocated 6 pallets across 1 truck — TRUCK-001: 6 pallets.')).toBeInTheDocument()
+
+    await userEvent.hover(toastDialog)
+    await userEvent.click(within(toastDialog).getByRole('button', { name: 'Close toast' }))
+    await waitFor(() => expect(screen.queryByText('Booking confirmed')).not.toBeInTheDocument())
   })
 
   it('validates the booking form before submitting', async () => {

@@ -3,18 +3,11 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Badge, Button, Icon, Select, type BadgeTone } from '@/components/atoms'
-import { StateBlock } from '@/components/molecules'
+import { notifyDanger, notifySuccess, StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
 import { MainLayout, Modal } from '@/components/templates'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
-import {
-  cancelBooking,
-  createBooking,
-  listBookings,
-  type Booking,
-  type BookingCreation,
-  type BookingStatus,
-} from '@/services/bookings'
+import { cancelBooking, createBooking, listBookings, type Booking, type BookingStatus } from '@/services/bookings'
 import { formatTemperatureRange } from '@/utils/Format.Utils'
 import { BookingForm } from './Parts/BookingForm.Component'
 import { emptyBookingForm, formatBookingDate } from './Bookings.Services'
@@ -31,7 +24,7 @@ const statusFilterOptions = [
 
 const statusMeta: Record<BookingStatus, { label: string; tone: BadgeTone }> = {
   CONFIRMED: { label: 'Confirmed', tone: 'success' },
-  CANCELLED: { label: 'Cancelled', tone: 'neutral' },
+  CANCELLED: { label: 'Cancelled', tone: 'danger' },
   DISRUPTED: { label: 'Disrupted', tone: 'danger' },
   COMPLETED: { label: 'Completed', tone: 'info' },
 }
@@ -110,8 +103,6 @@ export function Bookings() {
   const [page, setPage] = useState(1)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [formVersion, setFormVersion] = useState(0)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [creation, setCreation] = useState<BookingCreation | null>(null)
   const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
   const debouncedReferenceFilter = useDebouncedValue(referenceFilter)
@@ -134,11 +125,17 @@ export function Bookings() {
     mutationFn: (variables: { payload: Parameters<typeof createBooking>[0]; idempotencyKey: string }) =>
       createBooking(variables.payload, variables.idempotencyKey),
     onSuccess: (result) => {
-      setCreation(result)
       setIsFormOpen(false)
-      setNotice(null)
       setMutationError(null)
       setFormVersion((version) => version + 1)
+      const truckLabel = result.allocations.length === 1 ? 'truck' : 'trucks'
+      const allocationSummary = result.allocations
+        .map((allocation) => `${allocation.truckNumber}: ${allocation.palletCount} pallets`)
+        .join(', ')
+      notifySuccess(
+        'Booking confirmed',
+        `Allocated ${result.totalAllocated} pallets across ${result.allocations.length} ${truckLabel} — ${allocationSummary}.`,
+      )
       void queryClient.invalidateQueries({ queryKey: ['bookings'] })
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
@@ -152,23 +149,24 @@ export function Bookings() {
     mutationFn: (bookingId: string) => cancelBooking(bookingId),
     onSuccess: (booking) => {
       setConfirmCancelId(null)
-      setNotice(`${booking.shipment.reference} cancelled.`)
       setMutationError(null)
+      notifySuccess('Booking cancelled', `${booking.shipment.reference} cancelled.`)
       void queryClient.invalidateQueries({ queryKey: ['bookings'] })
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
     onError: (mutationFailure) => {
       setConfirmCancelId(null)
-      setMutationError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.')
+      notifyDanger(
+        'Unable to cancel booking',
+        mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.',
+      )
       void queryClient.invalidateQueries({ queryKey: ['bookings'] })
     },
   })
 
   const openForm = () => {
-    setCreation(null)
     setMutationError(null)
-    setNotice(null)
     setFormVersion((version) => version + 1)
     setIsFormOpen(true)
   }
@@ -245,48 +243,6 @@ export function Bookings() {
             New Booking
           </Button>
         </div>
-
-        {notice ? (
-          <p
-            className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
-            role="status">
-            {notice}
-          </p>
-        ) : null}
-
-        {mutationError && !isFormOpen ? (
-          <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">
-            {mutationError}
-          </p>
-        ) : null}
-
-        {creation ? (
-          <section
-            className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-sm text-emerald-800"
-            aria-label="Booking result"
-            role="status">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="m-0 text-base font-bold">Booking confirmed</h2>
-              <button
-                type="button"
-                className="cursor-pointer rounded text-xs font-semibold underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
-                onClick={() => setCreation(null)}>
-                Dismiss
-              </button>
-            </div>
-            <p className="m-0">
-              Allocated {creation.totalAllocated} pallets across {creation.allocations.length}{' '}
-              {creation.allocations.length === 1 ? 'truck' : 'trucks'}.
-            </p>
-            <ul className="m-0 list-none space-y-1 p-0">
-              {creation.allocations.map((allocation) => (
-                <li key={allocation.truckId} className="text-xs">
-                  {allocation.truckNumber}: {allocation.palletCount} pallets
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
 
         {isFormOpen ? (
           <Modal
