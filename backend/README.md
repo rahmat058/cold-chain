@@ -145,8 +145,8 @@ Response and error envelopes follow `../skills/api-spec-writer/API.md`: success 
 ### Create and list/detail
 
 1. `POST /api/emergencies` validates the body with Zod (`truckId` UUID, supported `type`/`severity`, non-empty length-limited `description`, optional finite `observedTemp`) and rejects unknown fields. The truck must exist (`404 NOT_FOUND`).
-2. Inside one PostgreSQL transaction the service persists the emergency as `DETECTED`, applies the truck status policy (`COOLING_FAILURE -> OUT_OF_SERVICE`; `TEMPERATURE_BREACH -> MAINTENANCE`), finds active `BookingAllocation` rows on the truck (bookings `CONFIRMED`/`DISRUPTED`) to build `affectedShipments`, and writes audit events (emergency creation, truck status change).
-3. `GET /api/emergencies` applies `status`, `severity`, `type`, `page` and `limit` filters with bounded pagination. `GET /api/emergencies/:emergencyId` returns the emergency, affected shipments and rescue-plan summaries; unknown IDs return `404 NOT_FOUND`.
+2. Inside one PostgreSQL transaction the service applies the truck status policy (`COOLING_FAILURE -> OUT_OF_SERVICE`; `TEMPERATURE_BREACH -> MAINTENANCE`), reads active `BookingAllocation` rows on the truck (bookings `CONFIRMED`/`DISRUPTED`) and builds the `affectedShipments` snapshot before persisting the emergency as `DETECTED` with that snapshot in `Emergency.affectedShipments`. Audit events record emergency creation and any truck status change.
+3. `GET /api/emergencies` applies `status`, `severity`, `type`, `page` and `limit` filters with bounded pagination. `GET /api/emergencies/:emergencyId` returns the emergency, the stored affected-cargo snapshot and rescue-plan summaries; unknown IDs return `404 NOT_FOUND`. List and detail read only the stored snapshot, so later booking cancellations or rescue plans never rewrite the affected cargo captured at creation time.
 4. A truck with an unresolved cooling failure (`OUT_OF_SERVICE`) is never eligible as a rescue candidate.
 
 ### Edit a report
@@ -159,9 +159,9 @@ Response and error envelopes follow `../skills/api-spec-writer/API.md`: success 
 
 ### Plan generation
 
-1. `POST /api/emergencies/:emergencyId/plan` opens one PostgreSQL transaction, locks the emergency row and reloads all trucks (locked in sorted ID order) with derived available capacity, then builds affected units from active allocations on the affected truck and runs the deterministic two-stage planner in `rescue.planner.ts` (planner version `heuristic-v1`).
+1. `POST /api/emergencies/:emergencyId/plan` opens one PostgreSQL transaction, locks the emergency row, rejects statuses outside `DETECTED`/`PLANNING`/`PENDING_APPROVAL`/`REJECTED` with `409 RESCUE_PLAN_ALREADY_PROCESSED` before any truck lock or plan write, then reloads all trucks (locked in sorted ID order) with derived available capacity, builds affected units from active allocations on the affected truck and runs the deterministic two-stage planner in `rescue.planner.ts` (planner version `heuristic-v1`).
 2. Stage A applies hard eligibility filters (candidate status, not the affected truck, temperature-zone coverage, remaining derived capacity, route policy) and records rejection reasons. Stage B scores only eligible candidates with fixed weights (distance 40, ETA 30, capacity fit 20, route compatibility 10) and deterministic tie-breaks.
-3. The plan is persisted as `PENDING_APPROVAL`, version `1`, with proposed `RescueAllocation` rows, an explanation JSON snapshot (candidates, rejected candidates, score breakdowns, limitations, `complete` flag) and `plannerVersion: heuristic-v1`. If full cargo cannot be covered the plan is marked incomplete (`complete: false`) and cannot be approved as complete. Generation is advisory only — no capacity is reserved. The emergency moves to `PENDING_APPROVAL` when needed, and `RESCUE_PLAN_GENERATED` plus an emergency status audit event are written.
+3. The plan is persisted as `PENDING_APPROVAL`, version `1`, with proposed `RescueAllocation` rows, an explanation JSON snapshot (candidates, rejected candidates, score breakdowns, limitations, `complete` flag) and `plannerVersion: heuristic-v1`. If full cargo cannot be covered the plan is marked incomplete (`complete: false`) and cannot be approved as complete. Generation is advisory only — no capacity is reserved. The emergency moves to `PENDING_APPROVAL` through the conditional update only when needed (`DETECTED`, `PLANNING` or `REJECTED`); a failed conditional transition returns `409 RESCUE_PLAN_ALREADY_PROCESSED`. `RESCUE_PLAN_GENERATED` is always audited and `EMERGENCY_STATUS_CHANGED` is audited only when the status actually transitions (skipped when already `PENDING_APPROVAL`).
 
 ### Approve flow (transaction and locks)
 
@@ -192,4 +192,5 @@ The frontend flow that confirms and calls these endpoints is documented in the [
 - Idempotency is durable in `IdempotencyRecord` with a unique key and canonical request hash.
 - Planner filters are deterministic; scoring only runs on eligible candidates; incomplete plans cannot be approved as complete.
 - Emergency edits lock the row, update only report fields and write an audit event.
+- Affected cargo is snapshotted at emergency creation in `Emergency.affectedShipments`; list/detail read only that stored snapshot.
 - No authentication in this prototype, but never trust client-supplied totals, scores, eligibility or capacity.

@@ -147,6 +147,31 @@ describe('rescue planner', () => {
     expect(draft.limitations.some((entry) => entry.includes('Incomplete rescue'))).toBe(true)
   })
 
+  it('breaks equal score and equal capacity ties by truck ID regardless of input order', () => {
+    const truckA = candidate({ id: 'truck-a', truckNumber: 'TRUCK-Z' })
+    const truckB = candidate({ id: 'truck-b', truckNumber: 'TRUCK-A' })
+
+    const first = buildRescuePlanDraft({
+      affectedTruck,
+      affectedUnits: [affectedUnit],
+      candidateTrucks: [truckB, truckA],
+    })
+    const second = buildRescuePlanDraft({
+      affectedTruck,
+      affectedUnits: [affectedUnit],
+      candidateTrucks: [truckA, truckB],
+    })
+
+    expect(first.candidates.map((entry) => entry.truckId)).toEqual(['truck-a', 'truck-b'])
+    expect(second.candidates.map((entry) => entry.truckId)).toEqual(['truck-a', 'truck-b'])
+    expect(first.candidates[0]?.score).toBe(first.candidates[1]?.score)
+    expect(first.candidates[0]?.proposedPallets).toBe(4)
+    expect(first.allocations).toEqual([
+      { truckId: 'truck-a', shipmentId: 'shipment-1', palletCount: 4, sourceAllocationId: 'alloc-1' },
+    ])
+    expect(second).toEqual(first)
+  })
+
   it('computes deterministic haversine distance', () => {
     const distance = haversineKm({ latitude: 23.8103, longitude: 90.4125 }, { latitude: 22.3569, longitude: 91.7832 })
     expect(distance).toBeGreaterThan(200)

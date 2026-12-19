@@ -64,7 +64,7 @@ Never expose stack traces, SQL, secrets or raw database errors to clients.
 | `INSUFFICIENT_CAPACITY`           |  409 | No complete allocation possible                                                            |
 | `CAPACITY_CHANGED_RETRY`          |  409 | Transient capacity change; retry the request safely                                        |
 | `SHIPMENT_ALREADY_BOOKED`         |  409 | Shipment already has an active booking                                                     |
-| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan is no longer pending or version mismatch                                              |
+| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan is no longer pending, version mismatch, or emergency status disallows plan generation   |
 | `RESCUE_CAPACITY_CHANGED`         |  409 | Capacity/eligibility changed since planning                                                |
 | `TRUCK_NOT_ELIGIBLE`              |  422 | Truck violates a business rule                                                             |
 | `NO_TEMPERATURE_COMPATIBLE_TRUCK` |  422 | No truck covers the shipment temperature range                                             |
@@ -165,7 +165,7 @@ Response `201` with the created truck. Validation: unique `truckNumber`, positiv
 
 ### `PATCH /api/trucks/:truckId`
 
-Allows approved editable fields such as status, route, location, capacity and temperature zones. Response `200` with updated truck.
+Allows approved editable fields such as status, route, location, capacity and temperature zones. Sending `null` for `origin`, `destination`, `latitude` or `longitude` clears those optional route/coordinate fields; omitted fields stay unchanged. Response `200` with updated truck.
 
 Business rules:
 
@@ -381,6 +381,8 @@ Response rules:
 - The response states whether the full affected cargo can be rescued (`complete`); a partial recommendation is marked incomplete and must not be presented or approved as a complete rescue. Missing-data and fallback notices are exposed in `limitations`.
 - Planner version is `heuristic-v1`. The prototype fixes the guardrail weights in one module: distance 40, eta 30, capacity fit 20, route compatibility 10. Missing location/ETA uses the documented neutral policy and exposes the limitation.
 - Plan generation is advisory only and does not reserve capacity or dispatch.
+- Plan generation is only allowed while the emergency status is `DETECTED`, `PLANNING`, `PENDING_APPROVAL` or `REJECTED`. Generating after the emergency moved to `APPROVED`, `DISPATCHED`, `COMPLETED`, `CANCELLED` or `FAILED` returns `409 RESCUE_PLAN_ALREADY_PROCESSED` and leaves the emergency and existing plans unchanged.
+- On success the emergency moves to `PENDING_APPROVAL` only when it was not already there.
 
 ### `GET /api/emergencies/:emergencyId/plans`
 
@@ -686,7 +688,7 @@ Response: `201` with created truck.
 
 ##### `PATCH /api/trucks/:truckId`
 
-Allows approved editable fields such as status, route, location, capacity, and temperature zones.
+Allows approved editable fields such as status, route, location, capacity, and temperature zones. Sending `null` for `origin`, `destination`, `latitude` or `longitude` clears those optional route/coordinate fields; omitted fields stay unchanged.
 
 Business rule: capacity cannot be reduced below currently allocated capacity. A truck with active cargo cannot be changed to a status that makes the cargo allocation disappear; status changes must preserve allocation records.
 
@@ -879,6 +881,8 @@ The response must distinguish:
 - Eligible candidates, which may be scored.
 - Whether the full affected cargo quantity can be rescued. A partial recommendation must not be presented as a complete rescue.
 
+Generation is only allowed while the emergency status is `DETECTED`, `PLANNING`, `PENDING_APPROVAL` or `REJECTED`. Any other status (`APPROVED`, `DISPATCHED`, `COMPLETED`, `CANCELLED`, `FAILED`) returns `409 RESCUE_PLAN_ALREADY_PROCESSED` without creating a plan. On success the emergency moves to `PENDING_APPROVAL` only when it was not already there.
+
 ##### `GET /api/emergencies/:emergencyId/plans`
 
 Returns plan history.
@@ -1023,7 +1027,7 @@ All values must be derived from database state, not hardcoded.
 | `IDEMPOTENCY_KEY_REUSED`        |  409 | Same key, different request         |
 | `INSUFFICIENT_CAPACITY`         |  409 | No complete allocation possible     |
 | `SHIPMENT_ALREADY_BOOKED`       |  409 | Shipment already has active booking |
-| `RESCUE_PLAN_ALREADY_PROCESSED` |  409 | Plan is no longer pending           |
+| `RESCUE_PLAN_ALREADY_PROCESSED` |  409 | Plan no longer pending, version mismatch, or emergency status disallows plan generation |
 | `RESCUE_CAPACITY_CHANGED`       |  409 | Capacity changed since planning     |
 | `TRUCK_NOT_ELIGIBLE`            |  422 | Truck violates a business rule      |
 | `INTERNAL_ERROR`                |  500 | Unexpected server failure           |

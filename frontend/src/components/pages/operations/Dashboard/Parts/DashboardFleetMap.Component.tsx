@@ -28,6 +28,8 @@ export function DashboardFleetMap({ trucks, emergencies = [] }: DashboardFleetMa
       tone: meta.mapTone,
       origin: truck.origin,
       destination: truck.destination,
+      latitude: truck.latitude,
+      longitude: truck.longitude,
     }
   })
 

@@ -90,4 +90,17 @@ describe('Emergency detail page', () => {
       '/rescue-plans/plan-2',
     )
   })
+
+  it('disables rescue plan generation once the emergency is dispatched', async () => {
+    mockedGetEmergency.mockResolvedValueOnce({ ...sampleDetail, status: 'DISPATCHED' })
+    renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
+    await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })
+
+    expect(screen.getByRole('button', { name: 'Generate Rescue Plan' })).toBeDisabled()
+    expect(
+      screen.getByText(
+        'Rescue plans cannot be generated after the emergency has been dispatched, completed, cancelled or failed.',
+      ),
+    ).toBeInTheDocument()
+  })
 })

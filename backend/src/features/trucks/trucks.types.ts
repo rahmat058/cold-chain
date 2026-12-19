@@ -11,10 +11,10 @@ export interface CreateTruckInput {
   truckNumber: string
   totalCapacity: number
   status?: TruckStatus
-  origin?: string
-  destination?: string
-  latitude?: number
-  longitude?: number
+  origin?: string | null
+  destination?: string | null
+  latitude?: number | null
+  longitude?: number | null
   temperatureZones: TemperatureZoneInput[]
 }
 
@@ -22,10 +22,10 @@ export interface UpdateTruckInput {
   truckNumber?: string
   totalCapacity?: number
   status?: TruckStatus
-  origin?: string
-  destination?: string
-  latitude?: number
-  longitude?: number
+  origin?: string | null
+  destination?: string | null
+  latitude?: number | null
+  longitude?: number | null
   temperatureZones?: TemperatureZoneInput[]
 }
 

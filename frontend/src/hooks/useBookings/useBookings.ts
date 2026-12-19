@@ -52,6 +52,9 @@ export function useBookings() {
     },
     onError: (mutationFailure) => {
       setMutationError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to create booking.')
+      void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 
@@ -72,6 +75,8 @@ export function useBookings() {
         mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.',
       )
       void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+      void queryClient.invalidateQueries({ queryKey: ['trucks'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 

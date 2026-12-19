@@ -171,6 +171,7 @@ model Emergency {
   status       EmergencyStatus @default(DETECTED)
   description  String
   observedTemp Decimal?        @db.Decimal(5, 2)
+  affectedShipments Json       @default("[]")
   createdAt    DateTime        @default(now()) @db.Timestamptz(6)
   updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
 

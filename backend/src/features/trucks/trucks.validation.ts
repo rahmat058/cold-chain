@@ -16,10 +16,10 @@ const truckFields = {
   truckNumber: z.string().trim().min(1).max(50),
   totalCapacity: z.number().int().positive(),
   status: truckStatusSchema.default('AVAILABLE'),
-  origin: z.string().trim().min(1).max(100).optional(),
-  destination: z.string().trim().min(1).max(100).optional(),
-  latitude: z.number().finite().min(-90).max(90).optional(),
-  longitude: z.number().finite().min(-180).max(180).optional(),
+  origin: z.string().trim().min(1).max(100).nullable().optional(),
+  destination: z.string().trim().min(1).max(100).nullable().optional(),
+  latitude: z.number().finite().min(-90).max(90).nullable().optional(),
+  longitude: z.number().finite().min(-180).max(180).nullable().optional(),
   temperatureZones: z.array(temperatureZoneSchema).min(1),
 }
 

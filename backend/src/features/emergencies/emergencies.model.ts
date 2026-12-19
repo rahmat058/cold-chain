@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import type { DatabaseClient } from '../../shared/capacity.js'
 import type {
+  AffectedShipmentDto,
   CreateEmergencyInput,
   EmergencyListFilters,
   EmergencyStatus,
@@ -9,12 +10,24 @@ import type {
   Severity,
 } from './emergencies.types.js'
 
+export const RESCUE_PLAN_GENERATION_STATUSES: EmergencyStatus[] = [
+  'DETECTED',
+  'PLANNING',
+  'PENDING_APPROVAL',
+  'REJECTED',
+]
+
 const emergencyInclude = {
   truck: true,
   rescuePlans: {
     orderBy: { createdAt: 'desc' },
-    include: {
-      allocations: { include: { truck: true } },
+    select: {
+      id: true,
+      status: true,
+      version: true,
+      plannerVersion: true,
+      explanation: true,
+      createdAt: true,
     },
   },
 } satisfies Prisma.EmergencyInclude
@@ -48,14 +61,7 @@ export const listEmergencyRecords = (filters: EmergencyListFilters, client: Data
     skip: (filters.page - 1) * filters.limit,
     take: filters.limit,
     orderBy: { createdAt: 'desc' },
-    include: {
-      truck: true,
-      rescuePlans: {
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-        select: { explanation: true },
-      },
-    },
+    include: { truck: true },
   })
 
 export const countEmergencyRecords = (filters: EmergencyListFilters, client: DatabaseClient = prisma) =>
@@ -76,6 +82,7 @@ export const updateTruckStatus = (
 export const createEmergencyRecord = (
   input: CreateEmergencyInput,
   status: EmergencyStatus,
+  affectedShipments: AffectedShipmentDto[],
   client: DatabaseClient = prisma,
 ) =>
   client.emergency.create({
@@ -86,6 +93,7 @@ export const createEmergencyRecord = (
       status,
       description: input.description,
       observedTemp: input.observedTemp,
+      affectedShipments: affectedShipments as unknown as Prisma.InputJsonValue,
     },
     include: { truck: true },
   })
@@ -127,10 +135,3 @@ export const updateEmergencyRecord = (
   data: Prisma.EmergencyUpdateInput,
   client: DatabaseClient = prisma,
 ) => client.emergency.update({ where: { id: emergencyId }, data, include: { truck: true } })
-
-export const findRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
-  client.rescueAllocation.findMany({
-    where: { rescuePlan: { emergencyId } },
-    include: { shipment: true },
-    orderBy: { id: 'asc' },
-  })

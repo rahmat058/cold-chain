@@ -84,6 +84,41 @@ describe('truck and dashboard integration', () => {
     expect(actions).toContain('TRUCK_STATUS_CHANGED')
   })
 
+  it('clears optional route and coordinate fields with explicit null on PATCH', async () => {
+    const truck = await createTestTruck({
+      truckNumber: 'TRUCK-NULLABLE',
+      origin: 'Dhaka',
+      destination: 'Chattogram',
+      latitude: 23.8103,
+      longitude: 90.4125,
+    })
+
+    const cleared = await request(app)
+      .patch(`/api/trucks/${truck.id}`)
+      .send({ origin: null, destination: null, latitude: null, longitude: null })
+    expect(cleared.status).toBe(200)
+    expect(cleared.body.data).toMatchObject({
+      origin: null,
+      destination: null,
+      latitude: null,
+      longitude: null,
+    })
+
+    const stored = await prisma.truck.findUniqueOrThrow({ where: { id: truck.id } })
+    expect(stored.origin).toBeNull()
+    expect(stored.destination).toBeNull()
+    expect(stored.latitude).toBeNull()
+    expect(stored.longitude).toBeNull()
+
+    const invalidLatitude = await request(app).patch(`/api/trucks/${truck.id}`).send({ latitude: 91 })
+    expect(invalidLatitude.status).toBe(400)
+    expect(invalidLatitude.body.error.code).toBe('VALIDATION_ERROR')
+
+    const invalidLongitude = await request(app).patch(`/api/trucks/${truck.id}`).send({ longitude: -181 })
+    expect(invalidLongitude.status).toBe(400)
+    expect(invalidLongitude.body.error.code).toBe('VALIDATION_ERROR')
+  })
+
   it('lists the newest truck first', async () => {
     const older = await createTestTruck({ truckNumber: 'TRUCK-OLD' })
     const newer = await createTestTruck({ truckNumber: 'TRUCK-NEW' })

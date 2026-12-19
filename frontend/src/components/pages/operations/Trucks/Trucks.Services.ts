@@ -57,15 +57,14 @@ export type TruckFormParseResult =
   { success: true; data: CreateTruckPayload } | { success: false; errors: Record<string, string> }
 
 export function toTruckPayload(values: TruckFormValues): CreateTruckPayload {
-  const optionalNumber = (value: string): number | undefined => (value.trim() === '' ? undefined : Number(value))
   return {
     truckNumber: values.truckNumber.trim(),
     totalCapacity: Number(values.totalCapacity.trim()),
     status: values.status,
-    origin: values.origin.trim() === '' ? undefined : values.origin.trim(),
-    destination: values.destination.trim() === '' ? undefined : values.destination.trim(),
-    latitude: optionalNumber(values.latitude),
-    longitude: optionalNumber(values.longitude),
+    origin: values.origin.trim() === '' ? null : values.origin.trim(),
+    destination: values.destination.trim() === '' ? null : values.destination.trim(),
+    latitude: values.latitude.trim() === '' ? null : Number(values.latitude),
+    longitude: values.longitude.trim() === '' ? null : Number(values.longitude),
     temperatureZones: values.temperatureZones.map((zone) => ({
       minTemp: Number(zone.minTemp.trim()),
       maxTemp: Number(zone.maxTemp.trim()),

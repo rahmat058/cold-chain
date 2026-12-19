@@ -70,4 +70,16 @@ describe('useEmergencyDetail', () => {
     await waitFor(() => expect(result.current.generateError).toBe('No eligible rescue trucks.'))
     expect(result.current.generatedPlanId).toBeNull()
   })
+
+  it('refetches the emergency after a failed generate', async () => {
+    mockedGeneratePlan.mockRejectedValueOnce(new Error('Emergency is not in a plannable state.'))
+    const { result } = renderHookWithProviders(() => useEmergencyDetail('emergency-1'))
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    const callsAfterLoad = mockedGetEmergency.mock.calls.length
+
+    act(() => result.current.generateRescuePlan())
+
+    await waitFor(() => expect(result.current.generateError).toBe('Emergency is not in a plannable state.'))
+    await waitFor(() => expect(mockedGetEmergency.mock.calls.length).toBeGreaterThan(callsAfterLoad))
+  })
 })

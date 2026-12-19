@@ -27,6 +27,10 @@ export function useEmergencyDetail(emergencyId: string) {
     onError: (mutationFailure) => {
       setGeneratedPlanId(null)
       setGenerateError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to generate a rescue plan.')
+      void queryClient.invalidateQueries({ queryKey: ['emergency', emergencyId] })
+      void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
+      void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 

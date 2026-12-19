@@ -32,10 +32,10 @@ export interface CreateTruckPayload {
   truckNumber: string
   totalCapacity: number
   status?: TruckStatus
-  origin?: string
-  destination?: string
-  latitude?: number
-  longitude?: number
+  origin?: string | null
+  destination?: string | null
+  latitude?: number | null
+  longitude?: number | null
   temperatureZones: TemperatureZone[]
 }
 
@@ -43,10 +43,10 @@ export interface UpdateTruckPayload {
   truckNumber?: string
   totalCapacity?: number
   status?: TruckStatus
-  origin?: string
-  destination?: string
-  latitude?: number
-  longitude?: number
+  origin?: string | null
+  destination?: string | null
+  latitude?: number | null
+  longitude?: number | null
   temperatureZones?: TemperatureZone[]
 }
 

@@ -1,10 +1,11 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../bootstrap/database.js'
 import { buildRescuePlanDraft } from '../features/rescue/rescue.planner.js'
-import type { AffectedCargoUnit, PlanningTruck } from '../features/rescue/rescue.types.js'
+import type { AffectedCargoUnit, AffectedShipmentSnapshot, PlanningTruck } from '../features/rescue/rescue.types.js'
 import { getTruckAllocatedPallets } from '../shared/capacity.js'
 import { hashRequest } from '../shared/idempotency.js'
 import { toNumber, toRequiredNumber } from '../shared/numbers.js'
+import { compareStableStrings } from '../shared/routing.js'
 
 const SEED_TIMESTAMPS = {
   truckUpdatedAt: new Date('2026-12-17T08:00:00.000Z'),
@@ -184,6 +185,39 @@ const seedAudit = async (
 
 type TruckWithZones = Prisma.TruckGetPayload<{ include: { temperatureZones: true } }>
 
+const activeAllocationsOnTruck = (truckId: string) =>
+  prisma.bookingAllocation.findMany({
+    where: {
+      truckId,
+      status: 'ACTIVE',
+      booking: { status: { in: ['CONFIRMED', 'DISRUPTED'] } },
+    },
+    include: { booking: { include: { shipment: true } } },
+    orderBy: { id: 'asc' },
+  })
+
+type ActiveAllocationWithShipment = Awaited<ReturnType<typeof activeAllocationsOnTruck>>[number]
+
+const buildAffectedShipmentSnapshot = (allocations: ActiveAllocationWithShipment[]): AffectedShipmentSnapshot[] => {
+  const grouped = new Map<string, AffectedShipmentSnapshot>()
+  for (const allocation of allocations) {
+    const shipment = allocation.booking.shipment
+    const existing = grouped.get(shipment.id)
+    if (existing) {
+      existing.affectedPallets += allocation.palletCount
+      continue
+    }
+    grouped.set(shipment.id, {
+      shipmentId: shipment.id,
+      shipmentReference: shipment.reference,
+      affectedPallets: allocation.palletCount,
+      requiredMinTemp: toRequiredNumber(shipment.requiredMinTemp),
+      requiredMaxTemp: toRequiredNumber(shipment.requiredMaxTemp),
+    })
+  }
+  return [...grouped.values()].sort((a, b) => compareStableStrings(a.shipmentReference, b.shipmentReference))
+}
+
 const buildPlanningTruck = async (truck: TruckWithZones): Promise<PlanningTruck> => {
   const allocatedPallets = await getTruckAllocatedPallets(prisma, truck.id)
   return {
@@ -261,6 +295,11 @@ const main = async () => {
   const booking1 = await ensureConfirmedBooking(ship1.id, truck1.id, 8)
   const booking2 = await ensureConfirmedBooking(ship2.id, truck2.id, 4)
 
+  const truck1ActiveAllocations = await activeAllocationsOnTruck(truck1.id)
+  const truck2ActiveAllocations = await activeAllocationsOnTruck(truck2.id)
+  const coolingAffectedShipments = buildAffectedShipmentSnapshot(truck1ActiveAllocations)
+  const breachAffectedShipments = buildAffectedShipmentSnapshot(truck2ActiveAllocations)
+
   await prisma.emergency.upsert({
     where: { id: SEED_IDS.emergencyCooling },
     update: {
@@ -270,6 +309,7 @@ const main = async () => {
       status: 'PENDING_APPROVAL',
       description: 'Reefer compressor failure during the Dhaka to Chattogram leg.',
       observedTemp: -8.5,
+      affectedShipments: coolingAffectedShipments as unknown as Prisma.InputJsonValue,
     },
     create: {
       id: SEED_IDS.emergencyCooling,
@@ -279,6 +319,7 @@ const main = async () => {
       status: 'PENDING_APPROVAL',
       description: 'Reefer compressor failure during the Dhaka to Chattogram leg.',
       observedTemp: -8.5,
+      affectedShipments: coolingAffectedShipments as unknown as Prisma.InputJsonValue,
       createdAt: SEED_TIMESTAMPS.emergencyCreatedAt,
     },
   })
@@ -292,6 +333,7 @@ const main = async () => {
       status: 'DETECTED',
       description: 'Chilled zone drifted above the 8°C upper limit in transit.',
       observedTemp: 10.4,
+      affectedShipments: breachAffectedShipments as unknown as Prisma.InputJsonValue,
     },
     create: {
       id: SEED_IDS.emergencyBreach,
@@ -301,6 +343,7 @@ const main = async () => {
       status: 'DETECTED',
       description: 'Chilled zone drifted above the 8°C upper limit in transit.',
       observedTemp: 10.4,
+      affectedShipments: breachAffectedShipments as unknown as Prisma.InputJsonValue,
       createdAt: SEED_TIMESTAMPS.breachCreatedAt,
     },
   })
@@ -315,16 +358,7 @@ const main = async () => {
     throw new Error('Affected seed truck was not found.')
   }
 
-  const activeAllocations = await prisma.bookingAllocation.findMany({
-    where: {
-      truckId: truck1.id,
-      status: 'ACTIVE',
-      booking: { status: { in: ['CONFIRMED', 'DISRUPTED'] } },
-    },
-    include: { booking: { include: { shipment: true } } },
-    orderBy: { id: 'asc' },
-  })
-  const affectedUnits: AffectedCargoUnit[] = activeAllocations.map((allocation) => ({
+  const affectedUnits: AffectedCargoUnit[] = truck1ActiveAllocations.map((allocation) => ({
     sourceAllocationId: allocation.id,
     shipmentId: allocation.booking.shipment.id,
     shipmentReference: allocation.booking.shipment.reference,

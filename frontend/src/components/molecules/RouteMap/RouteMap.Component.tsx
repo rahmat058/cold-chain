@@ -1,5 +1,16 @@
 import { cn } from '@/utils/ClassNames.Utils'
-import type { RouteMapMarkerTone, RouteMapProps } from './RouteMap.Types'
+import type { RouteMapMarker, RouteMapMarkerTone, RouteMapProps } from './RouteMap.Types'
+
+const VIEWBOX_WIDTH = 380
+const VIEWBOX_HEIGHT = 230
+const MAP_PADDING = 36
+const MAP_MIN_X = MAP_PADDING
+const MAP_MAX_X = VIEWBOX_WIDTH - MAP_PADDING
+const MAP_MIN_Y = MAP_PADDING
+const MAP_MAX_Y = VIEWBOX_HEIGHT - MAP_PADDING
+const MAP_CENTER_X = VIEWBOX_WIDTH / 2
+const MAP_CENTER_Y = VIEWBOX_HEIGHT / 2
+const MARKER_HALF_SIZE = 12
 
 const markerPositions: Array<{ x: number; y: number }> = [
   { x: 58, y: 122 },
@@ -12,6 +23,58 @@ const markerPositions: Array<{ x: number; y: number }> = [
 
 function markerPosition(index: number) {
   return markerPositions[index % markerPositions.length] ?? { x: 0, y: 0 }
+}
+
+type LocatedMarker = RouteMapMarker & { latitude: number; longitude: number }
+
+interface MapBounds {
+  minLat: number
+  maxLat: number
+  minLongitude: number
+  maxLongitude: number
+}
+
+function isLocatedMarker(marker: RouteMapMarker): marker is LocatedMarker {
+  return (
+    typeof marker.latitude === 'number' &&
+    Number.isFinite(marker.latitude) &&
+    typeof marker.longitude === 'number' &&
+    Number.isFinite(marker.longitude)
+  )
+}
+
+function computeBounds(markers: LocatedMarker[]): MapBounds | null {
+  if (markers.length === 0) return null
+  const latitudes = markers.map((marker) => marker.latitude)
+  const longitudes = markers.map((marker) => marker.longitude)
+  return {
+    minLat: Math.min(...latitudes),
+    maxLat: Math.max(...latitudes),
+    minLongitude: Math.min(...longitudes),
+    maxLongitude: Math.max(...longitudes),
+  }
+}
+
+function projectMarker(marker: RouteMapMarker, bounds: MapBounds | null): { x: number; y: number } | null {
+  if (!isLocatedMarker(marker) || bounds === null) return null
+
+  const longitudeRange = bounds.maxLongitude - bounds.minLongitude
+  const latitudeRange = bounds.maxLat - bounds.minLat
+
+  const x =
+    longitudeRange === 0
+      ? MAP_CENTER_X
+      : MAP_MIN_X + ((marker.longitude - bounds.minLongitude) / longitudeRange) * (MAP_MAX_X - MAP_MIN_X)
+  const y =
+    latitudeRange === 0
+      ? MAP_CENTER_Y
+      : MAP_MIN_Y + ((bounds.maxLat - marker.latitude) / latitudeRange) * (MAP_MAX_Y - MAP_MIN_Y)
+
+  return { x, y }
+}
+
+function roundCoordinate(value: number) {
+  return Math.round(value * 100) / 100
 }
 
 function MarkerGlyph({ tone }: { tone: RouteMapMarkerTone }) {
@@ -57,6 +120,8 @@ function MarkerGlyph({ tone }: { tone: RouteMapMarkerTone }) {
 }
 
 export function RouteMap({ markers, mapLabel = 'Fleet route map', className }: RouteMapProps) {
+  const bounds = computeBounds(markers.filter(isLocatedMarker))
+
   return (
     <div
       className={cn('relative h-full overflow-hidden rounded-xl border border-slate-200/60 bg-map-canvas', className)}>
@@ -87,9 +152,11 @@ export function RouteMap({ markers, mapLabel = 'Fleet route map', className }: R
         <path d="M232 108 L295 152" className="stroke-blue-600" strokeWidth="2.5" strokeDasharray="5 5" opacity="0.7" />
 
         {markers.map((marker, index) => {
-          const position = markerPosition(index)
+          const position = projectMarker(marker, bounds) ?? markerPosition(index)
+          const translateX = roundCoordinate(position.x - MARKER_HALF_SIZE)
+          const translateY = roundCoordinate(position.y - MARKER_HALF_SIZE)
           return (
-            <g key={marker.id} transform={`translate(${position.x - 12} ${position.y - 12})`}>
+            <g key={marker.id} data-marker-id={marker.id} transform={`translate(${translateX} ${translateY})`}>
               <title>{marker.detail ? `${marker.label}: ${marker.detail}` : marker.label}</title>
               <MarkerGlyph tone={marker.tone} />
             </g>

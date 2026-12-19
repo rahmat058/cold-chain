@@ -418,8 +418,8 @@ Bootstrap:
 
 ### Emergencies (`emergencies/`)
 
-- `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, write audit events; return the emergency and affected shipments.
-- `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and associated rescue plans.
+- `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, persist that snapshot in `Emergency.affectedShipments`, write audit events; return the emergency and affected shipments. List/detail read the stored snapshot so later booking cancellations or rescue plans do not rewrite historical affected cargo.
+- `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, stored affected cargo snapshot and associated rescue plans.
 - Frozen/out-of-service truck never eligible as rescue candidate.
 
 ### Rescue planner and decisions (`rescue/`)
@@ -428,7 +428,7 @@ Bootstrap:
 - Stage A deterministic filters: candidate `AVAILABLE`, not affected truck, temperature zone covers shipment range, sufficient remaining capacity, explicit route policy, not already committed incompatibly. Rejections recorded with reasons.
 - Stage B scoring only eligible candidates; normalize factors 0–100; deterministic tie-breaks; missing location/ETA -> documented neutral policy + limitation in response explanation.
 - Output includes proposed pallet quantities, eligibility/reject reasons, score + breakdown, planner version, creation timestamp, completeness flag; incomplete plan cannot be approved as complete. Same input -> same ordering/scores.
-- `POST /api/emergencies/:emergencyId/plan` creates `RescuePlan` (`PENDING_APPROVAL`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch.
+- `POST /api/emergencies/:emergencyId/plan` creates `RescuePlan` (`PENDING_APPROVAL`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch. Generation is only allowed for emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; any other status returns `409 RESCUE_PLAN_ALREADY_PROCESSED` before a plan is created.
 - `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId`.
 - Approval transaction: start tx; conditional transition where `status = PENDING_APPROVAL` and `version = expectedVersion` (affected rowcount exactly one else 409 `RESCUE_PLAN_ALREADY_PROCESSED`); lock candidate trucks in sorted ID order; revalidate status/temperature/capacity (`RESCUE_CAPACITY_CHANGED` if changed); atomically create destination rescue reservations and release/transfer corresponding source booking allocation quantity without double counting; update plan/emergency state consistently (`APPROVED` -> `DISPATCHED` per chosen state machine); write audit events; commit. Approval retry must not duplicate dispatch. Two concurrent approvals -> one success, one conflict.
 - Reject: only pending plan; conditional transition with version; record dispatcher label, reason, timestamp, audit event; rejected plan cannot later be approved.
@@ -729,6 +729,7 @@ model Emergency {
   status            EmergencyStatus @default(DETECTED)
   description       String
   observedTemp      Decimal?        @db.Decimal(5, 2)
+  affectedShipments Json            @default("[]")
   createdAt         DateTime        @default(now()) @db.Timestamptz(6)
   updatedAt         DateTime        @updatedAt @db.Timestamptz(6)
 

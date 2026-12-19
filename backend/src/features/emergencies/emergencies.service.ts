@@ -48,19 +48,22 @@ const buildAffectedShipments = (allocations: AffectedAllocationRecord[]): Affect
   return [...grouped.values()].sort((a, b) => compareStableStrings(a.shipmentReference, b.shipmentReference))
 }
 
-const parseAffectedFromExplanation = (explanation: Prisma.JsonValue): AffectedShipmentDto[] | null => {
-  if (!isRecord(explanation) || !Array.isArray(explanation.affectedShipments)) return null
+const parseAffectedShipments = (value: Prisma.JsonValue): AffectedShipmentDto[] => {
+  if (!Array.isArray(value)) return []
   const entries: AffectedShipmentDto[] = []
-  for (const entry of explanation.affectedShipments) {
+  for (const entry of value) {
     if (
       !isRecord(entry) ||
       typeof entry.shipmentId !== 'string' ||
       typeof entry.shipmentReference !== 'string' ||
       typeof entry.affectedPallets !== 'number' ||
+      !Number.isFinite(entry.affectedPallets) ||
       typeof entry.requiredMinTemp !== 'number' ||
-      typeof entry.requiredMaxTemp !== 'number'
+      !Number.isFinite(entry.requiredMinTemp) ||
+      typeof entry.requiredMaxTemp !== 'number' ||
+      !Number.isFinite(entry.requiredMaxTemp)
     ) {
-      return null
+      continue
     }
     entries.push({
       shipmentId: entry.shipmentId,
@@ -70,7 +73,7 @@ const parseAffectedFromExplanation = (explanation: Prisma.JsonValue): AffectedSh
       requiredMaxTemp: entry.requiredMaxTemp,
     })
   }
-  return entries
+  return entries.sort((a, b) => compareStableStrings(a.shipmentReference, b.shipmentReference))
 }
 
 const mapEmergency = (record: EmergencyRecord, affectedShipments: AffectedShipmentDto[]): EmergencyDto => ({
@@ -96,51 +99,6 @@ const parsePlanSummary = (plan: EmergencyDetailRecord['rescuePlans'][number]): R
   createdAt: plan.createdAt.toISOString(),
 })
 
-const fallbackAffectedFromRescueAllocations = (
-  allocations: Array<{
-    shipmentId: string
-    palletCount: number
-    shipment: {
-      reference: string
-      requiredMinTemp: Prisma.Decimal
-      requiredMaxTemp: Prisma.Decimal
-    }
-  }>,
-): AffectedShipmentDto[] => {
-  const grouped = new Map<string, AffectedShipmentDto>()
-  for (const allocation of allocations) {
-    if (allocation.palletCount <= 0) continue
-    const existing = grouped.get(allocation.shipmentId)
-    if (existing) {
-      existing.affectedPallets += allocation.palletCount
-      continue
-    }
-    grouped.set(allocation.shipmentId, {
-      shipmentId: allocation.shipmentId,
-      shipmentReference: allocation.shipment.reference,
-      affectedPallets: allocation.palletCount,
-      requiredMinTemp: toRequiredNumber(allocation.shipment.requiredMinTemp),
-      requiredMaxTemp: toRequiredNumber(allocation.shipment.requiredMaxTemp),
-    })
-  }
-  return [...grouped.values()].sort((a, b) => compareStableStrings(a.shipmentReference, b.shipmentReference))
-}
-
-const resolveAffectedShipments = async (
-  emergencyId: string,
-  truckId: string,
-  latestPlanExplanation?: Prisma.JsonValue,
-): Promise<AffectedShipmentDto[]> => {
-  if (latestPlanExplanation !== undefined) {
-    const parsed = parseAffectedFromExplanation(latestPlanExplanation)
-    if (parsed !== null) return parsed
-  }
-  const activeAllocations = await model.findActiveAllocationsForTruck(truckId)
-  if (activeAllocations.length > 0) return buildAffectedShipments(activeAllocations)
-  const rescueAllocations = await model.findRescueAllocationsForEmergency(emergencyId)
-  return fallbackAffectedFromRescueAllocations(rescueAllocations)
-}
-
 export const createEmergency = async (input: CreateEmergencyInput): Promise<EmergencyDto> => {
   return prisma.$transaction(
     async (tx) => {
@@ -155,9 +113,9 @@ export const createEmergency = async (input: CreateEmergencyInput): Promise<Emer
         await model.updateTruckStatus(truck.id, targetStatus, tx)
       }
 
-      const emergency = await model.createEmergencyRecord(input, 'DETECTED', tx)
       const affectedAllocations = await model.findActiveAllocationsForTruck(truck.id, tx)
       const affectedShipments = buildAffectedShipments(affectedAllocations)
+      const emergency = await model.createEmergencyRecord(input, 'DETECTED', affectedShipments, tx)
 
       await recordAudit(
         {
@@ -200,16 +158,7 @@ export const listEmergencies = async (filters: EmergencyListFilters): Promise<Em
     model.listEmergencyRecords(filters),
     model.countEmergencyRecords(filters),
   ])
-  const data = await Promise.all(
-    records.map(async (record) => {
-      const affectedShipments = await resolveAffectedShipments(
-        record.id,
-        record.truckId,
-        record.rescuePlans[0]?.explanation,
-      )
-      return mapEmergency(record, affectedShipments)
-    }),
-  )
+  const data = records.map((record) => mapEmergency(record, parseAffectedShipments(record.affectedShipments)))
   return {
     data,
     meta: { page: filters.page, limit: filters.limit, total },
@@ -222,10 +171,7 @@ export const getEmergency = async (emergencyId: string): Promise<EmergencyDetail
     throw appError('NOT_FOUND', 'Emergency not found.')
   }
 
-  const latestPlan = emergency.rescuePlans[0]
-  const affectedShipments = await resolveAffectedShipments(emergency.id, emergency.truckId, latestPlan?.explanation)
-
-  const base = mapEmergency(emergency, affectedShipments)
+  const base = mapEmergency(emergency, parseAffectedShipments(emergency.affectedShipments))
   return {
     ...base,
     rescuePlans: emergency.rescuePlans.map(parsePlanSummary),

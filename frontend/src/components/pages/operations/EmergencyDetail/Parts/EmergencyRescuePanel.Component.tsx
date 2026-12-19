@@ -1,12 +1,16 @@
 import { Badge, Button, Icon, LinkButton } from '@/components/atoms'
+import type { EmergencyStatus } from '@/services/emergencies'
 import { cn } from '@/utils/ClassNames.Utils'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { rescuePlanStatusMeta } from '@/utils/Status.Utils'
 import type { EmergencyRescuePanelProps } from '../EmergencyDetail.Types'
 
+const GENERATABLE_STATUSES: readonly EmergencyStatus[] = ['DETECTED', 'PLANNING', 'PENDING_APPROVAL', 'REJECTED']
+
 export function EmergencyRescuePanel({ emergency, isGenerating, onGenerate, className }: EmergencyRescuePanelProps) {
   const latestPlan = emergency.rescuePlans[0]
   const latestStatus = latestPlan ? rescuePlanStatusMeta[latestPlan.status] : null
+  const canGenerate = GENERATABLE_STATUSES.includes(emergency.status)
 
   return (
     <section
@@ -64,7 +68,7 @@ export function EmergencyRescuePanel({ emergency, isGenerating, onGenerate, clas
         </div>
       )}
 
-      <Button onClick={onGenerate} disabled={isGenerating} className="mt-4 w-full">
+      <Button onClick={onGenerate} disabled={isGenerating || !canGenerate} className="mt-4 w-full">
         <Icon
           name={isGenerating ? 'loader' : 'shield-plus'}
           size={16}
@@ -73,9 +77,15 @@ export function EmergencyRescuePanel({ emergency, isGenerating, onGenerate, clas
         />
         {isGenerating ? 'Generating…' : 'Generate Rescue Plan'}
       </Button>
-      <p className="mt-2.5 mb-0 text-center text-2xs leading-relaxed text-slate-400">
-        Incomplete plans are marked and cannot be approved as complete.
-      </p>
+      {canGenerate ? (
+        <p className="mt-2.5 mb-0 text-center text-2xs leading-relaxed text-slate-400">
+          Incomplete plans are marked and cannot be approved as complete.
+        </p>
+      ) : (
+        <p className="mt-2.5 mb-0 text-center text-2xs leading-relaxed text-slate-500">
+          Rescue plans cannot be generated after the emergency has been dispatched, completed, cancelled or failed.
+        </p>
+      )}
     </section>
   )
 }

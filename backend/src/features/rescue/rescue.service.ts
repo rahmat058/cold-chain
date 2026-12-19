@@ -219,6 +219,12 @@ export const generatePlan = async (
       if (!emergency) {
         throw appError('NOT_FOUND', 'Emergency not found.')
       }
+      if (!emergenciesModel.RESCUE_PLAN_GENERATION_STATUSES.includes(emergency.status)) {
+        throw appError(
+          'RESCUE_PLAN_ALREADY_PROCESSED',
+          'Rescue plan generation is only allowed while the emergency is DETECTED, PLANNING, PENDING_APPROVAL or REJECTED.',
+        )
+      }
 
       const trucks = await model.listAllTrucksWithZones(tx)
       await lockTruckRows(
@@ -269,7 +275,15 @@ export const generatePlan = async (
       )
 
       if (emergency.status !== 'PENDING_APPROVAL') {
-        await emergenciesModel.updateEmergencyStatus(emergencyId, 'PENDING_APPROVAL', tx)
+        const statusTransition = await emergenciesModel.updateEmergencyStatusIfCurrent(
+          emergencyId,
+          emergenciesModel.RESCUE_PLAN_GENERATION_STATUSES,
+          'PENDING_APPROVAL',
+          tx,
+        )
+        if (statusTransition.count !== 1) {
+          throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The emergency is no longer eligible for plan generation.')
+        }
         await recordAudit(
           {
             actor: 'system',

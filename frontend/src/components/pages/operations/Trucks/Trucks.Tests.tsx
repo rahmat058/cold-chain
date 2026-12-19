@@ -138,4 +138,26 @@ describe('Trucks page', () => {
     expect(await screen.findByText('Truck created')).toBeInTheDocument()
     expect(screen.getByText('TRUCK-010 was created successfully.')).toBeInTheDocument()
   })
+
+  it('sends null coordinates when clearing them in the edit form', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+    await userEvent.click(screen.getByRole('button', { name: 'Edit TRUCK-001' }))
+    expect(screen.getByRole('dialog', { name: 'Edit TRUCK-001' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Latitude'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Longitude'), { target: { value: '' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+    await waitFor(() => expect(mockedUpdateTruck).toHaveBeenCalledOnce())
+    expect(mockedUpdateTruck).toHaveBeenCalledWith(
+      'truck-1',
+      expect.objectContaining({
+        origin: 'Dhaka',
+        destination: 'Chattogram',
+        latitude: null,
+        longitude: null,
+      }),
+    )
+  })
 })

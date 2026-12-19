@@ -7,6 +7,8 @@ export interface RouteMapMarker {
   tone: RouteMapMarkerTone
   origin?: string | null
   destination?: string | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export interface RouteMapProps {

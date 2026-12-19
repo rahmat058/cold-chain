@@ -105,4 +105,30 @@ describe('useBookings', () => {
     await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
     await waitFor(() => expect(result.current.confirmCancelId).toBeNull())
   })
+
+  it('refetches bookings after a create conflict', async () => {
+    mockedCreateBooking.mockRejectedValueOnce(new Error('Capacity changed. Retry.'))
+    const { result } = renderHookWithProviders(() => useBookings())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    const callsAfterLoad = mockedListBookings.mock.calls.length
+
+    act(() => result.current.openForm())
+    act(() => result.current.submitBooking(createPayload, 'key-conflict'))
+
+    await waitFor(() => expect(result.current.mutationError).toBe('Capacity changed. Retry.'))
+    await waitFor(() => expect(mockedListBookings.mock.calls.length).toBeGreaterThan(callsAfterLoad))
+  })
+
+  it('refetches bookings after a cancel conflict', async () => {
+    mockedCancelBooking.mockRejectedValueOnce(new Error('Booking already cancelled.'))
+    const { result } = renderHookWithProviders(() => useBookings())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    const callsAfterLoad = mockedListBookings.mock.calls.length
+
+    act(() => result.current.requestCancel('booking-1'))
+    act(() => result.current.cancelBookingById('booking-1'))
+
+    await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
+    await waitFor(() => expect(mockedListBookings.mock.calls.length).toBeGreaterThan(callsAfterLoad))
+  })
 })

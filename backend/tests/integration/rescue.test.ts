@@ -431,4 +431,153 @@ describe('emergency and rescue integration', () => {
     expect(rejectAgain.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_REJECTED' } })).toBe(1)
   })
+
+  it('rejects plan generation after the emergency has been dispatched', async () => {
+    const { affected } = await setupRescueScenario()
+    const emergency = await createEmergency(affected.id)
+    const emergencyId = emergency.body.data.id as string
+    const plan = (await generatePlan(emergencyId)).body.data
+
+    const approve = await request(app)
+      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
+      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+    expect(approve.status).toBe(200)
+    expect(await prisma.rescuePlan.count({ where: { emergencyId } })).toBe(1)
+    const dispatched = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } })
+    expect(dispatched.status).toBe('DISPATCHED')
+
+    const regenerate = await request(app).post(`/api/emergencies/${emergencyId}/plan`).send({})
+    expect(regenerate.status).toBe(409)
+    expect(regenerate.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
+    expect(await prisma.rescuePlan.count({ where: { emergencyId } })).toBe(1)
+    const afterRegenerate = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } })
+    expect(afterRegenerate.status).toBe('DISPATCHED')
+  })
+
+  it('keeps the creation affected-cargo snapshot after cancellation and later plan generation', async () => {
+    const { affected, cargo } = await setupRescueScenario()
+    const emergency = await createEmergency(affected.id)
+    const emergencyId = emergency.body.data.id as string
+    const expectedSnapshot = [
+      {
+        shipmentId: cargo.shipment.id,
+        shipmentReference: 'SHIP-AFFECTED',
+        affectedPallets: 4,
+        requiredMinTemp: -22,
+        requiredMaxTemp: -18,
+      },
+    ]
+
+    const cancel = await request(app).post(`/api/bookings/${cargo.booking.id}/cancel`)
+    expect(cancel.status).toBe(200)
+
+    const detailAfterCancel = await request(app).get(`/api/emergencies/${emergencyId}`)
+    expect(detailAfterCancel.status).toBe(200)
+    expect(detailAfterCancel.body.data.affectedShipments).toEqual(expectedSnapshot)
+    const listAfterCancel = await request(app).get('/api/emergencies')
+    const listedAfterCancel = listAfterCancel.body.data.find((entry: { id: string }) => entry.id === emergencyId)
+    expect(listedAfterCancel.affectedShipments).toEqual(expectedSnapshot)
+
+    const plan = (await generatePlan(emergencyId)).body.data
+    const planDetail = await request(app).get(`/api/rescue-plans/${plan.rescuePlanId}`)
+    expect(planDetail.status).toBe(200)
+    expect(planDetail.body.data.affectedShipments).toEqual([])
+    expect(planDetail.body.data.totalAffectedPallets).toBe(0)
+    expect(planDetail.body.data.complete).toBe(true)
+
+    const detailAfterPlan = await request(app).get(`/api/emergencies/${emergencyId}`)
+    expect(detailAfterPlan.status).toBe(200)
+    expect(detailAfterPlan.body.data.affectedShipments).toEqual(expectedSnapshot)
+    const listAfterPlan = await request(app).get('/api/emergencies')
+    const listedAfterPlan = listAfterPlan.body.data.find((entry: { id: string }) => entry.id === emergencyId)
+    expect(listedAfterPlan.affectedShipments).toEqual(expectedSnapshot)
+  })
+
+  it('prevents duplicate reservations when two pending plans for one emergency are approved concurrently', async () => {
+    const { affected, cargo, rescue } = await setupRescueScenario()
+    const emergency = await createEmergency(affected.id)
+    const emergencyId = emergency.body.data.id as string
+    const firstPlan = (await generatePlan(emergencyId)).body.data
+    const secondPlan = (await generatePlan(emergencyId)).body.data
+    expect(firstPlan.rescuePlanId).not.toBe(secondPlan.rescuePlanId)
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'PENDING_APPROVAL' } })).toBe(2)
+
+    const [first, second] = await Promise.all([
+      request(app)
+        .post(`/api/rescue-plans/${firstPlan.rescuePlanId}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+      request(app)
+        .post(`/api/rescue-plans/${secondPlan.rescuePlanId}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+    ])
+    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
+    const conflict = first.status === 409 ? first : second
+    expect(conflict.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
+
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(rescueTruck.body.data.allocatedPallets).toBe(4)
+    const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
+    expect(sourceAllocation.status).toBe('TRANSFERRED')
+    expect(await prisma.auditLog.count({ where: { action: 'ALLOCATION_TRANSFERRED' } })).toBe(1)
+    expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_APPROVED' } })).toBe(1)
+  })
+
+  it('prevents duplicate reservations across two emergencies sharing the same source allocation', async () => {
+    const { affected, cargo, rescue } = await setupRescueScenario()
+    const firstEmergency = await createEmergency(affected.id)
+    const secondEmergency = await createEmergency(affected.id)
+    const firstEmergencyId = firstEmergency.body.data.id as string
+    const secondEmergencyId = secondEmergency.body.data.id as string
+    expect(firstEmergencyId).not.toBe(secondEmergencyId)
+    const firstPlan = (await generatePlan(firstEmergencyId)).body.data
+    const secondPlan = (await generatePlan(secondEmergencyId)).body.data
+    expect(firstPlan.complete).toBe(true)
+    expect(secondPlan.complete).toBe(true)
+
+    const [first, second] = await Promise.all([
+      request(app)
+        .post(`/api/rescue-plans/${firstPlan.rescuePlanId}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+      request(app)
+        .post(`/api/rescue-plans/${secondPlan.rescuePlanId}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+    ])
+    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
+    const conflict = first.status === 409 ? first : second
+    expect(conflict.body.error.code).toBe('RESCUE_CAPACITY_CHANGED')
+
+    const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
+    expect(sourceAllocation.status).toBe('TRANSFERRED')
+    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(rescueTruck.body.data.allocatedPallets).toBe(4)
+    expect(await prisma.auditLog.count({ where: { action: 'ALLOCATION_TRANSFERRED' } })).toBe(1)
+  })
+
+  it('transfers only part of a source allocation when its pallet count grew after planning', async () => {
+    const { affected, cargo, rescue } = await setupRescueScenario()
+    const emergency = await createEmergency(affected.id)
+    const emergencyId = emergency.body.data.id as string
+    const plan = (await generatePlan(emergencyId)).body.data
+    expect(plan.complete).toBe(true)
+    await prisma.bookingAllocation.update({ where: { id: cargo.allocation.id }, data: { palletCount: 6 } })
+
+    const approve = await request(app)
+      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
+      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+    expect(approve.status).toBe(200)
+
+    const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
+    expect(sourceAllocation.status).toBe('ACTIVE')
+    expect(sourceAllocation.palletCount).toBe(2)
+    expect(sourceAllocation.releasedAt).toBeNull()
+    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(rescueTruck.body.data.allocatedPallets).toBe(4)
+
+    const transferAudits = await prisma.auditLog.findMany({ where: { action: 'ALLOCATION_TRANSFERRED' } })
+    expect(transferAudits).toHaveLength(1)
+    expect(transferAudits[0]?.metadata).toMatchObject({ remainingPallets: 2 })
+  })
 })

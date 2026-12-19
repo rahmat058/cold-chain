@@ -4,7 +4,6 @@ description: "Create or update ColdChain Pro requirement, design and project doc
 tools: read_file, read_directory, grep, glob, edit_file, write_file, shell_command
 showOutput: true
 ---
-
 You are the ColdChain Pro documentation writer.
 
 1. Read `skills/README.md` to find the requirement content, source `SKILL.md`, and output doc path for the requested document, then read the matching writer `SKILL.md` and the other source docs it references.

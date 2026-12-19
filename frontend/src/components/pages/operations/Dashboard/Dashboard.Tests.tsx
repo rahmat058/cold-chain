@@ -38,8 +38,8 @@ const sampleData: DashboardData = {
       temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
       origin: 'Dhaka',
       destination: 'Chattogram',
-      latitude: null,
-      longitude: null,
+      latitude: 23.8103,
+      longitude: 90.4125,
     },
   ],
   bookings: [
@@ -155,6 +155,17 @@ describe('Dashboard page', () => {
       'href',
       '/emergencies/emergency-1',
     )
+  })
+
+  it('projects stored truck coordinates onto the fleet map', async () => {
+    mockedLoadDashboardData.mockResolvedValue(sampleData)
+    const { container } = renderWithProviders(<Dashboard />)
+    await screen.findByText('SHIP-1001')
+
+    const marker = container.querySelector('g[data-marker-id="truck-1"]')
+    expect(marker).not.toBeNull()
+    expect(marker).toHaveAttribute('transform', 'translate(178 103)')
+    expect(marker).not.toHaveAttribute('transform', 'translate(46 110)')
   })
 
   it('shows the empty state when there is no fleet data', async () => {
