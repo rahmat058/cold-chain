@@ -129,3 +129,6 @@
 
 - `be1fb1595470c57e427ab82bf667fd504db0c450` (2026-12-21) Kazi Rahamatullah — refactor: finish navbar redesign
 - `d59604f2c5fff3ed2b5bcd52e263d7c07a0acd0d` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `00ff8097d6182480243d6b63e95f21d013ab4e78` (2026-12-21) Kazi Rahamatullah — added: motion for animation
+- `9f70ff7fba9bb55f8823608c2102150227105910` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
