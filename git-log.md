@@ -110,3 +110,6 @@
 - `a61abac863065691a1775a1d9bc38262e3056129` (2026-12-20) Kazi Rahamatullah — refactor: skills setup under .commandcode folder
 - `9e4a059a488a5f99431b09197778fa6ef3e8da44` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
 - `78c7cdb6c012761db1351709a8a569933e72d6fb` (2026-12-20) Kazi Rahamatullah — refactor: landing page design
+
+- `54171c261e06018618eeb5698dbe0ce4bcfc775e` (2026-12-20) Kazi Rahamatullah — updated: hero style
+- `742effa6cd4f8c0bdd63c4c5236b31aebbfc1b1f` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
