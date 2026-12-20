@@ -135,3 +135,6 @@
 
 - `1b8d02c805c758f01460b0b1743c3bae1fe2333f` (2026-12-21) Kazi Rahamatullah — added: privacy, contact, terms page
 - `6f9934ff25a749d4cb863df384fff991b1d71310` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `abe9343d3e70e6b9a19eb970c67a52f2003f720d` (2026-12-21) Kazi Rahamatullah — refactor: youtube play demo modal style
+- `23bc021ba4dfc89a3b867588fca7fd9844055954` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
