@@ -1,4 +1,4 @@
-/* Hallmark · v2.0.0 · redesign: full · mode: revision · depth: full · shape: Workbench (product tour) · genre: modern-minimal · theme: brand (locked by preflight, DESIGN.md) · paper: cool-white · accent: brand blue · display: Inter ExtraBold · body: Inter · hero: Previous truck-photo split (by request) · nav: white edge-aligned bar (previous colour) · footer: primary-blue statement close · job: sign up · signature: live fleet widgets with route map and rescue alert · imagery: photographs, local hero + Unsplash 3 · posture: restrained · surface: absolute · contrast: pass · fold: pass
+/* Hallmark · v2.0.0 · redesign: full · mode: revision · depth: full · shape: Workbench (product tour) · genre: modern-minimal · theme: brand (locked by preflight, DESIGN.md) · paper: cool-white · accent: brand blue · display: Inter ExtraBold · body: Inter · hero: Previous truck-photo split, full first screen (by request) · nav: white edge-aligned bar with primary hover underline · footer: navy statement close with primary CTA · job: sign up · signature: live fleet widgets with route map and rescue alert · imagery: photographs, local hero + Unsplash 3 · posture: restrained · surface: absolute · contrast: pass · fold: pass
  * axes: light/geometric-sans/cool · fingerprint: Left-margin|Asymmetric spans|Hairline and paper bands|Solid|Tightly cropped|Fade-up stagger */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: P, led with the product board and PRD allocation facts instead of marketing claims */
 /* Hallmark · dismissed 19 · the copyright line is the existing project legal line and tests pin it */
@@ -10,8 +10,8 @@
 /* Hallmark · reworded "Track. Allocate. Rescue." to "Track capacity and incidents live" · 19 names the three-word triad heading; the region aria-label stays because the existing landing test pins that accessible name */
 /* Hallmark · reworded "AI-assisted rescue planning" to "Deterministic rescue planning" · PRD 13 defines a local heuristic, not a trained AI model */
 /* Hallmark · finish-review: subagent · source-only review (PNG vision unavailable) · 8 findings · 5 resolved, 2 unresolved (test-pinned aria-label and caption phrase), 1 not-a-defect (F3 requires balance) */
-/* Hallmark · revision: user request · restored the previous truck-photo hero, white navbar and primary-blue footer; hero copy stays PRD-safe and both fleet boards use the shared fleet data */
-/* Hallmark · waive 44c · hero: Previous truck-photo split (by request) · restored truck-photo hero uses a full-bleed background image and content-height section instead of the Stage split */
+/* Hallmark · revision: user request · restored the previous full-height truck-photo hero, white navbar with primary hover underline, navy footer with primary CTA; hero copy stays PRD-safe and both fleet boards use the shared fleet data */
+/* Hallmark · waive 44c · hero: Previous truck-photo split, full first screen (by request) · restored truck-photo hero uses a full-bleed background image behind the copy instead of a separate Stage figure */
 
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -228,15 +228,12 @@
   }
 }
 
-.landing-container {
-  margin-inline: auto;
-  padding-inline: var(--space-4);
-  width: 100%;
-  max-width: var(--container-landing);
-}
-
 .landing-nav-bar {
   height: var(--landing-nav-height);
+}
+
+.landing-hero-frame {
+  min-height: calc(100svh - var(--landing-nav-height));
 }
 
 .hero-fade {
@@ -336,7 +333,7 @@
   transform: scaleX(0);
   transform-origin: left center;
   transition: transform var(--dur-short) var(--ease-enter);
-  background-color: currentColor;
+  background-color: var(--color-brand-600);
   height: 2px;
   content: '';
 }

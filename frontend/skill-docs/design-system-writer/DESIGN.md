@@ -23,43 +23,43 @@ Brand: `ColdChain Pro`, geometric sans-serif wordmark with a simple snowflake ma
 
 These implementation tokens mirror the HTML mockups. Source files: `frontend/src/styles/tokens/colors.ts` and the `@theme` block in `frontend/src/styles/globals.css` (consumed by Tailwind CSS v4). Components use Tailwind token utilities for brand/status colors and the mockup's own Tailwind palette utilities (`slate-*`, `emerald-*`, `amber-*`, `rose-*`, `blue-*`) for borders, chips and icon tints; no `*.module.css` files.
 
-| Token                  | Hex       | Usage                                                       |
-| ---------------------- | --------- | ----------------------------------------------------------- |
-| `color.brand.25`       | `#EBF3FF` | Hero badge icon backgrounds                                 |
-| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                                       |
-| `color.brand.100`      | `#DBEAFE` | Selected states, subtle highlights                          |
-| `color.brand.200`      | `#BFDBFE` | Feature icon borders                                        |
-| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                                    |
-| `color.brand.450`      | `#1E88FF` | Active navigation gradient end                              |
-| `color.brand.500`      | `#1677FF` | Dashboard accent and active navigation                      |
-| `color.brand.600`      | `#1665FF` | Primary buttons, landing actions, landing footer background |
-| `color.brand.700`      | `#1456D9` | Hover / pressed primary                                     |
-| `color.navy.950`       | `#081C36` | Operations sidebar, dark navigation surfaces                |
-| `color.navy.900`       | `#0A1D37` | Dashboard sidebar and dark navigation                       |
-| `color.navy.800`       | `#102847` | Sidebar status card surface                                 |
-| `color.text.primary`   | `#0F172A` | Dashboard headings and values                               |
-| `color.text.heading`   | `#0B192C` | Landing headings                                            |
-| `color.text.secondary` | `#64748B` | Supporting text                                             |
-| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders                             |
-| `color.surface`        | `#FFFFFF` | Cards and main surfaces                                     |
-| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers                     |
-| `color.canvas`         | `#F4F7FC` | Dashboard background                                        |
-| `color.hero`           | `#F4F8FF` | Landing hero background                                     |
-| `color.map.surface`    | `#EEF4FB` | Landing route widget surface                                |
-| `color.map.land`       | `#E8F0FA` | Landing route map background                                |
-| `color.map.canvas`     | `#EEF2F6` | Dashboard fleet map background                              |
-| `color.border`         | `#E2E8F0` | Card and input borders                                      |
-| `color.success`        | `#16A34A` | Normal / healthy state                                      |
-| `color.warning`        | `#D97706` | Attention required                                          |
-| `color.danger`         | `#DC2626` | Temperature breach / cooling failure                        |
-| `color.info`           | `#0284C7` | Informational status                                        |
-| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket                                   |
-| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                  |
-| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                  |
-| `color.accent.green`   | `#10B981` | Active trucks metric tile                                   |
-| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                               |
-| `color.accent.red`     | `#EF4444` | Alerts metric tile and map callouts                         |
-| `color.accent.online`  | `#22C55E` | Live and system-online indicators                           |
+| Token                  | Hex       | Usage                                                        |
+| ---------------------- | --------- | ------------------------------------------------------------ |
+| `color.brand.25`       | `#EBF3FF` | Hero badge icon backgrounds                                  |
+| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                                        |
+| `color.brand.100`      | `#DBEAFE` | Selected states, subtle highlights                           |
+| `color.brand.200`      | `#BFDBFE` | Feature icon borders                                         |
+| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                                     |
+| `color.brand.450`      | `#1E88FF` | Active navigation gradient end                               |
+| `color.brand.500`      | `#1677FF` | Dashboard accent and active navigation                       |
+| `color.brand.600`      | `#1665FF` | Primary buttons, landing actions, nav hover underline        |
+| `color.brand.700`      | `#1456D9` | Hover / pressed primary                                      |
+| `color.navy.950`       | `#081C36` | Landing footer, operations sidebar, dark navigation surfaces |
+| `color.navy.900`       | `#0A1D37` | Dashboard sidebar and dark navigation                        |
+| `color.navy.800`       | `#102847` | Sidebar status card surface                                  |
+| `color.text.primary`   | `#0F172A` | Dashboard headings and values                                |
+| `color.text.heading`   | `#0B192C` | Landing headings                                             |
+| `color.text.secondary` | `#64748B` | Supporting text                                              |
+| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders                              |
+| `color.surface`        | `#FFFFFF` | Cards and main surfaces                                      |
+| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers                      |
+| `color.canvas`         | `#F4F7FC` | Dashboard background                                         |
+| `color.hero`           | `#F4F8FF` | Landing hero background                                      |
+| `color.map.surface`    | `#EEF4FB` | Landing route widget surface                                 |
+| `color.map.land`       | `#E8F0FA` | Landing route map background                                 |
+| `color.map.canvas`     | `#EEF2F6` | Dashboard fleet map background                               |
+| `color.border`         | `#E2E8F0` | Card and input borders                                       |
+| `color.success`        | `#16A34A` | Normal / healthy state                                       |
+| `color.warning`        | `#D97706` | Attention required                                           |
+| `color.danger`         | `#DC2626` | Temperature breach / cooling failure                         |
+| `color.info`           | `#0284C7` | Informational status                                         |
+| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket                                    |
+| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                   |
+| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                   |
+| `color.accent.green`   | `#10B981` | Active trucks metric tile                                    |
+| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                                |
+| `color.accent.red`     | `#EF4444` | Alerts metric tile and map callouts                          |
+| `color.accent.online`  | `#22C55E` | Live and system-online indicators                            |
 
 ### Operational status mapping
 
@@ -126,9 +126,9 @@ Dashboard shell (from `dashboard.html`):
 
 Landing page (Workbench product tour with the previous truck-photo hero restored by request):
 
-- Nav: white sticky bar (`border-border bg-surface/95`), `.landing-container` capped at 80rem with 16/24/32 px gutters, `.landing-nav-bar` height `var(--landing-nav-height)` (76 px).
-- Hero: previous composition — full-bleed local truck photo `/images/landing-hero-truck.jpg` with the `.hero-fade` overlay, 12-column grid with a 6/6 split, quick-feature strip, and floating temperature / live fleet / disruption map widgets using `shadow-card`.
-- Footer: primary brand surface (`bg-brand-600`) with white `text-text-on-brand` copy and a white secondary `Get Started` CTA so it stays readable on the primary fill.
+- Nav: white sticky bar (`border-border bg-surface/95`), `.landing-container` capped at 80rem with 16/24/32 px gutters, `.landing-nav-bar` height `var(--landing-nav-height)` (76 px); nav link hover underscore uses the primary `brand-600` underline.
+- Hero: previous actual composition — full-bleed local truck photo `/images/landing-hero-truck.jpg` with the `.hero-fade` overlay, `.landing-hero-frame` min-height `calc(100svh - var(--landing-nav-height))` for a full first screen, 12-column grid with a 6/6 split, quick-feature strip, and floating temperature / live fleet / disruption map widgets using `shadow-card`.
+- Footer: navy surface (`bg-navy-950`) with `text-text-on-brand` copy and a primary `Get Started` CTA (`.landing-cta`).
 - Sections below the hero: features and industries `py-24 sm:py-32`, visibility `py-20 sm:py-28`, leaders `py-16 sm:py-20`, footer `py-16 sm:py-20`; single container width, 32 px section column gap, left-aligned heading blocks, one primary button recipe (`.landing-cta`), and one scroll-linked reveal (`.landing-view-reveal`).
 
 ## 5. Shape, Borders and Elevation
@@ -179,7 +179,7 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 
 ### Buttons
 
-- Primary: `bg-brand-600` fill (#1665FF), white label, `hover:bg-brand-700`; landing nav/hero primary CTAs use `LinkButton size="lg"` with `.landing-cta` (`rounded-xl px-6 py-3 text-sm` + `shadow-action`; active press `translateY(1px)`). The footer CTA uses the white secondary variant on `bg-brand-600` for contrast.
+- Primary: `bg-brand-600` fill (#1665FF), white label, `hover:bg-brand-700`; landing nav/hero/footer primary CTAs use `LinkButton size="lg"` with `.landing-cta` (`rounded-xl px-6 py-3 text-sm` + `shadow-action`; active press `translateY(1px)`).
 - Secondary: white/90 fill, brand blue text, thin blue-tinted border (`border-brand-600/40`), `rounded-xl px-6 py-3 text-sm`, `shadow-sm`; maps "View Details" uses `rounded-lg bg-brand-500 px-3 py-1.5 text-xs shadow-sm`.
 - Tertiary/ghost: transparent background, dark label.
 - Danger: red fill (`bg-danger`) or outline depending on severity.

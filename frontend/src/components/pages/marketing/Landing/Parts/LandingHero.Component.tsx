@@ -110,7 +110,7 @@ export function LandingHero() {
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
       </div>
 
-      <div className="landing-container relative py-14 sm:py-16 lg:py-20">
+      <div className="landing-container landing-hero-frame relative flex flex-col justify-center py-14 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="max-w-xl min-w-0 lg:col-span-6">
             <span className="landing-rise mb-5 inline-flex items-center rounded-full bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-700 sm:text-sm">
@@ -118,7 +118,7 @@ export function LandingHero() {
             </span>
             <h1
               id="hero-title"
-              className="landing-rise mb-4 min-w-0 text-4xl leading-[1.12] font-extrabold tracking-tight text-balance break-words sm:text-5xl lg:text-[46px]"
+              className="landing-rise mb-4 min-w-0 text-4xl leading-hero font-extrabold tracking-tight text-balance wrap-break-word sm:text-5xl lg:text-[46px]"
               data-step="1">
               <span className="block text-text-heading">Smart Capacity. Safer Cargo.</span>
               <span className="mt-1 block text-brand-600">Real-Time Cold Chain.</span>

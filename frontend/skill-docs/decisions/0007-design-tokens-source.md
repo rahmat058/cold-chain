@@ -19,7 +19,7 @@ Use the HTML mockups as the visual source of truth, summarised in `frontend/skil
 - `src/styles/tokens/index.ts`: barrel
 - `src/styles/globals.css`: Tailwind `@theme` tokens, light/dark variables, landing motion tokens/utilities (`.landing-container`, `.hero-fade`, `.pulse-dot`, `.landing-rise`, `.landing-bar`, `.landing-route`, `.landing-menu`, `.landing-link`, `.landing-view-reveal`, `.landing-cta`, `.landing-secondary`), `.dot-online`, `.custom-scroll`
 
-`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Dashboard components use Tailwind utilities matching `dashboard.html`; the landing keeps the previous truck-photo hero with a white navbar and primary-blue footer, token-based CSS motion and credited Unsplash industry photography. Mockup-specified arbitrary sizes are allowed, but no `X.Styles.module.css` files or raw hex utilities. Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
+`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Dashboard components use Tailwind utilities matching `dashboard.html`; the landing keeps the previous full-first-screen truck-photo hero with a white navbar (primary hover underline) and navy footer with primary CTA, token-based CSS motion and credited Unsplash industry photography. Mockup-specified arbitrary sizes are allowed, but no `X.Styles.module.css` files or raw hex utilities. Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
 
 ## Consequences
 
