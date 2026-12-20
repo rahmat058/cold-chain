@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import Image from 'next/image'
 import { Icon, LinkButton } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { LandingFleetRow } from '../Landing.Types'
@@ -97,15 +98,13 @@ export function LandingHero() {
   return (
     <section id="home" aria-labelledby="hero-title" className="relative overflow-clip border-b border-border bg-hero">
       <div className="absolute inset-0">
-        <img
+        <Image
           src="/images/hero-truck.jpg"
           alt="White refrigerated ColdChain cargo truck on a bright mountain highway"
-          width={1800}
-          height={1200}
-          className="h-full w-full object-cover object-[right_center] lg:object-right"
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
+          fill
+          sizes="100vw"
+          priority
+          className="translate-x-[35%] scale-[1.07] object-cover object-[68%_center] lg:object-right"
         />
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
       </div>
@@ -155,9 +154,9 @@ export function LandingHero() {
             </div>
           </div>
 
-          <div className="relative flex min-h-[340px] min-w-0 flex-col gap-4 lg:col-span-6 lg:block lg:min-h-[420px]">
+          <div className="relative flex min-h-85 min-w-0 flex-col gap-4 lg:col-span-6 lg:block lg:min-h-105">
             <div
-              className="landing-rise flex w-full max-w-[235px] items-center gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3.5 shadow-card backdrop-blur-md lg:absolute lg:top-4 lg:left-2"
+              className="landing-rise flex w-full max-w-58.75 items-center gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3.5 shadow-card backdrop-blur-md lg:absolute lg:top-4 lg:left-2"
               data-step="2">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50">
                 <Icon name="thermometer" size={20} strokeWidth={2} className="text-brand-600" />
@@ -213,9 +212,9 @@ export function LandingHero() {
             </div>
 
             <div
-              className="landing-rise flex w-full items-stretch overflow-clip rounded-2xl border border-border bg-map-surface shadow-card sm:w-[340px] lg:absolute lg:right-0 lg:bottom-0"
+              className="landing-rise flex w-full items-stretch overflow-clip rounded-2xl border border-border bg-map-surface shadow-card sm:w-85 lg:absolute lg:right-0 lg:bottom-0"
               data-step="3">
-              <div className="relative min-h-[126px] w-[52%] overflow-clip bg-map-land">
+              <div className="relative min-h-31.5 w-[52%] overflow-clip bg-map-land">
                 <svg viewBox="0 0 180 130" className="h-full w-full" fill="none" aria-hidden="true">
                   <path
                     d="M0 30 L180 15 M0 85 L180 70 M45 0 L65 130 M120 0 L105 130"

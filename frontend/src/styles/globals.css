@@ -12,6 +12,7 @@
 /* Hallmark · finish-review: subagent · source-only review (PNG vision unavailable) · 8 findings · 5 resolved, 2 unresolved (test-pinned aria-label and caption phrase), 1 not-a-defect (F3 requires balance) */
 /* Hallmark · revision: user request · restored the previous full-height truck-photo hero, white navbar with primary hover underline, navy footer with primary CTA; hero copy stays PRD-safe and both fleet boards use the shared fleet data */
 /* Hallmark · revision 2: user request · normalised feature-row spacing, Real-Time Visibility in brand blue, industry cards with hover lift/shadow/zoom and circular arrow, Trusted-by labels with icons and smaller type */
+/* Hallmark · revision 3: user request · hero truck uses next/image with a right-shifted crop; industry card hover transitions native translate and box-shadow smoothly with ease-out and reduced-motion resets */
 /* Hallmark · waive 44c · hero: Previous truck-photo split, full first screen (by request) · restored truck-photo hero uses a full-bleed background image behind the copy instead of a separate Stage figure */
 /* Hallmark · waive 11 · industries card hover image zoom from the user-supplied card motif · the user requested the hover image zoom, lift and shadow on the industry cards */
 

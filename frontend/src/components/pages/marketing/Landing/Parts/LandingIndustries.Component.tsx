@@ -47,7 +47,7 @@ export function LandingIndustries() {
               href="/bookings"
               aria-label={`Explore ${industry.title}`}
               className={cn(
-                'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-navy-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px motion-reduce:transform-none motion-reduce:transition-none',
+                'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-[translate,box-shadow] duration-300 ease-out will-change-[translate,box-shadow] hover:-translate-y-1 hover:shadow-xl hover:shadow-navy-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px motion-reduce:transform-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:translate-y-0',
                 index === 0 && 'lg:col-span-7',
                 index === 1 && 'lg:col-span-5',
                 index === 2 && 'lg:col-span-12 lg:flex-row',
@@ -65,7 +65,7 @@ export function LandingIndustries() {
                   height={index === 0 ? 800 : 640}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 />
               </div>
 
