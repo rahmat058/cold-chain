@@ -1,5 +1,5 @@
-// Replace with the project demo YouTube URL (watch, youtu.be, embed or shorts).
-export const DEMO_VIDEO_URL = ''
+// Project demo YouTube URL (used to build the autoplay privacy-enhanced embed).
+export const DEMO_VIDEO_URL = 'https://www.youtube.com/embed/BppJL_EriLA?si=WuxFaWP-8JhZy7k2'
 
 const youtubeIdPattern = /^[a-zA-Z0-9_-]{11}$/
 

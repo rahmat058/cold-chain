@@ -13,8 +13,8 @@ function renderDemo(videoUrl?: string) {
 }
 
 describe('LandingWatchDemo', () => {
-  it('opens the dialog with a graceful fallback when no video URL is configured', async () => {
-    renderDemo()
+  it('opens the dialog with a graceful fallback when no valid video URL is configured', async () => {
+    renderDemo('')
 
     const trigger = screen.getByRole('button', { name: 'Watch Demo' })
     await userEvent.click(trigger)
@@ -25,18 +25,21 @@ describe('LandingWatchDemo', () => {
     expect(screen.getByRole('link', { name: /Explore Dashboard/ })).toHaveAttribute('href', '/dashboard')
   })
 
-  it('mounts the YouTube iframe when a valid URL is provided and closes with the close button', async () => {
-    renderDemo('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+  it('mounts the sound-on autoplaying project YouTube iframe and closes with the danger corner button', async () => {
+    renderDemo()
 
     await userEvent.click(screen.getByRole('button', { name: 'Watch Demo' }))
 
     const iframe = await screen.findByTitle('ColdChain Pro product demo video')
     expect(iframe).toHaveAttribute(
       'src',
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&mute=1&playsinline=1&rel=0',
+      'https://www.youtube-nocookie.com/embed/BppJL_EriLA?autoplay=1&mute=0&playsinline=1&rel=0',
     )
 
-    await userEvent.click(screen.getByRole('button', { name: 'Close demo video' }))
+    const closeButton = screen.getByRole('button', { name: 'Close demo video' })
+    expect(closeButton).toHaveClass('text-danger')
+    expect(closeButton).toHaveClass('-top-5', '-right-5')
+    await userEvent.click(closeButton)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
