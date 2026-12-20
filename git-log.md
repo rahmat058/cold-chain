@@ -106,3 +106,7 @@
 
 - `e43c1846bc40ac12a5fc0f595b2f64ae04f0f96c` (2026-12-20) Kazi Rahamatullah — review: code review fix high and medium issue
 - `fdff549f6a064f858574f6bf7a10a61676a950da` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `a61abac863065691a1775a1d9bc38262e3056129` (2026-12-20) Kazi Rahamatullah — refactor: skills setup under .commandcode folder
+- `9e4a059a488a5f99431b09197778fa6ef3e8da44` (2026-12-19) github-actions[bot] — chore: update git-log.md [skip ci]
+- `78c7cdb6c012761db1351709a8a569933e72d6fb` (2026-12-20) Kazi Rahamatullah — refactor: landing page design
