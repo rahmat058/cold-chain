@@ -1,4 +1,5 @@
 export { colors } from './colors'
+export { motionDuration, motionEase, motionSpring, type MotionEase } from './motion'
 export { spacing } from './spacing'
 export { typography } from './typography'
 export { radius } from './radius'

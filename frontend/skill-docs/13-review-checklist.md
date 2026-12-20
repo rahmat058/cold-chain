@@ -70,13 +70,14 @@ Use this before a merge or before calling a task done.
 
 ## Accessibility
 
-| Check              | Fails when                                                       |
-| ------------------ | ---------------------------------------------------------------- |
-| image alt          | `<img>` without `alt` or without empty-alt for decorative mark   |
-| icon button        | icon-only button has no accessible name/tooltip                  |
-| form label         | input without label or error association                         |
-| keyboard           | dialog/drawer cannot be closed by `Esc` or focus is trapped lost |
-| reduced motion/map | motion preference ignored or map has no non-map alternative      |
+| Check              | Fails when                                                                                                        |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| image alt          | `<img>` without `alt` or without empty-alt for decorative mark                                                    |
+| icon button        | icon-only button has no accessible name/tooltip                                                                   |
+| form label         | input without label or error association                                                                          |
+| keyboard           | dialog/drawer cannot be closed by `Esc` or focus is trapped lost                                                  |
+| reduced motion/map | motion preference ignored or map has no non-map alternative                                                       |
+| motion system      | landing motion bypasses `LazyMotion`/`MotionConfig`, imports `motion.*` under strict, or hides content without JS |
 
 ## Tests
 

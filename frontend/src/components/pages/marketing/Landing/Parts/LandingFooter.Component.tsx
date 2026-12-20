@@ -1,4 +1,6 @@
 import { LinkButton } from '@/components/atoms'
+import { LandingReveal } from './LandingReveal.Component'
+import { LandingRevealItem } from './LandingRevealItem.Component'
 
 const footerLinks = [
   { label: 'Privacy', href: '#home' },
@@ -8,26 +10,28 @@ const footerLinks = [
 
 export function LandingFooter() {
   return (
-    <footer id="contact" data-landing-reveal className="bg-navy-950 text-text-on-brand">
+    <footer id="contact" className="bg-navy-950 text-text-on-brand">
       <div className="landing-container py-16 sm:py-20">
-        <div className="grid gap-x-8 gap-y-8 lg:grid-cols-12 lg:items-center">
-          <div className="min-w-0 lg:col-span-7">
+        <LandingReveal className="grid gap-x-8 gap-y-8 lg:grid-cols-12 lg:items-center" stagger={0.07}>
+          <LandingRevealItem className="min-w-0 lg:col-span-7">
             <h2 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-on-brand sm:text-4xl lg:text-5xl">
               Ready to optimize your cold chain?
             </h2>
             <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-pretty text-brand-100 sm:text-lg">
               Join leading businesses that trust us for reliable, real-time cold-chain logistics.
             </p>
-          </div>
-          <div className="lg:col-span-5 lg:flex lg:justify-end">
+          </LandingRevealItem>
+          <LandingRevealItem className="lg:col-span-5 lg:flex lg:justify-end">
             <LinkButton href="/dashboard" size="lg" className="landing-cta rounded-full">
               Get Started
             </LinkButton>
-          </div>
-        </div>
+          </LandingRevealItem>
+        </LandingReveal>
 
-        <div className="mt-14 grid gap-x-8 gap-y-8 border-t border-brand-100/10 pt-8 md:grid-cols-12 md:items-start">
-          <div className="flex items-center gap-3 md:col-span-5">
+        <LandingReveal
+          className="mt-14 grid gap-x-8 gap-y-8 border-t border-brand-100/10 pt-8 md:grid-cols-12 md:items-start"
+          stagger={0.05}>
+          <LandingRevealItem className="flex items-center gap-3 md:col-span-5">
             <img
               src="/brand/coldchain-mark.svg"
               alt=""
@@ -40,9 +44,9 @@ export function LandingFooter() {
               <p className="text-xl font-extrabold tracking-tight text-text-on-brand">ColdChain Pro</p>
               <p className="mt-0.5 text-sm text-brand-200">Your cold chain, our priority.</p>
             </div>
-          </div>
+          </LandingRevealItem>
 
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 md:col-span-3">
+          <LandingRevealItem as="nav" aria-label="Footer" className="flex flex-wrap items-center gap-x-6 md:col-span-3">
             {footerLinks.map((link) => (
               <a
                 key={link.label}
@@ -51,12 +55,16 @@ export function LandingFooter() {
                 {link.label}
               </a>
             ))}
-          </nav>
+          </LandingRevealItem>
 
-          <p className="text-right text-xs leading-relaxed text-pretty text-brand-200 md:col-span-4">
-            Real-time visibility, smart slot allocation, and emergency rescue planning for every cold-chain shipment.
-          </p>
-        </div>
+          <LandingRevealItem
+            as="div"
+            className="text-right text-xs leading-relaxed text-pretty text-brand-200 md:col-span-4">
+            <p>
+              Real-time visibility, smart slot allocation, and emergency rescue planning for every cold-chain shipment.
+            </p>
+          </LandingRevealItem>
+        </LandingReveal>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-brand-100/10 pt-6 text-xs text-brand-200 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 ColdChain Pro. All rights reserved.</p>

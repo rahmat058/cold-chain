@@ -6,7 +6,7 @@ Root is `src/`. Next.js latest uses the App Router: route entries and the root l
 src/
 ├── app/             Next.js App Router layout, providers and route entry pages
 ├── styles/          Tailwind theme tokens and global css
-│   ├── tokens/      colors, theme, spacing, typography, radius, shadow, breakpoints, zIndex
+│   ├── tokens/      colors, theme, spacing, typography, radius, shadow, motion, breakpoints, zIndex
 │   └── globals.css  Tailwind v4 import, @theme tokens and light/dark theme variables
 ├── components/
 │   ├── atoms/       smallest visual units (Button, Badge, Icon, Text, ...)
@@ -24,7 +24,7 @@ Optional folders appear only when needed: `hooks/` (reusable stateful logic and 
 | Folder                 | Put here                                                                              | Do not put here                       |
 | ---------------------- | ------------------------------------------------------------------------------------- | ------------------------------------- |
 | `app`                  | Next.js App Router `layout.tsx`, `providers.tsx`, `page.tsx` and nested route entries | business logic or component internals |
-| `styles/tokens`        | color, spacing, typography, radius, shadow, breakpoint, z-index, theme tokens         | component styles                      |
+| `styles/tokens`        | color, spacing, typography, radius, shadow, motion, breakpoint, z-index, theme tokens | component styles                      |
 | `components/atoms`     | Button, Badge, Icon, Pagination, Text, Spinner, Skeleton                              | API or page state                     |
 | `components/molecules` | Input, Select, FormField, AlertBanner, Toast, DateTimePicker                          | page layout                           |
 | `components/organisms` | DataTable, KpiRow, truck/booking/emergency forms, rescue candidate list               | another page or shell                 |
@@ -56,7 +56,7 @@ A page without data drops `Services`; a page without named parts drops `Parts/`.
 | Area       | Location                                                                                                                                   | State                                                                                                                                                                                                                                             |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | App Router | `src/app/`                                                                                                                                 | root layout, providers, `/` landing and `/dashboard` entries                                                                                                                                                                                      |
-| tokens     | `src/styles/tokens`                                                                                                                        | color/theme/spacing/typography/radius/shadow/breakpoints/zIndex                                                                                                                                                                                   |
+| tokens     | `src/styles/tokens`                                                                                                                        | color/theme/spacing/typography/radius/shadow/motion/breakpoints/zIndex                                                                                                                                                                            |
 | atoms      | `components/atoms`                                                                                                                         | shadcn/Base UI atoms with token styles: `Alert`, `Avatar`, `Badge`, `Button`, `Checkbox`, `Icon`, `Input`, `Label`, `LinkButton`, `Pagination`, `Progress`, `Select`, `Separator`, `Skeleton`, `Switch`, `Table`, `Textarea`, `Toggle`, `Tooltip` |
 | molecules  | `components/molecules`                                                                                                                     | shadcn/Base UI molecules (`Calendar`, `Command`, `DropdownMenu`, `Empty`, `Field`, `InputGroup`, `Popover`, `Tabs`, `Toast`) plus `DateTimePicker`, `FormField`, `RouteMap`, `StateBlock`                                                         |
 | organisms  | `components/organisms`                                                                                                                     | `DataTable` shadcn/TanStack Table data table with toolbar search, Columns visibility, sorting, row selection and Pagination footer                                                                                                                |

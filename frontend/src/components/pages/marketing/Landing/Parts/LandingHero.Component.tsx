@@ -1,8 +1,11 @@
-import type { CSSProperties } from 'react'
 import Image from 'next/image'
 import { Icon, LinkButton } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { LandingFleetRow } from '../Landing.Types'
+import { LandingBar } from './LandingBar.Component'
+import { LandingMapMarker } from './LandingMapMarker.Component'
+import { LandingParallax } from './LandingParallax.Component'
+import { LandingRoutePath } from './LandingRoutePath.Component'
 import { landingFleet } from './LandingFleet.Utils'
 
 const quickFeatures = [
@@ -97,7 +100,7 @@ function FleetTruckIcon() {
 export function LandingHero() {
   return (
     <section id="home" aria-labelledby="hero-title" className="relative overflow-clip bg-hero">
-      <div className="absolute inset-0">
+      <LandingParallax className="absolute inset-0">
         <Image
           src="/images/hero-truck.jpg"
           alt="White refrigerated ColdChain cargo truck on a bright mountain highway"
@@ -107,7 +110,7 @@ export function LandingHero() {
           className="translate-x-[25%] scale-[1.07] object-cover object-[68%_center] lg:object-right"
         />
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
-      </div>
+      </LandingParallax>
 
       <div className="landing-container landing-hero-frame relative flex flex-col justify-center pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-24 lg:pb-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
@@ -199,10 +202,10 @@ export function LandingHero() {
                         {item.temperature} ({item.zone})
                       </p>
                       <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border">
-                        <div
-                          className={cn('landing-bar h-full w-full rounded-full', fleetZoneClasses[item.zone].bar)}
-                          data-step={index}
-                          style={{ '--bar-scale': item.percent } as CSSProperties}
+                        <LandingBar
+                          value={item.percent}
+                          className={fleetZoneClasses[item.zone].bar}
+                          delay={index * 0.08}
                         />
                       </div>
                     </div>
@@ -221,24 +224,24 @@ export function LandingHero() {
                     className="stroke-map-road"
                     strokeWidth="2.5"
                   />
-                  <path
+                  <LandingRoutePath
                     d="M22 62 C52 58, 70 42, 92 72 S132 108, 148 122"
-                    className="landing-route stroke-brand-600"
-                    strokeWidth="3"
-                    strokeLinecap="round"
+                    className="stroke-brand-600"
+                    delay={0.26}
+                    duration={1.4}
                   />
-                  <g transform="translate(14, 42)" data-truck="T-001">
+                  <LandingMapMarker transform="translate(14, 42)" truckId="T-001" delay={0.1}>
                     <path
                       d="M8 0C3.6 0 0 3.6 0 8c0 5.5 8 13 8 13s8-7.5 8-13c0-4.4-3.6-8-8-8z"
                       className="fill-success"
                     />
                     <circle cx="8" cy="8" r="3" className="fill-surface" />
-                  </g>
-                  <g transform="translate(80, 40)" data-truck="T-002">
+                  </LandingMapMarker>
+                  <LandingMapMarker transform="translate(80, 40)" truckId="T-002" delay={0.2}>
                     <path d="M9 0C4 0 0 4 0 9c0 6.2 9 14.5 9 14.5s9-8.3 9-14.5c0-5-4-9-9-9z" className="fill-danger" />
                     <circle cx="9" cy="9" r="3.2" className="fill-surface" />
-                  </g>
-                  <g transform="translate(128, 16)" data-truck="T-004">
+                  </LandingMapMarker>
+                  <LandingMapMarker transform="translate(128, 16)" truckId="T-004" delay={0.3}>
                     <path
                       d="M10 1L19 17H1L10 1z"
                       className="fill-danger stroke-surface"
@@ -255,7 +258,7 @@ export function LandingHero() {
                       strokeLinecap="round"
                     />
                     <circle cx="10" cy="14" r="1" className="fill-surface" />
-                  </g>
+                  </LandingMapMarker>
                 </svg>
               </div>
               <div className="flex w-[48%] flex-col justify-center bg-surface p-3.5">

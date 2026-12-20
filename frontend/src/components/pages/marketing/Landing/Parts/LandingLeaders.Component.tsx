@@ -1,3 +1,6 @@
+import { LandingReveal } from './LandingReveal.Component'
+import { LandingRevealItem } from './LandingRevealItem.Component'
+
 const leaders = [
   { id: 'pharmaceuticals', label: 'Pharmaceuticals' },
   { id: 'seafood', label: 'Seafood Exporters' },
@@ -56,25 +59,31 @@ function LeaderIcon({ id }: { id: string }) {
 
 export function LandingLeaders() {
   return (
-    <section id="leaders" aria-labelledby="leaders-title" data-landing-reveal className="bg-hero py-16 sm:py-20">
+    <section id="leaders" aria-labelledby="leaders-title" className="bg-hero py-16 sm:py-20">
       <div className="landing-container">
-        <h2
-          id="leaders-title"
-          className="min-w-0 text-2xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-3xl lg:text-5xl">
-          Trusted by Industry Leaders
-        </h2>
-        <ul className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <LandingReveal>
+          <h2
+            id="leaders-title"
+            className="min-w-0 text-2xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-3xl lg:text-5xl">
+            Trusted by Industry Leaders
+          </h2>
+        </LandingReveal>
+        <LandingReveal
+          as="ul"
+          className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+          stagger={0.06}>
           {leaders.map((leader) => (
-            <li
+            <LandingRevealItem
               key={leader.id}
+              as="li"
               className="flex min-w-0 items-center justify-start gap-3 py-5 sm:justify-center sm:px-6 sm:py-6">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                 <LeaderIcon id={leader.id} />
               </span>
               <span className="min-w-0 text-base font-semibold text-text-heading sm:text-lg">{leader.label}</span>
-            </li>
+            </LandingRevealItem>
           ))}
-        </ul>
+        </LandingReveal>
       </div>
     </section>
   )

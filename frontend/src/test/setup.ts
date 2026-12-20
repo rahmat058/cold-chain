@@ -63,6 +63,56 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
   window.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver
 }
 
+if (typeof window !== 'undefined' && !('IntersectionObserver' in window)) {
+  class IntersectionObserverMock implements IntersectionObserver {
+    readonly root: Element | Document | null = null
+    readonly rootMargin = '0px'
+    readonly thresholds: ReadonlyArray<number> = [0]
+
+    private readonly callback: IntersectionObserverCallback
+
+    constructor(callback: IntersectionObserverCallback) {
+      this.callback = callback
+    }
+
+    observe(target: Element) {
+      const rect = target.getBoundingClientRect()
+      this.callback(
+        [
+          {
+            boundingClientRect: rect,
+            intersectionRatio: 1,
+            intersectionRect: rect,
+            isIntersecting: true,
+            rootBounds: null,
+            target,
+            time: Date.now(),
+          },
+        ],
+        this,
+      )
+    }
+
+    unobserve() {
+      return undefined
+    }
+
+    disconnect() {
+      return undefined
+    }
+
+    takeRecords() {
+      return []
+    }
+  }
+
+  Object.defineProperty(globalThis, 'IntersectionObserver', {
+    configurable: true,
+    writable: true,
+    value: IntersectionObserverMock,
+  })
+}
+
 afterEach(() => {
   cleanup()
 })

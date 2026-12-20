@@ -14,6 +14,7 @@ Tokens are the only place a shared visual value lives. Tailwind CSS v4 reads the
 | `src/styles/tokens/typography.ts`  | font family, size, weight, line height                    |
 | `src/styles/tokens/radius.ts`      | corner radii                                              |
 | `src/styles/tokens/shadow.ts`      | elevation levels                                          |
+| `src/styles/tokens/motion.ts`      | motion durations, easings and spring presets              |
 | `src/styles/tokens/breakpoints.ts` | mobile, tablet, desktop widths                            |
 | `src/styles/tokens/zIndex.ts`      | stacking order                                            |
 | `src/styles/tokens/index.ts`       | one import point                                          |
@@ -171,15 +172,16 @@ Landing primary CTAs use `shadow-action` and the floating hero widgets use `shad
 
 ## Motion and custom utilities
 
-`globals.css` defines the landing motion tokens and utilities:
+Motion is split into CSS values for paint-time effects and a typed TypeScript mirror for `motion/react`:
 
-- Motion tokens: `--ease-enter`, `--ease-exit`, `--ease-toggle`, `--dur-micro` (120 ms), `--dur-short` (220 ms), `--dur-long` (480 ms), `--dur-hero` (760 ms) and `--landing-nav-height` (64 px).
-- `.landing-container` — capped 80rem container with token padding; `.landing-nav-bar` — nav height for the fixed floating glass pill that overlays the hero; `.landing-hero-frame` — full-viewport hero minimum height `100svh`; `.landing-headline` — hero line-height `var(--leading-hero)`.
-- `.hero-fade` and `.pulse-dot` — restored previous-hero overlay gradient and live-status pulse.
-- `.landing-rise` (with `[data-step]` stagger), `.landing-bar` (`transform: scaleX(var(--bar-scale))` runtime value), `.landing-route` (one-time route draw in the hero and visibility maps), `.landing-menu` — landing entrance animations; landing industry cards add lift, tinted shadow, image zoom and circular-arrow fill on hover as a user-supplied micro-interaction (waiver 11) with `transition-[translate,box-shadow] duration-300 ease-out` and `transition-transform duration-500 ease-out` on the image so hover and leave stay smooth.
+- Motion tokens: `--ease-enter`, `--ease-exit`, `--ease-toggle`, `--dur-micro` (120 ms), `--dur-short` (220 ms), `--dur-long` (480 ms), `--dur-hero` (760 ms) and `--landing-nav-height` (64 px) in `globals.css`; `src/styles/tokens/motion.ts` mirrors the easings/durations in seconds and adds the reveal, bar, marker and nav spring presets. Change both mirrors together.
+- `.landing-container` — capped 80rem container with token padding; `.landing-nav-bar` — nav height for the fixed floating glass pill; `.landing-hero-frame` — full-viewport hero minimum height `100svh`; `.landing-headline` — hero line-height `var(--leading-hero)`.
+- `.hero-fade` and `.pulse-dot` — restored previous-hero overlay gradient and live-status pulse. `.dot-online` is the sidebar System Online dot. These stay CSS and are disabled under `prefers-reduced-motion`.
+- `.landing-rise` + `[data-step]` — paint-time hero entrance for above-the-fold copy and floating widget frames. It intentionally stays CSS so the hero does not wait for hydration (the hero image is the LCP).
 - `.landing-link` (primary `brand-600` underline `scaleX` on hover/focus), `.landing-cta` / `.landing-secondary` (named transition properties and `:active` press).
-- `[data-landing-reveal]` / `.is-visible` — IntersectionObserver fade-up reveal applied to each landing section below the hero; the `LandingMotion` client component also runs Lenis smooth scrolling (`anchors` offset for the fixed navbar) only while the landing page is mounted, disabling smoothing for `prefers-reduced-motion` and keeping sections visible when scripting is unavailable (`@media (scripting: none)`).
-- `.dot-online` (sidebar System Online dot) plus `.pulse-dot` and all landing motion classes are disabled under `prefers-reduced-motion`; `body`/`html` use `overflow-x: clip`, tokenised `::selection`, `caret-color`, `scrollbar-color`, and `[hidden]` is pinned.
+- Landing motion/react system (`Landing/Parts/`): `LandingMotion` scopes `LazyMotion` + `domAnimation` (strict) + `MotionConfig reducedMotion="user"` + Lenis to the landing page; `LandingReveal`/`LandingRevealItem` run `whileInView` fade-up staggers once (`viewport={{ once: true }}`); `LandingBar` springs `scaleX` capacity fills; `LandingRoutePath` animates `pathLength`; `LandingMapMarker` pops SVG pins; `LandingParallax` moves the hero photo 0→72 px on scroll; the navbar condenses using `useScroll`/`useSpring`; the mobile menu uses `AnimatePresence`. Use `m.*` inside `LazyMotion strict` (never `motion.*` or a direct `framer-motion` import) and keep new sections as Server Components with client motion wrappers.
+- Reduced motion: `MotionConfig` suppresses transform/layout animation, and Lenis smoothing, the nav height spring, parallax and route draws are disabled through `useReducedMotion`; the CSS `prefers-reduced-motion` block pins the nav height, parallax, markers, bars and routes to their final state and disables the remaining hero/pulse/link/button effects. Bars, markers and reveals land in their final state instead of animating.
+- No-JS: motion's server-rendered initial styles are overridden by the `@media (scripting: none)` fallback for `[data-motion-reveal]`, `[data-motion-reveal-item]`, `[data-motion-marker]`, `[data-motion-bar]` and `[data-motion-route]`, so content and data-viz stay visible.
 - `.custom-scroll` — thin tokenised table scrollbars; landing uses the supplied brand mark, monochrome currentColor feature icons, and the Lucide `Icon` atom.
 
 ## How a component reads a token

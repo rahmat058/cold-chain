@@ -191,35 +191,6 @@
   }
 }
 
-@keyframes landingBar {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(var(--bar-scale, 1));
-  }
-}
-
-@keyframes landingRoute {
-  from {
-    stroke-dashoffset: 640;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes landingMenu {
-  from {
-    transform: translateY(-6px);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
 html.lenis,
 html.lenis body {
   height: auto;
@@ -233,23 +204,21 @@ html.lenis {
   overflow: clip;
 }
 
-[data-landing-reveal] {
-  transform: translateY(28px);
-  opacity: 0;
-  transition:
-    opacity var(--dur-hero) var(--ease-enter),
-    transform var(--dur-hero) var(--ease-enter);
-}
-
-[data-landing-reveal].is-visible {
-  transform: none;
-  opacity: 1;
-}
-
 @media (scripting: none) {
-  [data-landing-reveal] {
-    transform: none;
-    opacity: 1;
+  [data-motion-reveal],
+  [data-motion-reveal-item],
+  [data-motion-marker] {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  [data-motion-bar] {
+    transform: scaleX(var(--bar-scale, 1)) !important;
+  }
+
+  [data-motion-route] {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 
@@ -326,31 +295,6 @@ html.lenis {
   animation-delay: 270ms;
 }
 
-.landing-bar {
-  transform: scaleX(var(--bar-scale, 1));
-  transform-origin: left center;
-  animation: landingBar 720ms var(--ease-enter) both;
-}
-
-.landing-bar[data-step='1'] {
-  animation-delay: 80ms;
-}
-
-.landing-bar[data-step='2'] {
-  animation-delay: 160ms;
-}
-
-.landing-route {
-  animation: landingRoute 1400ms var(--ease-enter) both;
-  animation-delay: 260ms;
-  stroke-dasharray: 640;
-  stroke-dashoffset: 0;
-}
-
-.landing-menu {
-  animation: landingMenu var(--dur-short) var(--ease-enter) both;
-}
-
 .landing-link {
   position: relative;
 }
@@ -422,17 +366,8 @@ html.lenis {
     animation: none;
   }
 
-  .landing-rise,
-  .landing-bar,
-  .landing-route,
-  .landing-menu {
+  .landing-rise {
     animation: none;
-  }
-
-  [data-landing-reveal] {
-    transform: none;
-    opacity: 1;
-    transition: none;
   }
 
   .landing-link::after,
@@ -444,6 +379,24 @@ html.lenis {
   .landing-cta:active,
   .landing-secondary:active {
     transform: none;
+  }
+
+  [data-motion-parallax],
+  [data-motion-marker] {
+    transform: none !important;
+  }
+
+  [data-motion-nav] {
+    height: var(--landing-nav-height) !important;
+  }
+
+  [data-motion-bar] {
+    transform: scaleX(var(--bar-scale, 1)) !important;
+  }
+
+  [data-motion-route] {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
 
