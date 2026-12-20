@@ -132,3 +132,6 @@
 
 - `00ff8097d6182480243d6b63e95f21d013ab4e78` (2026-12-21) Kazi Rahamatullah — added: motion for animation
 - `9f70ff7fba9bb55f8823608c2102150227105910` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `1b8d02c805c758f01460b0b1743c3bae1fe2333f` (2026-12-21) Kazi Rahamatullah — added: privacy, contact, terms page
+- `6f9934ff25a749d4cb863df384fff991b1d71310` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
