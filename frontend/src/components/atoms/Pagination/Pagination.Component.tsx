@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { buttonClassName } from '@/components/atoms/Button'
 import { Icon } from '@/components/atoms/Icon'
 import { cn } from '@/utils/ClassNames.Utils'
@@ -42,7 +43,7 @@ export function PaginationLink({
   ...props
 }: PaginationLinkProps) {
   return (
-    <a
+    <Link
       aria-current={isActive ? 'page' : undefined}
       aria-disabled={disabled || undefined}
       tabIndex={disabled ? -1 : undefined}

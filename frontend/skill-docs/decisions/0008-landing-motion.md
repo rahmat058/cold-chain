@@ -9,7 +9,7 @@ The landing page is a static marketing surface inside the App Router. Its motion
 
 ## Decision
 
-Adopt `motion/react` as the landing motion engine under a landing-only client provider. `LandingMotion` wraps the page in `LazyMotion features={domAnimation} strict`, `MotionConfig reducedMotion="user"` and the existing Lenis root. Page-local client primitives under `Landing/Parts/` handle reveals, capacity bars, route-path drawing, SVG pin entrances and hero parallax; sections remain Server Components. Hero copy and widget frames keep the paint-time CSS `.landing-rise` entrance because the hero image is the LCP and must not wait for hydration. Motion tokens mirror the CSS easings/durations in `src/styles/tokens/motion.ts`. Interactions that already work with CSS (nav underline, CTA press, industry hover) stay CSS.
+Adopt `motion/react` as the marketing motion engine under a marketing-scoped client provider. `MarketingLayout` wraps marketing pages in `LazyMotion features={domAnimation} strict`, `MotionConfig reducedMotion="user"` and a Lenis root. Shared `Reveal`/`RevealItem` molecules under `components/molecules/Reveal/` handle scroll reveals; page-local client primitives under `Landing/Parts/` handle capacity bars, route-path drawing, SVG pin entrances and hero parallax; sections remain Server Components. Hero copy and widget frames keep the paint-time CSS `.landing-rise` entrance because the hero image is the LCP and must not wait for hydration. Motion tokens mirror the CSS easings/durations in `src/styles/tokens/motion.ts`. Interactions that already work with CSS (nav underline, CTA press, industry hover) stay CSS. The hero Watch Demo lightbox uses the shared Base UI `Dialog` template with `tw-animate-css` enter/exit classes rather than a new motion wrapper.
 
 ## Why this over the others
 
@@ -29,10 +29,14 @@ Adopt `motion/react` as the landing motion engine under a landing-only client pr
 | Reduced motion and no-JS handled once in the provider and global CSS        | Motion's SSR initial styles require the `@media (scripting: none)` fallback |
 | Behavior tests for the mobile menu; IntersectionObserver mock in test setup | Smooth-scroll and parallax cannot be meaningfully asserted in jsdom         |
 
+## Update — 2026-12-20: shared marketing shell
+
+The revisit trigger fired when `/privacy`, `/terms` and `/contact` were added. `LandingReveal`/`LandingRevealItem` became the shared `Reveal`/`RevealItem` molecules; the floating navbar, navy footer, root wrapper, Lenis and `LazyMotion`/`MotionConfig` provider moved into `components/templates/MarketingLayout`, and Landing now renders inside `<MarketingLayout isLanding>`. The provider remains marketing-scoped instead of moving to `app/providers.tsx` so the operations console's own scroll contract is unchanged. `LandingBar`, `LandingRoutePath`, `LandingMapMarker`, `LandingParallax` remain Landing page-local parts. The Landing hero Watch Demo button opens an animated Base UI `Dialog` YouTube lightbox (muted autoplay, reduced-motion safety, graceful fallback until `DEMO_VIDEO_URL` is set).
+
 ## Revisit when
 
-| Signal                                                   | Then                                                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| A second page needs the same primitives                  | Promote `LandingReveal`/`LandingBar` to molecules and move the provider to the app shell |
-| Layout animations become necessary                       | Switch the feature bundle to `domMax` deliberately                                       |
-| The hero can animate after hydration without hurting LCP | Unify the hero entrance on motion                                                        |
+| Signal                                                      | Then                                                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Another non-marketing surface needs Lenis or shared reveals | Promote the provider to the app shell deliberately and keep the operations scroll contract intact |
+| Layout animations become necessary                          | Switch the feature bundle to `domMax` deliberately                                                |
+| The hero can animate after hydration without hurting LCP    | Unify the hero entrance on motion                                                                 |

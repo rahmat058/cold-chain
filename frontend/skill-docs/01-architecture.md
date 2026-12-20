@@ -76,6 +76,9 @@ Rules:
 | Screen                                                | Route                          | Component folder                    | Status               |
 | ----------------------------------------------------- | ------------------------------ | ----------------------------------- | -------------------- |
 | Landing page (marketing)                              | `/`                            | `pages/marketing/Landing`           | built                |
+| Privacy policy (marketing)                            | `/privacy`                     | `pages/marketing/Privacy`           | built                |
+| Terms of service (marketing)                          | `/terms`                       | `pages/marketing/Terms`             | built                |
+| Contact (marketing)                                   | `/contact`                     | `pages/marketing/Contact`           | built                |
 | Dashboard overview                                    | `/dashboard`                   | `pages/operations/Dashboard`        | built (live summary) |
 | Trucks list + create/edit                             | `/trucks`                      | `pages/operations/Trucks`           | built                |
 | Bookings list + booking form                          | `/bookings`                    | `pages/operations/Bookings`         | built                |

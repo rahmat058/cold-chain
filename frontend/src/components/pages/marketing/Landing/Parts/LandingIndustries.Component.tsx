@@ -2,8 +2,7 @@ import Link from 'next/link'
 import { Icon } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { LandingIndustry } from '../Landing.Types'
-import { LandingReveal } from './LandingReveal.Component'
-import { LandingRevealItem } from './LandingRevealItem.Component'
+import { Reveal, RevealItem } from '@/components/molecules'
 
 const industries: LandingIndustry[] = [
   {
@@ -33,22 +32,22 @@ export function LandingIndustries() {
   return (
     <section id="industries" className="bg-surface py-24 sm:py-32">
       <div className="landing-container">
-        <LandingReveal className="max-w-2xl" stagger={0.06}>
-          <LandingRevealItem>
+        <Reveal className="max-w-2xl" stagger={0.06}>
+          <RevealItem>
             <h2 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-4xl lg:text-5xl">
               Supported Industries
             </h2>
-          </LandingRevealItem>
-          <LandingRevealItem>
+          </RevealItem>
+          <RevealItem>
             <p className="mt-3 text-base text-pretty text-text-secondary sm:text-lg">
               Trusted by businesses that can’t afford to lose time or product quality.
             </p>
-          </LandingRevealItem>
-        </LandingReveal>
+          </RevealItem>
+        </Reveal>
 
-        <LandingReveal className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12" stagger={0.08}>
+        <Reveal className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12" stagger={0.08}>
           {industries.map((industry, index) => (
-            <LandingRevealItem
+            <RevealItem
               key={industry.id}
               className={cn(
                 'min-w-0',
@@ -94,9 +93,9 @@ export function LandingIndustries() {
                   </span>
                 </div>
               </Link>
-            </LandingRevealItem>
+            </RevealItem>
           ))}
-        </LandingReveal>
+        </Reveal>
       </div>
     </section>
   )

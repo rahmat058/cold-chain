@@ -10,6 +10,7 @@ describe('Landing page', () => {
     expect(startLinks.length).toBeGreaterThan(0)
     startLinks.forEach((link) => expect(link).toHaveAttribute('href', '/dashboard'))
     expect(screen.getByRole('link', { name: /Start Booking/ })).toHaveAttribute('href', '/bookings')
+    expect(screen.getByRole('button', { name: 'Watch Demo' })).toBeInTheDocument()
   })
 
   it('renders the platform highlights directly below the hero', () => {
@@ -66,8 +67,8 @@ describe('Landing page', () => {
     expect(within(footer).getByText('© 2026 ColdChain Pro. All rights reserved.')).toBeInTheDocument()
 
     const legalNav = within(footer).getByRole('navigation', { name: 'Footer' })
-    expect(within(legalNav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '#home')
-    expect(within(legalNav).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '#home')
-    expect(within(legalNav).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '#contact')
+    expect(within(legalNav).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy')
+    expect(within(legalNav).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms')
+    expect(within(legalNav).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact')
   })
 })

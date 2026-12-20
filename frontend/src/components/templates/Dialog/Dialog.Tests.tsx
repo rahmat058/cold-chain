@@ -32,4 +32,18 @@ describe('Dialog', () => {
     expect(await screen.findByText('New booking')).toBeInTheDocument()
     expect(screen.getByText('Allocate pallet slots atomically.')).toHaveClass('text-text-secondary')
   })
+
+  it('forwards a custom overlay class to the dialog overlay', () => {
+    render(
+      <Dialog open>
+        <DialogContent overlayClassName="bg-navy-950/75">
+          <DialogTitle>Video demo</DialogTitle>
+          <DialogDescription>Walkthrough content.</DialogDescription>
+        </DialogContent>
+      </Dialog>,
+    )
+
+    expect(screen.getByRole('dialog', { name: 'Video demo' })).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="dialog-overlay"]')).toHaveClass('bg-navy-950/75')
+  })
 })

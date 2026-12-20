@@ -6,6 +6,7 @@ import { LandingBar } from './LandingBar.Component'
 import { LandingMapMarker } from './LandingMapMarker.Component'
 import { LandingParallax } from './LandingParallax.Component'
 import { LandingRoutePath } from './LandingRoutePath.Component'
+import { LandingWatchDemo } from './LandingWatchDemo.Component'
 import { landingFleet } from './LandingFleet.Utils'
 
 const quickFeatures = [
@@ -150,10 +151,7 @@ export function LandingHero() {
                 Start Booking
                 <Icon name="arrow-right" size={16} strokeWidth={2} />
               </LinkButton>
-              <LinkButton href="#how-it-works" variant="secondary" size="lg" className="landing-secondary rounded-full">
-                <Icon name="play" size={16} strokeWidth={2} />
-                Watch Demo
-              </LinkButton>
+              <LandingWatchDemo />
             </div>
           </div>
 

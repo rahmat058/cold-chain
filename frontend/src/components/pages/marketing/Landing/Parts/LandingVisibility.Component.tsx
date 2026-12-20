@@ -4,8 +4,7 @@ import { cn } from '@/utils/ClassNames.Utils'
 import { LandingBar } from './LandingBar.Component'
 import { landingFleet } from './LandingFleet.Utils'
 import { LandingMapMarker } from './LandingMapMarker.Component'
-import { LandingReveal } from './LandingReveal.Component'
-import { LandingRevealItem } from './LandingRevealItem.Component'
+import { Reveal, RevealItem } from '@/components/molecules'
 import { LandingRoutePath } from './LandingRoutePath.Component'
 
 export function LandingVisibility() {
@@ -13,22 +12,22 @@ export function LandingVisibility() {
     <section id="visibility" aria-label="Track. Allocate. Rescue." className="bg-hero py-20 sm:py-28">
       <div className="landing-container">
         <div className="grid gap-x-8 gap-y-6 lg:grid-cols-12 lg:items-end">
-          <LandingReveal className="min-w-0 lg:col-span-7" stagger={0.06}>
-            <LandingRevealItem>
+          <Reveal className="min-w-0 lg:col-span-7" stagger={0.06}>
+            <RevealItem>
               <h2
                 id="visibility-title"
                 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-4xl lg:text-5xl">
                 Track capacity and incidents live
               </h2>
-            </LandingRevealItem>
-            <LandingRevealItem>
+            </RevealItem>
+            <RevealItem>
               <p className="mt-3 max-w-[56ch] text-base leading-relaxed text-pretty text-text-primary sm:text-lg">
                 Live locations, temperatures and capacity, with cooling failure alerts.
               </p>
-            </LandingRevealItem>
-          </LandingReveal>
+            </RevealItem>
+          </Reveal>
 
-          <LandingReveal className="lg:col-span-5 lg:flex lg:justify-end">
+          <Reveal className="lg:col-span-5 lg:flex lg:justify-end">
             <Link
               href="/dashboard"
               className="group inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
@@ -40,10 +39,10 @@ export function LandingVisibility() {
                 className="transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
               />
             </Link>
-          </LandingReveal>
+          </Reveal>
         </div>
 
-        <LandingReveal as="figure" className="mt-10">
+        <Reveal as="figure" className="mt-10">
           <div className="overflow-hidden rounded-2xl border border-border bg-surface">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
               <h3 className="min-w-0 text-base font-extrabold text-text-heading">Live Fleet</h3>
@@ -55,9 +54,9 @@ export function LandingVisibility() {
 
             <div className="grid grid-cols-1 md:grid-cols-12">
               <div className="border-b border-border p-5 md:col-span-6 md:border-r md:border-b-0">
-                <LandingReveal as="ul" className="divide-y divide-border" stagger={0.06}>
+                <Reveal as="ul" className="divide-y divide-border" stagger={0.06}>
                   {landingFleet.map((row, index) => (
-                    <LandingRevealItem
+                    <RevealItem
                       key={row.id}
                       as="li"
                       className="flex items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0">
@@ -84,9 +83,9 @@ export function LandingVisibility() {
                         )}>
                         {row.status}
                       </span>
-                    </LandingRevealItem>
+                    </RevealItem>
                   ))}
-                </LandingReveal>
+                </Reveal>
               </div>
 
               <div className="relative min-h-[260px] overflow-hidden bg-map-surface md:col-span-6">
@@ -150,7 +149,7 @@ export function LandingVisibility() {
             <span className="font-semibold text-brand-600">Real-Time Visibility</span>
             <span>from active allocations and truck status.</span>
           </figcaption>
-        </LandingReveal>
+        </Reveal>
       </div>
     </section>
   )

@@ -1,10 +1,10 @@
 'use client'
 
 import { m } from 'motion/react'
-import type { LandingRevealProps } from './LandingMotion.Types'
-import { revealBlockVariants, revealContainerVariants } from './LandingMotion.Utils'
+import type { RevealItemProps, RevealProps } from './Reveal.Types'
+import { revealBlockVariants, revealContainerVariants, revealItemVariants } from './Reveal.Utils'
 
-export function LandingReveal({
+export function Reveal({
   children,
   as = 'div',
   className,
@@ -14,7 +14,7 @@ export function LandingReveal({
   stagger = 0,
   delay = 0,
   amount = 0.2,
-}: LandingRevealProps) {
+}: RevealProps) {
   const revealProps = {
     className,
     id,
@@ -40,4 +40,23 @@ export function LandingReveal({
   }
 
   return <m.div {...revealProps}>{children}</m.div>
+}
+
+export function RevealItem({ children, as = 'div', className, 'aria-label': ariaLabel }: RevealItemProps) {
+  const itemProps = {
+    className,
+    'aria-label': ariaLabel,
+    'data-motion-reveal-item': '',
+    variants: revealItemVariants,
+  }
+
+  if (as === 'li') {
+    return <m.li {...itemProps}>{children}</m.li>
+  }
+
+  if (as === 'nav') {
+    return <m.nav {...itemProps}>{children}</m.nav>
+  }
+
+  return <m.div {...itemProps}>{children}</m.div>
 }

@@ -1,6 +1,7 @@
 export * from './Dialog'
 export * from './Drawer'
 export * from './MainLayout'
+export * from './MarketingLayout'
 export * from './Modal'
 export * from './Sheet'
 export * from './Sidebar'

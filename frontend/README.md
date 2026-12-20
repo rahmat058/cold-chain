@@ -33,6 +33,9 @@ frontend/
 │   │   ├── layout.tsx               # root HTML, metadata, global styles
 │   │   ├── providers.tsx            # TanStack Query client provider
 │   │   ├── page.tsx                 # marketing landing page
+│   │   ├── privacy/page.tsx         # privacy policy
+│   │   ├── terms/page.tsx           # terms of service
+│   │   └── contact/page.tsx         # contact channels and FAQ
 │   │   ├── dashboard/page.tsx       # operations overview
 │   │   ├── trucks/page.tsx          # trucks list + create/edit
 │   │   ├── bookings/page.tsx        # bookings list + booking form/cancel
@@ -44,12 +47,15 @@ frontend/
 │   ├── components/
 │   │   ├── atoms/                   # Button, Input, Textarea, Select, Badge, Icon, LinkButton,
 │   │   │                            # Skeleton, Tooltip, Pagination, Progress, Table, Alert, ...
-│   │   ├── molecules/               # FormField, Empty, StateBlock, Toast, Tabs, Calendar,
+│   │   ├── molecules/               # FormField, Empty, Reveal, StateBlock, Toast, Tabs, Calendar,
 │   │   │                            # DateTimePicker, LocationPicker, RouteMap, Popover, ...
-│   │   ├── organisms/               # DataTable (sorting, filters, pagination, column visibility)
-│   │   ├── templates/               # MainLayout, Modal, Dialog, Sheet, Drawer, Sidebar
+│   │   ├── organisms/               # DataTable (sorting, filters, pagination, column visibility), MarketingPageHero
+│   │   ├── templates/               # MainLayout, MarketingLayout, Modal, Dialog, Sheet, Drawer, Sidebar
 │   │   └── pages/
 │   │       ├── marketing/Landing/   # public landing page
+│   │       ├── marketing/Privacy/   # privacy policy
+│   │       ├── marketing/Terms/     # terms of service
+│   │       └── marketing/Contact/   # contact channels and FAQ
 │   │       └── operations/
 │   │           ├── Dashboard/       # KPIs, temperature chart, shipments, fleet map
 │   │           ├── Trucks/          # fleet table + create/edit form
@@ -83,7 +89,7 @@ frontend/
 ## Architecture and data flow
 
 - Layering is one direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer.
-- Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...`; a page never imports another page.
+- Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...` or `src/components/pages/marketing/...`; a page never imports another page.
 - Components and pages never call the network directly. TanStack Query hooks under `src/hooks/useX/` call domain services under `src/services/<domain>/`, and only `services/http` uses axios.
 - Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success.
 - Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.

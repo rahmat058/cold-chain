@@ -8,6 +8,7 @@ export type DialogCloseProps = DialogPrimitive.Close.Props
 export type DialogOverlayProps = DialogPrimitive.Backdrop.Props
 export type DialogContentProps = DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  overlayClassName?: string
 }
 export type DialogHeaderProps = ComponentProps<'div'>
 export type DialogFooterProps = ComponentProps<'div'> & {

@@ -1,5 +1,4 @@
-import { LandingReveal } from './LandingReveal.Component'
-import { LandingRevealItem } from './LandingRevealItem.Component'
+import { Reveal, RevealItem } from '@/components/molecules'
 
 const leaders = [
   { id: 'pharmaceuticals', label: 'Pharmaceuticals' },
@@ -61,19 +60,19 @@ export function LandingLeaders() {
   return (
     <section id="leaders" aria-labelledby="leaders-title" className="bg-hero py-16 sm:py-20">
       <div className="landing-container">
-        <LandingReveal>
+        <Reveal>
           <h2
             id="leaders-title"
             className="min-w-0 text-2xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-3xl lg:text-5xl">
             Trusted by Industry Leaders
           </h2>
-        </LandingReveal>
-        <LandingReveal
+        </Reveal>
+        <Reveal
           as="ul"
           className="mt-8 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0"
           stagger={0.06}>
           {leaders.map((leader) => (
-            <LandingRevealItem
+            <RevealItem
               key={leader.id}
               as="li"
               className="flex min-w-0 items-center justify-start gap-3 py-5 sm:justify-center sm:px-6 sm:py-6">
@@ -81,9 +80,9 @@ export function LandingLeaders() {
                 <LeaderIcon id={leader.id} />
               </span>
               <span className="min-w-0 text-base font-semibold text-text-heading sm:text-lg">{leader.label}</span>
-            </LandingRevealItem>
+            </RevealItem>
           ))}
-        </LandingReveal>
+        </Reveal>
       </div>
     </section>
   )
