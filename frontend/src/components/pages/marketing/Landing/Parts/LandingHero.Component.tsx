@@ -104,7 +104,7 @@ export function LandingHero() {
           fill
           sizes="100vw"
           priority
-          className="translate-x-[35%] scale-[1.07] object-cover object-[68%_center] lg:object-right"
+          className="translate-x-[25%] scale-[1.07] object-cover object-[68%_center] lg:object-right"
         />
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
       </div>

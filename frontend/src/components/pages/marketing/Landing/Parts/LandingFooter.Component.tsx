@@ -6,12 +6,6 @@ const footerLinks = [
   { label: 'Contact', href: '#contact' },
 ]
 
-const photoCredits = [
-  { label: 'Julia Taubitz', href: 'https://unsplash.com/@justmejuliee' },
-  { label: 'Josh Hild', href: 'https://unsplash.com/@joshhild' },
-  { label: 'Luba Glazunova', href: 'https://unsplash.com/@l_glazunova' },
-]
-
 export function LandingFooter() {
   return (
     <footer id="contact" className="bg-navy-950 text-text-on-brand">
@@ -59,21 +53,8 @@ export function LandingFooter() {
             ))}
           </nav>
 
-          <p data-credits="true" className="text-xs leading-relaxed text-pretty text-brand-200 md:col-span-4">
-            Photographs:{' '}
-            {photoCredits.map((credit, index) => (
-              <span key={credit.label}>
-                {index > 0 ? ', ' : ''}
-                <a
-                  href={credit.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-sm underline decoration-brand-200/50 underline-offset-2 transition-colors duration-200 hover:text-text-on-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200">
-                  {credit.label}
-                </a>
-              </span>
-            ))}{' '}
-            on Unsplash.
+          <p className="text-right text-xs leading-relaxed text-pretty text-brand-200 md:col-span-4">
+            Real-time visibility, smart slot allocation, and emergency rescue planning for every cold-chain shipment.
           </p>
         </div>
 
