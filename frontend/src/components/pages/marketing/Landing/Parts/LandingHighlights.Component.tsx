@@ -29,7 +29,7 @@ const highlights: Array<{ id: string; title: string; description: string; icon: 
 
 export function LandingHighlights() {
   return (
-    <section aria-label="Platform highlights" className="bg-hero py-14 sm:py-16">
+    <section aria-label="Platform highlights" data-landing-reveal className="bg-hero py-14 sm:py-16">
       <div className="landing-container">
         <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
           {highlights.map((highlight) => (

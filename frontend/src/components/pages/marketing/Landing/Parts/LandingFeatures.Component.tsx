@@ -36,8 +36,8 @@ const secondaryFeatures = [
 
 export function LandingFeatures() {
   return (
-    <section id="features" className="bg-surface py-24 sm:py-32">
-      <div className="landing-container landing-view-reveal">
+    <section id="features" data-landing-reveal className="bg-surface py-24 sm:py-32">
+      <div className="landing-container">
         <div className="max-w-3xl">
           <h2 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-4xl lg:text-5xl">
             Key Features

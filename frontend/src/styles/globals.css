@@ -133,7 +133,7 @@
   --space-16: 64px;
 
   --container-landing: 80rem;
-  --landing-nav-height: 76px;
+  --landing-nav-height: 64px;
 
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.64, 0, 0.78, 0);
@@ -220,15 +220,41 @@
   }
 }
 
-@keyframes landingViewRise {
-  from {
-    transform: translateY(18px);
-    opacity: 0.4;
-  }
-  to {
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+[data-landing-reveal] {
+  transform: translateY(28px);
+  opacity: 0;
+  transition:
+    opacity var(--dur-hero) var(--ease-enter),
+    transform var(--dur-hero) var(--ease-enter);
+}
+
+[data-landing-reveal].is-visible {
+  transform: none;
+  opacity: 1;
+}
+
+@media (scripting: none) {
+  [data-landing-reveal] {
     transform: none;
     opacity: 1;
   }
+}
+
+.landing-top-surface {
+  background: linear-gradient(90deg, var(--color-hero) 0%, var(--color-surface) 36%, var(--color-surface) 100%);
 }
 
 .landing-nav-bar {
@@ -366,16 +392,6 @@
   transform: translateY(1px);
 }
 
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) and (min-width: 48rem) {
-    .landing-view-reveal {
-      animation: landingViewRise linear both;
-      animation-timeline: view();
-      animation-range: entry 8% cover 30%;
-    }
-  }
-}
-
 .dot-online {
   animation: onlinePulse 2s infinite;
 }
@@ -412,9 +428,14 @@
   .landing-rise,
   .landing-bar,
   .landing-route,
-  .landing-menu,
-  .landing-view-reveal {
+  .landing-menu {
     animation: none;
+  }
+
+  [data-landing-reveal] {
+    transform: none;
+    opacity: 1;
+    transition: none;
   }
 
   .landing-link::after,

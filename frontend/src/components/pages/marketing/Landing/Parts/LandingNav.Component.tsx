@@ -17,9 +17,9 @@ export function LandingNav() {
   const closeMenu = () => setIsMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-surface/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full pt-3 sm:pt-4">
       <div className="landing-container">
-        <div className="landing-nav-bar flex items-center justify-between">
+        <div className="landing-nav-bar flex items-center justify-between rounded-full border border-border/70 bg-surface/90 px-4 shadow-card backdrop-blur-md sm:px-6">
           <a
             href="#home"
             aria-label="ColdChain home"
@@ -32,10 +32,7 @@ export function LandingNav() {
               className="h-10 w-10 shrink-0"
               decoding="async"
             />
-            <span className="flex flex-col leading-tight">
-              <span className="text-xl font-extrabold tracking-tight text-text-heading">ColdChain</span>
-              <span className="text-xs font-normal text-text-secondary">Safe Cargo. Healthy Tomorrow.</span>
-            </span>
+            <span className="text-xl font-extrabold tracking-tight text-text-heading">ColdChain</span>
           </a>
 
           <nav className="hidden items-center gap-8 md:flex" aria-label="Main Navigation">
@@ -53,14 +50,14 @@ export function LandingNav() {
           </nav>
 
           <div className="hidden items-center sm:flex">
-            <LinkButton href="/dashboard" size="lg" className="landing-cta">
+            <LinkButton href="/dashboard" size="lg" className="landing-cta rounded-full">
               Get Started
             </LinkButton>
           </div>
 
           <button
             type="button"
-            className="rounded-lg p-2 text-text-secondary transition-colors duration-200 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55 disabled:motion-reduce:transform-none md:hidden"
+            className="rounded-full p-2 text-text-secondary transition-colors duration-200 hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55 disabled:motion-reduce:transform-none md:hidden"
             aria-label="Toggle Menu"
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
@@ -68,33 +65,35 @@ export function LandingNav() {
             <Icon name={isMenuOpen ? 'x' : 'menu'} size={24} strokeWidth={2} />
           </button>
         </div>
-      </div>
 
-      {isMenuOpen ? (
-        <div id="mobile-menu" className="landing-menu border-t border-border bg-surface px-4 pt-3 pb-5 md:hidden">
-          <div className="space-y-1.5">
-            {navLinks.map((link, index) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={closeMenu}
-                className={cn(
-                  'flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-                  index === 0
-                    ? 'bg-brand-50 text-brand-600'
-                    : 'text-text-primary transition-colors duration-200 hover:bg-surface-subtle',
-                )}>
-                {link.label}
-              </a>
-            ))}
-            <div className="pt-2">
-              <LinkButton href="/dashboard" size="lg" onClick={closeMenu} className="landing-cta w-full">
-                Get Started
-              </LinkButton>
+        {isMenuOpen ? (
+          <div
+            id="mobile-menu"
+            className="landing-menu mt-2 rounded-2xl border border-border/70 bg-surface/95 px-4 pt-3 pb-5 shadow-card backdrop-blur-md md:hidden">
+            <div className="space-y-1.5">
+              {navLinks.map((link, index) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={closeMenu}
+                  className={cn(
+                    'flex min-h-11 items-center rounded-full px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
+                    index === 0
+                      ? 'bg-brand-50 text-brand-600'
+                      : 'text-text-primary transition-colors duration-200 hover:bg-surface-subtle',
+                  )}>
+                  {link.label}
+                </a>
+              ))}
+              <div className="pt-2">
+                <LinkButton href="/dashboard" size="lg" onClick={closeMenu} className="landing-cta w-full rounded-full">
+                  Get Started
+                </LinkButton>
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </header>
   )
 }

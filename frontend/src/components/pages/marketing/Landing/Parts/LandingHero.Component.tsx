@@ -143,11 +143,11 @@ export function LandingHero() {
             </div>
 
             <div className="landing-rise flex flex-wrap items-center gap-3.5" data-step="3">
-              <LinkButton href="/bookings" size="lg" className="landing-cta">
+              <LinkButton href="/bookings" size="lg" className="landing-cta rounded-full">
                 Start Booking
                 <Icon name="arrow-right" size={16} strokeWidth={2} />
               </LinkButton>
-              <LinkButton href="#how-it-works" variant="secondary" size="lg" className="landing-secondary">
+              <LinkButton href="#how-it-works" variant="secondary" size="lg" className="landing-secondary rounded-full">
                 <Icon name="play" size={16} strokeWidth={2} />
                 Watch Demo
               </LinkButton>
@@ -264,7 +264,7 @@ export function LandingHero() {
                 <LinkButton
                   href="/emergencies"
                   size="sm"
-                  className="landing-cta min-h-11 w-full rounded-lg px-3 text-xs">
+                  className="landing-cta min-h-11 w-full rounded-full px-3 text-xs">
                   Find Rescue Truck
                 </LinkButton>
               </div>

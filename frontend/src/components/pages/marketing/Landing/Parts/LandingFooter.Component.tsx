@@ -8,7 +8,7 @@ const footerLinks = [
 
 export function LandingFooter() {
   return (
-    <footer id="contact" className="bg-navy-950 text-text-on-brand">
+    <footer id="contact" data-landing-reveal className="bg-navy-950 text-text-on-brand">
       <div className="landing-container py-16 sm:py-20">
         <div className="grid gap-x-8 gap-y-8 lg:grid-cols-12 lg:items-center">
           <div className="min-w-0 lg:col-span-7">
@@ -20,7 +20,7 @@ export function LandingFooter() {
             </p>
           </div>
           <div className="lg:col-span-5 lg:flex lg:justify-end">
-            <LinkButton href="/dashboard" size="lg" className="landing-cta">
+            <LinkButton href="/dashboard" size="lg" className="landing-cta rounded-full">
               Get Started
             </LinkButton>
           </div>

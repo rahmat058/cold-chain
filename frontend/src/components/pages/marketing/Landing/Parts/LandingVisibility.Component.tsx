@@ -6,8 +6,12 @@ import { landingFleet } from './LandingFleet.Utils'
 
 export function LandingVisibility() {
   return (
-    <section id="visibility" aria-label="Track. Allocate. Rescue." className="bg-hero py-20 sm:py-28">
-      <div className="landing-container landing-view-reveal">
+    <section
+      id="visibility"
+      aria-label="Track. Allocate. Rescue."
+      data-landing-reveal
+      className="bg-hero py-20 sm:py-28">
+      <div className="landing-container">
         <div className="grid gap-x-8 gap-y-6 lg:grid-cols-12 lg:items-end">
           <div className="min-w-0 lg:col-span-7">
             <h2
