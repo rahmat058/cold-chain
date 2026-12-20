@@ -138,3 +138,6 @@
 
 - `abe9343d3e70e6b9a19eb970c67a52f2003f720d` (2026-12-21) Kazi Rahamatullah — refactor: youtube play demo modal style
 - `23bc021ba4dfc89a3b867588fca7fd9844055954` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `c8004a2737b9c585d215cb2467a421274896e4a4` (2026-12-21) Kazi Rahamatullah — refactor: youtube play modal cross button style
+- `057cf8a54d0fa0f964a60b5b5ad3ff2c19ef3c92` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
