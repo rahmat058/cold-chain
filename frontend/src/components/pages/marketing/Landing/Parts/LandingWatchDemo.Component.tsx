@@ -69,7 +69,7 @@ export function LandingWatchDemo({ videoUrl = DEMO_VIDEO_URL }: LandingWatchDemo
               variant="destructive"
               size="icon"
               aria-label="Close demo video"
-              className="absolute -top-5 -right-5 z-10 size-10 rounded-full p-0 shadow-card-hover transition-[scale,background-color,color] duration-200 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-95 motion-reduce:transform-none motion-reduce:transition-none"
+              className="absolute -top-5 -right-5 z-10 size-10 rounded-full border-danger bg-danger p-0 text-white shadow-card-hover transition-[scale,background-color,color] duration-200 hover:scale-105 hover:border-danger hover:bg-danger/90 hover:text-white hover:shadow-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:scale-95 motion-reduce:transform-none motion-reduce:transition-none"
             />
           }>
           <Icon name="x" size={18} strokeWidth={2} />

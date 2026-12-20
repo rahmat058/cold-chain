@@ -37,7 +37,7 @@ describe('LandingWatchDemo', () => {
     )
 
     const closeButton = screen.getByRole('button', { name: 'Close demo video' })
-    expect(closeButton).toHaveClass('text-danger')
+    expect(closeButton).toHaveClass('bg-danger', 'text-white')
     expect(closeButton).toHaveClass('-top-5', '-right-5')
     await userEvent.click(closeButton)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
