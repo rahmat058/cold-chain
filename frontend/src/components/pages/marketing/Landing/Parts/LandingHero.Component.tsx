@@ -98,7 +98,7 @@ export function LandingHero() {
     <section id="home" aria-labelledby="hero-title" className="relative overflow-clip border-b border-border bg-hero">
       <div className="absolute inset-0">
         <img
-          src="/images/landing-hero-truck.jpg"
+          src="/images/hero-truck.jpg"
           alt="White refrigerated ColdChain cargo truck on a bright mountain highway"
           width={1800}
           height={1200}
@@ -118,7 +118,7 @@ export function LandingHero() {
             </span>
             <h1
               id="hero-title"
-              className="landing-rise mb-4 min-w-0 text-4xl leading-hero font-extrabold tracking-tight text-balance wrap-break-word sm:text-5xl lg:text-[46px]"
+              className="landing-rise landing-headline mb-4 min-w-0 text-4xl font-extrabold tracking-tight text-balance wrap-break-word sm:text-5xl lg:text-[46px]"
               data-step="1">
               <span className="block text-text-heading">Smart Capacity. Safer Cargo.</span>
               <span className="mt-1 block text-brand-600">Real-Time Cold Chain.</span>

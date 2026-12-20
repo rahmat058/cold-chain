@@ -142,7 +142,7 @@ export function LandingVisibility() {
           </div>
 
           <figcaption className="mt-3 flex flex-wrap items-center gap-x-1.5 text-xs text-text-primary">
-            <span>Real-Time Visibility</span>
+            <span className="font-semibold text-brand-600">Real-Time Visibility</span>
             <span>from active allocations and truck status.</span>
           </figcaption>
         </figure>

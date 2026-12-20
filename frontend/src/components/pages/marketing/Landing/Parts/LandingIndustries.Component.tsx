@@ -47,7 +47,7 @@ export function LandingIndustries() {
               href="/bookings"
               aria-label={`Explore ${industry.title}`}
               className={cn(
-                'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors duration-200 hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px',
+                'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-navy-950/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px motion-reduce:transform-none motion-reduce:transition-none',
                 index === 0 && 'lg:col-span-7',
                 index === 1 && 'lg:col-span-5',
                 index === 2 && 'lg:col-span-12 lg:flex-row',
@@ -65,7 +65,7 @@ export function LandingIndustries() {
                   height={index === 0 ? 800 : 640}
                   loading="lazy"
                   decoding="async"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
                 />
               </div>
 
@@ -76,7 +76,11 @@ export function LandingIndustries() {
                   </h3>
                   <p className="mt-1 text-sm text-pretty text-text-secondary sm:text-base">{industry.description}</p>
                 </div>
-                <Icon name="arrow-right" size={18} strokeWidth={2} className="shrink-0 text-brand-600" />
+                <span
+                  aria-hidden="true"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-brand-600 transition-colors duration-300 group-hover:border-brand-600 group-hover:bg-brand-600 group-hover:text-text-on-brand motion-reduce:transition-none">
+                  <Icon name="arrow-right" size={16} strokeWidth={2} />
+                </span>
               </div>
             </Link>
           ))}

@@ -107,7 +107,7 @@ The Tailwind type scale matches the mockups' default scale:
 | `text-5xl`  | 48 px | Hero headline on tablet                                |
 | `text-6xl`  | —     | Not used                                               |
 
-Custom tokens `text-kpi` (28 px), `text-display` (32 px), `text-hero` (52 px), `text-xxl` (24 px) remain available, and custom sizes `text-[10px]`, `text-[15px]`, `text-[17px]`, `text-[28px]`, `text-[46px]`, `text-[52px]` are allowed where they reproduce mockup or redesign sizes. Weights use the Tailwind defaults: `font-normal` 400, `font-medium` 500, `font-semibold` 600, `font-bold` 700, `font-extrabold` 800. Headings use `tracking-tight`. The landing hero uses `text-4xl sm:text-5xl lg:text-[46px] leading-[1.12]`; dashboard page titles use `leading-tight`.
+Custom tokens `text-kpi` (28 px), `text-display` (32 px), `text-hero` (52 px), `text-xxl` (24 px) remain available, and custom sizes `text-[10px]`, `text-[15px]`, `text-[17px]`, `text-[28px]`, `text-[46px]`, `text-[52px]` are allowed where they reproduce mockup or redesign sizes. Weights use the Tailwind defaults: `font-normal` 400, `font-medium` 500, `font-semibold` 600, `font-bold` 700, `font-extrabold` 800. Headings use `tracking-tight`. The landing hero uses `text-4xl sm:text-5xl lg:text-[46px]` with `.landing-headline` (`line-height: var(--leading-hero)`); dashboard page titles use `leading-tight`.
 
 Use sentence case for headings and navigation. Never shrink critical operational statuses below readable body/caption sizes.
 
@@ -163,7 +163,8 @@ Landing primary CTAs use `shadow-action` and the floating hero widgets use `shad
 - **Dashboard small action:** `rounded-lg px-3 py-1.5 text-xs font-medium bg-brand-500 text-white shadow-sm hover:bg-blue-700`.
 - **Sidebar item:** `rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white`; active `bg-gradient-to-r from-brand-500 to-brand-450 text-white shadow-nav-active`.
 - **Dashboard card:** `rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card`.
-- **Landing feature/visibility panels:** `rounded-2xl border border-border bg-surface` with no wide shadow; the restored hero keeps the mockup's floating `shadow-card` widgets.
+- **Landing feature/visibility panels:** `rounded-2xl border border-border bg-surface` with no wide shadow; the restored hero keeps the mockup's floating `shadow-card` widgets. **Landing industry cards:** `group rounded-2xl border border-border bg-surface overflow-hidden`, hover `-translate-y-1 shadow-xl shadow-navy-950/5`, image `group-hover:scale-105`, circular arrow fills primary on group hover (user-supplied motif; waiver 11).
+- **Trusted-by labels:** compact icon+label items using `rounded-full bg-brand-50 text-brand-600` (36 px circles) beside `text-base sm:text-lg font-semibold text-text-heading` labels inside the divided 3-column strip.
 - **Status pill:** `rounded-full px-2.5 py-1 text-2xs font-semibold` with `bg-emerald-50 text-emerald-600` / `bg-amber-50 text-amber-600` / `bg-rose-50 text-rose-600` / `bg-blue-50 text-blue-600` / `bg-slate-100 text-slate-600`.
 - **Form control:** `rounded-lg border border-slate-200 bg-surface-subtle px-3.5 py-2 text-sm` with `focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20`.
 - **Table:** card wrapper; header `border-b border-slate-100 text-2xs uppercase tracking-wider text-slate-400`; rows `divide-y divide-slate-100 text-xs`.
@@ -173,9 +174,9 @@ Landing primary CTAs use `shadow-action` and the floating hero widgets use `shad
 `globals.css` defines the landing motion tokens and utilities:
 
 - Motion tokens: `--ease-enter`, `--ease-exit`, `--ease-toggle`, `--dur-micro` (120 ms), `--dur-short` (220 ms), `--dur-long` (480 ms), `--dur-hero` (760 ms) and `--landing-nav-height` (76 px).
-- `.landing-container` — capped 80rem container with token padding; `.landing-nav-bar` — nav height; `.landing-hero-frame` — full-first-screen hero minimum height `calc(100svh - var(--landing-nav-height))`.
+- `.landing-container` — capped 80rem container with token padding; `.landing-nav-bar` — nav height; `.landing-hero-frame` — full-first-screen hero minimum height `calc(100svh - var(--landing-nav-height))`; `.landing-headline` — hero line-height `var(--leading-hero)`.
 - `.hero-fade` and `.pulse-dot` — restored previous-hero overlay gradient and live-status pulse.
-- `.landing-rise` (with `[data-step]` stagger), `.landing-bar` (`transform: scaleX(var(--bar-scale))` runtime value), `.landing-route` (one-time route draw in the hero and visibility maps), `.landing-menu` — landing entrance animations.
+- `.landing-rise` (with `[data-step]` stagger), `.landing-bar` (`transform: scaleX(var(--bar-scale))` runtime value), `.landing-route` (one-time route draw in the hero and visibility maps), `.landing-menu` — landing entrance animations; landing industry cards add lift, tinted shadow, image zoom and circular-arrow fill on hover as a user-supplied micro-interaction (waiver 11).
 - `.landing-link` (primary `brand-600` underline `scaleX` on hover/focus), `.landing-cta` / `.landing-secondary` (named transition properties and `:active` press).
 - `.landing-view-reveal` — one view-timeline fade/rise reveal inside `@supports (animation-timeline: view())` with a static visible fallback.
 - `.dot-online` (sidebar System Online dot) plus `.pulse-dot` and all landing motion classes are disabled under `prefers-reduced-motion`; `body`/`html` use `overflow-x: clip`, tokenised `::selection`, `caret-color`, `scrollbar-color`, and `[hidden]` is pinned.
@@ -217,7 +218,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 ## Typography, icons and accessibility
 
 - Font stack: Inter via `next/font/google` in `src/app/layout.tsx` (`--font-inter`). Keep critical operational statuses readable.
-- Icons: the landing uses the supplied brand mark files, monochrome currentColor quick-feature/fleet icons, and the shared `Icon` atom (`lucide-react`) inline, one stroke width; icon tiles use token backgrounds and semantic colours; shared `Icon` sizes are 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colours only for status.
+- Icons: the landing uses the supplied brand mark files, monochrome currentColor quick-feature/fleet/leader icons, and the shared `Icon` atom (`lucide-react`) inline, one stroke width; icon tiles use token backgrounds and semantic colours; shared `Icon` sizes are 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colours only for status.
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Landing brand marks use the supplied mockup SVGs; the operations sidebar uses the `Icon` atom (`lucide-react`).
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).
 - Data tables: subtle dividers, header text 11–12 px uppercase muted, row padding `py-3.5`, status chips in a consistent column, horizontal scroll via `.custom-scroll`.

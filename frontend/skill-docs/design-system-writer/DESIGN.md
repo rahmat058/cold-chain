@@ -129,6 +129,8 @@ Landing page (Workbench product tour with the previous truck-photo hero restored
 - Nav: white sticky bar (`border-border bg-surface/95`), `.landing-container` capped at 80rem with 16/24/32 px gutters, `.landing-nav-bar` height `var(--landing-nav-height)` (76 px); nav link hover underscore uses the primary `brand-600` underline.
 - Hero: previous actual composition — full-bleed local truck photo `/images/landing-hero-truck.jpg` with the `.hero-fade` overlay, `.landing-hero-frame` min-height `calc(100svh - var(--landing-nav-height))` for a full first screen, 12-column grid with a 6/6 split, quick-feature strip, and floating temperature / live fleet / disruption map widgets using `shadow-card`.
 - Footer: navy surface (`bg-navy-950`) with `text-text-on-brand` copy and a primary `Get Started` CTA (`.landing-cta`).
+- Industries: asymmetric photo cards `rounded-2xl border border-border bg-surface`; hover lifts `-translate-y-1`, adds a tinted `shadow-xl shadow-navy-950/5`, zooms the photo `group-hover:scale-105` and fills the circular arrow primary (user-supplied card motif; waiver 11).
+- Leaders: `Trusted by Industry Leaders` strip uses icon circles (`bg-brand-50 text-brand-600`) with labels at `text-base sm:text-lg`, replacing the earlier oversized plain text.
 - Sections below the hero: features and industries `py-24 sm:py-32`, visibility `py-20 sm:py-28`, leaders `py-16 sm:py-20`, footer `py-16 sm:py-20`; single container width, 32 px section column gap, left-aligned heading blocks, one primary button recipe (`.landing-cta`), and one scroll-linked reveal (`.landing-view-reveal`).
 
 ## 5. Shape, Borders and Elevation
@@ -188,7 +190,7 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 
 ### Cards and KPI metrics
 
-- White surface on light gray-blue canvas; dashboard cards `rounded-2xl border border-slate-200/70 p-5 shadow-card`; landing feature cards `rounded-2xl border border-slate-200 p-6` with `hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/5`.
+- White surface on light gray-blue canvas; dashboard cards `rounded-2xl border border-slate-200/70 p-5 shadow-card`; landing industry cards use `rounded-2xl border border-border` with `hover:-translate-y-1 hover:shadow-xl hover:shadow-navy-950/5`, image `group-hover:scale-105` and a circular arrow that fills primary on hover (user-supplied card motif).
 - KPI cards: icon tile `h-11 w-11 rounded-xl text-white shadow-tile-*` with 20 px icon, label `text-xs text-slate-500`, value `text-[28px] leading-tight font-bold`, helper `text-xs text-brand-500`, right-aligned meta; `hover:shadow-card-hover`.
 - Chart/table/map cards sit in the 12-column grid as spans 3 / 5 / 4 with `rounded-2xl p-5 shadow-card`; table rows use `py-3.5` and `divide-y divide-slate-100`.
 - Status pills: `rounded-full px-2.5 py-1 text-2xs font-semibold` with Tailwind tinted surfaces from the mockups (`bg-emerald-50 text-emerald-600`, `bg-amber-50 text-amber-600`, `bg-rose-50 text-rose-600`, `bg-blue-50 text-blue-600`, `bg-slate-100 text-slate-600`).
@@ -267,7 +269,7 @@ Page-level layout guidance:
 | Conflict         | Human-readable alert with API message (capacity changed, already processed, idempotency reused) and refresh data. |
 | Success          | Update UI only after backend confirmation; refresh affected queries.                                              |
 
-Animations: operations screens keep subtle transitions (hover/focus, skeleton shimmer, drawer). The landing page adds a calm motion system in `globals.css`: CSS hero entrance (`.landing-rise`), animated capacity bars (`.landing-bar`), one-time route draws (`.landing-route`) in the hero and visibility maps, a mobile-menu entrance (`.landing-menu`), one scroll-linked reveal (`.landing-view-reveal`, view timeline inside `@supports` with a static fallback), the previous hero overlay (`.hero-fade`) and live dot (`.pulse-dot`), and hover/focus micro-signals (nav underline scale, button colour step and press, border-colour step). Motion uses named properties and `transform`/`opacity`, respects `prefers-reduced-motion`, and content stays visible without JS and in unsupported browsers. Keyboard focus remains visible and instant after state changes.
+Animations: operations screens keep subtle transitions (hover/focus, skeleton shimmer, drawer). The landing page adds a calm motion system in `globals.css`: CSS hero entrance (`.landing-rise`), animated capacity bars (`.landing-bar`), one-time route draws (`.landing-route`) in the hero and visibility maps, a mobile-menu entrance (`.landing-menu`), one scroll-linked reveal (`.landing-view-reveal`, view timeline inside `@supports` with a static fallback), the previous hero overlay (`.hero-fade`) and live dot (`.pulse-dot`), and hover/focus micro-signals (nav primary underline scale, button colour step and press, border-colour step). Industry cards carry the user-requested hover micro-interaction: lift, tinted shadow, image zoom and primary arrow fill (waived 11). Motion uses named properties and `transform`/`opacity`, respects `prefers-reduced-motion`, and content stays visible without JS and in unsupported browsers. Keyboard focus remains visible and instant after state changes.
 
 ## 10. Accessibility Requirements
 

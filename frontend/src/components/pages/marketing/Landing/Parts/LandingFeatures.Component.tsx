@@ -90,8 +90,8 @@ export function LandingFeatures() {
 
           <ul className="min-w-0 divide-y divide-border border-y border-border lg:col-span-5">
             {secondaryFeatures.map((feature) => (
-              <li key={feature.id} className="flex gap-4 py-6 first:pt-0 last:pb-0">
-                <Icon name={feature.icon} size={20} strokeWidth={2} className="mt-1 shrink-0 text-brand-600" />
+              <li key={feature.id} className="flex items-start gap-4 py-5 sm:py-6">
+                <Icon name={feature.icon} size={20} strokeWidth={2} className="mt-0.5 shrink-0 text-brand-600" />
                 <div className="min-w-0">
                   <h3 className="min-w-0 text-base font-extrabold text-balance break-words text-text-heading sm:text-lg">
                     {feature.title}
