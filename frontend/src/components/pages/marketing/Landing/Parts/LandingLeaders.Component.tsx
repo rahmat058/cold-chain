@@ -56,7 +56,7 @@ function LeaderIcon({ id }: { id: string }) {
 
 export function LandingLeaders() {
   return (
-    <section id="leaders" aria-labelledby="leaders-title" className="border-y border-border bg-canvas py-16 sm:py-20">
+    <section id="leaders" aria-labelledby="leaders-title" className="bg-hero py-16 sm:py-20">
       <div className="landing-container landing-view-reveal">
         <h2
           id="leaders-title"

@@ -1,6 +1,7 @@
 import { LandingFeatures } from './Parts/LandingFeatures.Component'
 import { LandingFooter } from './Parts/LandingFooter.Component'
 import { LandingHero } from './Parts/LandingHero.Component'
+import { LandingHighlights } from './Parts/LandingHighlights.Component'
 import { LandingIndustries } from './Parts/LandingIndustries.Component'
 import { LandingLeaders } from './Parts/LandingLeaders.Component'
 import { LandingNav } from './Parts/LandingNav.Component'
@@ -12,6 +13,7 @@ export function Landing() {
       <LandingNav />
       <main id="main">
         <LandingHero />
+        <LandingHighlights />
         <LandingFeatures />
         <LandingVisibility />
         <LandingIndustries />

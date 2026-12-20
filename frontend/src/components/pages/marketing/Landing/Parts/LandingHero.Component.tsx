@@ -96,7 +96,7 @@ function FleetTruckIcon() {
 
 export function LandingHero() {
   return (
-    <section id="home" aria-labelledby="hero-title" className="relative overflow-clip border-b border-border bg-hero">
+    <section id="home" aria-labelledby="hero-title" className="relative overflow-clip bg-hero">
       <div className="absolute inset-0">
         <Image
           src="/images/hero-truck.jpg"

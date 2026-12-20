@@ -12,6 +12,15 @@ describe('Landing page', () => {
     expect(screen.getByRole('link', { name: /Start Booking/ })).toHaveAttribute('href', '/bookings')
   })
 
+  it('renders the platform highlights directly below the hero', () => {
+    render(<Landing />)
+    const highlights = screen.getByRole('region', { name: 'Platform highlights' })
+    expect(within(highlights).getByRole('heading', { name: 'Real-time Slot Allocation' })).toBeInTheDocument()
+    expect(within(highlights).getByRole('heading', { name: 'Emergency Re-allocation' })).toBeInTheDocument()
+    expect(within(highlights).getByRole('heading', { name: 'Zero Spoilage' })).toBeInTheDocument()
+    expect(within(highlights).getByRole('heading', { name: 'B2B Focused' })).toBeInTheDocument()
+  })
+
   it('renders the key feature and industry sections', () => {
     render(<Landing />)
     expect(screen.getByRole('heading', { name: 'Key Features' })).toBeInTheDocument()

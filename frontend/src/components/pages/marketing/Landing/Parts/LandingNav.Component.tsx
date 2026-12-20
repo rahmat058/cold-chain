@@ -17,7 +17,7 @@ export function LandingNav() {
   const closeMenu = () => setIsMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-surface/95 backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full bg-surface/95 backdrop-blur-md">
       <div className="landing-container">
         <div className="landing-nav-bar flex items-center justify-between">
           <a
