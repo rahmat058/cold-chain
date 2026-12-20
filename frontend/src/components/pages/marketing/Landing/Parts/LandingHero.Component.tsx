@@ -109,7 +109,7 @@ export function LandingHero() {
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
       </div>
 
-      <div className="landing-container landing-hero-frame relative flex flex-col justify-center py-14 sm:py-16 lg:py-20">
+      <div className="landing-container landing-hero-frame relative flex flex-col justify-center pt-24 pb-14 sm:pt-28 sm:pb-16 lg:pt-24 lg:pb-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
           <div className="max-w-xl min-w-0 lg:col-span-6">
             <span className="landing-rise mb-5 inline-flex items-center rounded-full bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-700 sm:text-sm">

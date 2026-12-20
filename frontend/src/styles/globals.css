@@ -253,16 +253,12 @@ html.lenis {
   }
 }
 
-.landing-top-surface {
-  background: linear-gradient(90deg, var(--color-hero) 0%, var(--color-surface) 36%, var(--color-surface) 100%);
-}
-
 .landing-nav-bar {
   height: var(--landing-nav-height);
 }
 
 .landing-hero-frame {
-  min-height: calc(100svh - var(--landing-nav-height));
+  min-height: 100svh;
 }
 
 .landing-headline {
@@ -273,9 +269,10 @@ html.lenis {
   background: linear-gradient(
     90deg,
     var(--color-hero) 0%,
-    var(--color-surface) 36%,
-    color-mix(in oklab, var(--color-surface) 82%, transparent) 58%,
-    color-mix(in oklab, var(--color-surface) 0%, transparent) 78%
+    color-mix(in oklab, var(--color-surface) 94%, transparent) 28%,
+    color-mix(in oklab, var(--color-surface) 65%, transparent) 46%,
+    color-mix(in oklab, var(--color-surface) 18%, transparent) 62%,
+    color-mix(in oklab, var(--color-surface) 0%, transparent) 76%
   );
 }
 

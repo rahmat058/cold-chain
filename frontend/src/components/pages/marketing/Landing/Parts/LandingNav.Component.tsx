@@ -17,9 +17,9 @@ export function LandingNav() {
   const closeMenu = () => setIsMenuOpen(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full pt-3 sm:pt-4">
-      <div className="landing-container">
-        <div className="landing-nav-bar flex items-center justify-between rounded-full border border-border/70 bg-surface/90 px-4 shadow-card backdrop-blur-md sm:px-6">
+    <header className="pointer-events-none fixed top-0 right-0 left-0 z-50 w-full pt-3 sm:pt-4">
+      <div className="landing-container pointer-events-none">
+        <div className="landing-nav-bar pointer-events-auto flex items-center justify-between rounded-full border border-white/60 bg-surface/55 px-4 shadow-card-hover backdrop-blur-xl backdrop-saturate-150 sm:px-6">
           <a
             href="#home"
             aria-label="ColdChain home"
@@ -69,7 +69,7 @@ export function LandingNav() {
         {isMenuOpen ? (
           <div
             id="mobile-menu"
-            className="landing-menu mt-2 rounded-2xl border border-border/70 bg-surface/95 px-4 pt-3 pb-5 shadow-card backdrop-blur-md md:hidden">
+            className="landing-menu pointer-events-auto mt-2 rounded-2xl border border-white/60 bg-surface/70 px-4 pt-3 pb-5 shadow-card-hover backdrop-blur-xl backdrop-saturate-150 md:hidden">
             <div className="space-y-1.5">
               {navLinks.map((link, index) => (
                 <a
