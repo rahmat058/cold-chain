@@ -122,3 +122,7 @@
 
 - `ebd14ddbe37d5a958a2f9566478d1a918c5cb6dd` (2026-12-20) Kazi Rahamatullah — updated: footer text
 - `b36bf83762949506b4d01f938fd88e3ccaa282f7` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `f793fd6a115ad9938b59a0a047d35ce827a0f588` (2026-12-20) Kazi Rahamatullah — refactor: home page style
+- `fcd2ec59d73e210c11b3f9334e93e1ba07b03baf` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+- `508772c19ceb983ecc7e013257754cd04ebb99d0` (2026-12-21) Kazi Rahamatullah — refactor: working navbar redesign
