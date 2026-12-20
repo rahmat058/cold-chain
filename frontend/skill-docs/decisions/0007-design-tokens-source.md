@@ -15,11 +15,11 @@ Use the HTML mockups as the visual source of truth, summarised in `frontend/skil
 - `src/styles/tokens/theme.ts`: light/dark maps built from colors
 - `src/styles/tokens/spacing.ts`: 4 px scale (`1` = 4 px)
 - `src/styles/tokens/typography.ts`: Inter/system stack (loaded as `--font-inter`), default Tailwind sizes, weights 400–800, line heights
-- `src/styles/tokens/radius.ts`, `shadow.ts`, `breakpoints.ts`, `zIndex.ts`: Tailwind default radii + mockup shadow tokens (`shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-popover`)
+- `src/styles/tokens/radius.ts`, `shadow.ts`, `breakpoints.ts`, `zIndex.ts`: Tailwind default radii + shadow tokens (`shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-popover`, `shadow-action`)
 - `src/styles/tokens/index.ts`: barrel
-- `src/styles/globals.css`: Tailwind `@theme` tokens, light/dark variables, mockup keyframes (`.pulse-dot`, `.dot-online`, `.hero-fade`, `.custom-scroll`)
+- `src/styles/globals.css`: Tailwind `@theme` tokens, light/dark variables, landing motion tokens/utilities (`.landing-container`, `.hero-fade`, `.pulse-dot`, `.landing-rise`, `.landing-bar`, `.landing-route`, `.landing-menu`, `.landing-link`, `.landing-view-reveal`, `.landing-cta`, `.landing-secondary`), `.dot-online`, `.custom-scroll`
 
-`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Components use Tailwind utilities matching the HTML mockups; mockup-specified arbitrary sizes and inline-SVG hex attributes are allowed, but no `X.Styles.module.css` files or raw hex utilities. Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
+`frontend/skill-docs/03-design-tokens.md` is the implementation guardrail (tokens, status mapping, layout, typography, responsive, accessibility). Dashboard components use Tailwind utilities matching `dashboard.html`; the landing keeps the previous truck-photo hero with a white navbar and primary-blue footer, token-based CSS motion and credited Unsplash industry photography. Mockup-specified arbitrary sizes are allowed, but no `X.Styles.module.css` files or raw hex utilities. Status is always label/icon + color. Design changes update docs + tokens + DESIGN.md together.
 
 ## Consequences
 

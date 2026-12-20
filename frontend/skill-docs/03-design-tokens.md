@@ -22,44 +22,44 @@ Tokens are the only place a shared visual value lives. Tailwind CSS v4 reads the
 
 ## Color tokens
 
-| Token                  | Hex       | Usage                                                     |
-| ---------------------- | --------- | --------------------------------------------------------- |
-| `color.brand.25`       | `#EBF3FF` | Hero quick-feature icon circles                           |
-| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                                     |
-| `color.brand.100`      | `#DBEAFE` | Selected states, eyebrow pills                            |
-| `color.brand.200`      | `#BFDBFE` | Feature icon borders                                      |
-| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                                  |
-| `color.brand.450`      | `#1E88FF` | Active sidebar gradient end                               |
-| `color.brand.500`      | `#1677FF` | Dashboard actions, active sidebar start, chart highlights |
-| `color.brand.600`      | `#1665FF` | Landing primary buttons, links, hero accent               |
-| `color.brand.700`      | `#1456D9` | Hover / pressed primary                                   |
-| `color.navy.950`       | `#081C36` | Landing footer background                                 |
-| `color.navy.900`       | `#0A1D37` | Dashboard sidebar                                         |
-| `color.navy.800`       | `#102847` | Sidebar status card surface                               |
-| `color.text.primary`   | `#0F172A` | Dashboard headings and values                             |
-| `color.text.heading`   | `#0B192C` | Landing headings                                          |
-| `color.text.secondary` | `#64748B` | Supporting text                                           |
-| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders                           |
-| `color.surface`        | `#FFFFFF` | Cards and main surfaces                                   |
-| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers                   |
-| `color.canvas`         | `#F4F7FC` | Dashboard background                                      |
-| `color.hero`           | `#F4F8FF` | Landing hero background                                   |
-| `color.map.surface`    | `#EEF4FB` | Landing route widget surface                              |
-| `color.map.land`       | `#E8F0FA` | Landing route map background                              |
-| `color.map.canvas`     | `#EEF2F6` | Fleet map background                                      |
-| `color.map.road`       | `#D5E3F4` | Landing route widget road lines                           |
-| `color.border`         | `#E2E8F0` | Card and input borders                                    |
-| `color.success`        | `#16A34A` | Normal / healthy state                                    |
-| `color.warning`        | `#D97706` | Attention required                                        |
-| `color.danger`         | `#DC2626` | Temperature breach / cooling failure                      |
-| `color.info`           | `#0284C7` | Informational status                                      |
-| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket                                 |
-| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                |
-| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                |
-| `color.accent.green`   | `#10B981` | Active trucks metric tile                                 |
-| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                             |
-| `color.accent.red`     | `#EF4444` | Alerts metric tile, map callouts, notification badges     |
-| `color.accent.online`  | `#22C55E` | Live and system-online indicators                         |
+| Token                  | Hex       | Usage                                                       |
+| ---------------------- | --------- | ----------------------------------------------------------- |
+| `color.brand.25`       | `#EBF3FF` | Hero quick-feature icon circles                             |
+| `color.brand.50`       | `#EFF6FF` | Soft blue backgrounds                                       |
+| `color.brand.100`      | `#DBEAFE` | Selected states, eyebrow pills                              |
+| `color.brand.200`      | `#BFDBFE` | Feature icon borders                                        |
+| `color.brand.400`      | `#2B7FFF` | Logo mark gradient start                                    |
+| `color.brand.450`      | `#1E88FF` | Active sidebar gradient end                                 |
+| `color.brand.500`      | `#1677FF` | Dashboard actions, active sidebar start, chart highlights   |
+| `color.brand.600`      | `#1665FF` | Landing primary buttons, links, hero accent, landing footer |
+| `color.brand.700`      | `#1456D9` | Hover / pressed primary                                     |
+| `color.navy.950`       | `#081C36` | Operations sidebar, dark surfaces                           |
+| `color.navy.900`       | `#0A1D37` | Dashboard sidebar                                           |
+| `color.navy.800`       | `#102847` | Sidebar status card surface                                 |
+| `color.text.primary`   | `#0F172A` | Dashboard headings and values                               |
+| `color.text.heading`   | `#0B192C` | Landing headings                                            |
+| `color.text.secondary` | `#64748B` | Supporting text                                             |
+| `color.text.muted`     | `#94A3B8` | Hints, timestamps, placeholders                             |
+| `color.surface`        | `#FFFFFF` | Cards and main surfaces                                     |
+| `color.surface.subtle` | `#F8FAFC` | Inputs, search fields and table headers                     |
+| `color.canvas`         | `#F4F7FC` | Dashboard background                                        |
+| `color.hero`           | `#F4F8FF` | Landing hero background                                     |
+| `color.map.surface`    | `#EEF4FB` | Landing route widget surface                                |
+| `color.map.land`       | `#E8F0FA` | Landing route map background                                |
+| `color.map.canvas`     | `#EEF2F6` | Fleet map background                                        |
+| `color.map.road`       | `#D5E3F4` | Landing route widget road lines                             |
+| `color.border`         | `#E2E8F0` | Card and input borders                                      |
+| `color.success`        | `#16A34A` | Normal / healthy state                                      |
+| `color.warning`        | `#D97706` | Attention required                                          |
+| `color.danger`         | `#DC2626` | Temperature breach / cooling failure                        |
+| `color.info`           | `#0284C7` | Informational status                                        |
+| `color.temp.frozen`    | `#2563EB` | Frozen temperature bucket                                   |
+| `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                  |
+| `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                  |
+| `color.accent.green`   | `#10B981` | Active trucks metric tile                                   |
+| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                               |
+| `color.accent.red`     | `#EF4444` | Alerts metric tile, map callouts, notification badges       |
+| `color.accent.online`  | `#22C55E` | Live and system-online indicators                           |
 
 The mockups also use standard Tailwind neutral/status palettes directly (`slate-*`, `emerald-*`, `amber-*`, `rose-*`, `blue-*`) for borders, table dividers, status chips and icon tints. Keep those exact utilities from the mockups rather than inventing new hex tokens.
 
@@ -107,7 +107,7 @@ The Tailwind type scale matches the mockups' default scale:
 | `text-5xl`  | 48 px | Hero headline on tablet                                |
 | `text-6xl`  | —     | Not used                                               |
 
-Custom tokens `text-kpi` (28 px), `text-display` (32 px), `text-hero` (52 px), `text-xxl` (24 px) remain available, and custom sizes `text-[10px]`, `text-[15px]`, `text-[17px]`, `text-[28px]`, `text-[46px]` are allowed where they reproduce mockup classes exactly. Weights: `font-regular` 400, `font-medium` 500, `font-semibold` 600, `font-bold` 700, `font-extrabold` 800. Headings use `tracking-tight`. Landing hero uses `leading-[1.12]`; dashboard page titles use `leading-tight`.
+Custom tokens `text-kpi` (28 px), `text-display` (32 px), `text-hero` (52 px), `text-xxl` (24 px) remain available, and custom sizes `text-[10px]`, `text-[15px]`, `text-[17px]`, `text-[28px]`, `text-[46px]`, `text-[52px]` are allowed where they reproduce mockup or redesign sizes. Weights use the Tailwind defaults: `font-normal` 400, `font-medium` 500, `font-semibold` 600, `font-bold` 700, `font-extrabold` 800. Headings use `tracking-tight`. The landing hero uses `text-4xl sm:text-5xl lg:text-[46px] leading-[1.12]`; dashboard page titles use `leading-tight`.
 
 Use sentence case for headings and navigation. Never shrink critical operational statuses below readable body/caption sizes.
 
@@ -115,8 +115,9 @@ Use sentence case for headings and navigation. Never shrink critical operational
 
 Use Tailwind's 4 px spacing scale (`1` = 4 px). The mockups also use half steps (`gap-2.5` = 10 px, `py-3.5` = 14 px, `gap-1.5` = 6 px). Exact mockup dimensions are allowed as arbitrary values:
 
-- Landing header: `h-[76px]`, page container `max-w-7xl px-4 sm:px-6 lg:px-8`.
-- Landing hero: `py-14 sm:py-16 lg:py-20`, right widget column `min-h-[340px] lg:min-h-[420px]`, floating cards `max-w-[235px]`, `w-[340px]`.
+- Landing header: white sticky bar (`border-border bg-surface/95`), `.landing-nav-bar` height `var(--landing-nav-height)` (76 px), `.landing-container` max-width 80rem with 16/24/32 px inline gutters.
+- Landing hero: previous truck-photo composition with `/images/landing-hero-truck.jpg`, `.hero-fade` overlay, 6/6 grid at `lg`, quick-feature strip, and floating `.shadow-card` widgets; footer uses `bg-brand-600` with white `text-text-on-brand` copy and a secondary CTA.
+- Landing sections below the hero: features/industries `py-24 sm:py-32`, visibility `py-20 sm:py-28`, leaders/footer `py-16 sm:py-20`; 32 px section column gap; one container width.
 - Dashboard shell: sidebar `w-[250px]`, top bar `h-16`, main padding `p-4 sm:p-6`, vertical rhythm `space-y-6` (24 px).
 - KPI grid: `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5`.
 - Content grid: `lg:grid-cols-12 gap-5` with spans 3 / 5 / 4.
@@ -139,42 +140,46 @@ Radii use the Tailwind default scale the mockups were built with:
 
 Shadows are tokenised from the mockup values:
 
-| Utility              | Value                               | Usage                                 |
-| -------------------- | ----------------------------------- | ------------------------------------- |
-| `shadow-soft`        | `0 1px 2px rgb(15 23 42 / 0.03)`    | Date pill, compact dashboard controls |
-| `shadow-card`        | `0 2px 10px rgb(15 23 42 / 0.03)`   | Dashboard cards                       |
-| `shadow-card-hover`  | `0 6px 18px rgb(15 23 42 / 0.05)`   | KPI card hover                        |
-| `shadow-nav-active`  | `0 4px 12px rgb(22 119 255 / 0.35)` | Active sidebar item                   |
-| `shadow-tile-brand`  | `0 4px 12px rgb(22 119 255 / 0.3)`  | Shipments KPI icon tile               |
-| `shadow-tile-green`  | `0 4px 12px rgb(16 185 129 / 0.3)`  | Trucks KPI icon tile                  |
-| `shadow-tile-purple` | `0 4px 12px rgb(124 58 237 / 0.3)`  | Pallets KPI icon tile                 |
-| `shadow-tile-red`    | `0 4px 12px rgb(239 68 68 / 0.3)`   | Alerts KPI icon tile                  |
-| `shadow-danger`      | `0 4px 12px rgb(220 38 38 / 0.25)`  | Danger outline button hover           |
-| `shadow-popover`     | `0 8px 24px rgb(15 23 42 / 0.12)`   | Floating map overlay card             |
+| Utility              | Value                                | Usage                                 |
+| -------------------- | ------------------------------------ | ------------------------------------- |
+| `shadow-soft`        | `0 1px 2px rgb(15 23 42 / 0.03)`     | Date pill, compact dashboard controls |
+| `shadow-card`        | `0 2px 10px rgb(15 23 42 / 0.03)`    | Dashboard cards                       |
+| `shadow-card-hover`  | `0 6px 18px rgb(15 23 42 / 0.05)`    | KPI card hover                        |
+| `shadow-nav-active`  | `0 4px 12px rgb(22 119 255 / 0.35)`  | Active sidebar item                   |
+| `shadow-tile-brand`  | `0 4px 12px rgb(22 119 255 / 0.3)`   | Shipments KPI icon tile               |
+| `shadow-tile-green`  | `0 4px 12px rgb(16 185 129 / 0.3)`   | Trucks KPI icon tile                  |
+| `shadow-tile-purple` | `0 4px 12px rgb(124 58 237 / 0.3)`   | Pallets KPI icon tile                 |
+| `shadow-tile-red`    | `0 4px 12px rgb(239 68 68 / 0.3)`    | Alerts KPI icon tile                  |
+| `shadow-danger`      | `0 4px 12px rgb(220 38 38 / 0.25)`   | Danger outline button hover           |
+| `shadow-popover`     | `0 8px 24px rgb(15 23 42 / 0.12)`    | Floating map overlay card             |
+| `shadow-action`      | `0 10px 24px rgb(22 101 255 / 0.28)` | Landing primary CTA                   |
 
-Tailwind's default colored shadows are used on landing CTAs and feature cards exactly as in `landing.html` (`shadow-md shadow-blue-500/25`, `shadow-lg shadow-blue-600/25`, `shadow-xl shadow-slate-900/10`, `hover:shadow-lg hover:shadow-blue-500/5`). Borders use `border-slate-200`, `border-slate-200/70`, `border-white/80` and `border-white/5` as shown in the mockups.
+Landing primary CTAs use `shadow-action` and the floating hero widgets use `shadow-card`; the remaining landing surfaces use a single border with no wide shadow. Borders use `border-border` or the token opacity variants shown in the dashboard mockups.
 
 ### Component recipes from the mockups
 
-- **Primary buttons (landing nav):** `rounded-lg px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-md shadow-blue-500/25 transition-all hover:-translate-y-0.5`.
-- **Primary buttons (landing hero/footer):** `rounded-xl px-6 py-3 (footer px-7) text-sm shadow-lg shadow-blue-600/25` (`/30` in footer).
-- **Secondary button (landing hero):** `rounded-xl px-6 py-3 text-sm text-brand-600 bg-white/90 border border-brand-600/40 shadow-sm`.
+- **Primary buttons (landing and nav):** `LinkButton size="lg"` with `.landing-cta` — `rounded-xl px-6 py-3 text-sm font-semibold text-text-on-brand bg-brand-600 hover:bg-brand-700 shadow-action`; active press `translateY(1px)`; one filled primary recipe page-wide.
+- **Secondary buttons (landing hero and footer CTA):** `LinkButton variant="secondary" size="lg"` with `.landing-secondary` — `rounded-xl px-6 py-3 text-sm text-brand-600 bg-surface border border-brand-600/40`; hover changes background colour only. The footer CTA sits on `bg-brand-600` and overrides its focus ring to `outline-text-on-brand`.
 - **Dashboard small action:** `rounded-lg px-3 py-1.5 text-xs font-medium bg-brand-500 text-white shadow-sm hover:bg-blue-700`.
 - **Sidebar item:** `rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-400 hover:bg-white/5 hover:text-white`; active `bg-gradient-to-r from-brand-500 to-brand-450 text-white shadow-nav-active`.
 - **Dashboard card:** `rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card`.
-- **Landing feature card:** `rounded-2xl border border-slate-200 bg-white p-6 hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-500/5`.
+- **Landing feature/visibility panels:** `rounded-2xl border border-border bg-surface` with no wide shadow; the restored hero keeps the mockup's floating `shadow-card` widgets.
 - **Status pill:** `rounded-full px-2.5 py-1 text-2xs font-semibold` with `bg-emerald-50 text-emerald-600` / `bg-amber-50 text-amber-600` / `bg-rose-50 text-rose-600` / `bg-blue-50 text-blue-600` / `bg-slate-100 text-slate-600`.
 - **Form control:** `rounded-lg border border-slate-200 bg-surface-subtle px-3.5 py-2 text-sm` with `focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20`.
 - **Table:** card wrapper; header `border-b border-slate-100 text-2xs uppercase tracking-wider text-slate-400`; rows `divide-y divide-slate-100 text-xs`.
 
 ## Motion and custom utilities
 
-`globals.css` defines the mockup animations and utilities:
+`globals.css` defines the landing motion tokens and utilities:
 
-- `.pulse-dot` (landing Live Fleet dot), `.dot-online` (sidebar System Online dot) — both disabled under `prefers-reduced-motion`.
-- `.hero-fade` — landing hero white-to-transparent overlay; switches to the vertical mobile gradient below 1024 px.
-- `.custom-scroll` — thin table scrollbars.
-- Mockup icon bubbles use `feDropShadow` filters defined inline in the landing feature/logo SVGs.
+- Motion tokens: `--ease-enter`, `--ease-exit`, `--ease-toggle`, `--dur-micro` (120 ms), `--dur-short` (220 ms), `--dur-long` (480 ms), `--dur-hero` (760 ms) and `--landing-nav-height` (76 px).
+- `.landing-container` — capped 80rem container with token padding; `.landing-nav-bar` — nav height.
+- `.hero-fade` and `.pulse-dot` — restored previous-hero overlay gradient and live-status pulse.
+- `.landing-rise` (with `[data-step]` stagger), `.landing-bar` (`transform: scaleX(var(--bar-scale))` runtime value), `.landing-route` (one-time route draw in the hero and visibility maps), `.landing-menu` — landing entrance animations.
+- `.landing-link` (underline `scaleX` on hover/focus), `.landing-cta` / `.landing-secondary` (named transition properties and `:active` press).
+- `.landing-view-reveal` — one view-timeline fade/rise reveal inside `@supports (animation-timeline: view())` with a static visible fallback.
+- `.dot-online` (sidebar System Online dot) plus `.pulse-dot` and all landing motion classes are disabled under `prefers-reduced-motion`; `body`/`html` use `overflow-x: clip`, tokenised `::selection`, `caret-color`, `scrollbar-color`, and `[hidden]` is pinned.
+- `.custom-scroll` — thin tokenised table scrollbars; landing uses the supplied brand mark, monochrome currentColor feature icons, and the Lucide `Icon` atom.
 
 ## How a component reads a token
 
@@ -192,7 +197,7 @@ Common token utility mapping:
 
 - Colors: `bg-surface`, `bg-canvas`, `bg-brand-600`, `text-text-primary`, `text-text-secondary`, `text-success`, `text-warning`, `text-danger`, `border-border`, `bg-navy-900`
 - Radius: `rounded-sm`..`rounded-3xl`, `rounded-full`
-- Shadows: `shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-danger`, `shadow-popover` plus mockup colored shadows
+- Shadows: `shadow-soft`, `shadow-card`, `shadow-card-hover`, `shadow-nav-active`, `shadow-tile-*`, `shadow-danger`, `shadow-popover`, `shadow-action`
 - Typography: `text-2xs`, `text-xs`, `text-sm`, `text-base`, `text-lg`, `text-2xl`, `font-medium`, `font-semibold`, `font-bold`, `font-extrabold`
 
 Conditional, variant or overridable classes go through `cn()` (`clsx` + `tailwind-merge`) so conflicting utilities resolve correctly.
@@ -212,7 +217,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 ## Typography, icons and accessibility
 
 - Font stack: Inter via `next/font/google` in `src/app/layout.tsx` (`--font-inter`). Keep critical operational statuses readable.
-- Icons: inline SVG mark/feature badges copied from the mockups where bespoke; shared `Icon` atom wraps `lucide-react` icons at 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colors only for status.
+- Icons: the landing uses the supplied brand mark files, monochrome currentColor quick-feature/fleet icons, and the shared `Icon` atom (`lucide-react`) inline, one stroke width; icon tiles use token backgrounds and semantic colours; shared `Icon` sizes are 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colours only for status.
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Landing brand marks use the supplied mockup SVGs; the operations sidebar uses the `Icon` atom (`lucide-react`).
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).
 - Data tables: subtle dividers, header text 11–12 px uppercase muted, row padding `py-3.5`, status chips in a consistent column, horizontal scroll via `.custom-scroll`.

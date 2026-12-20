@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Icon } from '@/components/atoms'
+import { cn } from '@/utils/ClassNames.Utils'
 import type { LandingIndustry } from '../Landing.Types'
 
 const industries: LandingIndustry[] = [
@@ -7,61 +8,77 @@ const industries: LandingIndustry[] = [
     id: 'pharma',
     title: 'Pharmaceuticals',
     description: 'Vaccines, biologics, critical medicines',
-    image: '/images/landing-industry-pharmaceuticals.jpg',
-    alt: 'Pharmaceutical vials and medicines',
+    image: 'https://images.unsplash.com/photo-1763142843509-7a7312482073?auto=format&fit=crop&w=1200&h=800&q=80',
+    alt: 'Medication vials and injection bottles prepared in a hospital pharmacy',
   },
   {
     id: 'seafood',
     title: 'Seafood Exporters',
     description: 'Fresh, frozen and live seafood',
-    image: '/images/landing-industry-seafood.jpg',
-    alt: 'Fresh seafood on ice',
+    image: 'https://images.unsplash.com/photo-1764543603868-f61479375048?auto=format&fit=crop&w=1000&h=640&q=80',
+    alt: 'Fresh seafood displayed on ice at a market',
   },
   {
     id: 'perishable',
     title: 'Perishable Foods',
     description: 'Fruits, vegetables, dairy and more',
-    image: '/images/landing-industry-perishables.jpg',
-    alt: 'Fresh perishable fruits and vegetables',
+    image: 'https://images.unsplash.com/photo-1788710320160-fd1661aa6c54?auto=format&fit=crop&w=1000&h=640&q=80',
+    alt: 'Fresh peppers, zucchini, tomatoes and carrots on a market stall',
   },
 ]
 
 export function LandingIndustries() {
   return (
-    <section id="industries" className="bg-white pt-4 pb-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10">
-          <h2 className="text-2xl font-bold tracking-tight text-text-heading sm:text-3xl">Supported Industries</h2>
-          <p className="mt-2 text-sm text-slate-500 sm:text-base">
-            Trusted by businesses that can&apos;t afford to lose time or product quality.
+    <section id="industries" className="bg-surface py-24 sm:py-32">
+      <div className="landing-container landing-view-reveal">
+        <div className="max-w-2xl">
+          <h2 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-4xl lg:text-5xl">
+            Supported Industries
+          </h2>
+          <p className="mt-3 text-base text-pretty text-text-secondary sm:text-lg">
+            Trusted by businesses that can’t afford to lose time or product quality.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          {industries.map((industry) => (
-            <div
+        <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          {industries.map((industry, index) => (
+            <Link
               key={industry.id}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5 motion-reduce:transform-none motion-reduce:transition-none">
-              <div className="h-44 overflow-hidden bg-slate-100">
+              href="/bookings"
+              aria-label={`Explore ${industry.title}`}
+              className={cn(
+                'flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-colors duration-200 hover:border-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 active:translate-y-px',
+                index === 0 && 'lg:col-span-7',
+                index === 1 && 'lg:col-span-5',
+                index === 2 && 'lg:col-span-12 lg:flex-row',
+              )}>
+              <div
+                className={cn(
+                  'overflow-hidden bg-surface-subtle',
+                  index < 2 && 'h-64 sm:h-80 lg:h-[400px]',
+                  index === 2 && 'h-56 sm:h-64 lg:h-[300px] lg:w-1/2 lg:shrink-0',
+                )}>
                 <img
                   src={industry.image}
                   alt={industry.alt}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+                  width={index === 0 ? 1200 : 1000}
+                  height={index === 0 ? 800 : 640}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
                 />
               </div>
-              <div className="flex flex-1 items-center justify-between gap-4 p-5">
-                <div>
-                  <h3 className="text-[15px] font-bold text-text-heading">{industry.title}</h3>
-                  <p className="mt-1 text-xs text-slate-500 sm:text-sm">{industry.description}</p>
+
+              <div className="flex flex-1 items-center justify-between gap-4 p-5 sm:p-6">
+                <div className="min-w-0">
+                  <h3 className="min-w-0 text-lg font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-xl">
+                    {industry.title}
+                  </h3>
+                  <p className="mt-1 text-sm text-pretty text-text-secondary sm:text-base">{industry.description}</p>
                 </div>
-                <Link
-                  href="/bookings"
-                  aria-label={`Explore ${industry.title}`}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-brand-600 transition-colors hover:border-brand-600 hover:bg-brand-600 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
-                  <Icon name="arrow-right" size={16} strokeWidth={2} />
-                </Link>
+                <Icon name="arrow-right" size={18} strokeWidth={2} className="shrink-0 text-brand-600" />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

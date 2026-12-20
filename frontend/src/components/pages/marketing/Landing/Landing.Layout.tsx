@@ -8,9 +8,9 @@ import { LandingVisibility } from './Parts/LandingVisibility.Component'
 
 export function Landing() {
   return (
-    <div className="min-h-screen overflow-x-hidden bg-white font-sans text-slate-600 antialiased">
+    <div className="min-h-screen overflow-x-clip bg-surface font-sans text-base text-text-primary antialiased">
       <LandingNav />
-      <main>
+      <main id="main">
         <LandingHero />
         <LandingFeatures />
         <LandingVisibility />

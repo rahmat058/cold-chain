@@ -1,6 +1,8 @@
-import { LinkButton } from '@/components/atoms'
+import type { CSSProperties } from 'react'
+import { Icon, LinkButton } from '@/components/atoms'
 import { cn } from '@/utils/ClassNames.Utils'
-import type { LandingFleetItem } from '../Landing.Types'
+import type { LandingFleetRow } from '../Landing.Types'
+import { landingFleet } from './LandingFleet.Utils'
 
 const quickFeatures = [
   { id: 'temperature', lines: ['Temperature', 'Controlled'] as const },
@@ -9,16 +11,9 @@ const quickFeatures = [
   { id: 'response', lines: ['Sub-minute', 'Response'] as const },
 ]
 
-const fleetItems: LandingFleetItem[] = [
-  { id: 'T-001', truck: 'Truck #T-001', percent: 78, temperature: '-20°C (Frozen)', tone: 'success' },
-  { id: 'T-002', truck: 'Truck #T-002', percent: 62, temperature: '2-8°C (Chilled)', tone: 'brand' },
-  { id: 'T-003', truck: 'Truck #T-003', percent: 45, temperature: '2-8°C (Chilled)', tone: 'warning' },
-]
-
-const fleetToneClasses: Record<LandingFleetItem['tone'], { icon: string; bar: string }> = {
-  success: { icon: 'bg-emerald-50 text-emerald-600', bar: 'bg-emerald-500' },
-  brand: { icon: 'bg-blue-50 text-brand-600', bar: 'bg-brand-600' },
-  warning: { icon: 'bg-amber-50 text-amber-500', bar: 'bg-amber-400' },
+const fleetZoneClasses: Record<LandingFleetRow['zone'], { icon: string; bar: string }> = {
+  Chilled: { icon: 'bg-success/10 text-success', bar: 'bg-temp-chilled' },
+  Frozen: { icon: 'bg-brand-50 text-brand-600', bar: 'bg-temp-frozen' },
 }
 
 function QuickFeatureIcon({ id }: { id: string }) {
@@ -100,38 +95,47 @@ function FleetTruckIcon() {
 
 export function LandingHero() {
   return (
-    <section id="home" className="relative overflow-hidden border-b border-slate-200/70 bg-hero">
+    <section id="home" aria-labelledby="hero-title" className="relative overflow-clip border-b border-border bg-hero">
       <div className="absolute inset-0">
         <img
           src="/images/landing-hero-truck.jpg"
           alt="White refrigerated ColdChain cargo truck on a bright mountain highway"
+          width={1800}
+          height={1200}
           className="h-full w-full object-cover object-[right_center] lg:object-right"
+          loading="eager"
+          decoding="async"
+          fetchPriority="high"
         />
         <div className="hero-fade absolute inset-0" aria-hidden="true" />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <div className="landing-container relative py-14 sm:py-16 lg:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6">
-          <div className="max-w-xl lg:col-span-6">
-            <span className="mb-5 inline-flex items-center rounded-full bg-blue-100/80 px-4 py-1.5 text-xs font-medium text-brand-600 sm:text-sm">
+          <div className="max-w-xl min-w-0 lg:col-span-6">
+            <span className="landing-rise mb-5 inline-flex items-center rounded-full bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-700 sm:text-sm">
               B2B Cold-Chain Logistics Platform
             </span>
-            <h1 className="mb-4 text-4xl leading-[1.12] font-extrabold tracking-tight sm:text-5xl lg:text-[46px]">
+            <h1
+              id="hero-title"
+              className="landing-rise mb-4 min-w-0 text-4xl leading-[1.12] font-extrabold tracking-tight text-balance break-words sm:text-5xl lg:text-[46px]"
+              data-step="1">
               <span className="block text-text-heading">Smart Capacity. Safer Cargo.</span>
               <span className="mt-1 block text-brand-600">Real-Time Cold Chain.</span>
             </h1>
-            <p className="mb-7 max-w-lg text-base leading-relaxed text-slate-600 sm:text-[17px]">
-              Book temperature-controlled pallet slots, optimize truck capacity, and get instant rescue support when it
-              matters most.
+            <p
+              className="landing-rise mb-7 max-w-lg text-base leading-relaxed text-pretty text-text-secondary sm:text-[17px]"
+              data-step="2">
+              Book temperature-controlled pallet slots and rescue at-risk cargo before spoilage.
             </p>
 
-            <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="landing-rise mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4" data-step="3">
               {quickFeatures.map((feature) => (
                 <div key={feature.id} className="flex items-center gap-2">
                   <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-25 text-brand-600">
                     <QuickFeatureIcon id={feature.id} />
                   </div>
-                  <span className="text-2xs leading-tight font-semibold text-text-heading">
+                  <span className="text-xs leading-tight font-semibold text-text-heading">
                     <span className="block">{feature.lines[0]}</span>
                     <span className="block">{feature.lines[1]}</span>
                   </span>
@@ -139,87 +143,67 @@ export function LandingHero() {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3.5">
-              <LinkButton
-                href="/bookings"
-                size="lg"
-                className="shadow-lg shadow-blue-600/25 hover:-translate-y-0.5 motion-reduce:transform-none">
+            <div className="landing-rise flex flex-wrap items-center gap-3.5" data-step="3">
+              <LinkButton href="/bookings" size="lg" className="landing-cta">
                 Start Booking
-                <svg
-                  className="h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
-                </svg>
+                <Icon name="arrow-right" size={16} strokeWidth={2} />
               </LinkButton>
-              <LinkButton
-                href="#how-it-works"
-                variant="secondary"
-                size="lg"
-                className="shadow-sm hover:-translate-y-0.5 motion-reduce:transform-none">
-                <svg className="h-4 w-4 fill-brand-600" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z" />
-                </svg>
+              <LinkButton href="#how-it-works" variant="secondary" size="lg" className="landing-secondary">
+                <Icon name="play" size={16} strokeWidth={2} />
                 Watch Demo
               </LinkButton>
             </div>
           </div>
 
-          <div className="relative flex min-h-[340px] flex-col gap-4 lg:col-span-6 lg:block lg:min-h-[420px]">
-            <div className="flex w-full max-w-[235px] items-center gap-3 rounded-2xl border border-white/80 bg-white/95 px-4 py-3.5 shadow-xl shadow-slate-900/10 backdrop-blur-md lg:absolute lg:top-4 lg:left-2">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 text-brand-600"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true">
-                  <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
-                  <circle cx="11.5" cy="17.5" r="1.5" fill="currentColor" stroke="none" />
-                </svg>
+          <div className="relative flex min-h-[340px] min-w-0 flex-col gap-4 lg:col-span-6 lg:block lg:min-h-[420px]">
+            <div
+              className="landing-rise flex w-full max-w-[235px] items-center gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3.5 shadow-card backdrop-blur-md lg:absolute lg:top-4 lg:left-2"
+              data-step="2">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brand-100 bg-brand-50">
+                <Icon name="thermometer" size={20} strokeWidth={2} className="text-brand-600" />
               </div>
               <div>
-                <p className="text-2xs font-medium text-slate-500">Temperature Control</p>
+                <p className="text-xs font-semibold text-text-secondary">Temperature Control</p>
                 <p className="text-sm leading-tight font-extrabold text-brand-600">-20°C / 2-8°C</p>
-                <p className="mt-0.5 text-[10px] font-medium text-slate-400">Multiple Zones</p>
+                <p className="mt-0.5 text-xs font-normal text-text-secondary">Multiple Zones</p>
               </div>
             </div>
 
-            <div className="w-full rounded-2xl border border-white/80 bg-white/95 p-4 shadow-xl shadow-slate-900/10 backdrop-blur-md sm:w-64 lg:absolute lg:top-0 lg:right-0">
+            <div
+              className="landing-rise w-full rounded-2xl border border-border bg-surface/95 p-4 shadow-card backdrop-blur-md sm:w-64 lg:absolute lg:top-0 lg:right-0"
+              data-step="1">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-xs font-bold text-text-heading">Live Fleet</h3>
-                <span className="inline-flex items-center gap-1.5 text-2xs font-medium text-slate-500">
-                  <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-emerald-500" />
+                <h3 className="text-xs font-extrabold text-text-heading">Live Fleet</h3>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+                  <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-success" />
                   12 Active Trucks
                 </span>
               </div>
               <div className="space-y-3">
-                {fleetItems.map((item) => (
+                {landingFleet.slice(0, 3).map((item, index) => (
                   <div key={item.id} className="flex items-center gap-2.5">
                     <div
                       className={cn(
                         'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-                        fleetToneClasses[item.tone].icon,
+                        fleetZoneClasses[item.zone].icon,
                       )}>
                       <FleetTruckIcon />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between text-2xs">
-                        <span className="truncate font-bold text-text-heading">{item.truck}</span>
-                        <span className="font-semibold text-slate-600">{item.percent}%</span>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="truncate font-semibold text-text-heading">{item.name}</span>
+                        <span className="font-semibold text-text-secondary tabular-nums">
+                          {Math.round(item.percent * 100)}%
+                        </span>
                       </div>
-                      <p className="text-[10px] text-slate-400">{item.temperature}</p>
-                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <p className="text-xs text-text-secondary">
+                        {item.temperature} ({item.zone})
+                      </p>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-border">
                         <div
-                          className={cn('h-full rounded-full', fleetToneClasses[item.tone].bar)}
-                          style={{ width: `${item.percent}%` }}
+                          className={cn('landing-bar h-full w-full rounded-full', fleetZoneClasses[item.zone].bar)}
+                          data-step={index}
+                          style={{ '--bar-scale': item.percent } as CSSProperties}
                         />
                       </div>
                     </div>
@@ -228,9 +212,11 @@ export function LandingHero() {
               </div>
             </div>
 
-            <div className="flex w-full items-stretch overflow-hidden rounded-2xl border border-white/90 bg-map-surface shadow-xl shadow-slate-900/10 sm:w-[340px] lg:absolute lg:right-0 lg:bottom-0">
-              <div className="relative min-h-[126px] w-[52%] overflow-hidden bg-map-land">
-                <svg viewBox="0 0 180 130" className="h-full w-full object-cover" fill="none" aria-hidden="true">
+            <div
+              className="landing-rise flex w-full items-stretch overflow-clip rounded-2xl border border-border bg-map-surface shadow-card sm:w-[340px] lg:absolute lg:right-0 lg:bottom-0"
+              data-step="3">
+              <div className="relative min-h-[126px] w-[52%] overflow-clip bg-map-land">
+                <svg viewBox="0 0 180 130" className="h-full w-full" fill="none" aria-hidden="true">
                   <path
                     d="M0 30 L180 15 M0 85 L180 70 M45 0 L65 130 M120 0 L105 130"
                     className="stroke-map-road"
@@ -238,28 +224,25 @@ export function LandingHero() {
                   />
                   <path
                     d="M22 62 C52 58, 70 42, 92 72 S132 108, 148 122"
-                    className="stroke-brand-600"
+                    className="landing-route stroke-brand-600"
                     strokeWidth="3"
                     strokeLinecap="round"
                   />
-                  <g transform="translate(14, 42)">
+                  <g transform="translate(14, 42)" data-truck="T-001">
                     <path
                       d="M8 0C3.6 0 0 3.6 0 8c0 5.5 8 13 8 13s8-7.5 8-13c0-4.4-3.6-8-8-8z"
-                      className="fill-emerald-500"
+                      className="fill-success"
                     />
-                    <circle cx="8" cy="8" r="3" className="fill-white" />
+                    <circle cx="8" cy="8" r="3" className="fill-surface" />
                   </g>
-                  <g transform="translate(80, 40)">
-                    <path
-                      d="M9 0C4 0 0 4 0 9c0 6.2 9 14.5 9 14.5s9-8.3 9-14.5c0-5-4-9-9-9z"
-                      className="fill-accent-red"
-                    />
-                    <circle cx="9" cy="9" r="3.2" className="fill-white" />
+                  <g transform="translate(80, 40)" data-truck="T-002">
+                    <path d="M9 0C4 0 0 4 0 9c0 6.2 9 14.5 9 14.5s9-8.3 9-14.5c0-5-4-9-9-9z" className="fill-danger" />
+                    <circle cx="9" cy="9" r="3.2" className="fill-surface" />
                   </g>
-                  <g transform="translate(128, 16)">
+                  <g transform="translate(128, 16)" data-truck="T-004">
                     <path
                       d="M10 1L19 17H1L10 1z"
-                      className="fill-accent-red stroke-white"
+                      className="fill-danger stroke-surface"
                       strokeWidth="1.5"
                       strokeLinejoin="round"
                     />
@@ -268,18 +251,21 @@ export function LandingHero() {
                       y1="6.5"
                       x2="10"
                       y2="11"
-                      className="stroke-white"
+                      className="stroke-surface"
                       strokeWidth="1.6"
                       strokeLinecap="round"
                     />
-                    <circle cx="10" cy="14" r="1" className="fill-white" />
+                    <circle cx="10" cy="14" r="1" className="fill-surface" />
                   </g>
                 </svg>
               </div>
-              <div className="flex w-[48%] flex-col justify-center bg-white p-3.5">
-                <p className="text-xs leading-tight font-bold text-red-600">Disruption Detected</p>
-                <p className="mt-1 mb-3 text-2xs text-slate-500">Cooling unit failure</p>
-                <LinkButton href="/emergencies" size="sm" className="w-full rounded-lg px-2 py-1.5 text-2xs shadow-sm">
+              <div className="flex w-[48%] flex-col justify-center bg-surface p-3.5">
+                <p className="text-xs leading-tight font-extrabold text-danger">Disruption Detected</p>
+                <p className="mt-1 mb-3 text-xs text-text-secondary">Cooling unit failure</p>
+                <LinkButton
+                  href="/emergencies"
+                  size="sm"
+                  className="landing-cta min-h-11 w-full rounded-lg px-3 text-xs">
                   Find Rescue Truck
                 </LinkButton>
               </div>

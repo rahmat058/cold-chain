@@ -1,0 +1,24 @@
+{
+  "scanned": "2026-12-19",
+  "findings": {
+    "fonts": "Inter via next/font/google in src/app/layout.tsx (--font-inter mapped to font-sans/body in globals.css)",
+    "palette": "ColdChain brand/navy/status tokens in src/styles/globals.css @theme and src/styles/tokens/colors.ts; DESIGN.md is the locked design guardrail",
+    "motion": "CSS keyframes and view-timeline reveal in globals.css plus tw-animate-css; no Motion library; prefers-reduced-motion handled",
+    "spacing": "4px Tailwind scale; landing container 80rem with 16/24/32px gutters; section padding 64-128px",
+    "framework": "Next.js 16.5.2 App Router + React 19 + TypeScript strict"
+  },
+  "preserve": [
+    "Inter font stack and font tokens",
+    "ColdChain brand/navy/status color tokens",
+    "4px Tailwind spacing scale and radii",
+    "supplied brand mark and LinkButton/Icon atoms",
+    "Tailwind v4 + cn() conventions"
+  ],
+  "introduce": [
+    "full redesign of the landing composition as a Workbench product tour",
+    "navy Stage hero with a live capacity board and rescue alert",
+    "tokenised landing motion utilities and scroll-linked reveal",
+    "shadow-action and shadow-board tokens",
+    "four credited Unsplash photographs for hero and industries"
+  ]
+}

@@ -9,4 +9,5 @@ export const shadow = {
   tileRed: '0 4px 12px rgb(239 68 68 / 0.3)',
   danger: '0 4px 12px rgb(220 38 38 / 0.25)',
   popover: '0 8px 24px rgb(15 23 42 / 0.12)',
+  action: '0 10px 24px rgb(22 101 255 / 0.28)',
 } as const

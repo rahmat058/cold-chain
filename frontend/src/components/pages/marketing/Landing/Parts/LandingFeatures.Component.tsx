@@ -1,200 +1,118 @@
-import { cn } from '@/utils/ClassNames.Utils'
-import type { LandingFeature } from '../Landing.Types'
+import type { CSSProperties } from 'react'
+import { Icon } from '@/components/atoms'
 
-const features: LandingFeature[] = [
-  {
-    id: 'allocation',
-    title: 'Dynamic Slot Allocation',
-    description: 'Book individual pallet slots across active trucks, not full truck rentals.',
-  },
+const quickFeatures = [
+  { id: 'temperature', label: 'Temperature controlled', icon: 'thermometer' as const },
+  { id: 'slots', label: 'Dynamic slot allocation', icon: 'layers' as const },
+  { id: 'rescue', label: 'Emergency re-allocation', icon: 'route' as const },
+  { id: 'response', label: 'Sub-minute response', icon: 'clock' as const },
+]
+
+const splitRows = [
+  { id: 'truck-a', label: 'Truck A', detail: '4 of 4 pallets', percent: 100 },
+  { id: 'truck-b', label: 'Truck B', detail: '2 of 3 pallets', percent: 67 },
+]
+
+const secondaryFeatures = [
   {
     id: 'spoilage',
     title: 'Zero-Spillage Guarantee',
-    description: 'Atomic booking with rollback prevents overselling and partial shipments.',
+    description: 'Atomic booking rolls back instead of overselling.',
+    icon: 'shield' as const,
   },
   {
     id: 'recovery',
     title: 'Instant Disruption Recovery',
-    description: 'AI-assisted rescue planning for cooling failures and route disruptions.',
+    description: 'Deterministic rescue plans for cooling failures.',
+    icon: 'zap' as const,
   },
   {
     id: 'visibility',
     title: 'Full Visibility',
-    description: 'Real-time tracking, temperature monitoring and instant alerts at every step.',
+    description: 'Temperature tracking and alerts at every step.',
+    icon: 'layers' as const,
   },
 ]
 
-function FeatureBadgeIcon({ id }: { id: LandingFeature['id'] }) {
-  if (id === 'allocation') {
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 64 64"
-        className="mb-4 -ml-1 h-14 w-14"
-        fill="none"
-        aria-hidden="true">
-        <defs>
-          <linearGradient id="shipBg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#E0F2FE" />
-            <stop offset="100%" stopColor="#DBEAFE" />
-          </linearGradient>
-          <filter id="shipShadow" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#0284C7" floodOpacity="0.22" />
-          </filter>
-        </defs>
-        <rect
-          x="8"
-          y="6"
-          width="48"
-          height="48"
-          rx="14"
-          fill="url(#shipBg)"
-          stroke="#BAE6FD"
-          strokeWidth="1"
-          filter="url(#shipShadow)"
-        />
-        <g stroke="#1665FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M41 34.5V25.5a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 23 25.5v9a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 41 34.5z" />
-          <polyline points="23.4 24.8 32 29.8 40.6 24.8" />
-          <line x1="32" y1="40.5" x2="32" y2="29.8" />
-        </g>
-      </svg>
-    )
-  }
-
-  if (id === 'spoilage') {
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 64 64"
-        className="mb-4 -ml-1 h-14 w-14"
-        fill="none"
-        aria-hidden="true">
-        <defs>
-          <linearGradient id="shieldBg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#EFF6FF" />
-            <stop offset="100%" stopColor="#DBEAFE" />
-          </linearGradient>
-          <filter id="shieldShadow" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#1665FF" floodOpacity="0.24" />
-          </filter>
-        </defs>
-        <circle
-          cx="32"
-          cy="30"
-          r="24"
-          fill="url(#shieldBg)"
-          stroke="#BFDBFE"
-          strokeWidth="1"
-          filter="url(#shieldShadow)"
-        />
-        <g stroke="#1665FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M32 39.5s7.5-3.8 7.5-9.5V22.5L32 19.5l-7.5 3V30c0 5.7 7.5 9.5 7.5 9.5z" />
-          <path d="m28.5 29.8 2.3 2.3 4.7-4.8" />
-        </g>
-      </svg>
-    )
-  }
-
-  if (id === 'recovery') {
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 64 64"
-        className="mb-4 -ml-1 h-14 w-14"
-        fill="none"
-        aria-hidden="true">
-        <defs>
-          <linearGradient id="boltBg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#EFF6FF" />
-            <stop offset="100%" stopColor="#FEF3C7" />
-          </linearGradient>
-          <filter id="boltShadow" x="-25%" y="-25%" width="150%" height="150%">
-            <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#3B82F6" floodOpacity="0.22" />
-          </filter>
-        </defs>
-        <rect
-          x="8"
-          y="6"
-          width="48"
-          height="48"
-          rx="14"
-          fill="url(#boltBg)"
-          stroke="#BFDBFE"
-          strokeWidth="1"
-          filter="url(#boltShadow)"
-        />
-        <path
-          d="M33.5 19.5 24.5 31h7l-1 9.5 9-11.5h-7l1-9.5z"
-          fill="none"
-          stroke="#1665FF"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    )
-  }
-
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 64 64"
-      className="mb-4 -ml-1 h-14 w-14"
-      fill="none"
-      aria-hidden="true">
-      <defs>
-        <linearGradient id="layerBg" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#EFF6FF" />
-          <stop offset="100%" stopColor="#E0E7FF" />
-        </linearGradient>
-        <filter id="layerShadow" x="-25%" y="-25%" width="150%" height="150%">
-          <feDropShadow dx="0" dy="6" stdDeviation="5" floodColor="#4F46E5" floodOpacity="0.2" />
-        </filter>
-      </defs>
-      <rect
-        x="8"
-        y="6"
-        width="48"
-        height="48"
-        rx="14"
-        fill="url(#layerBg)"
-        stroke="#C7D2FE"
-        strokeWidth="1"
-        filter="url(#layerShadow)"
-      />
-      <g stroke="#1665FF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="32 20 22 25 32 30 42 25 32 20" />
-        <polyline points="22 30 32 35 42 30" />
-        <polyline points="22 35 32 40 42 35" />
-      </g>
-    </svg>
-  )
-}
-
 export function LandingFeatures() {
   return (
-    <section id="features" className="bg-white py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 sm:mb-12">
-          <h2 className="text-2xl font-bold tracking-tight text-text-heading sm:text-3xl">Key Features</h2>
-          <p className="mt-2 text-sm text-slate-500 sm:text-base">Everything you need for a reliable cold chain.</p>
+    <section id="features" className="bg-surface py-24 sm:py-32">
+      <div className="landing-container landing-view-reveal">
+        <div className="max-w-3xl">
+          <h2 className="min-w-0 text-3xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-4xl lg:text-5xl">
+            Key Features
+          </h2>
+          <p className="mt-3 text-base text-pretty text-text-secondary sm:text-lg">Built for reliable cold chains.</p>
         </div>
 
-        <div id="how-it-works" className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {features.map((feature) => (
-            <div
-              key={feature.id}
-              className={cn(
-                'group rounded-2xl border border-slate-200 bg-white p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg motion-reduce:transform-none motion-reduce:transition-none',
-                feature.id === 'recovery' ? 'hover:shadow-amber-500/5' : 'hover:shadow-blue-500/5',
-              )}>
-              <FeatureBadgeIcon id={feature.id} />
-              <h3 className="mb-2 text-[15px] font-bold text-text-heading">{feature.title}</h3>
-              <p className="text-sm leading-relaxed text-slate-500">{feature.description}</p>
+        <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-12">
+          <div id="how-it-works" className="min-w-0 lg:col-span-7">
+            <div className="flex items-center gap-2.5">
+              <Icon name="layers" size={20} strokeWidth={2} className="shrink-0 text-brand-600" />
+              <h3 className="min-w-0 text-xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-2xl">
+                Dynamic Slot Allocation
+              </h3>
             </div>
-          ))}
+            <p className="mt-2 max-w-[52ch] text-base text-pretty text-text-secondary">
+              Book individual pallet slots across active trucks, not full truck rentals.
+            </p>
+
+            <div className="mt-6 rounded-2xl border border-border bg-surface-subtle p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-semibold text-text-heading">6-pallet split example</p>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-semibold text-text-heading">
+                  <Icon name="circle-check" size={14} strokeWidth={2} className="text-success" />
+                  Confirmed
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                {splitRows.map((row, index) => (
+                  <div key={row.id}>
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="font-semibold text-text-heading">{row.label}</span>
+                      <span className="text-text-secondary tabular-nums">{row.detail}</span>
+                    </div>
+                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
+                      <div
+                        className="landing-bar h-full w-full rounded-full bg-brand-600"
+                        data-step={index}
+                        style={{ '--bar-scale': row.percent / 100 } as CSSProperties}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-5 text-sm text-text-secondary">Allocated in full or rolled back atomically.</p>
+            </div>
+          </div>
+
+          <ul className="min-w-0 divide-y divide-border border-y border-border lg:col-span-5">
+            {secondaryFeatures.map((feature) => (
+              <li key={feature.id} className="flex gap-4 py-6 first:pt-0 last:pb-0">
+                <Icon name={feature.icon} size={20} strokeWidth={2} className="mt-1 shrink-0 text-brand-600" />
+                <div className="min-w-0">
+                  <h3 className="min-w-0 text-base font-extrabold text-balance break-words text-text-heading sm:text-lg">
+                    {feature.title}
+                  </h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-pretty text-text-secondary">
+                    {feature.description}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
+
+        <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-5 sm:grid-cols-4">
+          {quickFeatures.map((feature) => (
+            <li key={feature.id} className="flex items-center gap-2.5 text-sm font-semibold text-text-primary">
+              <Icon name={feature.icon} size={16} strokeWidth={2} className="shrink-0 text-brand-600" />
+              {feature.label}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )

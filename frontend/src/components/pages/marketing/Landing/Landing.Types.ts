@@ -4,12 +4,14 @@ export interface LandingFeature {
   description: string
 }
 
-export interface LandingFleetItem {
-  id: string
-  truck: string
-  percent: number
+export interface LandingFleetRow {
+  id: 'T-001' | 'T-002' | 'T-003' | 'T-004'
+  name: string
   temperature: string
-  tone: 'success' | 'brand' | 'warning'
+  zone: 'Chilled' | 'Frozen'
+  capacity: string
+  percent: number
+  status: 'Online' | 'At Risk'
 }
 
 export interface LandingIndustry {

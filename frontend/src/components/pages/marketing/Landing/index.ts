@@ -1,2 +1,2 @@
 export { Landing } from './Landing.Layout'
-export type { LandingFeature, LandingFleetItem, LandingIndustry } from './Landing.Types'
+export type { LandingFeature, LandingFleetRow, LandingIndustry } from './Landing.Types'

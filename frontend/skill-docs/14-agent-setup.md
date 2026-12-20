@@ -4,25 +4,25 @@ Every AI editor must read the same rules. There is one source and generated adap
 
 ## The rule
 
-| Layer                  | Location                                                                                                                                                                                |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source guards          | `rules/always/*.md` (repo root)                                                                                                                                                         |
-| Scoped guards          | `rules/scoped/frontend.md`, `rules/scoped/backend.md`                                                                                                                                   |
-| Source skills          | `.commandcode/skills/<name>/SKILL.md`                                                                                                                                                   |
-| Writer output docs     | under `skills/<name>/` (`PRD.md`, `API.md`, `DATABASE.md`, `PLAN.md`, ...); design-system-writer output `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`       |
-| Frontend docs          | `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/`, `frontend/skill-docs/design-system-writer/`                                                                        |
-| Backend docs/templates | `backend/README.md`, `backend/skill-docs/README.md`, `backend/skill-docs/templates/`                                                                                                    |
-| Generated adapters     | do not edit by hand                                                                                                                                                                     |
-| Regenerate             | `scripts/sync-agent-rules.sh` from the repo root                                                                                                                                        |
+| Layer                  | Location                                                                                                                                                                         |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source guards          | `rules/always/*.md` (repo root)                                                                                                                                                  |
+| Scoped guards          | `rules/scoped/frontend.md`, `rules/scoped/backend.md`                                                                                                                            |
+| Source skills          | `.commandcode/skills/<name>/SKILL.md`                                                                                                                                            |
+| Writer output docs     | under `skills/<name>/` (`PRD.md`, `API.md`, `DATABASE.md`, `PLAN.md`, ...); design-system-writer output `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/` |
+| Frontend docs          | `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/`, `frontend/skill-docs/design-system-writer/`                                                                 |
+| Backend docs/templates | `backend/README.md`, `backend/skill-docs/README.md`, `backend/skill-docs/templates/`                                                                                             |
+| Generated adapters     | do not edit by hand                                                                                                                                                              |
+| Regenerate             | `scripts/sync-agent-rules.sh` from the repo root                                                                                                                                 |
 
 Generated adapters are copies, not symlinks, so they behave the same on Windows, macOS and Linux.
 
 ## Tool matrix
 
-| Tool         | File it reads                                           | Delivery                        |
-| ------------ | ------------------------------------------------------- | ------------------------------- |
+| Tool         | File it reads                                           | Delivery                           |
+| ------------ | ------------------------------------------------------- | ---------------------------------- |
 | Command Code | `AGENTS.md`, nested `AGENTS.md`, `.commandcode/skills/` | generated adapters + skill sources |
-| Other tools  | `AGENTS.md`                                             | generated copy                  |
+| Other tools  | `AGENTS.md`                                             | generated copy                     |
 
 Additional tool-specific adapters (Claude Code, Qoder, Cursor, Copilot, etc.) are not generated currently. Add them to `scripts/sync-agent-rules.mjs` later when needed.
 
@@ -53,18 +53,18 @@ Read only. Exits 1 when any adapter is out of date, a duplicate `SKILL.md` exist
 
 ## Boundaries
 
-| Never                                                                                                                                                   | Why                                  |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| edit a generated adapter                                                                                                                                | it is overwritten                    |
-| add a rule in two places                                                                                                                                | drift starts on day one              |
-| edit `rules/always/*.md` expecting one tool only                                                                                                        | every tool reads the same source     |
-| edit a `.commandcode/skills/<name>/SKILL.md` or rule expecting one tool only                                                                          | change the source and run the script |
+| Never                                                                        | Why                                  |
+| ---------------------------------------------------------------------------- | ------------------------------------ |
+| edit a generated adapter                                                     | it is overwritten                    |
+| add a rule in two places                                                     | drift starts on day one              |
+| edit `rules/always/*.md` expecting one tool only                             | every tool reads the same source     |
+| edit a `.commandcode/skills/<name>/SKILL.md` or rule expecting one tool only | change the source and run the script |
 
 ## Skill loading
 
-| Tool         | How the skill is found                                     |
-| ------------ | ---------------------------------------------------------- |
-| Command Code | `.commandcode/skills/<skill-name>/SKILL.md`                |
+| Tool         | How the skill is found                                                  |
+| ------------ | ----------------------------------------------------------------------- |
+| Command Code | `.commandcode/skills/<skill-name>/SKILL.md`                             |
 | Other tools  | `AGENTS.md` points to `.commandcode/skills/` and `frontend/skill-docs/` |
 
 The frontend feature skill (`.commandcode/skills/frontend-feature/SKILL.md`) is the executable workflow; its docs checklist is `frontend/skill-docs/12-contributing.md` and its visual guardrail is `frontend/skill-docs/design-system-writer/DESIGN.md` + `frontend/skill-docs/03-design-tokens.md`. The backend feature skill (`.commandcode/skills/backend-feature/SKILL.md`) points to `rules/scoped/backend.md`, `backend/skill-docs/README.md` and `backend/skill-docs/templates/`.
