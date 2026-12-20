@@ -119,3 +119,6 @@
 
 - `ab91857baa161420223f20dc297f9e66736a0541` (2026-12-20) Kazi Rahamatullah — refactor: some style
 - `68fd5faf51c0d8060b3a6cbd9eb6abef672e8824` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `ebd14ddbe37d5a958a2f9566478d1a918c5cb6dd` (2026-12-20) Kazi Rahamatullah — updated: footer text
+- `b36bf83762949506b4d01f938fd88e3ccaa282f7` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
