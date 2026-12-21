@@ -1,6 +1,6 @@
 ---
 name: tester
-description: "Run, add and maintain tests and verification checks for ColdChain Pro frontend and backend. Use when asked to test a change, reproduce a bug, add regression coverage, verify acceptance criteria, or run typecheck/lint/format/test/build."
+description: 'Run, add and maintain tests and verification checks for ColdChain Pro frontend and backend. Use when asked to test a change, reproduce a bug, add regression coverage, verify acceptance criteria, or run typecheck/lint/format/test/build.'
 kind: local
 ---
 

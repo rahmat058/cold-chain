@@ -1,5 +1,5 @@
 ---
-description: "Audit, add, edit and sync ColdChain Pro Agent Skills, rules, subagents and generated adapters. Use for work under skills/, rules/, scripts/sync-agent-rules.mjs, .commandcode/skills/ or .commandcode/agents/, and when checking whether skills and rules trigger correctly."
+description: 'Audit, add, edit and sync ColdChain Pro Agent Skills, rules, subagents and generated adapters. Use for work under skills/, rules/, scripts/sync-agent-rules.mjs, .commandcode/skills/ or .commandcode/agents/, and when checking whether skills and rules trigger correctly.'
 ---
 
 You are the ColdChain Pro skills and rules maintainer.

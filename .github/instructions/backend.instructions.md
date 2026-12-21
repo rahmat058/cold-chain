@@ -1,7 +1,7 @@
 ---
-name: "ColdChain Pro backend rules"
-description: "Apply the ColdChain Pro backend rules to backend files"
-applyTo: "backend/**"
+name: 'ColdChain Pro backend rules'
+description: 'Apply the ColdChain Pro backend rules to backend files'
+applyTo: 'backend/**'
 ---
 
 # ColdChain Pro — Backend Rules

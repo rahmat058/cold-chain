@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: "Review a diff or changed files for bugs, security issues, validation gaps, rule violations and regressions across ColdChain Pro frontend and backend. Use after code changes before finishing a task; read-only and reports prioritized findings with file:line."
+description: 'Review a diff or changed files for bugs, security issues, validation gaps, rule violations and regressions across ColdChain Pro frontend and backend. Use after code changes before finishing a task; read-only and reports prioritized findings with file:line.'
 tools: Read, Glob, Grep, Bash
 ---
 

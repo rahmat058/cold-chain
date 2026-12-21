@@ -241,7 +241,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 | Fake UI success                    | UI optimistically shows success on failure/conflict | Real mutations only, disable while pending, plain-language error/conflict states, refresh after mutation, no fake success                     |
 | SQLite/mock tests hiding race bugs | Non-representative concurrency tests                | Mandatory real PostgreSQL for transaction/concurrency tests; no mocks for final backend                                                       |
 | Secret leakage                     | Committing `.env` / connection strings              | `.gitignore` env files; placeholders only in `.env.example`; verify before submission                                                         |
-| Agent drift between tools          | Generated adapters edited by hand or out of sync    | Single source in `rules/`+`.commandcode/skills/`; run sync and `--check`; never hand-edit adapters                                                 |
+| Agent drift between tools          | Generated adapters edited by hand or out of sync    | Single source in `rules/`+`.commandcode/skills/`; run sync and `--check`; never hand-edit adapters                                            |
 | Lost submission evidence           | Rewritten/summarized agent logs                     | Preserve raw `git-log.md`; never rewrite to look cleaner                                                                                      |
 
 ## 8. Definition of Done

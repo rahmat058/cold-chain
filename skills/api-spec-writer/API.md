@@ -400,10 +400,7 @@ Response `201`:
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": [
-          "Temperature range is compatible.",
-          "Four pallet slots are available."
-        ]
+        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
       }
     ],
     "rejectedCandidates": [
@@ -943,10 +940,7 @@ Response: `201`
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": [
-          "Temperature range is compatible.",
-          "Four pallet slots are available."
-        ]
+        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
       }
     ],
     "rejectedCandidates": [

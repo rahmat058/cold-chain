@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { Button, Icon, type IconName } from '@/components/atoms'
+import { Button, Icon, Tooltip, TooltipContent, TooltipTrigger, type IconName } from '@/components/atoms'
 import { useAlertCount } from '@/hooks/useAlertCount'
 import { useCommandPalette } from '@/hooks/useCommandPalette'
 import { useSidebarLayout } from '@/hooks/useSidebarLayout'
@@ -84,38 +84,47 @@ export function MainLayout({ active, children }: MainLayoutProps) {
             const isActive = active === item.key
             const showBadge = item.key === 'emergencies' && alertCount > 0
             return (
-              <Link
-                key={item.key}
-                href={item.href}
-                title={isSidebarCollapsed ? item.label : undefined}
-                className={cn(
-                  'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
-                  isActive
-                    ? 'bg-brand-50 text-brand-700 shadow-soft ring-1 ring-brand-100'
-                    : 'text-slate-600 transition-colors hover:bg-slate-50 hover:text-text-primary',
-                  isSidebarCollapsed && 'lg:justify-center lg:px-2.5',
-                )}
-                aria-current={isActive ? 'page' : undefined}
-                onClick={closeMobileSidebar}>
-                <span className={cn('flex items-center gap-3', isSidebarCollapsed && 'lg:gap-0')}>
-                  <Icon
-                    name={item.icon}
-                    size={20}
-                    strokeWidth={isActive ? 1.9 : 1.8}
-                    className={isActive ? 'text-brand-600' : undefined}
-                  />
-                  <span className={cn(isSidebarCollapsed && 'lg:sr-only')}>{item.label}</span>
-                </span>
-                {showBadge ? (
-                  <span
-                    className={cn(
-                      'ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent-red px-1.5 text-2xs font-semibold text-white',
-                      isSidebarCollapsed && 'lg:hidden',
-                    )}>
-                    {alertCount}
-                  </span>
+              <Tooltip key={item.key}>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href={item.href}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
+                        isActive
+                          ? 'bg-brand-50 text-brand-700 shadow-soft ring-1 ring-brand-100'
+                          : 'text-slate-600 transition-colors hover:bg-slate-50 hover:text-text-primary',
+                        isSidebarCollapsed && 'lg:justify-center lg:px-2.5',
+                      )}
+                      aria-current={isActive ? 'page' : undefined}
+                      onClick={closeMobileSidebar}>
+                      <span className={cn('flex items-center gap-3', isSidebarCollapsed && 'lg:gap-0')}>
+                        <Icon
+                          name={item.icon}
+                          size={20}
+                          strokeWidth={isActive ? 1.9 : 1.8}
+                          className={isActive ? 'text-brand-600' : undefined}
+                        />
+                        <span className={cn(isSidebarCollapsed && 'lg:sr-only')}>{item.label}</span>
+                      </span>
+                      {showBadge ? (
+                        <span
+                          className={cn(
+                            'ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent-red px-1.5 text-2xs font-semibold text-white',
+                            isSidebarCollapsed && 'lg:hidden',
+                          )}>
+                          {alertCount}
+                        </span>
+                      ) : null}
+                    </Link>
+                  }
+                />
+                {isSidebarCollapsed ? (
+                  <TooltipContent side="right" align="center">
+                    {item.label}
+                  </TooltipContent>
                 ) : null}
-              </Link>
+              </Tooltip>
             )
           })}
         </nav>

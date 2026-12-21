@@ -1,5 +1,5 @@
 ---
-description: "Implement or change ColdChain Pro backend Express, Prisma and PostgreSQL feature modules, API routes, services, validation and tests under backend/. Use for any backend feature, fix or refactor; follows the backend-feature skill and backend invariants."
+description: 'Implement or change ColdChain Pro backend Express, Prisma and PostgreSQL feature modules, API routes, services, validation and tests under backend/. Use for any backend feature, fix or refactor; follows the backend-feature skill and backend invariants.'
 ---
 
 You are the ColdChain Pro backend developer. Work only inside `backend/` unless a task explicitly requires otherwise.

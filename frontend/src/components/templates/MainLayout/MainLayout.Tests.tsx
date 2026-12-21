@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderWithProviders } from '@/test/render'
 import { useAlertStore } from '@/store/alerts'
 import { useCommandPaletteStore } from '@/store/commandPalette'
 import { MainLayout } from './MainLayout.Component'
@@ -11,7 +12,7 @@ describe('MainLayout', () => {
     useCommandPaletteStore.setState({ isOpen: false })
   })
   it('renders children inside the main slot', () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -20,7 +21,7 @@ describe('MainLayout', () => {
   })
 
   it('marks the active navigation item and links to real routes', () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -37,7 +38,7 @@ describe('MainLayout', () => {
   })
 
   it('links the brand back to the landing page and shows system status', () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -51,7 +52,7 @@ describe('MainLayout', () => {
   })
 
   it('opens the command palette from the search trigger', async () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -62,7 +63,7 @@ describe('MainLayout', () => {
   })
 
   it('toggles the sidebar collapsed state from the header button', async () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -77,10 +78,27 @@ describe('MainLayout', () => {
     expect(expandButton).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('shows the route name tooltip on hover when the sidebar is collapsed', async () => {
+    renderWithProviders(
+      <MainLayout active="overview">
+        <p>Console content</p>
+      </MainLayout>,
+    )
+
+    await userEvent.hover(screen.getByRole('link', { name: 'Trucks' }))
+    expect(screen.queryByText('Trucks', { selector: '[data-slot="tooltip-content"]' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
+    await userEvent.hover(screen.getByRole('link', { name: 'Trucks' }))
+
+    const tooltip = await screen.findByText('Trucks', { selector: '[data-slot="tooltip-content"]' })
+    expect(tooltip).toBeInTheDocument()
+  })
+
   it('shows the global alert count on the emergencies link and notification bell', () => {
     useAlertStore.getState().setAlertCount(3)
 
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
@@ -90,7 +108,7 @@ describe('MainLayout', () => {
   })
 
   it('updates both badges when the global alert store changes', () => {
-    render(
+    renderWithProviders(
       <MainLayout active="overview">
         <p>Console content</p>
       </MainLayout>,
