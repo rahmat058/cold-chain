@@ -5,11 +5,11 @@ export function MarketingPageHero({ eyebrow, title, description, meta, icon = 's
   return (
     <section className="relative overflow-clip bg-hero pt-28 pb-14 sm:pt-32 sm:pb-16">
       <div className="landing-container">
-        <span className="landing-rise inline-flex items-center rounded-full bg-brand-50 px-4 py-1.5 text-xs font-semibold text-brand-700 sm:text-sm">
+        <span className="landing-rise inline-flex items-center rounded-full bg-brand-100 px-4 py-1.5 text-xs font-semibold text-brand-700 sm:text-sm">
           {eyebrow}
         </span>
         <h1
-          className="landing-rise landing-headline mt-5 max-w-4xl min-w-0 text-4xl font-extrabold tracking-tight text-balance break-words text-text-heading sm:text-5xl lg:text-[46px]"
+          className="landing-rise landing-headline mt-5 max-w-4xl min-w-0 text-4xl font-extrabold tracking-tight text-balance wrap-break-word text-text-heading sm:text-5xl lg:text-[46px]"
           data-step="1">
           {title}
         </h1>

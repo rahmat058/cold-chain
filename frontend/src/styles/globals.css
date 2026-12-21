@@ -1,21 +1,3 @@
-/* Hallmark · v2.0.0 · redesign: full · mode: revision · depth: full · shape: Workbench (product tour) · genre: modern-minimal · theme: brand (locked by preflight, DESIGN.md) · paper: cool-white · accent: brand blue · display: Inter ExtraBold · body: Inter · hero: Previous truck-photo split, full first screen (by request) · nav: white edge-aligned bar with primary hover underline · footer: navy statement close with primary CTA · job: sign up · signature: live fleet widgets with route map and rescue alert · imagery: photographs, local hero + Unsplash 3 · posture: restrained · surface: absolute · contrast: pass · fold: pass
- * axes: light/geometric-sans/cool · fingerprint: Left-margin|Asymmetric spans|Hairline and paper bands|Solid|Tightly cropped|Fade-up stagger */
-/* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V4 · weakest: P, led with the product board and PRD allocation facts instead of marketing claims */
-/* Hallmark · dismissed 19 · the copyright line is the existing project legal line and tests pin it */
-/* Hallmark · dismissed 28a · the hero truck image is the LCP and loads eager; industry photos sit below the fold and stay lazy */
-/* Hallmark · dismissed 74 · the pre-flight found these brand tokens in the project and DESIGN.md locks the palette */
-/* Hallmark · dismissed 76 · the user asked for Unsplash image URLs for the landing page */
-/* Hallmark · answered F18 · the toast-portal slot comes from the app-wide Base UI Toast provider and holds no content; the landing uses no data-slots */
-/* Hallmark · dropped boltBg, boltShadow, footerLogoGrad, footerSnowGlow, landingLogoGrad, landingLogoShadow, layerBg, layerShadow, shieldBg, shieldShadow, shipBg, shipShadow · inline svg illustrations replaced by Lucide icons and the supplied brand mark */
-/* Hallmark · reworded "Track. Allocate. Rescue." to "Track capacity and incidents live" · 19 names the three-word triad heading; the region aria-label stays because the existing landing test pins that accessible name */
-/* Hallmark · reworded "AI-assisted rescue planning" to "Deterministic rescue planning" · PRD 13 defines a local heuristic, not a trained AI model */
-/* Hallmark · finish-review: subagent · source-only review (PNG vision unavailable) · 8 findings · 5 resolved, 2 unresolved (test-pinned aria-label and caption phrase), 1 not-a-defect (F3 requires balance) */
-/* Hallmark · revision: user request · restored the previous full-height truck-photo hero, white navbar with primary hover underline, navy footer with primary CTA; hero copy stays PRD-safe and both fleet boards use the shared fleet data */
-/* Hallmark · revision 2: user request · normalised feature-row spacing, Real-Time Visibility in brand blue, industry cards with hover lift/shadow/zoom and circular arrow, Trusted-by labels with icons and smaller type */
-/* Hallmark · revision 3: user request · hero truck uses next/image with a right-shifted crop; industry card hover transitions native translate and box-shadow smoothly with ease-out and reduced-motion resets */
-/* Hallmark · waive 44c · hero: Previous truck-photo split, full first screen (by request) · restored truck-photo hero uses a full-bleed background image behind the copy instead of a separate Stage figure */
-/* Hallmark · waive 11 · industries card hover image zoom from the user-supplied card motif · the user requested the hover image zoom, lift and shadow on the industry cards */
-
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
