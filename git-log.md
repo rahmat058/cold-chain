@@ -150,3 +150,6 @@
 
 - `db9ba1a52a2eda96a4e48e35e9739ecc65360625` (2026-12-21) Kazi Rahamatullah — added: global search, all crud functionality, refactor sidebar style
 - `b251bc16e30f28d983d1288dced11427959ee351` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `22c0d1687f30b95493374de402222b925b6666e2` (2026-12-21) Kazi Rahamatullah — updated: agents and readme file
+- `7c005199bfdf6db48d2de398623119857e59ad79` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
