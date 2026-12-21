@@ -11,18 +11,18 @@ Related documentation:
 
 ## Stack
 
-| Piece         | Choice                                                                           |
-| ------------- | -------------------------------------------------------------------------------- |
-| Framework     | Next.js 16.5.2 App Router + React 19                                             |
-| Language      | TypeScript (strict)                                                              |
-| Server state  | TanStack Query                                                                   |
-| Global UI     | Zustand (`src/store/alerts`) for the shared alert badge count                    |
-| Forms         | `react-hook-form` + Zod resolvers                                                |
-| Styling       | Tailwind CSS v4 with design tokens in `src/styles` and `@theme` in `globals.css` |
-| UI primitives | Atoms/molecules/templates built on Radix/Base UI and `lucide-react` icons        |
-| Charts        | Recharts (dashboard temperature distribution)                                    |
-| Tests         | Vitest + Testing Library + user-event                                            |
-| Build         | `next build` (standalone Docker image supported)                                 |
+| Piece         | Choice                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Framework     | Next.js 16.5.2 App Router + React 19                                                                                            |
+| Language      | TypeScript (strict)                                                                                                             |
+| Server state  | TanStack Query                                                                                                                  |
+| Global UI     | Zustand stores: `src/store/alerts` (shared alert badge count) and `src/store/commandPalette` (global search palette open state) |
+| Forms         | `react-hook-form` + Zod resolvers                                                                                               |
+| Styling       | Tailwind CSS v4 with design tokens in `src/styles` and `@theme` in `globals.css`                                                |
+| UI primitives | Atoms/molecules/templates built on Radix/Base UI and `lucide-react` icons                                                       |
+| Charts        | Recharts (dashboard temperature distribution)                                                                                   |
+| Tests         | Vitest + Testing Library + user-event                                                                                           |
+| Build         | `next build` (standalone Docker image supported)                                                                                |
 
 ## Folder structure
 
@@ -31,50 +31,60 @@ frontend/
 ├── src/
 │   ├── app/                         # Next.js App Router route entries
 │   │   ├── layout.tsx               # root HTML, metadata, global styles
-│   │   ├── providers.tsx            # TanStack Query client provider
+│   │   ├── providers.tsx            # TanStack Query provider + toaster + mounted GlobalSearch palette
 │   │   ├── page.tsx                 # marketing landing page
 │   │   ├── privacy/page.tsx         # privacy policy
 │   │   ├── terms/page.tsx           # terms of service
-│   │   └── contact/page.tsx         # contact channels and FAQ
+│   │   ├── contact/page.tsx         # contact channels and FAQ
 │   │   ├── dashboard/page.tsx       # operations overview
-│   │   ├── trucks/page.tsx          # trucks list + create/edit
-│   │   ├── bookings/page.tsx        # bookings list + booking form/cancel
-│   │   ├── emergencies/page.tsx     # emergencies list + create/edit
+│   │   ├── trucks/page.tsx          # trucks list + create/edit/delete
+│   │   ├── bookings/page.tsx        # bookings list + booking form/edit/cancel/delete
+│   │   ├── emergencies/page.tsx     # emergencies list + create/edit/delete
 │   │   ├── emergencies/[emergencyId]/page.tsx  # emergency detail
-│   │   ├── rescue-plans/page.tsx    # rescue operations list
+│   │   ├── rescue-plans/page.tsx    # rescue operations list + delete
 │   │   ├── rescue-plans/[rescuePlanId]/page.tsx # rescue plan detail + decision
 │   │   └── audit-logs/page.tsx      # audit log list
 │   ├── components/
-│   │   ├── atoms/                   # Button, Input, Textarea, Select, Badge, Icon, LinkButton,
-│   │   │                            # Skeleton, Tooltip, Pagination, Progress, Table, Alert, ...
-│   │   ├── molecules/               # FormField, Empty, Reveal, StateBlock, Toast, Tabs, Calendar,
-│   │   │                            # DateTimePicker, LocationPicker, RouteMap, Popover, ...
-│   │   ├── organisms/               # DataTable (sorting, filters, pagination, column visibility), MarketingPageHero
-│   │   ├── templates/               # MainLayout, MarketingLayout, Modal, Dialog, Sheet, Drawer, Sidebar
+│   │   ├── atoms/                   # Alert, Avatar, Badge, Breadcrumb, Button, Checkbox, Icon, Input, Label,
+│   │   │                            # LinkButton, Pagination, Progress, Select, Separator, Skeleton, Switch,
+│   │   │                            # Table, Textarea, Toggle, Tooltip
+│   │   ├── molecules/               # Calendar, Command, DateTimePicker, DropdownMenu, Empty, Field, FormField,
+│   │   │                            # GlobalSearch (Ctrl+K / Cmd+K palette), InputGroup, LocationPicker, Popover,
+│   │   │                            # Reveal, RouteMap, StateBlock, Tabs, Toast
+│   │   ├── organisms/               # DataTable (sorting, column visibility, row selection, pagination,
+│   │   │                            # highlighted-row scrolling), MarketingPageHero
+│   │   ├── templates/               # ConfirmDialog, Dialog, Drawer, MainLayout (collapsible sidebar, search
+│   │   │                            # trigger, alert badge), MarketingLayout, Modal, Sheet, Sidebar
 │   │   └── pages/
 │   │       ├── marketing/Landing/   # public landing page
 │   │       ├── marketing/Privacy/   # privacy policy
 │   │       ├── marketing/Terms/     # terms of service
-│   │       └── marketing/Contact/   # contact channels and FAQ
+│   │       ├── marketing/Contact/   # contact channels and FAQ
 │   │       └── operations/
 │   │           ├── Dashboard/       # KPIs, temperature chart, shipments, fleet map
-│   │           ├── Trucks/          # fleet table + create/edit form
-│   │           ├── Bookings/        # booking list + form + cancel confirmation
-│   │           ├── Emergencies/     # list, report/edit form, services, tests
+│   │           ├── Trucks/          # fleet table + create/edit form + delete confirmation
+│   │           ├── Bookings/        # booking list + form + edit + cancel and delete confirmations
+│   │           ├── Emergencies/     # list, report/edit form, delete confirmation, services, tests
 │   │           ├── EmergencyDetail/ # gradient header, stat tiles, report details,
-│   │           │                    # affected cargo, rescue plans, rescue planning panel, skeleton
-│   │           ├── RescuePlans/     # rescue operations list
+│   │           │                    # affected cargo, rescue plans (+ plan delete), rescue planning panel, skeleton
+│   │           ├── RescuePlans/     # rescue operations list + delete confirmation
 │   │           ├── RescuePlanDetail/# header, candidates, cargo coverage, rejected candidates,
 │   │           │                    # planner notes, decision panel, skeleton, tests
 │   │           └── AuditLog/        # audit filter bar + paginated table
-│   ├── hooks/                       # useEmergencies, useEmergencyDetail, useRescuePlanDetail,
-│   │                                # useTrucks, useBookings, useAlertCount, useFormModal, ...
+│   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookings, useCommandPalette,
+│   │                                # useDebouncedValue, useDeleteRescuePlan, useEmergencies, useEmergencyDetail,
+│   │                                # useFormModal, useGlobalSearch, useHighlightParam, useIsMobile,
+│   │                                # useRescuePlanDetail, useSidebarLayout, useTrucks
 │   ├── services/                    # http axios boundary + domain services
 │   │   ├── http/                    # base URL, envelopes, typed ApiError
-│   │   ├── emergencies/             # list/get/create/update
-│   │   ├── rescue/                  # generatePlan, listPlans, getPlan, approvePlan, rejectPlan
-│   │   ├── trucks/, bookings/, audit/, dashboard/
-│   ├── store/alerts/                # Zustand alert badge store
+│   │   ├── bookings/                # list/get/create/update/cancel/delete
+│   │   ├── emergencies/             # list/get/create/update/delete
+│   │   ├── rescue/                  # generatePlan, listPlans, getPlan, approvePlan, rejectPlan, deletePlan
+│   │   ├── search/                  # searchGlobal (GET /api/search)
+│   │   ├── trucks/, audit/, dashboard/
+│   ├── store/                       # Zustand stores
+│   │   ├── alerts/                  # alert badge count
+│   │   └── commandPalette/          # global search palette open state
 │   ├── styles/                      # globals.css + token layers (colors, spacing, typography)
 │   ├── utils/                       # ClassNames, Format, Status, Location helpers
 │   └── test/                        # Vitest setup + renderWithProviders helpers
@@ -254,16 +264,28 @@ Reject requires a non-empty reason and only works on a pending plan. It sets the
 
 Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` or `422 TRUCK_NOT_ELIGIBLE` stay visible as a plain-language alert in the decision panel, and the plan/emergency queries are invalidated so the latest server state is rendered.
 
+### Shared edit, delete and global search flows
+
+- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
+- **Shared delete confirmation.** Every delete action opens the same `ConfirmDialog` template with a pending spinner, an inline error alert and a destructive confirm button; success shows a toast and invalidates the affected query keys:
+  - `/trucks`: `deleteTruck` → `DELETE /api/trucks/:truckId` (invalidates trucks, bookings, emergencies, emergency, rescue-plans, dashboard, alerts, audit-logs).
+  - `/bookings`: `deleteBooking` → `DELETE /api/bookings/:bookingId`.
+  - `/emergencies`: `deleteEmergency` → `DELETE /api/emergencies/:emergencyId`.
+  - `/rescue-plans` and the plan list on the emergency detail page: `useDeleteRescuePlan` → `deletePlan` → `DELETE /api/rescue-plans/:rescuePlanId`.
+- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation keeps its own confirmation step (`cancelBooking` → `POST /api/bookings/:bookingId/cancel`).
+
 ### Frontend route to API map
 
-| Screen                        | Page component            | Hook                  | Service call                                            |
-| ----------------------------- | ------------------------- | --------------------- | ------------------------------------------------------- |
-| `/trucks`                     | `Trucks.Layout`           | `useTrucks`           | `listTrucks`, `createTruck`, `updateTruck`              |
-| `/bookings`                   | `Bookings.Layout`         | `useBookings`         | `listBookings`, `createBooking`, `cancelBooking`        |
-| `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`      | `listEmergencies`, `createEmergency`, `updateEmergency` |
-| `/emergencies/:emergencyId`   | `EmergencyDetail.Layout`  | `useEmergencyDetail`  | `getEmergency`, `generatePlan`                          |
-| `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail` | `getPlan`, `approvePlan`, `rejectPlan`                  |
-| `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`     | `listAuditLogs`                                         |
+| Screen                        | Page component            | Hook                                        | Service call                                                                       |
+| ----------------------------- | ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/trucks`                     | `Trucks.Layout`           | `useTrucks`                                 | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck`                          |
+| `/bookings`                   | `Bookings.Layout`         | `useBookings`                               | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking`, `deleteBooking` |
+| `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`                            | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency`         |
+| `/emergencies/:emergencyId`   | `EmergencyDetail.Layout`  | `useEmergencyDetail`, `useDeleteRescuePlan` | `getEmergency`, `generatePlan`, `deletePlan`                                       |
+| `/rescue-plans`               | `RescuePlans.Layout`      | inline `useQuery`, `useDeleteRescuePlan`    | `listEmergencies` + `getEmergency` (via `loadRescuePlans`), `deletePlan`           |
+| `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail`                       | `getPlan`, `approvePlan`, `rejectPlan`                                             |
+| `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`                           | `listAuditLogs`                                                                    |
+| global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`      | `searchGlobal` → `GET /api/search?q=<term>`                                        |
 
 ## How the emergency detail page works
 
@@ -278,11 +300,11 @@ Route: `/emergencies/[emergencyId]` → `src/app/emergencies/[emergencyId]/page.
    - four color-coded stat tiles: affected pallets and shipment count, observed temperature, severity, and rescue-plan count with latest plan status.
 4. **Main content and side panel.** The responsive grid places `EmergencyRescuePanel` as a sticky right column on large screens (first on mobile):
    - The panel explains the deterministic planner and calls `generateRescuePlan()` → `generatePlan(emergencyId, 'BALANCED')` → `POST /api/emergencies/:emergencyId/plan`.
-   - While pending the button shows a spinner and is disabled. On success the hook stores `generatedPlanId`, shows a green "Rescue plan generated." banner with an "Open rescue plan" link to `/rescue-plans/:rescuePlanId`, and invalidates `['emergency', id]`, `['emergencies']`, `['rescue-plans']` and `['dashboard']` queries. On failure the API error message is shown in a red alert.
+   - While pending the button shows a spinner and is disabled; it also stays disabled when the emergency status is outside `DETECTED`/`PLANNING`/`PENDING_APPROVAL`/`REJECTED` (for example once the emergency is `DISPATCHED`). On success the hook stores `generatedPlanId`, shows a green "Rescue plan generated." banner with an "Open rescue plan" link to `/rescue-plans/:rescuePlanId`, and invalidates `['emergency', id]`, `['emergencies']`, `['rescue-plans']` and `['dashboard']` queries. On failure the API error message is shown in a red alert.
    - The panel also shows the latest plan summary with status/complete badges and an "Open latest plan" link, or an empty-state message when no plan exists.
    - `EmergencyReportDetails` shows the report description and truck/type/timestamps.
    - `EmergencyCargo` lists affected shipments (shipment, affected pallets, required temperature range) with a styled empty state when none are affected.
-   - `EmergencyPlans` lists all plan summaries (plan ID, status, version, planner, complete/incomplete coverage, created date, view-plan action) or an empty state prompting plan generation.
+   - `EmergencyPlans` lists all plan summaries (plan ID, status, version, planner, complete/incomplete coverage, created date, view-plan action and a delete action that opens the shared `ConfirmDialog` and calls `deletePlan` → `DELETE /api/rescue-plans/:rescuePlanId`) or an empty state prompting plan generation.
 5. **Editing from the list.** On `/emergencies`, each row has a pencil "Edit emergency" action next to "View details". It opens `EmergencyForm` in edit mode prefilled from the row (`emergencyToFormValues`). Truck and type are shown read-only; severity, observed temperature and description are editable. Submit calls `submitEmergency` → `updateEmergency` → `PATCH /api/emergencies/:emergencyId`, then closes the modal, shows an "Emergency updated" toast and invalidates emergencies, emergency detail, rescue plans, dashboard, trucks, alerts and audit logs. Server/conflict errors remain visible inside the modal.
 
 ## How the rescue plan detail and approval flow works
@@ -329,9 +351,10 @@ Defined in `.env.example`; never commit a real `.env`.
 
 ## Tests
 
-- Page tests mock domain services and exercise real user interactions: `Emergencies.Tests.tsx` covers listing, creating and editing; `EmergencyDetail.Tests.tsx` covers detail rendering and rescue-plan generation; `RescuePlanDetail.Tests.tsx` covers approval confirmation, rejection reason validation and incomplete-plan blocking.
-- Hook tests cover query loading, mutations, invalidation and modal/decision state (`useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useTrucks`, `useBookings`).
-- Service tests verify HTTP paths, payloads, envelopes and typed errors.
+- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, filters, URL highlight, cancel confirmation, edit form, delete confirmation), `Emergencies.Tests.tsx` (list, create, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
+- Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useBookings`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
+- Service tests verify HTTP paths, payloads, envelopes and typed errors for every domain service (`http`, `trucks`, `bookings`, `emergencies`, `rescue`, `search`, `audit`, `dashboard`).
+- Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
 
 Full pre-finish verification:
 

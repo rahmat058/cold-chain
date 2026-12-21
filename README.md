@@ -15,7 +15,7 @@ Detailed guides with folder structure trees and implementation flows:
 
 Open the operations console at `http://localhost:3000`. The API is at `http://localhost:4000` with health at `http://localhost:4000/health` and interactive API documentation (Swagger UI) at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`).
 
-> The backend feature APIs (trucks, atomic bookings with durable idempotency, emergencies, deterministic rescue planning, concurrent-safe approvals, audit log and dashboard overview) are implemented and covered by unit and real PostgreSQL integration tests. The frontend is wired to the real API for every operations screen: landing page, dashboard overview with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log. The seed populates every table so the dashboard and all routes show live data immediately after `docker compose up --build`.
+> The backend feature APIs (trucks CRUD with derived capacity, atomic bookings with durable idempotency, emergencies with report editing and deletion, deterministic rescue planning, concurrent-safe approvals and rescue-plan deletion, global search, audit log and dashboard overview) are implemented and covered by unit and real PostgreSQL integration tests. The frontend is wired to the real API for every operations screen: landing page, dashboard overview with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log — including create/edit/delete flows guarded by a shared confirmation dialog and a global search command palette (`Ctrl+K` / `Cmd+K`) backed by `GET /api/search`, inside a collapsible sidebar shell. The seed populates every table so the dashboard and all routes show live data immediately after `docker compose up --build`.
 
 ## Run the stack
 
@@ -117,9 +117,13 @@ cold-chain/
 ├── .env.example             # root Compose overrides (safe placeholders)
 ├── AGENTS.md                # generated agent rules (source: rules/)
 ├── rules/                   # shared + scoped guardrails (single source of truth)
-├── skills/                  # writer output docs (PRD.md, ...)
+├── skills/                  # writer output docs (PRD.md, ...) + skills/README.md (skill sources, docs and subagents)
 ├── .commandcode/skills/     # skill sources: <name>/SKILL.md
-├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters from rules and skills
+├── .commandcode/agents/     # project subagents: code-reviewer, frontend-developer, backend-developer,
+│                            # tester, debugger, docs-writer, skills-maintainer
+├── scripts/                 # sync-agent-rules.mjs + sync-agent-rules.sh (regenerate AGENTS adapters), update-git-log.sh
+├── .github/workflows/       # update-git-log.yml (appends pushed commits to git-log.md)
+├── rajtech-assignment-docs/ # original assignment brief, API spec, plan, PRD and design style guide
 ├── git-log.md               # required original AI agent logs
 ├── frontend/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
@@ -140,12 +144,16 @@ cold-chain/
 
 Agents used to build this project: **Command Code**.
 
-Coding agents read the same rules through the generated `AGENTS.md` adapters and `.commandcode/skills/`. Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
+Coding agents read the same rules through the generated `AGENTS.md` adapters and the skill sources under `.commandcode/skills/`. Project subagents live directly in `.commandcode/agents/` (`code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer`, `skills-maintainer`); [`skills/README.md`](./skills/README.md) maps every skill source to its output doc and lists which rules each subagent follows.
+
+Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
-scripts/sync-agent-rules.sh
-scripts/sync-agent-rules.sh --check
+node scripts/sync-agent-rules.mjs
+node scripts/sync-agent-rules.mjs --check
 ```
+
+`scripts/sync-agent-rules.sh` is a thin shell wrapper around the same script.
 
 ## Local development (without Docker)
 
@@ -202,11 +210,12 @@ Never commit a real `.env` file.
 Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract: `skills/api-spec-writer/API.md`. Interactive Swagger UI: `GET /api-docs`; OpenAPI JSON: `GET /api-docs.json`.
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
-- `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`
-- `POST/GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`
-- `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`, `PATCH /api/emergencies/:emergencyId`
+- `GET/POST /api/trucks`, `GET/PATCH/DELETE /api/trucks/:truckId`
+- `POST/GET /api/bookings`, `GET/PATCH/DELETE /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`
+- `POST/GET /api/emergencies`, `GET/PATCH/DELETE /api/emergencies/:emergencyId`
 - `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans`
-- `GET /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
+- `GET/DELETE /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
+- `GET /api/search?q=<term>` — grouped global search across trucks, bookings, emergencies, rescue plans and locations
 - `GET /api/audit-logs`
 - `GET /api/dashboard/overview`
 

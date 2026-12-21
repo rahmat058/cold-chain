@@ -27,7 +27,7 @@ Every feature lives in `backend/src/features/<feature>/`:
 <feature>.types.ts        module types
 ```
 
-Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `async.ts`, `pagination.ts`, `idempotency.ts`, `request.ts`). Mount routers in `backend/src/app.ts` under `/api` (root for `/health`).
+Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `async.ts`, `capacity.ts`, `locks.ts`, `temperature.ts`, `routing.ts`, `pagination.ts`, `idempotency.ts`, `request.ts`, `numbers.ts`). Mount routers in `backend/src/app.ts` under `/api` (root for `/health`).
 
 ## Templates
 

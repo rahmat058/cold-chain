@@ -88,7 +88,7 @@ Run the checks for the folder you changed:
 
 - `AGENTS.md`, `frontend/AGENTS.md` and `backend/AGENTS.md` are the current generated adapters.
 - Never edit generated adapters by hand. Edit the source in `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Never duplicate `SKILL.md` under `skills/`.
-- Project subagents live directly in `.commandcode/agents/*.md`: `code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer` and `skills-maintainer`. They align with `rules/` and `.commandcode/skills/` and load on the next turn; delegate to the matching subagent when a task fits its description.
+- Project subagents live directly in `.commandcode/agents/*.md`: `code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer` and `skills-maintainer`. They align with `rules/` and `.commandcode/skills/` and load on the next turn; delegate to the matching subagent when a task fits its description. See `rules/always/30-subagents.md` for their scopes, tools and handoff rules.
 
 # Shared security and persistence rules
 
@@ -99,6 +99,31 @@ Run the checks for the folder you changed:
 - Audit entries are append-only through application code and must not contain secrets or unnecessary personal data.
 - Do not add authentication to this prototype; it is explicitly out of scope.
 - External side effects are not retried unless the operation is safe and idempotent. This prototype has no real dispatch side effect.
+
+# Command Code sub-agents
+
+Project subagents are Command Code custom agents stored directly in `.commandcode/agents/*.md`. They load on the next turn (no restart needed), inherit the same repository rules and skills, and are invoked explicitly by asking for one by name (for example, "use the `code-reviewer` subagent to review the diff") or via `/agents`.
+
+## Available subagents
+
+| Subagent             | When to use                                                                 | Scope and write access                                              | Follows                                                                                              |
+| -------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `frontend-developer` | Any UI, component, page, layout, service, hook, form or test change        | Writes under `frontend/` only                                       | `.commandcode/skills/frontend-feature/SKILL.md`, `rules/scoped/frontend.md`, `frontend/skill-docs/`   |
+| `backend-developer`  | Any API route, service, model, validation, Prisma or test change            | Writes under `backend/` only                                        | `.commandcode/skills/backend-feature/SKILL.md`, `rules/scoped/backend.md`, `backend/skill-docs/`      |
+| `tester`             | Running/adding tests, reproducing failures, verifying acceptance criteria   | Writes tests and fixes needed for verification                      | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks                       |
+| `debugger`           | Diagnosing failing tests/builds, Docker, Prisma/PostgreSQL or runtime errors | Writes the minimal correct fix                                      | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                                     |
+| `docs-writer`        | Creating/updating requirement, design and project docs (including READMEs)  | Writes `skills/` output docs and READMEs                            | Writer skills mapped in `skills/README.md`, `.commandcode/skills/readme-writer/SKILL.md`             |
+| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters               | Writes `rules/`, `.commandcode/skills/` and writer output docs only | `skills/README.md`, `rules/`, `scripts/sync-agent-rules.mjs`                                         |
+| `code-reviewer`      | Reviewing a diff or changed files before finishing a task                   | Read-only; no edit/write tools                                      | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist               |
+
+## How subagents work
+
+- Subagents are thin role prompts, not separate rule copies. They read `AGENTS.md`, the matching rule files, the writer/feature skill under `.commandcode/skills/<name>/SKILL.md`, and the relevant docs under `skills/`, `frontend/skill-docs/` or `backend/skill-docs/` before editing.
+- They apply the same guardrails as the root agent: read files before editing, validate with the required folder checks, never trust client values, never leak secrets or raw DB errors, never bypass checks, keep content in English and do not create git commits unless asked.
+- `frontend-developer` and `backend-developer` stay inside their app folder and update the required registries/docs in the same change. `tester` and `debugger` verify against real PostgreSQL for backend concurrency/transaction behaviour and never weaken tests. `docs-writer` keeps docs self-contained and flags assumptions instead of inventing behaviour. `skills-maintainer` edits sources under `rules/` or `.commandcode/skills/<name>/SKILL.md` and then runs `node scripts/sync-agent-rules.mjs` and `node scripts/sync-agent-rules.mjs --check`.
+- `code-reviewer` is read-only: it has no edit/write tools and reports prioritized findings (`critical`, `high`, `medium`, `low`) with `path:line`, impact and suggested fix; run it after changes before reporting done.
+- Subagents hand off through repository files: each returns what changed, files touched, commands run and results, and any remaining assumptions or blockers. Use the matching subagent for scoped work, then run `code-reviewer` on the diff if the change is non-trivial.
+- Subagent definitions are maintained by hand in `.commandcode/agents/*.md`; they are not generated by `scripts/sync-agent-rules.mjs`. Keep them aligned with `rules/` and `.commandcode/skills/` when either changes. Do not hand-edit generated `AGENTS.md`, `frontend/AGENTS.md` or `backend/AGENTS.md`; edit `rules/` or `.commandcode/skills/<name>/SKILL.md` and run the sync script.
 
 ## Backend rules (backend/**)
 

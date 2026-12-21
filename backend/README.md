@@ -53,16 +53,17 @@ backend/
 │   │   ├── pagination.ts, request.ts, numbers.ts
 │   ├── features/            # one feature module per folder, each with the same file pattern
 │   │   ├── health/          # /health, /api/health, /health/ready
-│   │   ├── trucks/          # router, controller, validation, service, model, types
-│   │   ├── bookings/        # atomic split booking + durable idempotency + cancel
-│   │   ├── emergencies/     # create, list/detail, PATCH report edit, affected cargo, audit
-│   │   ├── rescue/          # deterministic planner, plan history, approve/reject transactions
+│   │   ├── trucks/          # router, controller, validation, service, model, types (list/get/create/update/delete)
+│   │   ├── bookings/        # atomic split booking + durable idempotency + update + cancel + delete
+│   │   ├── emergencies/     # create, list/detail, PATCH report edit, DELETE, affected cargo, audit
+│   │   ├── rescue/          # deterministic planner, plan history, approve/reject transactions, plan delete
+│   │   ├── search/          # grouped global search across trucks, bookings, emergencies, plans and locations
 │   │   ├── audit/           # append-only audit log queries
 │   │   └── dashboard/       # database-derived KPI aggregation
 │   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations + emergency/plan
 ├── tests/
 │   ├── unit/                # shared primitives, planner math and Swagger contract tests
-│   └── integration/         # real PostgreSQL transaction/concurrency tests (rescue, bookings, trucks)
+│   └── integration/         # real PostgreSQL transaction/concurrency tests (trucks, bookings, emergencies, rescue, search)
 ├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 ├── Dockerfile, docker-entrypoint.sh
 └── README.md
@@ -72,7 +73,7 @@ Every feature folder follows the same convention: `<name>.router.ts` wires route
 
 ## Status
 
-All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity, atomic split booking with durable idempotency, emergency creation with affected cargo and truck-status policy, emergency report editing with audit logging, deterministic two-stage rescue planning, concurrent-safe approval/rejection, append-only audit logs and dashboard overview. The frontend is wired to these endpoints for every operations screen, including the redesigned emergency detail and rescue plan detail decision flow. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
+All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus edit, cancel and delete, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. The frontend is wired to these endpoints for every operations screen, including the redesigned emergency detail and rescue plan detail decision flow and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
 
 ## API documentation
 
@@ -125,7 +126,7 @@ Full stack from the repo root: `docker compose up --build`.
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 document)
-- `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/api/audit-logs`, `/api/dashboard/overview`
+- `/api/trucks`, `/api/bookings`, `/api/emergencies`, `/api/emergencies/:emergencyId/plan`, `/api/emergencies/:emergencyId/plans`, `/api/rescue-plans/:rescuePlanId`, `/api/search`, `/api/audit-logs`, `/api/dashboard/overview`
 
 Key emergency and rescue routes:
 
@@ -133,10 +134,18 @@ Key emergency and rescue routes:
 - `GET /api/emergencies` — filtered/paginated list.
 - `GET /api/emergencies/:emergencyId` — emergency detail with affected cargo and rescue plans.
 - `PATCH /api/emergencies/:emergencyId` — edit `severity`, `description`, `observedTemp` (`null` clears reading).
+- `DELETE /api/emergencies/:emergencyId` — delete the emergency with its rescue plans and rescue allocations in one locked transaction (`EMERGENCY_DELETED`; audit logs preserved).
 - `POST /api/emergencies/:emergencyId/plan` — deterministic plan generation (`{ strategy: "BALANCED" }`).
 - `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId` — plan history/detail.
+- `DELETE /api/rescue-plans/:rescuePlanId` — delete a plan and its rescue allocations, locking the emergency row and recording `RESCUE_PLAN_DELETED`.
 - `POST /api/rescue-plans/:rescuePlanId/approve` — approve and dispatch a pending plan atomically.
 - `POST /api/rescue-plans/:rescuePlanId/reject` — reject a pending plan with a reason.
+
+Fleet, booking and search routes:
+
+- `GET/POST /api/trucks`, `GET/PATCH/DELETE /api/trucks/:truckId` — `PATCH` edits approved fields (`null` clears optional route/coordinates; `409 TRUCK_NOT_ELIGIBLE` for business-rule violations); `DELETE` runs a transactional cascade over temperature zones, allocations, linked emergencies/rescue plans and affected bookings/shipments while keeping append-only audit logs (`TRUCK_DELETED`).
+- `POST/GET /api/bookings`, `GET/PATCH/DELETE /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` — `PATCH` reallocates a `CONFIRMED`/`DISRUPTED` booking in one locked transaction (`409 BOOKING_NOT_EDITABLE`, `409 INSUFFICIENT_CAPACITY`); `DELETE` removes the booking, allocations and linked rescue data and writes `BOOKING_DELETED`.
+- `GET /api/search?q=<term>` — case-insensitive global search across trucks, bookings, emergencies, rescue plans and deduplicated locations; `q` is required, trimmed and 1–100 characters, unknown query params return `400 VALIDATION_ERROR`, and each entity group is capped at 5 results.
 
 Response and error envelopes follow `../skills/api-spec-writer/API.md`: success is `{ data, meta? }`, errors are `{ error: { code, message, details } }`.
 

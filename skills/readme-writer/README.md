@@ -8,18 +8,20 @@ docker compose up --build
 
 Run this single command from the repository root after `git pull` to build and start the complete stack: PostgreSQL, Express API with migrations and seed data, the Next.js operations console, and the local Adminer database dashboard. Open `http://localhost:3000` (or `WEB_PORT`); the API is at `http://localhost:4000` with health at `http://localhost:4000/health`, readiness at `http://localhost:4000/health/ready`, Swagger UI at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`), and Adminer at `http://localhost:8081` (or `ADMINER_PORT`).
 
-> Documentation-first status: this repository is at the project setup/documentation phase. The full stack scaffold, Prisma schema/migrations, deterministic seed, guardrails and agent adapters are in place. Feature routes/controllers are wired, while unimplemented feature services return `501 NOT_IMPLEMENTED` until their implementation phases land. Health endpoints, seed and the frontend shell work now. See `skills/plan-writer/PLAN.md` and `skills/features-writer/FEATURES.md`.
+> Current status: the full stack is implemented, wired and covered by tests. Every backend feature API (trucks CRUD, atomic bookings with durable idempotency, emergencies with report editing and deletion, deterministic rescue planning, concurrent-safe approve/reject and plan deletion, grouped global search, audit log, dashboard overview) is implemented and verified against real PostgreSQL. The Next.js operations console is connected to the real API on every screen, and the deterministic seed populates every table. See `skills/plan-writer/PLAN.md`, `skills/features-writer/FEATURES.md` and `skills/api-spec-writer/API.md`.
 
 ## AI coding agents used
 
 Agents used to build this project: **Command Code**.
 
-All coding agents read shared sources and generated adapters. Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
+All coding agents read shared sources and generated adapters. Project subagents live in `.commandcode/agents/` (`code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer`, `skills-maintainer`); `skills/README.md` maps every skill source to its output doc and lists which rules each subagent follows. Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
-scripts/sync-agent-rules.sh
-scripts/sync-agent-rules.sh --check
+node scripts/sync-agent-rules.mjs
+node scripts/sync-agent-rules.mjs --check
 ```
+
+`scripts/sync-agent-rules.sh` is a thin shell wrapper around the same script.
 
 Original, unmodified agent logs are required by the assignment and live in `git-log.md` — preserve them exactly.
 
@@ -41,28 +43,29 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 
 ## Features
 
-- Truck management with derived allocated/available pallet capacity.
-- Atomic split-shipment booking with deterministic allocation and all-or-nothing rollback.
+- Truck management with derived allocated/available pallet capacity, plus truck editing and a transactional delete cascade.
+- Atomic split-shipment booking with deterministic allocation and all-or-nothing rollback, plus booking edit, cancel and delete.
 - Durable idempotent booking endpoint with request hash replay protection.
-- Emergency creation (`COOLING_FAILURE`, `TEMPERATURE_BREACH`) with affected cargo discovery and truck status policy.
+- Emergency creation (`COOLING_FAILURE`, `TEMPERATURE_BREACH`) with affected cargo discovery and truck status policy, report editing and emergency deletion.
 - Two-stage deterministic rescue planner with reasons, score breakdown, planner version and incomplete-plan marking.
-- Conflict-safe rescue approval/rejection with conditional status/version transition.
+- Conflict-safe rescue approval/rejection with conditional status/version transition, plus rescue-plan deletion.
+- Grouped global search across trucks, bookings, emergencies, rescue plans and locations (`GET /api/search`).
 - Append-only audit log and database-derived dashboard overview.
-- Operations console screens: Dashboard overview, Trucks list/create/edit, Bookings list/form, Emergencies list/create, Emergency detail + rescue plan generation, Rescue plan detail approve/reject, Audit log list.
-- Health/readiness endpoints, Swagger/OpenAPI documentation, deterministic idempotent seed data, and a PostgreSQL integration test harness (suites are added as booking/rescue phases land).
+- Operations console screens: marketing pages, Dashboard overview, Trucks list/create/edit/delete, Bookings list/form/edit/cancel/delete, Emergencies list/create/edit/delete, Emergency detail + rescue plan generation, Rescue operations list, Rescue plan detail approve/reject, Audit log list — inside a collapsible sidebar shell with a global search command palette (`Ctrl+K` / `Cmd+K`).
+- Health/readiness endpoints, Swagger/OpenAPI documentation, deterministic idempotent seed data, and unit + real PostgreSQL integration suites covering trucks, bookings, emergencies, rescue and search.
 
 Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/features-writer/FEATURES.md`; API contract in `skills/api-spec-writer/API.md`.
 
 ## Tech stack
 
-| Layer    | Choice                                                                                                                 |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Layer    | Choice                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Axios, Tailwind CSS v4 with design tokens |
-| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                            |
-| Database | PostgreSQL 16                                                                                                          |
-| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                      |
-| Runtime  | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000                             |
-| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                |
+| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup                                                                                       |
+| Database | PostgreSQL 16                                                                                                                                     |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                                                 |
+| Runtime  | Docker Compose (db + backend + frontend + adminer), Next.js standalone server on port 3000                                                        |
+| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                                           |
 
 ## Folder structure
 
@@ -76,9 +79,13 @@ cold-chain/
 ├── rules/                       # shared + scoped guardrails (source of truth)
 │   ├── always/                  # workflow, code quality, security/persistence
 │   └── scoped/                  # frontend.md, backend.md
-├── skills/                      # writer output docs (PRD.md ... DEBUGGING.md)
+├── skills/                      # writer output docs (PRD.md ... DEBUGGING.md) + skills/README.md skill/source map
 ├── .commandcode/skills/         # skill sources: <name>/SKILL.md
-├── scripts/sync-agent-rules.sh  # regenerates AGENTS adapters from rules and skills
+├── .commandcode/agents/         # project subagents: code-reviewer, frontend-developer, backend-developer,
+│                                # tester, debugger, docs-writer, skills-maintainer
+├── scripts/                     # sync-agent-rules.mjs + sync-agent-rules.sh (regenerate AGENTS adapters), update-git-log.sh
+├── .github/workflows/           # update-git-log.yml (appends pushed commits to git-log.md)
+├── rajtech-assignment-docs/     # original assignment brief, API spec, plan, PRD and design style guide
 ├── frontend/
 │   ├── skill-docs/              # frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
 │   ├── src/                     # Next.js App Router (app/), styles/tokens, components, services, config, test
@@ -179,14 +186,16 @@ pnpm prisma:deploy      # apply migrations in containers/deploy
 pnpm db:seed            # deterministic, idempotent seed
 ```
 
-Seed data (from `backend/src/seed/seed.ts`):
+Seed data (from `backend/src/seed/seed.ts`, deterministic and idempotent):
 
-- `TRUCK-001`: 10 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram; seeded with 8 active pallets, leaving 2 free slots for the concurrency scenario.
-- `TRUCK-002`: 8 slots, 2..8°C, AVAILABLE, Dhaka -> Chattogram; 4 active pallets.
+- `TRUCK-001`: 10 slots, -25..-15°C, OUT_OF_SERVICE, Dhaka -> Chattogram; 8 active pallets allocated.
+- `TRUCK-002`: 8 slots, 2..8°C, MAINTENANCE, Dhaka -> Chattogram; 4 active pallets allocated.
 - `TRUCK-003`: 12 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram.
 - `TRUCK-004`: 10 slots, 2..8°C, AVAILABLE, Dhaka -> Sylhet.
 - `TRUCK-005`: 8 slots, -22..-18°C, MAINTENANCE, Dhaka -> Khulna.
-- `SHIP-SEED-1001` (frozen, 8 pallets, BOOKED), `SHIP-SEED-1002` (chilled, 4 pallets, BOOKED), `SHIP-SEED-1003` (frozen, 6 pallets, DRAFT for split booking).
+- `SHIP-SEED-1001` (frozen, 8 pallets, BOOKED), `SHIP-SEED-1002` (chilled, 4 pallets, BOOKED), `SHIP-SEED-1003` (frozen, 6 pallets, DRAFT, Dhaka -> Khulna).
+- Emergencies: a cooling failure on `TRUCK-001` (CRITICAL, `PENDING_APPROVAL`) with one pending `RescuePlan` (`heuristic-v1`, complete) proposing 8 pallets on `TRUCK-003`, plus a temperature breach on `TRUCK-002` (HIGH, `DETECTED`).
+- Audit and idempotency: 13 append-only audit events plus one completed `IdempotencyRecord` for the seeded booking. Re-running `pnpm db:seed` resets the demo emergency/plan state and keeps every row deterministic.
 
 ## API summary
 
@@ -194,11 +203,12 @@ Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message
 
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 JSON)
-- `GET/POST /api/trucks`, `GET/PATCH /api/trucks/:truckId`
-- `POST/GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` (requires `Idempotency-Key` on create)
-- `POST/GET /api/emergencies`, `GET /api/emergencies/:emergencyId`
+- `GET/POST /api/trucks`, `GET/PATCH/DELETE /api/trucks/:truckId`
+- `POST/GET /api/bookings`, `GET/PATCH/DELETE /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` (requires `Idempotency-Key` on create)
+- `POST/GET /api/emergencies`, `GET/PATCH/DELETE /api/emergencies/:emergencyId`
 - `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans`
-- `GET /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
+- `GET/DELETE /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
+- `GET /api/search?q=<term>` — grouped global search across trucks, bookings, emergencies, rescue plans and locations
 - `GET /api/audit-logs`
 - `GET /api/dashboard/overview`
 
@@ -212,7 +222,9 @@ No authentication is implemented; the API is a prototype.
 4. Submit different payload with the same key; confirm `409 IDEMPOTENCY_KEY_REUSED`.
 5. Create a `COOLING_FAILURE` emergency for a truck carrying active cargo; review affected shipments; generate a rescue plan.
 6. In rescue plan detail, review eligible/rejected candidates with reasons and scores; approve or reject; on concurrent approval, only one succeeds and one receives `409 RESCUE_PLAN_ALREADY_PROCESSED`.
-7. Review the audit log for all actions.
+7. Use the header search (`Ctrl+K` / `Cmd+K`) to find a truck, booking, emergency, rescue plan or location; selecting a result opens the screen with the matching row or header highlighted.
+8. Edit or delete trucks, bookings, emergencies and rescue plans from the console; every delete asks for confirmation in a shared dialog and the audit history stays intact.
+9. Review the audit log for all actions.
 
 Demo scenarios A–G and acceptance criteria: `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)`.
 
@@ -223,7 +235,7 @@ Demo scenarios A–G and acceptance criteria: `skills/prd-writer/PRD.md` — `12
 ```bash
 cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
 cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build
-scripts/sync-agent-rules.sh --check    # from repo root when rules/skills changed
+node scripts/sync-agent-rules.mjs --check    # from repo root when rules/skills changed
 ```
 
 Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not claim a feature works unless actually run and verified. Full testing guide: `skills/testing-writer/TESTING.md`.
@@ -253,8 +265,7 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 - Rescue scoring is a deterministic heuristic (`heuristic-v1`), not a trained AI model.
 - No real dispatch-provider integration; approval records the prototype dispatch state.
 - Single PostgreSQL database and modular monolith deployment.
-- Feature services still being implemented after the documentation/setup phase (routes may return `501 NOT_IMPLEMENTED` until complete).
-- No CI/CD pipeline or observability stack configured yet.
+- No CI/CD build-and-test pipeline and no observability stack; the only GitHub Actions workflow (`.github/workflows/update-git-log.yml`) appends pushed commits to `git-log.md`.
 
 ## Contributing guidelines
 
@@ -268,9 +279,8 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 
 ## Roadmap / future improvements
 
-- Complete booking engine, idempotency, emergency creation and rescue planner/approval phases.
-- Wire all operations console screens to the real backend with full loading/empty/error/conflict states.
-- Expand PostgreSQL integration tests for all seven demo scenarios; add CI.
+- Keep extending the PostgreSQL integration suites (booking concurrency, idempotency, rescue approval) and add a CI workflow that runs `pnpm check` plus the explicit `pnpm build` step.
+- Add end-to-end browser coverage of the operations console; today the frontend is covered by Vitest unit and component tests and the backend by Vitest + Supertest against real PostgreSQL.
 - Future (out of scope for MVP): auth/RBAC, real IoT/ERP and GPS routing integrations, idempotent dispatch provider integration, observability stack.
 
 ## License
