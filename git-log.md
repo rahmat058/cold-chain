@@ -147,3 +147,6 @@
 
 - `fe61d33a6d4a883e0ffd1a02f7810c15957507bb` (2026-12-21) Kazi Rahamatullah — fixed: docker file seedin issue in docker compose build time
 - `e3319672ff1dac9433eb9cfa4450b1c22ce52f4b` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `db9ba1a52a2eda96a4e48e35e9739ecc65360625` (2026-12-21) Kazi Rahamatullah — added: global search, all crud functionality, refactor sidebar style
+- `b251bc16e30f28d983d1288dced11427959ee351` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
