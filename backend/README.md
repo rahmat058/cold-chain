@@ -10,7 +10,7 @@ Related documentation:
 
 ## Agent rules
 
-This repository keeps shared rules in `../rules/` and syncs them with `../scripts/sync-agent-rules.mjs` into `AGENTS.md` and the nested `frontend/AGENTS.md` and `backend/AGENTS.md`. Read `../AGENTS.md` first. Never hand-edit a generated adapter.
+This repository keeps shared rules in `../rules/`, skills in `../.commandcode/skills/` and subagents in `../.commandcode/agents/`, and syncs them with `../scripts/sync-agent-rules.mjs` into `AGENTS.md`, the nested `frontend/AGENTS.md` and `backend/AGENTS.md`, and the per-tool adapter folders (`.agents/skills/`, `.claude/`, `.cursor/`, `.codex/`, `.gemini/`, `.windsurf/`, `.github/`). Read `../AGENTS.md` first. Never hand-edit a generated adapter.
 
 Backend templates and the feature done checklist live in `skill-docs/README.md` and `skill-docs/templates/` (router, controller, validation, service, model, types, test, checklist). Use them with `../rules/scoped/backend.md` and `../.commandcode/skills/backend-feature/SKILL.md`.
 

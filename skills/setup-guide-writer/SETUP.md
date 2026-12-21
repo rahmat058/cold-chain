@@ -179,7 +179,7 @@ docker compose up --build
 ## 9. AI Agents and MCP Setup
 
 - No MCP servers and no runtime AI agents are configured or required.
-- Coding agents read shared rules/skills. Sources live in `rules/` and `.commandcode/skills/<name>/SKILL.md` (each writer skill keeps its output doc under `skills/<name>/`; design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`); generated adapters live in `AGENTS.md`, `frontend/AGENTS.md` and `backend/AGENTS.md`.
+- Coding agents read shared rules/skills. Sources live in `rules/`, `.commandcode/skills/<name>/SKILL.md` and `.commandcode/agents/*.md` (each writer skill keeps its output doc under `skills/<name>/`; design guardrail `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`); generated adapters live in `AGENTS.md` + nested `AGENTS.md`, `CLAUDE.md` + `.claude/`, `GEMINI.md` + `.gemini/`, `.agents/skills/`, `.cursor/`, `.codex/`, `.windsurf/` and `.github/` (Copilot instructions, skills and agents).
 - After changing rule/skill sources, run from repo root:
 
 ```bash

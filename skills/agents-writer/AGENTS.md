@@ -1,13 +1,13 @@
 # ColdChain Pro — Agent System Design (skills/agents-writer/AGENTS.md)
 
 > Source of truth for AI coding agent rules, skills, workflows and collaboration in this repository.
-> Derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/`, `.commandcode/skills/`, and `scripts/sync-agent-rules.mjs`.
+> Derived from `skills/prd-writer/PRD.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/plan-writer/PLAN.md`, `rules/`, `.commandcode/skills/`, `.commandcode/agents/`, and `scripts/sync-agent-rules.mjs`.
 
 ## 1. Scope: Runtime Agents vs Coding Agents
 
 ColdChain Pro has **no runtime AI agents, no autonomous dispatch agents, no LLM API calls and no MCP servers**. Rescue planning is a deterministic local heuristic engine (`heuristic-v1`), not an AI agent system. The assignment requires disclosing the AI coding agent(s) used to build the solution and preserving original agent logs in `git-log.md`.
 
-This document defines the **coding-agent system** that helps humans build and maintain the repository. It currently targets Command Code via `AGENTS.md` and `.commandcode/skills/`; adapters for other tools can be added later.
+This document defines the **coding-agent system** that helps humans build and maintain the repository. The canonical sources are `rules/`, `.commandcode/skills/` and `.commandcode/agents/`; the sync script generates adapters for Command Code (`AGENTS.md`), Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI and GitHub Copilot, plus the cross-agent `AGENTS.md` and `.agents/skills/` copies.
 
 ## 2. Agents and Roles
 
@@ -32,6 +32,7 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 | `rules/scoped/frontend.md`                                          | Frontend layers, naming, tokens, accessibility, screens, guardrails                                                                                                                                                                                                                       |
 | `rules/scoped/backend.md`                                           | Backend feature pattern, invariants, testing and commands                                                                                                                                                                                                                                 |
 | `.commandcode/skills/<name>/SKILL.md`                               | All skills (documentation-writing + feature); writer skills keep their output doc (`PRD.md`, `DESIGN.md`, ...) under `skills/<name>/`; never duplicate `SKILL.md` under `skills/`. The design-system-writer's `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/` |
+| `.commandcode/agents/<name>.md`                                     | Project subagent sources (Command Code custom agents), mirrored by the sync script into the other tool folders and Windsurf workflows                                                                                                                                                     |
 | `frontend/skill-docs/01..14-*.md`, `frontend/skill-docs/templates/` | Frontend conventions, registries, guardrails and copy-paste templates                                                                                                                                                                                                                     |
 | `backend/skill-docs/README.md`, `backend/skill-docs/templates/`     | Backend feature templates and done checklist                                                                                                                                                                                                                                              |
 
@@ -39,11 +40,11 @@ No agent may act as an authenticated user; the prototype has no authentication. 
 
 `scripts/sync-agent-rules.sh` (backed by `scripts/sync-agent-rules.mjs`) generates:
 
-- Root/project rules: `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md`.
-- Tool rules: currently none beyond `AGENTS.md`; additional tool adapters can be added later.
-- Tool skills source: `.commandcode/skills/<name>/SKILL.md` (never duplicate under `skills/`).
+- Rules / instructions: `AGENTS.md`, `frontend/AGENTS.md`, `backend/AGENTS.md` (cross-agent); `CLAUDE.md` + `frontend/CLAUDE.md` + `backend/CLAUDE.md` (Claude Code); `GEMINI.md` + `frontend/GEMINI.md` + `backend/GEMINI.md` (Gemini CLI); `.cursor/rules/*.mdc` (Cursor); `.windsurf/rules/*.md` (Windsurf); `.github/copilot-instructions.md` + `.github/instructions/*.instructions.md` (GitHub Copilot); `.codex/config.toml` (Codex instruction budget).
+- Skills: canonical `.commandcode/skills/<name>/SKILL.md`; mirrored to `.agents/skills/` (cross-agent/Codex/Gemini), `.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.windsurf/skills/` and `.github/skills/`. Never duplicate `SKILL.md` under `skills/`.
+- Subagents: canonical `.commandcode/agents/*.md`; mirrored to `.claude/agents/<name>.md`, `.cursor/agents/<name>.md`, `.codex/agents/<name>.toml`, `.gemini/agents/<name>.md`, `.github/agents/<name>.agent.md` and `.windsurf/workflows/<name>.md`.
 
-Workflow: edit `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`) only, then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Do not hand-edit generated adapters.
+Workflow: edit `rules/`, `.commandcode/skills/<name>/SKILL.md` or `.commandcode/agents/*.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live under `frontend/skill-docs/design-system-writer/`) only, then run `scripts/sync-agent-rules.sh` and verify with `scripts/sync-agent-rules.sh --check`. Do not hand-edit generated adapters.
 
 ## 4. Available Skills, Triggers and Inputs/Outputs
 
@@ -185,9 +186,10 @@ Human approval is required for:
 
 ## 14. Scalability of the Agent System
 
-- Single source in `rules/` and `.commandcode/skills/`; generated AGENTS adapters keep N tools aligned without duplicate edits.
+- Single source in `rules/`, `.commandcode/skills/` and `.commandcode/agents/`; generated adapters keep Command Code, Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI, GitHub Copilot and AGENTS.md-compatible tools aligned without duplicate edits.
 - Adding a new coding agent: add a generated adapter target to `scripts/sync-agent-rules.mjs` if needed, run sync, verify `--check`.
 - Adding a new skill: create `.commandcode/skills/<name>/SKILL.md` (and its output doc under `skills/<name>/` if it is a writer skill), sync adapters, update docs/README references.
+- Adding a new subagent: create `.commandcode/agents/<name>.md` with `name`, `description` and `tools`, sync adapters, update `skills/README.md` and `rules/always/30-subagents.md`.
 - Adding a new feature skill/feature: follow the phase order and feature module file pattern; update registries and docs in the same change.
 
 ## 15. Example Agent Workflows
@@ -224,16 +226,16 @@ Human approval is required for:
 
 ## 16. Command Code Project Subagents
 
-Project-specific Command Code subagents are stored directly in `.commandcode/agents/*.md`. They load on the next turn (no restart), inherit the repository rules and skills, and are invoked by naming the subagent in a request (for example, "use the `code-reviewer` subagent to review the diff") or via `/agents`. The root `AGENTS.md` adapter documents the same table and workflow for every coding agent.
+Project-specific subagent sources live in `.commandcode/agents/*.md` (Command Code custom agents). The sync script mirrors the same definitions into `.claude/agents/*.md`, `.cursor/agents/*.md`, `.codex/agents/*.toml`, `.gemini/agents/*.md`, `.github/agents/*.agent.md` and `.windsurf/workflows/*.md`. They load on the next turn (no restart), inherit the repository rules and skills, and are invoked by naming the subagent in a request (for example, "use the `code-reviewer` subagent to review the diff") or via `/agents`. The root `AGENTS.md` adapter documents the same table and workflow for every coding agent.
 
-| Subagent             | Use for                                                                      | Scope and write access                                              | Follows                                                                                  |
-| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `frontend-developer` | UI, component, page, layout, service, hook, form or frontend test changes    | Writes under `frontend/` only                                       | `frontend-feature` skill, `rules/scoped/frontend.md`, `frontend/skill-docs/`             |
-| `backend-developer`  | API route, service, model, validation, Prisma or backend test changes        | Writes under `backend/` only                                        | `backend-feature` skill, `rules/scoped/backend.md`, `backend/skill-docs/`                |
-| `tester`             | Running/adding tests, reproducing failures, verifying acceptance criteria    | Writes tests and fixes needed for verification                      | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks          |
-| `debugger`           | Diagnosing failing tests/builds, Docker, Prisma/PostgreSQL or runtime errors | Writes the minimal correct fix                                      | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                         |
-| `docs-writer`        | Creating/updating requirement, design and project docs (including READMEs)   | Writes `skills/` output docs and READMEs                            | Writer skills mapped in `skills/README.md`, `.commandcode/skills/readme-writer/SKILL.md` |
-| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters                | Writes `rules/`, `.commandcode/skills/` and writer output docs only | `skills/README.md`, `rules/`, `scripts/sync-agent-rules.mjs`                             |
-| `code-reviewer`      | Reviewing a diff or changed files before finishing a task                    | Read-only; no edit/write tools                                      | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist   |
+| Subagent             | Use for                                                                      | Scope and write access                                                                      | Follows                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `frontend-developer` | UI, component, page, layout, service, hook, form or frontend test changes    | Writes under `frontend/` only                                                               | `frontend-feature` skill, `rules/scoped/frontend.md`, `frontend/skill-docs/`             |
+| `backend-developer`  | API route, service, model, validation, Prisma or backend test changes        | Writes under `backend/` only                                                                | `backend-feature` skill, `rules/scoped/backend.md`, `backend/skill-docs/`                |
+| `tester`             | Running/adding tests, reproducing failures, verifying acceptance criteria    | Writes tests and fixes needed for verification                                              | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks          |
+| `debugger`           | Diagnosing failing tests/builds, Docker, Prisma/PostgreSQL or runtime errors | Writes the minimal correct fix                                                              | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                         |
+| `docs-writer`        | Creating/updating requirement, design and project docs (including READMEs)   | Writes `skills/` output docs and READMEs                                                    | Writer skills mapped in `skills/README.md`, `.commandcode/skills/readme-writer/SKILL.md` |
+| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters                | Writes `rules/`, `.commandcode/skills/`, `.commandcode/agents/` and writer output docs only | `skills/README.md`, `rules/`, `scripts/sync-agent-rules.mjs`                             |
+| `code-reviewer`      | Reviewing a diff or changed files before finishing a task                    | Read-only; no edit/write tools                                                              | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist   |
 
-Subagents are thin role prompts rather than copies of the rules. Each reads `AGENTS.md`, the matching rule files, the relevant `.commandcode/skills/<name>/SKILL.md` and the project docs before editing, applies the same guardrails as the root agent, and hands off through repository files with a final message listing changes, files touched, commands run, results and any remaining assumptions or blockers. Subagent definitions are maintained by hand in `.commandcode/agents/*.md` and are not generated by `scripts/sync-agent-rules.mjs`; keep them aligned when `rules/` or `.commandcode/skills/` changes.
+Subagents are thin role prompts rather than copies of the rules. Each reads `AGENTS.md`, the matching rule files, the relevant `.commandcode/skills/<name>/SKILL.md` and the project docs before editing, applies the same guardrails as the root agent, and hands off through repository files with a final message listing changes, files touched, commands run, results and any remaining assumptions or blockers. Subagent definitions are maintained by hand only in `.commandcode/agents/*.md`; `scripts/sync-agent-rules.mjs` generates the per-tool copies, so edit only the `.commandcode/agents/` sources and run the sync script when `rules/` or `.commandcode/skills/` changes.

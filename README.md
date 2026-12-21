@@ -1,10 +1,18 @@
 # ColdChain Pro — RajTech Cold-Chain Cargo Capacity & Emergency Re-allocation Platform
 
-## Quick start
+## Quick start — single command after `git pull`
+
+After `git pull`, run this single Docker build & run command from the repository root to build and start the entire application (PostgreSQL 16 with Prisma migrations and deterministic seed data, the Express API, the Next.js operations console and the local Adminer database dashboard):
 
 ```bash
 docker compose up --build
 ```
+
+The operations console opens at `http://localhost:3000`; the API is at `http://localhost:4000` with health at `http://localhost:4000/health` and Swagger UI at `http://localhost:4000/api-docs`.
+
+## AI coding agents used
+
+- **Command Code** — the AI coding agent used to build this project (original agent logs: [`git-log.md`](./git-log.md)). The repository also ships the same rules, skills and project subagents as generated adapters for Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI and GitHub Copilot — see [Agent rules, skills and subagents](#agent-rules-skills-and-subagents).
 
 ## App folder READMEs
 
@@ -115,15 +123,21 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, notifications,
 cold-chain/
 ├── docker-compose.yml       # postgres + backend + frontend + adminer
 ├── .env.example             # root Compose overrides (safe placeholders)
-├── AGENTS.md                # generated agent rules (source: rules/)
+├── AGENTS.md                # generated cross-agent rules (+ frontend/AGENTS.md, backend/AGENTS.md)
+├── CLAUDE.md, GEMINI.md     # generated root rules for Claude Code and Gemini CLI (+ nested copies)
 ├── rules/                   # shared + scoped guardrails (single source of truth)
 ├── skills/                  # writer output docs (PRD.md, ...) + skills/README.md (skill sources, docs and subagents)
-├── .commandcode/skills/     # skill sources: <name>/SKILL.md
-├── .commandcode/agents/     # project subagents: code-reviewer, frontend-developer, backend-developer,
-│                            # tester, debugger, docs-writer, skills-maintainer
-├── scripts/                 # sync-agent-rules.mjs + sync-agent-rules.sh (regenerate AGENTS adapters), update-git-log.sh
-├── .github/workflows/       # update-git-log.yml (appends pushed commits to git-log.md)
-├── rajtech-assignment-docs/ # original assignment brief, API spec, plan, PRD and design style guide
+├── .commandcode/            # canonical agent setup: skills/<name>/SKILL.md + agents/<name>.md
+├── .agents/skills/          # generated cross-agent skills (Codex, Gemini, other SKILL.md tools)
+├── .claude/                 # generated Claude Code adapters: skills/, agents/
+├── .cursor/                 # generated Cursor adapters: rules/*.mdc, skills/, agents/
+├── .codex/                  # generated Codex adapters: config.toml, agents/*.toml
+├── .gemini/                 # generated Gemini CLI adapters: skills/, agents/
+├── .windsurf/               # generated Windsurf adapters: rules/, skills/, workflows/
+├── .github/                 # workflows/ + generated Copilot adapters: copilot-instructions.md,
+│                            # instructions/, skills/, agents/
+├── scripts/                 # sync-agent-rules.mjs + sync-agent-rules.sh (regenerate all adapters), update-git-log.sh
+├── rajtech-assignments/     # original assignment brief, API spec, plan, PRD and design style guide
 ├── git-log.md               # required original AI agent logs
 ├── frontend/
 │   ├── skill-docs/          # Next.js/frontend guardrails (01..14 docs, design-system-writer DESIGN + assets, templates)
@@ -140,20 +154,38 @@ cold-chain/
 │   └── README.md            # backend folder guide, tree, emergency/approval transaction flows
 ```
 
-## AI coding agents
+## Agent rules, skills and subagents
 
 Agents used to build this project: **Command Code**.
 
-Coding agents read the same rules through the generated `AGENTS.md` adapters and the skill sources under `.commandcode/skills/`. Project subagents live directly in `.commandcode/agents/` (`code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer`, `skills-maintainer`); [`skills/README.md`](./skills/README.md) maps every skill source to its output doc and lists which rules each subagent follows.
+All coding agents read one shared source of truth and generated adapters:
 
-Edit only `rules/` or `.commandcode/skills/<name>/SKILL.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
+- `rules/` — shared and scoped guardrails.
+- `.commandcode/skills/<name>/SKILL.md` — all skills (writer + feature).
+- `.commandcode/agents/<name>.md` — project subagents: `code-reviewer`, `frontend-developer`, `backend-developer`, `tester`, `debugger`, `docs-writer` and `skills-maintainer`.
+
+[`skills/README.md`](./skills/README.md) maps every skill source to its output doc and lists which rules each subagent follows. `scripts/sync-agent-rules.mjs` (wrapped by `scripts/sync-agent-rules.sh`) regenerates every adapter below so the same skills and subagents work in each coding agent folder:
+
+| Tool           | Rules / instructions                                                                                         | Skills                                                   | Subagents                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------- |
+| Command Code   | `AGENTS.md`, nested `AGENTS.md`                                                                              | `.commandcode/skills/<name>/SKILL.md`                    | `.commandcode/agents/<name>.md`  |
+| Claude Code    | `CLAUDE.md`, `frontend/CLAUDE.md`, `backend/CLAUDE.md`                                                       | `.claude/skills/<name>/SKILL.md`                         | `.claude/agents/<name>.md`       |
+| Cursor         | `AGENTS.md`, nested `AGENTS.md`; `.cursor/rules/*.mdc`                                                       | `.cursor/skills/<name>/SKILL.md`                         | `.cursor/agents/<name>.md`       |
+| OpenAI Codex   | `AGENTS.md`, nested `AGENTS.md`; `.codex/config.toml`                                                        | `.agents/skills/<name>/SKILL.md`                         | `.codex/agents/<name>.toml`      |
+| Windsurf       | `AGENTS.md`; `.windsurf/rules/*.md`                                                                          | `.windsurf/skills/<name>/SKILL.md`                       | `.windsurf/workflows/<name>.md`  |
+| Gemini CLI     | `GEMINI.md`, `frontend/GEMINI.md`, `backend/GEMINI.md`                                                       | `.gemini/skills/<name>/SKILL.md` (and `.agents/skills/`) | `.gemini/agents/<name>.md`       |
+| GitHub Copilot | `.github/copilot-instructions.md`; `.github/instructions/*.instructions.md`; `AGENTS.md`, nested `AGENTS.md` | `.github/skills/<name>/SKILL.md`                         | `.github/agents/<name>.agent.md` |
+
+`AGENTS.md` (root + nested) and `.agents/skills/` are the cross-agent standard copies read by Codex, Cursor, Windsurf, GitHub Copilot and other AGENTS.md-compatible tools.
+
+Edit only `rules/`, `.commandcode/skills/<name>/SKILL.md` or `.commandcode/agents/<name>.md` (and each writer skill's output doc under `skills/<name>/`; design `DESIGN.md` + assets live in `frontend/skill-docs/design-system-writer/`), then run:
 
 ```bash
 node scripts/sync-agent-rules.mjs
 node scripts/sync-agent-rules.mjs --check
 ```
 
-`scripts/sync-agent-rules.sh` is a thin shell wrapper around the same script.
+`scripts/sync-agent-rules.sh` is a thin shell wrapper around the same script. Never hand-edit generated adapters (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.cursor/`, `.codex/`, `.gemini/`, `.windsurf/` or `.github/` Copilot files).
 
 ## Local development (without Docker)
 

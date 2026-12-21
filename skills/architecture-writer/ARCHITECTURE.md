@@ -13,13 +13,13 @@
 
 ## 2. Recommended Tech Stack and Reasoning
 
-| Layer    | Choice                                                                                                                 | Reason                                                                                                                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Layer    | Choice                                                                                                                                            | Reason                                                                                                                                                                                           |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Tailwind CSS v4 with design tokens, Axios | App Router routing, fast dev/build, strict typing, clear service boundary, query caching/invalidation, small shared UI state for badges/shell, single-command Next.js standalone Docker runtime. |
-| Backend  | Node.js (>=20), Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup (ESM)                                      | Minimal reliable HTTP layer, explicit validation at boundary, transactional ORM access, structured logging, single small bundle.                                                          |
-| Database | PostgreSQL 16                                                                                                          | Row-level locking (`SELECT ... FOR UPDATE`), real transactional concurrency, strong constraints and indexes. Required for concurrency tests; SQLite/mocks are not acceptable substitutes. |
-| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                      | Shared TS tooling, HTTP-level API tests, React component tests.                                                                                                                           |
-| Runtime  | Docker Compose (db + backend + frontend), Next.js standalone server                                                    | Single-command evaluation startup with health checks and migrations.                                                                                                                      |
+| Backend  | Node.js (>=20), Express 5 + TypeScript strict, Zod, Prisma 6, Winston, tsup (ESM)                                                                 | Minimal reliable HTTP layer, explicit validation at boundary, transactional ORM access, structured logging, single small bundle.                                                                 |
+| Database | PostgreSQL 16                                                                                                                                     | Row-level locking (`SELECT ... FOR UPDATE`), real transactional concurrency, strong constraints and indexes. Required for concurrency tests; SQLite/mocks are not acceptable substitutes.        |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                                                 | Shared TS tooling, HTTP-level API tests, React component tests.                                                                                                                                  |
+| Runtime  | Docker Compose (db + backend + frontend), Next.js standalone server                                                                               | Single-command evaluation startup with health checks and migrations.                                                                                                                             |
 
 ## 3. System Overview
 
@@ -196,7 +196,7 @@ cold-chain/
 │   └── scoped/                   # frontend.md, backend.md
 ├── skills/                       # writer output docs (PRD.md ... DEBUGGING.md)
 ├── .commandcode/skills/          # skill sources: <name>/SKILL.md
-├── scripts/sync-agent-rules.sh(.mjs)  # generates AGENTS adapters from rules and skills
+├── scripts/sync-agent-rules.sh(.mjs)  # generates AGENTS/CLAUDE/GEMINI and per-tool skill/agent adapters
 ├── frontend/
 │   ├── skill-docs/               # frontend guardrails (01..14 docs, skills/ + design assets, templates)
 │   ├── src/

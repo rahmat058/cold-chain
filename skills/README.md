@@ -1,6 +1,6 @@
 # Skill docs
 
-Every skill lives in its own folder under `.commandcode/skills/<name>/SKILL.md` (documentation-writing + feature skills). Writer skills keep their self-contained output doc under `skills/<name>/` with the numeric prefix removed (`PRD.md`, `DESIGN.md`, `API.md`, ...); the design guardrail `DESIGN.md` + `assets/` live in `frontend/skill-docs/design-system-writer/`. Requirement content is stored inside those docs (primary sections + clearly labeled `Reference:` archival copies), so the skills do not depend on any external requirements folder.
+Every skill lives in its own folder under `.commandcode/skills/<name>/SKILL.md` (documentation-writing + feature skills). Project subagent sources live in `.commandcode/agents/<name>.md`. Writer skills keep their self-contained output doc under `skills/<name>/` with the numeric prefix removed (`PRD.md`, `DESIGN.md`, `API.md`, ...); the design guardrail `DESIGN.md` + `assets/` live in `frontend/skill-docs/design-system-writer/`. Requirement content is stored inside those docs (primary sections + clearly labeled `Reference:` archival copies), so the skills do not depend on any external requirements folder.
 
 ## Requirement content → skill docs
 
@@ -44,26 +44,43 @@ Every skill lives in its own folder under `.commandcode/skills/<name>/SKILL.md` 
 
 ## How any agent uses them
 
-The source of truth for skills is `.commandcode/skills/<name>/SKILL.md` (all skills, including `design-system-writer` and `frontend-feature`); never duplicate `SKILL.md` under `skills/`. `scripts/sync-agent-rules.sh` reads those skill files to regenerate the `AGENTS.md` adapters. Writer output docs live under `skills/<name>/`, and the design output guardrail (`DESIGN.md`) + assets remain in `frontend/skill-docs/design-system-writer/`.
+The source of truth for skills is `.commandcode/skills/<name>/SKILL.md` (all skills, including `design-system-writer` and `frontend-feature`); never duplicate `SKILL.md` under `skills/`. Project subagent sources live in `.commandcode/agents/*.md`. `scripts/sync-agent-rules.sh` reads `rules/`, those skill files and those subagent files to regenerate every tool adapter:
+
+| Tool         | Rules / instructions                                                                                         | Skills                                                   | Subagents                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------- |
+| Command Code | `AGENTS.md`, nested `AGENTS.md`                                                                              | `.commandcode/skills/<name>/SKILL.md`                    | `.commandcode/agents/*.md`       |
+| Claude Code  | `CLAUDE.md`, `frontend/CLAUDE.md`, `backend/CLAUDE.md`                                                       | `.claude/skills/<name>/SKILL.md`                         | `.claude/agents/<name>.md`       |
+| Cursor       | `AGENTS.md`, nested `AGENTS.md`; `.cursor/rules/*.mdc`                                                       | `.cursor/skills/<name>/SKILL.md`                         | `.cursor/agents/<name>.md`       |
+| OpenAI Codex | `AGENTS.md`, nested `AGENTS.md`; `.codex/config.toml`                                                        | `.agents/skills/<name>/SKILL.md`                         | `.codex/agents/<name>.toml`      |
+| Windsurf     | `AGENTS.md`; `.windsurf/rules/*.md`                                                                          | `.windsurf/skills/<name>/SKILL.md`                       | `.windsurf/workflows/<name>.md`  |
+| Gemini CLI   | `GEMINI.md`, `frontend/GEMINI.md`, `backend/GEMINI.md`                                                       | `.gemini/skills/<name>/SKILL.md` (and `.agents/skills/`) | `.gemini/agents/<name>.md`       |
+| Copilot      | `.github/copilot-instructions.md`; `.github/instructions/*.instructions.md`; `AGENTS.md`, nested `AGENTS.md` | `.github/skills/<name>/SKILL.md`                         | `.github/agents/<name>.agent.md` |
+
+`AGENTS.md` (root + nested) and `.agents/skills/` are the cross-agent standard copies read by Codex, Cursor, Windsurf, GitHub Copilot and other AGENTS.md-compatible tools. Writer output docs live under `skills/<name>/`, and the design output guardrail (`DESIGN.md`) + assets remain in `frontend/skill-docs/design-system-writer/`.
 
 - Command Code: `/prd-writer` or `/skill:prd-writer`
+- Claude Code: `/prd-writer` from `.claude/skills/`
+- Cursor: skills from `.cursor/skills/`
+- OpenAI Codex: `$prd-writer` or `/skills` from `.agents/skills/`
+- Windsurf: skills from `.windsurf/skills/`
+- Gemini CLI: `/skills list` from `.gemini/skills/` (or `.agents/skills/`)
+- GitHub Copilot: skills from `.github/skills/`
 - Any other agent: read the matching `.commandcode/skills/<name>/SKILL.md` directly and follow the prompt
-- Other tool adapters can be added later in `scripts/sync-agent-rules.mjs`
 
-Never duplicate `SKILL.md` under `skills/`. Edit the source file under `.commandcode/skills/` (or a rule under `rules/`) and run `scripts/sync-agent-rules.sh`.
+Never duplicate `SKILL.md` under `skills/`. Edit the source file under `.commandcode/skills/` (or a rule under `rules/`, or a subagent under `.commandcode/agents/`) and run `scripts/sync-agent-rules.sh`; never hand-edit generated adapters.
 
 ## Project subagents
 
-Command Code subagents live directly in `.commandcode/agents/*.md` (loaded each turn, no restart). They align with the skills and rules rather than duplicating them.
+Project subagent sources live in `.commandcode/agents/*.md` (Command Code custom agents, loaded each turn, no restart). The sync script mirrors them to `.claude/agents/`, `.cursor/agents/`, `.codex/agents/`, `.gemini/agents/`, `.github/agents/` and `.windsurf/workflows/`. They align with the skills and rules rather than duplicating them.
 
-| Subagent             | Use for                                                                       | Follows                                                                                |
-| -------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `code-reviewer`      | Reviewing a diff or changed files before finishing a task                     | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist |
-| `frontend-developer` | Building or changing UI, components, pages, services, hooks, forms            | `frontend-feature` skill, `rules/scoped/frontend.md`, `frontend/skill-docs/`           |
-| `backend-developer`  | Building or changing API routes, services, models, validation, tests          | `backend-feature` skill, `rules/scoped/backend.md`, `backend/skill-docs/`              |
-| `tester`             | Running/adding tests and verification checks, reproducing failures            | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks        |
-| `debugger`           | Diagnosing failing tests, builds, Docker, Prisma/PostgreSQL or runtime errors | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                       |
-| `docs-writer`        | Updating requirement, design and project docs                                 | Writer skills mapped in this file (`PRD.md`, `API.md`, `DATABASE.md`, ...)             |
-| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters                 | This file, `rules/`, `scripts/sync-agent-rules.mjs`                                    |
+| Subagent             | Use for                                                                       | Follows                                                                                     |
+| -------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `code-reviewer`      | Reviewing a diff or changed files before finishing a task                     | `AGENTS.md`, `rules/`, `frontend/skill-docs/13-review-checklist.md`, backend checklist      |
+| `frontend-developer` | Building or changing UI, components, pages, services, hooks, forms            | `frontend-feature` skill, `rules/scoped/frontend.md`, `frontend/skill-docs/`                |
+| `backend-developer`  | Building or changing API routes, services, models, validation, tests          | `backend-feature` skill, `rules/scoped/backend.md`, `backend/skill-docs/`                   |
+| `tester`             | Running/adding tests and verification checks, reproducing failures            | `skills/testing-writer/TESTING.md`, `skills/plan-writer/PLAN.md`, folder checks             |
+| `debugger`           | Diagnosing failing tests, builds, Docker, Prisma/PostgreSQL or runtime errors | `skills/debugging-writer/DEBUGGING.md`, `rules/`                                            |
+| `docs-writer`        | Updating requirement, design and project docs                                 | Writer skills mapped in this file (`PRD.md`, `API.md`, `DATABASE.md`, ...)                  |
+| `skills-maintainer`  | Auditing/editing/syncing skills, rules and generated adapters                 | Writes `rules/`, `.commandcode/skills/`, `.commandcode/agents/` and writer output docs only | This file, `rules/`, `scripts/sync-agent-rules.mjs` |
 
 Inspect or edit them from `/agents`; invoke one by asking for it explicitly (for example, "use the `code-reviewer` subagent to review the diff").
