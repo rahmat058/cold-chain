@@ -144,3 +144,6 @@
 
 - `aa1e18d19b36d800bb60e0fd8beab663ba932760` (2026-12-21) Kazi Rahamatullah — refactor: remove unnecessary folder
 - `5083e5b6269a73bfbc6db0fe6029002ff3b40c3a` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `fe61d33a6d4a883e0ffd1a02f7810c15957507bb` (2026-12-21) Kazi Rahamatullah — fixed: docker file seedin issue in docker compose build time
+- `e3319672ff1dac9433eb9cfa4450b1c22ce52f4b` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
