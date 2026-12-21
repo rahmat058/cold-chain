@@ -153,3 +153,6 @@
 
 - `22c0d1687f30b95493374de402222b925b6666e2` (2026-12-21) Kazi Rahamatullah — updated: agents and readme file
 - `7c005199bfdf6db48d2de398623119857e59ad79` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `791ba61e6cc6e5601d6f6a03fb6d3a53df56cf30` (2026-12-21) Kazi Rahamatullah — added: multiagents skills and agents for coding assistant
+- `222a73605f5ddccab13305d27fbd65d111639a48` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
