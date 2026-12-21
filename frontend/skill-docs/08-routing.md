@@ -38,6 +38,21 @@ Marketing routes map to page folders under `src/components/pages/marketing/`; op
 
 Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching `frontend/skill-docs/05-naming-conventions.md`.
 
+## Query params and deep links
+
+Global search results deep-link into list and detail screens with optional filter and highlight query parameters. Route entries whose screen reads `useSearchParams` are wrapped in a `<Suspense>` boundary so `next build` can prerender them:
+
+| URL parameter pattern                                     | Screen behavior                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/trucks?search=<term>&highlight=<truckId>`               | initializes and syncs the truck search filter; highlights and scrolls the matching truck row     |
+| `/bookings?shipmentReference=<ref>&highlight=<bookingId>` | initializes and syncs the shipment reference filter; highlights and scrolls the matching booking |
+| `/emergencies/[emergencyId]?highlight=<emergencyId>`      | highlights and scrolls the emergency header when the id matches the current emergency            |
+| `/rescue-plans/[rescuePlanId]?highlight=<rescuePlanId>`   | highlights and scrolls the rescue plan header when the id matches the current rescue plan        |
+
+- `src/app/trucks/page.tsx`, `src/app/bookings/page.tsx`, `src/app/emergencies/[emergencyId]/page.tsx` and `src/app/rescue-plans/[rescuePlanId]/page.tsx` wrap their page Layout in `<Suspense>` because their hooks read `useSearchParams` (`useTrucks`, `useBookings`, `useHighlightParam`).
+- The global search palette (`GlobalSearch`) is mounted once in `src/app/providers.tsx`, not in each layout, so layouts never fetch search data and every route shares Ctrl+K / Cmd+K access.
+- Audit log stays read-only append-only; it has no edit or delete deep links.
+
 ## Adding a route
 
 1. Create or reuse the page folder under `src/components/pages/operations/<Name>` (or `marketing/<Name>`).

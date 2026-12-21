@@ -20,6 +20,10 @@ export interface CreateBookingPayload {
   shipment: ShipmentInput
 }
 
+export interface UpdateBookingPayload {
+  shipment: ShipmentInput
+}
+
 export interface BookingQuery {
   status?: BookingStatus
   shipmentReference?: string

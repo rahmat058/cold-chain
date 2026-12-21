@@ -1,4 +1,4 @@
-import { http, type PaginationMeta } from '@/services/http'
+import { http, type DeleteResult, type PaginationMeta } from '@/services/http'
 import type {
   CreateEmergencyPayload,
   Emergency,
@@ -22,4 +22,8 @@ export function getEmergency(emergencyId: string): Promise<EmergencyDetail> {
 
 export function updateEmergency(emergencyId: string, payload: UpdateEmergencyPayload): Promise<EmergencyDetail> {
   return http.patch<EmergencyDetail>(`/emergencies/${emergencyId}`, payload)
+}
+
+export function deleteEmergency(emergencyId: string): Promise<DeleteResult> {
+  return http.delete<DeleteResult>(`/emergencies/${emergencyId}`)
 }

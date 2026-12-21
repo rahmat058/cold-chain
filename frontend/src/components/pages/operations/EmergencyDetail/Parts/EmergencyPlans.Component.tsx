@@ -1,11 +1,11 @@
-import { Badge, Icon, LinkButton, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
+import { Badge, Button, Icon, LinkButton, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/molecules'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { rescuePlanStatusMeta } from '@/utils/Status.Utils'
 import type { EmergencyPlansProps } from '../EmergencyDetail.Types'
 import { EmergencySectionHeading } from './EmergencySectionHeading.Component'
 
-export function EmergencyPlans({ plans }: EmergencyPlansProps) {
+export function EmergencyPlans({ plans, onDeletePlan }: EmergencyPlansProps) {
   return (
     <section
       className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card"
@@ -63,20 +63,36 @@ export function EmergencyPlans({ plans }: EmergencyPlansProps) {
                     </td>
                     <td className="px-3.5 py-3 text-slate-600">{formatDateTime(plan.createdAt)}</td>
                     <td className="px-3.5 py-3 text-right">
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <LinkButton
-                              href={`/rescue-plans/${plan.rescuePlanId}`}
-                              variant="secondary"
-                              size="icon-sm"
-                              aria-label={`View plan ${formatShortId(plan.rescuePlanId)}`}>
-                              <Icon name="clipboard" size={15} strokeWidth={2} />
-                            </LinkButton>
-                          }
-                        />
-                        <TooltipContent>View plan</TooltipContent>
-                      </Tooltip>
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <LinkButton
+                                href={`/rescue-plans/${plan.rescuePlanId}`}
+                                variant="secondary"
+                                size="icon-sm"
+                                aria-label={`View plan ${formatShortId(plan.rescuePlanId)}`}>
+                                <Icon name="clipboard" size={15} strokeWidth={2} />
+                              </LinkButton>
+                            }
+                          />
+                          <TooltipContent>View plan</TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Button
+                                variant="destructive-text"
+                                size="icon-sm"
+                                aria-label={`Delete plan ${formatShortId(plan.rescuePlanId)}`}
+                                onClick={() => onDeletePlan(plan)}
+                              />
+                            }>
+                            <Icon name="trash" size={15} strokeWidth={2} />
+                          </TooltipTrigger>
+                          <TooltipContent>Delete plan</TooltipContent>
+                        </Tooltip>
+                      </div>
                     </td>
                   </tr>
                 )

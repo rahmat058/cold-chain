@@ -174,4 +174,57 @@ describe('truck and dashboard integration', () => {
       availablePallets: 12,
     })
   })
+
+  it('deletes a truck with a full transactional cascade and keeps audit entries', async () => {
+    const affected = await createTestTruck({ truckNumber: 'TRUCK-DELETE-A', totalCapacity: 10 })
+    const cargo = await createBookedCargo({
+      truckId: affected.id,
+      reference: 'SHIP-TRUCK-DELETE',
+      palletCount: 4,
+    })
+    await createTestTruck({ truckNumber: 'TRUCK-DELETE-RESCUE', totalCapacity: 6 })
+    const unrelatedTruck = await createTestTruck({ truckNumber: 'TRUCK-KEEP', totalCapacity: 8 })
+    await createBookedCargo({ truckId: unrelatedTruck.id, reference: 'SHIP-KEEP', palletCount: 2 })
+
+    const emergency = await request(app).post('/api/emergencies').send({
+      truckId: affected.id,
+      type: 'COOLING_FAILURE',
+      severity: 'CRITICAL',
+      description: 'Compressor failed.',
+    })
+    expect(emergency.status).toBe(201)
+    const plan = await request(app)
+      .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
+      .send({})
+    expect(plan.status).toBe(201)
+    expect(await prisma.rescuePlan.count()).toBe(1)
+    expect(await prisma.rescueAllocation.count()).toBe(1)
+
+    const auditBefore = await prisma.auditLog.count()
+    const deleted = await request(app).delete(`/api/trucks/${affected.id}`)
+    expect(deleted.status).toBe(200)
+    expect(deleted.body.data).toEqual({ id: affected.id })
+
+    expect(await prisma.truck.findUnique({ where: { id: affected.id } })).toBeNull()
+    expect(await prisma.truckTemperatureZone.count({ where: { truckId: affected.id } })).toBe(0)
+    expect(await prisma.booking.findUnique({ where: { id: cargo.booking.id } })).toBeNull()
+    expect(await prisma.bookingAllocation.count({ where: { truckId: affected.id } })).toBe(0)
+    expect(await prisma.shipment.findUnique({ where: { id: cargo.shipment.id } })).toBeNull()
+    expect(await prisma.emergency.count({ where: { truckId: affected.id } })).toBe(0)
+    expect(await prisma.rescuePlan.count()).toBe(0)
+    expect(await prisma.rescueAllocation.count()).toBe(0)
+
+    expect(await prisma.truck.findUnique({ where: { id: unrelatedTruck.id } })).not.toBeNull()
+    expect(await prisma.shipment.findUnique({ where: { reference: 'SHIP-KEEP' } })).not.toBeNull()
+    expect(await prisma.bookingAllocation.count({ where: { truckId: unrelatedTruck.id } })).toBe(1)
+
+    expect(await prisma.auditLog.count()).toBeGreaterThanOrEqual(auditBefore)
+    expect(await prisma.auditLog.count({ where: { action: 'TRUCK_DELETED', entityId: affected.id } })).toBe(1)
+    expect(await prisma.auditLog.count({ where: { action: 'EMERGENCY_CREATED' } })).toBe(1)
+
+    const missing = await request(app).delete('/api/trucks/00000000-0000-4000-8000-000000000000')
+    expect(missing.status).toBe(404)
+    const invalid = await request(app).delete('/api/trucks/not-a-uuid')
+    expect(invalid.status).toBe(400)
+  })
 })

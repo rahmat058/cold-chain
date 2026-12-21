@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTable, type RowData } from '@tanstack/react-table'
 import {
   Button,
@@ -91,8 +91,12 @@ export function DataTable<TData extends RowData>({
   enableRowSelection = true,
   search,
   toolbar,
+  highlightRowId = null,
   minWidthClassName = 'min-w-[720px]',
 }: DataTableProps<TData>) {
+  const rowRefs = useRef<Map<string, HTMLTableRowElement>>(new Map())
+  const scrolledHighlightRef = useRef<string | null>(null)
+
   const tableColumns = useMemo(
     () => (enableRowSelection ? [createSelectionColumn<TData>(), ...columns] : columns),
     [columns, enableRowSelection],
@@ -106,6 +110,24 @@ export function DataTable<TData extends RowData>({
     enableRowSelection,
     enableMultiRowSelection: true,
   })
+
+  useEffect(() => {
+    if (!highlightRowId) {
+      scrolledHighlightRef.current = null
+      return
+    }
+    if (isLoading || scrolledHighlightRef.current === highlightRowId) return
+
+    const rowElement = rowRefs.current.get(highlightRowId)
+    if (!rowElement) return
+
+    scrolledHighlightRef.current = highlightRowId
+    const prefersReducedMotion =
+      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        : false
+    rowElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' })
+  }, [highlightRowId, data, isLoading])
 
   const rows = table.getRowModel().rows
   const headerGroups = table.getHeaderGroups()
@@ -251,24 +273,38 @@ export function DataTable<TData extends RowData>({
                       })}
                     </TableRow>
                   ))
-                : rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() ? 'selected' : undefined}
-                      className="border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70">
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell
-                          key={cell.id}
-                          className={cn(
-                            'px-4 py-3.5',
-                            alignClass(cell.column.columnDef.meta?.align),
-                            cell.column.columnDef.meta?.cellClassName,
-                          )}>
-                          <table.FlexRender cell={cell} />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
+                : rows.map((row) => {
+                    const isHighlighted = highlightRowId !== null && highlightRowId === row.id
+                    return (
+                      <TableRow
+                        key={row.id}
+                        ref={(node) => {
+                          if (node) {
+                            rowRefs.current.set(row.id, node)
+                          } else {
+                            rowRefs.current.delete(row.id)
+                          }
+                        }}
+                        data-state={row.getIsSelected() ? 'selected' : undefined}
+                        data-highlighted={isHighlighted ? 'true' : undefined}
+                        className={cn(
+                          'border-border transition-colors hover:bg-surface-subtle/70 data-[state=selected]:bg-brand-50/70 motion-reduce:transition-none',
+                          isHighlighted && 'bg-brand-50/80 ring-1 ring-brand-200 ring-inset hover:bg-brand-50/80',
+                        )}>
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell
+                            key={cell.id}
+                            className={cn(
+                              'px-4 py-3.5',
+                              alignClass(cell.column.columnDef.meta?.align),
+                              cell.column.columnDef.meta?.cellClassName,
+                            )}>
+                            <table.FlexRender cell={cell} />
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    )
+                  })}
             </TableBody>
           </Table>
         </div>

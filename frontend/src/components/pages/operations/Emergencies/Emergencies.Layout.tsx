@@ -13,7 +13,7 @@ import {
 } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
-import { MainLayout, Modal } from '@/components/templates'
+import { ConfirmDialog, MainLayout, Modal } from '@/components/templates'
 import { useEmergencies, EMERGENCIES_PAGE_LIMIT } from '@/hooks/useEmergencies'
 import type { Emergency, EmergencyStatus, EmergencyType, Severity } from '@/services/emergencies'
 import { formatDateTime } from '@/utils/Format.Utils'
@@ -153,6 +153,12 @@ export function Emergencies() {
     openEdit,
     closeForm,
     submitEmergency,
+    deleteTarget,
+    requestDelete,
+    dismissDelete,
+    confirmDelete,
+    isDeleting,
+    deleteError,
   } = useEmergencies()
 
   const columns: DataTableColumn<Emergency>[] = [
@@ -192,6 +198,20 @@ export function Emergencies() {
               <Icon name="pencil" size={15} strokeWidth={2} />
             </TooltipTrigger>
             <TooltipContent>Edit emergency</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="destructive-text"
+                  size="icon-sm"
+                  aria-label={`Delete emergency for ${row.original.truckNumber}`}
+                  onClick={() => requestDelete(row.original)}
+                />
+              }>
+              <Icon name="trash" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Delete emergency</TooltipContent>
           </Tooltip>
         </div>
       ),
@@ -306,6 +326,21 @@ export function Emergencies() {
             />
           )}
         </section>
+
+        <ConfirmDialog
+          open={deleteTarget !== null}
+          title={deleteTarget ? `Delete emergency for ${deleteTarget.truckNumber}?` : 'Delete emergency?'}
+          description={
+            deleteTarget
+              ? `Deleting the emergency report for ${deleteTarget.truckNumber} removes its rescue plans, proposed rescue allocations and linked planning records. Audit history is kept. This action cannot be undone.`
+              : ''
+          }
+          confirmLabel="Delete emergency"
+          pending={isDeleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onClose={dismissDelete}
+        />
       </div>
     </MainLayout>
   )

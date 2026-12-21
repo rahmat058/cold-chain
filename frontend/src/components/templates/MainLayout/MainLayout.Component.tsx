@@ -1,8 +1,10 @@
 'use client'
 
+import { useSyncExternalStore } from 'react'
 import Link from 'next/link'
-import { Button, Icon, Label, type IconName } from '@/components/atoms'
+import { Button, Icon, type IconName } from '@/components/atoms'
 import { useAlertCount } from '@/hooks/useAlertCount'
+import { useCommandPalette } from '@/hooks/useCommandPalette'
 import { useSidebarLayout } from '@/hooks/useSidebarLayout'
 import { cn } from '@/utils/ClassNames.Utils'
 import type { MainLayoutProps, OperationsSection } from './MainLayout.Types'
@@ -16,8 +18,18 @@ const navItems: Array<{ key: OperationsSection; label: string; href: string; ico
   { key: 'audit', label: 'Audit log', href: '/audit-logs', icon: 'reports' },
 ]
 
+function getSearchShortcutLabel(): string {
+  if (typeof navigator === 'undefined') return 'Ctrl K'
+  const platform = navigator.platform || navigator.userAgent || ''
+  return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘K' : 'Ctrl K'
+}
+
+const subscribeToPlatform = () => () => undefined
+
 export function MainLayout({ active, children }: MainLayoutProps) {
   const alertCount = useAlertCount()
+  const { openPalette } = useCommandPalette()
+  const shortcutLabel = useSyncExternalStore(subscribeToPlatform, getSearchShortcutLabel, () => 'Ctrl K')
   const { isMobileSidebarOpen, isSidebarCollapsed, openMobileSidebar, closeMobileSidebar, toggleSidebarCollapsed } =
     useSidebarLayout()
 
@@ -35,26 +47,27 @@ export function MainLayout({ active, children }: MainLayoutProps) {
       <aside
         id="sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-40 flex h-screen w-[250px] shrink-0 flex-col bg-navy-900 text-white transition-all duration-300 ease-in-out lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex h-screen w-[250px] shrink-0 flex-col border-r border-border bg-surface text-text-primary transition-all duration-300 ease-in-out lg:static lg:translate-x-0',
           isSidebarCollapsed && 'lg:w-[76px]',
           isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full',
         )}>
         <div
           className={cn(
-            'flex h-16 shrink-0 items-center justify-between border-b border-white/5 px-6',
+            'flex h-16 shrink-0 items-center justify-between border-b border-border px-6',
             isSidebarCollapsed && 'lg:justify-center lg:px-0',
           )}>
           <Link href="/" className="flex items-center gap-2.5 focus:outline-none" aria-label="ColdChain Pro home">
-            <Icon name="snowflake" size={30} strokeWidth={2.2} className="text-white" />
-            <span className={cn('text-lg font-bold tracking-tight text-white', isSidebarCollapsed && 'lg:sr-only')}>
+            <Icon name="snowflake" size={30} strokeWidth={2.2} className="text-brand-600" />
+            <span
+              className={cn('text-lg font-bold tracking-tight text-text-heading', isSidebarCollapsed && 'lg:sr-only')}>
               ColdChain
             </span>
           </Link>
           <Button
             type="button"
-            variant="destructive"
+            variant="ghost"
             size="sm"
-            className="h-8 w-8 shrink-0 p-0 lg:hidden"
+            className="h-8 w-8 shrink-0 p-0 text-slate-600 lg:hidden"
             aria-label="Close sidebar"
             onClick={closeMobileSidebar}>
             <Icon name="x" size={18} strokeWidth={2} />
@@ -78,14 +91,19 @@ export function MainLayout({ active, children }: MainLayoutProps) {
                 className={cn(
                   'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500',
                   isActive
-                    ? 'bg-gradient-to-r from-brand-500 to-brand-450 text-white shadow-nav-active'
-                    : 'text-slate-400 transition-colors hover:bg-white/5 hover:text-white',
+                    ? 'bg-brand-50 text-brand-700 shadow-soft ring-1 ring-brand-100'
+                    : 'text-slate-600 transition-colors hover:bg-slate-50 hover:text-text-primary',
                   isSidebarCollapsed && 'lg:justify-center lg:px-2.5',
                 )}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={closeMobileSidebar}>
                 <span className={cn('flex items-center gap-3', isSidebarCollapsed && 'lg:gap-0')}>
-                  <Icon name={item.icon} size={20} strokeWidth={isActive ? 1.9 : 1.8} />
+                  <Icon
+                    name={item.icon}
+                    size={20}
+                    strokeWidth={isActive ? 1.9 : 1.8}
+                    className={isActive ? 'text-brand-600' : undefined}
+                  />
                   <span className={cn(isSidebarCollapsed && 'lg:sr-only')}>{item.label}</span>
                 </span>
                 {showBadge ? (
@@ -105,16 +123,16 @@ export function MainLayout({ active, children }: MainLayoutProps) {
         <div className={cn('shrink-0 p-4', isSidebarCollapsed && 'lg:px-3')}>
           <div
             className={cn(
-              'rounded-xl border border-white/5 bg-navy-800 p-3.5',
-              isSidebarCollapsed && 'lg:flex lg:justify-center lg:border-0 lg:bg-transparent lg:p-0',
+              'rounded-xl border border-border bg-surface p-3.5 shadow-soft',
+              isSidebarCollapsed && 'lg:flex lg:justify-center lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none',
             )}>
             <div className="flex items-center gap-2.5">
               <span className="dot-online h-2.5 w-2.5 shrink-0 rounded-full bg-accent-online" aria-hidden="true" />
-              <span className={cn('text-xs font-semibold text-accent-online', isSidebarCollapsed && 'lg:sr-only')}>
+              <span className={cn('text-xs font-semibold text-slate-700', isSidebarCollapsed && 'lg:sr-only')}>
                 System Online
               </span>
             </div>
-            <p className={cn('mt-1.5 text-xs text-slate-400', isSidebarCollapsed && 'lg:hidden')}>
+            <p className={cn('mt-1.5 text-xs text-slate-500', isSidebarCollapsed && 'lg:hidden')}>
               All services are running.
             </p>
           </div>
@@ -145,22 +163,19 @@ export function MainLayout({ active, children }: MainLayoutProps) {
               <Icon name={isSidebarCollapsed ? 'panel-left-open' : 'panel-left-close'} size={20} strokeWidth={2} />
             </button>
 
-            <div className="relative w-full max-w-80">
-              <Label htmlFor="console-search" className="sr-only">
-                Search shipments, trucks, or locations
-              </Label>
-              <Icon
-                name="search"
-                size={16}
-                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                id="console-search"
-                type="search"
-                placeholder="Search shipments, trucks, or locations..."
-                className="w-full rounded-lg border border-slate-200 bg-surface-subtle py-2 pr-4 pl-9 text-sm text-slate-700 transition-all placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 focus:outline-none"
-              />
-            </div>
+            <button
+              type="button"
+              className="flex w-full max-w-80 items-center gap-2 rounded-lg border border-slate-200 bg-surface-subtle px-3 py-2 text-left text-sm text-slate-500 transition-colors hover:border-brand-200 hover:bg-white focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+              aria-label="Search shipments, trucks, or locations"
+              aria-keyshortcuts="Control+K Meta+K"
+              aria-haspopup="dialog"
+              onClick={openPalette}>
+              <Icon name="search" size={16} strokeWidth={2} className="text-slate-400" />
+              <span className="min-w-0 flex-1 truncate">Search shipments, trucks, or locations...</span>
+              <kbd className="hidden shrink-0 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-2xs font-medium text-slate-500 sm:inline">
+                {shortcutLabel}
+              </kbd>
+            </button>
           </div>
 
           <div className="flex shrink-0 items-center gap-4">

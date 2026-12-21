@@ -44,6 +44,7 @@ export type IconName =
   | 'shield-plus'
   | 'snowflake'
   | 'thermometer'
+  | 'trash'
   | 'truck'
   | 'x'
   | 'zap'

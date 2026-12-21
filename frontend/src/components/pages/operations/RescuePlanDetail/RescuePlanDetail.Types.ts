@@ -13,6 +13,7 @@ export interface RescuePlanDetailProps {
 
 export interface RescuePlanHeaderProps {
   plan: RescuePlanDetail
+  highlighted?: boolean
 }
 
 export interface RescueDecisionPanelProps {

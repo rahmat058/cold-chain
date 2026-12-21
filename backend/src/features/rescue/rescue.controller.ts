@@ -42,3 +42,9 @@ export const reject = asyncHandler(async (req, res) => {
   const result = await service.rejectPlan(rescuePlanId, input)
   sendSuccess(res, result)
 })
+
+export const remove = asyncHandler(async (req, res) => {
+  const { rescuePlanId } = rescuePlanParamSchema.parse(req.params)
+  const result = await service.deletePlan(rescuePlanId)
+  sendSuccess(res, result)
+})

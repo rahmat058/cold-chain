@@ -1,10 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { getEmergency, type EmergencyDetail as EmergencyDetailData } from '@/services/emergencies'
-import { generatePlan } from '@/services/rescue'
+import { deletePlan, generatePlan } from '@/services/rescue'
 import { EmergencyDetail } from './EmergencyDetail.Layout'
+
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => searchParamsMock.current,
+}))
 
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
@@ -13,11 +19,12 @@ vi.mock('@/services/emergencies', async (importOriginal) => {
 
 vi.mock('@/services/rescue', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/rescue')>()
-  return { ...actual, generatePlan: vi.fn() }
+  return { ...actual, generatePlan: vi.fn(), deletePlan: vi.fn() }
 })
 
 const mockedGetEmergency = vi.mocked(getEmergency)
 const mockedGeneratePlan = vi.mocked(generatePlan)
+const mockedDeletePlan = vi.mocked(deletePlan)
 
 const sampleDetail: EmergencyDetailData = {
   id: 'emergency-1',
@@ -54,7 +61,9 @@ const sampleDetail: EmergencyDetailData = {
 describe('Emergency detail page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.current = new URLSearchParams()
     mockedGetEmergency.mockResolvedValue(sampleDetail)
+    mockedDeletePlan.mockResolvedValue({ id: 'plan-1' })
     mockedGeneratePlan.mockResolvedValue({
       rescuePlanId: 'plan-2',
       version: 1,
@@ -102,5 +111,54 @@ describe('Emergency detail page', () => {
         'Rescue plans cannot be generated after the emergency has been dispatched, completed, cancelled or failed.',
       ),
     ).toBeInTheDocument()
+  })
+
+  it('highlights and scrolls the header when the highlight query matches the emergency id', async () => {
+    searchParamsMock.current = new URLSearchParams('highlight=emergency-1')
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView')
+    renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
+    const heading = await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })
+    const header = heading.closest('header')
+    expect(header).toHaveAttribute('data-highlighted', 'true')
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+    scrollSpy.mockRestore()
+  })
+
+  it('does not highlight the header for a different emergency id', async () => {
+    searchParamsMock.current = new URLSearchParams('highlight=emergency-other')
+    renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
+    const heading = await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })
+    expect(heading.closest('header')).not.toHaveAttribute('data-highlighted', 'true')
+  })
+
+  it('deletes a rescue plan from the plans table after confirmation', async () => {
+    renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
+    await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete plan plan-1' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete rescue plan plan-1 for TRUCK-001?' })
+    expect(within(dialog).getByText(/Audit history is kept/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete rescue plan' }))
+
+    await waitFor(() => expect(mockedDeletePlan).toHaveBeenCalledWith('plan-1'))
+    expect(await screen.findByText('Rescue plan deleted')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Delete rescue plan plan-1 for TRUCK-001?' }),
+      ).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps the delete plan confirmation open with a plain-language error on failure', async () => {
+    mockedDeletePlan.mockRejectedValueOnce(new Error('Rescue plan was already dispatched.'))
+    renderWithProviders(<EmergencyDetail emergencyId="emergency-1" />)
+    await screen.findByRole('heading', { name: 'Emergency TRUCK-001' })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete plan plan-1' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete rescue plan plan-1 for TRUCK-001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete rescue plan' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Rescue plan was already dispatched.')
+    expect(screen.getByRole('dialog', { name: 'Delete rescue plan plan-1 for TRUCK-001?' })).toBeInTheDocument()
   })
 })

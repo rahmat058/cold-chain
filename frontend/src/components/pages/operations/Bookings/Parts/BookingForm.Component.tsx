@@ -4,7 +4,12 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
 import { DateTimePicker, FormField, LocationPicker } from '@/components/molecules'
-import { bookingFormSchema, generateIdempotencyKey, toBookingPayload } from '../Bookings.Services'
+import {
+  bookingEditFormSchema,
+  bookingFormSchema,
+  generateIdempotencyKey,
+  toBookingPayload,
+} from '../Bookings.Services'
 import type { BookingFormProps, BookingFormValues } from '../Bookings.Types'
 
 const urgencyOptions = [
@@ -14,7 +19,8 @@ const urgencyOptions = [
   { value: 'CRITICAL', label: 'Critical' },
 ]
 
-export function BookingForm({ initialValues, pending, serverError, onCancel, onSubmit }: BookingFormProps) {
+export function BookingForm({ mode, initialValues, pending, serverError, onCancel, onSubmit }: BookingFormProps) {
+  const isEdit = mode === 'edit'
   const {
     register,
     control,
@@ -22,7 +28,7 @@ export function BookingForm({ initialValues, pending, serverError, onCancel, onS
     setValue,
     formState: { errors },
   } = useForm<BookingFormValues>({
-    resolver: zodResolver(bookingFormSchema),
+    resolver: zodResolver(isEdit ? bookingEditFormSchema : bookingFormSchema),
     defaultValues: initialValues,
     mode: 'onSubmit',
   })
@@ -157,42 +163,44 @@ export function BookingForm({ initialValues, pending, serverError, onCancel, onS
           />
         </FormField>
 
-        <FormField
-          label="Idempotency key"
-          htmlFor="booking-idempotency-key"
-          error={errors.idempotencyKey?.message}
-          hint="Reuse the same key to safely retry an identical request."
-          className="md:col-span-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Controller
-              control={control}
-              name="idempotencyKey"
-              render={({ field }) => (
-                <Input
-                  id="booking-idempotency-key"
-                  value={field.value}
-                  onChange={field.onChange}
-                  readOnly
-                  className="min-w-0 flex-1 font-mono text-xs"
-                />
-              )}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setValue('idempotencyKey', generateIdempotencyKey(), { shouldValidate: true })}
-              disabled={pending}>
-              <Icon name="rotate-ccw" size={14} strokeWidth={2} />
-              New key
-            </Button>
-          </div>
-        </FormField>
+        {!isEdit ? (
+          <FormField
+            label="Idempotency key"
+            htmlFor="booking-idempotency-key"
+            error={errors.idempotencyKey?.message}
+            hint="Reuse the same key to safely retry an identical request."
+            className="md:col-span-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Controller
+                control={control}
+                name="idempotencyKey"
+                render={({ field }) => (
+                  <Input
+                    id="booking-idempotency-key"
+                    value={field.value}
+                    onChange={field.onChange}
+                    readOnly
+                    className="min-w-0 flex-1 font-mono text-xs"
+                  />
+                )}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setValue('idempotencyKey', generateIdempotencyKey(), { shouldValidate: true })}
+                disabled={pending}>
+                <Icon name="rotate-ccw" size={14} strokeWidth={2} />
+                New key
+              </Button>
+            </div>
+          </FormField>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
         <Button type="submit" disabled={pending}>
-          {pending ? 'Booking…' : 'Confirm Booking'}
+          {pending ? (isEdit ? 'Saving…' : 'Booking…') : isEdit ? 'Save Changes' : 'Confirm Booking'}
         </Button>
         <Button type="button" variant="destructive" onClick={onCancel} disabled={pending}>
           Cancel

@@ -23,3 +23,7 @@ export interface PaginatedResult<T, M = PaginationMeta> {
   data: T
   meta: M
 }
+
+export interface DeleteResult {
+  id: string
+}

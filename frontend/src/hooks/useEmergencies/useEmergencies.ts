@@ -4,6 +4,7 @@ import { useFormModal } from '@/hooks/useFormModal'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createEmergency,
+  deleteEmergency,
   listEmergencies,
   updateEmergency,
   type CreateEmergencyPayload,
@@ -47,6 +48,8 @@ export function useEmergencies() {
   const [page, setPage] = useState(1)
   const [formMode, setFormMode] = useState<EmergencyFormMode | null>(null)
   const [editingEmergency, setEditingEmergency] = useState<Emergency | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Emergency | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const query = {
     status: statusFilter === '' ? undefined : statusFilter,
@@ -101,6 +104,29 @@ export function useEmergencies() {
     },
   })
 
+  const invalidateEmergencyDeletionQueries = () => {
+    void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
+    void queryClient.invalidateQueries({ queryKey: ['emergency'] })
+    void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    void queryClient.invalidateQueries({ queryKey: ['alerts'] })
+    void queryClient.invalidateQueries({ queryKey: ['audit-logs'] })
+  }
+
+  const deleteMutation = useMutation({
+    mutationFn: (emergency: Emergency) => deleteEmergency(emergency.id),
+    onSuccess: (_result, emergency) => {
+      setDeleteTarget(null)
+      setDeleteError(null)
+      notifySuccess('Emergency deleted', `Emergency for ${emergency.truckNumber} was deleted.`)
+      invalidateEmergencyDeletionQueries()
+    },
+    onError: (mutationFailure) => {
+      setDeleteError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to delete emergency.')
+      invalidateEmergencyDeletionQueries()
+    },
+  })
+
   const updateStatusFilter = (value: EmergencyStatus | '') => {
     setStatusFilter(value)
     setPage(1)
@@ -145,6 +171,22 @@ export function useEmergencies() {
     mutation.mutate({ mode: 'create', payload })
   }
 
+  const requestDelete = (emergency: Emergency) => {
+    setDeleteError(null)
+    setDeleteTarget(emergency)
+  }
+
+  const dismissDelete = () => {
+    if (deleteMutation.isPending) return
+    setDeleteTarget(null)
+    setDeleteError(null)
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    deleteMutation.mutate(deleteTarget)
+  }
+
   return {
     statusFilter,
     severityFilter,
@@ -175,5 +217,11 @@ export function useEmergencies() {
     openEdit,
     closeForm,
     submitEmergency,
+    deleteTarget,
+    requestDelete,
+    dismissDelete,
+    confirmDelete,
+    isDeleting: deleteMutation.isPending,
+    deleteError,
   }
 }

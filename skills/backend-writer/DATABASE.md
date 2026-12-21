@@ -41,6 +41,18 @@
 - `RescueAllocation.sourceAllocationId` optionally identifies the exact source `BookingAllocation` quantity being transferred.
 - `IdempotencyRecord.key` is unique; stores request hash, status, response.
 - `AuditLog` references entities polymorphically (`entityType`, `entityId`); do not pretend the polymorphic ID is a relational foreign key.
+- Deletes use explicit transactional cascades in service code: dependent rows are removed in FK-safe order under locks. `AuditLog` rows are append-only and are never deleted by cascade operations.
+
+### Delete cascade policy
+
+| Delete target | Cascaded rows (one transaction)                                                                                                                                                                                                                                                        | Preserved                   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| Truck         | TruckTemperatureZones; all BookingAllocations on the truck; bookings with those allocations and their shipments when orphaned; rescue allocations/plans referencing the truck, removed source allocations or orphaned shipments; emergencies on the truck with their plans/allocations | AuditLog, IdempotencyRecord |
+| Booking       | BookingAllocations; rescue plans/allocations for its shipment or source allocations; Shipment when no other booking references it                                                                                                                                                      | AuditLog, IdempotencyRecord |
+| Emergency     | RescuePlans and their RescueAllocations                                                                                                                                                                                                                                                | AuditLog                    |
+| RescuePlan    | RescueAllocations                                                                                                                                                                                                                                                                      | AuditLog                    |
+
+Delete services lock the affected emergency/booking/truck rows in a stable sorted order, write a `*_DELETED` audit event with removed counts, and never expose raw DB errors.
 
 ## 4. ER Diagram
 
@@ -392,7 +404,8 @@ Bootstrap:
 - List/detail include capacity breakdown derived from active allocations + active rescue reservations; support status/search and bounded pagination.
 - Create validates unique `truckNumber`, positive `totalCapacity`, valid zones; writes audit event.
 - Update/status change validates capacity cannot fall below allocated capacity; preserves allocation records; writes audit event.
-- `GET /api/trucks` (and pagination), `GET /api/trucks/:truckId`, `POST /api/trucks`, `PATCH /api/trucks/:truckId`.
+- `GET /api/trucks` (and pagination), `GET /api/trucks/:truckId`, `POST /api/trucks`, `PATCH /api/trucks/:truckId`, `DELETE /api/trucks/:truckId`.
+- Delete runs the full transactional cascade (zones, allocations, affected bookings/shipments, emergencies, rescue plans/allocations), preserves audit logs and records `TRUCK_DELETED`.
 
 ### Bookings (`bookings/`)
 
@@ -408,6 +421,8 @@ Bootstrap:
 8. If insufficient: raise `409 INSUFFICIENT_CAPACITY`; transaction rolls back with no booking/allocation rows. `SHIPMENT_ALREADY_BOOKED` for duplicate active shipment (409); `NO_TEMPERATURE_COMPATIBLE_TRUCK` (422) when no compatible truck.
 9. Create Shipment/Booking/BookingAllocation rows; update shipment status; persist idempotency record response and audit event in the same transaction; commit.
 10. List/get/cancel: cancel releases active allocations in one transaction, is idempotent/clear already-cancelled response, writes audit event.
+11. Edit (`PATCH /api/bookings/:bookingId`): only active bookings (CONFIRMED/DISRUPTED) are editable; lock booking and trucks in sorted order, remove existing allocations in the transaction, recompute capacity and deterministically reallocate, update shipment fields, insert fresh active allocations, audit `BOOKING_UPDATED`; insufficient capacity rolls back and restores original allocations. `BOOKING_NOT_EDITABLE` (409) for inactive bookings.
+12. Delete (`DELETE /api/bookings/:bookingId`): remove related rescue plans/allocations, booking allocations, booking, and orphaned shipment in one transaction; audit `BOOKING_DELETED`; audit logs preserved.
 
 ### Idempotency
 
@@ -420,6 +435,8 @@ Bootstrap:
 
 - `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, persist that snapshot in `Emergency.affectedShipments`, write audit events; return the emergency and affected shipments. List/detail read the stored snapshot so later booking cancellations or rescue plans do not rewrite historical affected cargo.
 - `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, stored affected cargo snapshot and associated rescue plans.
+- `DELETE /api/emergencies/:emergencyId` removes the emergency's rescue plans/allocations and emergency in one locked transaction; audit `EMERGENCY_DELETED`.
+- Global search (`GET /api/search?q=`) searches trucks, bookings/shipments, emergencies, rescue plans and locations case-insensitively with capped, deterministic groups.
 - Frozen/out-of-service truck never eligible as rescue candidate.
 
 ### Rescue planner and decisions (`rescue/`)
@@ -429,14 +446,14 @@ Bootstrap:
 - Stage B scoring only eligible candidates; normalize factors 0–100; deterministic tie-breaks; missing location/ETA -> documented neutral policy + limitation in response explanation.
 - Output includes proposed pallet quantities, eligibility/reject reasons, score + breakdown, planner version, creation timestamp, completeness flag; incomplete plan cannot be approved as complete. Same input -> same ordering/scores.
 - `POST /api/emergencies/:emergencyId/plan` creates `RescuePlan` (`PENDING_APPROVAL`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch. Generation is only allowed for emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; any other status returns `409 RESCUE_PLAN_ALREADY_PROCESSED` before a plan is created.
-- `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId`.
+- `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId`, `DELETE /api/rescue-plans/:rescuePlanId` (cascades allocations and audits `RESCUE_PLAN_DELETED`).
 - Approval transaction: start tx; conditional transition where `status = PENDING_APPROVAL` and `version = expectedVersion` (affected rowcount exactly one else 409 `RESCUE_PLAN_ALREADY_PROCESSED`); lock candidate trucks in sorted ID order; revalidate status/temperature/capacity (`RESCUE_CAPACITY_CHANGED` if changed); atomically create destination rescue reservations and release/transfer corresponding source booking allocation quantity without double counting; update plan/emergency state consistently (`APPROVED` -> `DISPATCHED` per chosen state machine); write audit events; commit. Approval retry must not duplicate dispatch. Two concurrent approvals -> one success, one conflict.
 - Reject: only pending plan; conditional transition with version; record dispatcher label, reason, timestamp, audit event; rejected plan cannot later be approved.
 
 ### Audit (`audit/`)
 
 - `GET /api/audit-logs` filters `entityType`, `entityId`, `action`, `from`, `to`, page/limit.
-- Append-only writes for truck changes, booking create/cancel, allocation changes, emergency changes, rescue plan generate/approve/reject/dispatch, idempotency conflicts. Metadata structured, no secrets/personal data.
+- Append-only writes for truck changes/deletes, booking create/edit/cancel/delete, allocation changes, emergency changes/deletes, rescue plan generate/approve/reject/delete/dispatch and idempotency conflicts. Metadata structured, no secrets/personal data. Audit entries are never deleted by any cascade operation.
 - Actor label from `system` or dispatcher input.
 
 ### Dashboard (`dashboard/`)

@@ -34,3 +34,9 @@ export const update = asyncHandler(async (req, res) => {
   const result = await service.updateEmergency(emergencyId, input)
   sendSuccess(res, result)
 })
+
+export const remove = asyncHandler(async (req, res) => {
+  const { emergencyId } = emergencyIdParamSchema.parse(req.params)
+  const result = await service.deleteEmergency(emergencyId)
+  sendSuccess(res, result)
+})

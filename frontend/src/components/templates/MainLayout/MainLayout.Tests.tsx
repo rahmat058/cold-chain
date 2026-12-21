@@ -2,11 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useAlertStore } from '@/store/alerts'
+import { useCommandPaletteStore } from '@/store/commandPalette'
 import { MainLayout } from './MainLayout.Component'
 
 describe('MainLayout', () => {
   afterEach(() => {
     useAlertStore.setState({ alertCount: 0 })
+    useCommandPaletteStore.setState({ isOpen: false })
   })
   it('renders children inside the main slot', () => {
     render(
@@ -26,6 +28,7 @@ describe('MainLayout', () => {
     const dashboardLink = screen.getByRole('link', { name: 'Dashboard' })
     expect(dashboardLink).toHaveAttribute('aria-current', 'page')
     expect(dashboardLink).toHaveAttribute('href', '/dashboard')
+    expect(dashboardLink).toHaveClass('bg-brand-50', 'text-brand-700')
     expect(screen.getByRole('link', { name: 'Trucks' })).toHaveAttribute('href', '/trucks')
     expect(screen.getByRole('link', { name: 'Bookings' })).toHaveAttribute('href', '/bookings')
     expect(screen.getByRole('link', { name: /Emergencies/ })).toHaveAttribute('href', '/emergencies')
@@ -41,7 +44,21 @@ describe('MainLayout', () => {
     )
     expect(screen.getByRole('link', { name: 'ColdChain Pro home' })).toHaveAttribute('href', '/')
     expect(screen.getByText('System Online')).toBeInTheDocument()
-    expect(screen.getByRole('searchbox', { name: /Search shipments/ })).toBeInTheDocument()
+    const searchTrigger = screen.getByRole('button', { name: 'Search shipments, trucks, or locations' })
+    expect(searchTrigger).toBeInTheDocument()
+    expect(searchTrigger).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K')
+    expect(screen.getByText('Ctrl K')).toBeInTheDocument()
+  })
+
+  it('opens the command palette from the search trigger', async () => {
+    render(
+      <MainLayout active="overview">
+        <p>Console content</p>
+      </MainLayout>,
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Search shipments, trucks, or locations' }))
+    expect(useCommandPaletteStore.getState().isOpen).toBe(true)
   })
 
   it('toggles the sidebar collapsed state from the header button', async () => {

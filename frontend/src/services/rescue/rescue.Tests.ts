@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, http } from '@/services/http'
-import { approvePlan, generatePlan, getPlan, listPlans, rejectPlan } from './rescue.service'
+import { approvePlan, deletePlan, generatePlan, getPlan, listPlans, rejectPlan } from './rescue.service'
 import type { ApprovePlanResult, RescuePlanDetail, RescuePlanGeneration } from './rescue.types'
 
 vi.mock('@/services/http', async (importOriginal) => {
@@ -12,6 +12,7 @@ vi.mock('@/services/http', async (importOriginal) => {
       getWithMeta: vi.fn(),
       post: vi.fn(),
       patch: vi.fn(),
+      delete: vi.fn(),
     },
   }
 })
@@ -131,6 +132,12 @@ describe('rescue.service', () => {
       dispatcher: 'dispatcher-2',
       reason: 'Alternative transport arranged.',
     })
+  })
+
+  it('deletes a rescue plan through the documented endpoint', async () => {
+    vi.mocked(http.delete).mockResolvedValue({ id: 'plan-1' })
+    await expect(deletePlan('plan-1')).resolves.toEqual({ id: 'plan-1' })
+    expect(http.delete).toHaveBeenCalledWith('/rescue-plans/plan-1')
   })
 
   it('propagates a typed approval conflict', async () => {

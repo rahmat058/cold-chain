@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, http } from '@/services/http'
-import { createEmergency, getEmergency, listEmergencies, updateEmergency } from './emergencies.service'
+import { createEmergency, deleteEmergency, getEmergency, listEmergencies, updateEmergency } from './emergencies.service'
 import type { CreateEmergencyPayload, Emergency, EmergencyDetail } from './emergencies.types'
 
 vi.mock('@/services/http', async (importOriginal) => {
@@ -12,6 +12,7 @@ vi.mock('@/services/http', async (importOriginal) => {
       getWithMeta: vi.fn(),
       post: vi.fn(),
       patch: vi.fn(),
+      delete: vi.fn(),
     },
   }
 })
@@ -99,6 +100,12 @@ describe('emergencies.service', () => {
       description: 'Updated notes',
       observedTemp: -4.5,
     })
+  })
+
+  it('deletes an emergency through the documented endpoint', async () => {
+    vi.mocked(http.delete).mockResolvedValue({ id: 'emergency-1' })
+    await expect(deleteEmergency('emergency-1')).resolves.toEqual({ id: 'emergency-1' })
+    expect(http.delete).toHaveBeenCalledWith('/emergencies/emergency-1')
   })
 
   it('propagates a typed error from the http layer', async () => {

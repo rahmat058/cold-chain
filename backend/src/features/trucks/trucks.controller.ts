@@ -28,3 +28,9 @@ export const update = asyncHandler(async (req, res) => {
   const result = await service.updateTruck(truckId, input)
   sendSuccess(res, result)
 })
+
+export const remove = asyncHandler(async (req, res) => {
+  const { truckId } = truckIdParamSchema.parse(req.params)
+  const result = await service.deleteTruck(truckId)
+  sendSuccess(res, result)
+})

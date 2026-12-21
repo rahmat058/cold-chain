@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { useHighlightParam } from '@/hooks/useHighlightParam'
 import { getEmergency } from '@/services/emergencies'
 import { generatePlan } from '@/services/rescue'
 
 export function useEmergencyDetail(emergencyId: string) {
   const queryClient = useQueryClient()
+  const highlightId = useHighlightParam()
+  const isHighlighted = highlightId !== null && highlightId === emergencyId
   const [generatedPlanId, setGeneratedPlanId] = useState<string | null>(null)
   const [generateError, setGenerateError] = useState<string | null>(null)
 
@@ -47,5 +50,6 @@ export function useEmergencyDetail(emergencyId: string) {
     generateError,
     isGenerating: generateMutation.isPending,
     generateRescuePlan,
+    isHighlighted,
   }
 }

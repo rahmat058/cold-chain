@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Badge, Icon, LinkButton, type IconName } from '@/components/atoms'
 import type { EmergencyStatus } from '@/services/emergencies'
 import type { StatusTone } from '@/utils/Status.Utils'
@@ -51,7 +52,8 @@ const TONE_TILE_STYLES: Record<StatusTone, { card: string; tile: string; label: 
   },
 }
 
-export function EmergencyDetailHeader({ emergency }: EmergencyDetailHeaderProps) {
+export function EmergencyDetailHeader({ emergency, highlighted = false }: EmergencyDetailHeaderProps) {
+  const headerRef = useRef<HTMLElement>(null)
   const status = emergencyStatusMeta[emergency.status]
   const severity = emergencySeverityMeta[emergency.severity]
   const severityStyles = TONE_TILE_STYLES[severity.tone]
@@ -59,8 +61,23 @@ export function EmergencyDetailHeader({ emergency }: EmergencyDetailHeaderProps)
   const latestPlan = emergency.rescuePlans[0]
   const latestPlanStatus = latestPlan ? rescuePlanStatusMeta[latestPlan.status] : null
 
+  useEffect(() => {
+    if (!highlighted || !headerRef.current) return
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    headerRef.current.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' })
+  }, [highlighted])
+
   return (
-    <header className="overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card">
+    <header
+      ref={headerRef}
+      data-highlighted={highlighted ? 'true' : undefined}
+      className={cn(
+        'overflow-hidden rounded-2xl border border-slate-200/70 bg-white shadow-card',
+        highlighted && 'ring-2 ring-brand-400 ring-offset-2 ring-offset-canvas',
+      )}>
       <div className="relative overflow-hidden bg-gradient-to-br from-navy-900 via-navy-800 to-brand-600 px-5 py-5 text-white sm:px-6 sm:py-6">
         <div
           aria-hidden="true"

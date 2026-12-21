@@ -135,3 +135,12 @@ export const updateEmergencyRecord = (
   data: Prisma.EmergencyUpdateInput,
   client: DatabaseClient = prisma,
 ) => client.emergency.update({ where: { id: emergencyId }, data, include: { truck: true } })
+
+export const countRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
+  client.rescueAllocation.count({ where: { rescuePlan: { emergencyId } } })
+
+export const deleteRescuePlansForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
+  client.rescuePlan.deleteMany({ where: { emergencyId } })
+
+export const deleteEmergencyRecord = (emergencyId: string, client: DatabaseClient = prisma) =>
+  client.emergency.delete({ where: { id: emergencyId }, select: { id: true } })

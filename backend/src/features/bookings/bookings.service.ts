@@ -3,7 +3,7 @@ import { prisma } from '../../bootstrap/database.js'
 import { getTruckAllocatedPallets } from '../../shared/capacity.js'
 import { AppError, appError } from '../../shared/error.js'
 import { hashRequest } from '../../shared/idempotency.js'
-import { lockTruckRows } from '../../shared/locks.js'
+import { lockEmergencyRows, lockTruckRows } from '../../shared/locks.js'
 import { toRequiredNumber } from '../../shared/numbers.js'
 import { allocatePalletsDeterministic, routeFitScore } from '../../shared/routing.js'
 import { zonesCoverRange } from '../../shared/temperature.js'
@@ -20,6 +20,7 @@ import type {
   BookingStatus,
   CreateBookingInput,
   ShipmentStatus,
+  UpdateBookingInput,
   Urgency,
 } from './bookings.types.js'
 
@@ -361,6 +362,228 @@ export const cancelBooking = async (bookingId: string): Promise<BookingDto> => {
         throw appError('INTERNAL_ERROR', 'Booking could not be reloaded after cancellation.')
       }
       return mapBooking(updated)
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
+}
+
+export const updateBooking = async (bookingId: string, input: UpdateBookingInput): Promise<BookingDto> => {
+  try {
+    return await prisma.$transaction(
+      async (tx) => {
+        const locked = await model.lockBookingRow(tx, bookingId)
+        if (!locked) {
+          throw appError('NOT_FOUND', 'Booking not found.')
+        }
+        const existing = await model.findBookingById(bookingId, tx)
+        if (!existing) {
+          throw appError('NOT_FOUND', 'Booking not found.')
+        }
+        if (existing.status !== 'CONFIRMED' && existing.status !== 'DISRUPTED') {
+          throw appError('BOOKING_NOT_EDITABLE', 'Only active bookings can be edited.')
+        }
+
+        if (input.shipment.reference !== existing.shipment.reference) {
+          const duplicate = await model.findShipmentByReference(input.shipment.reference, tx)
+          if (duplicate && duplicate.id !== existing.shipmentId) {
+            throw appError('SHIPMENT_ALREADY_BOOKED', `Shipment ${input.shipment.reference} is already booked.`)
+          }
+        }
+
+        const initialTrucks = await model.listAllTrucksWithZones(tx)
+        await lockTruckRows(
+          tx,
+          initialTrucks.map((truck) => truck.id),
+        )
+        const trucks = await model.listAllTrucksWithZones(tx)
+
+        const previousAllocations = existing.allocations.map((allocation) => ({
+          truckId: allocation.truckId,
+          truckNumber: allocation.truck.truckNumber,
+          palletCount: allocation.palletCount,
+          status: allocation.status,
+        }))
+
+        await model.deleteBookingAllocations(bookingId, tx)
+
+        const requirement = {
+          requiredMinTemp: input.shipment.requiredMinTemp,
+          requiredMaxTemp: input.shipment.requiredMaxTemp,
+        }
+        const tempCompatible = trucks.filter(
+          (truck) =>
+            truck.status === 'AVAILABLE' &&
+            zonesCoverRange(
+              truck.temperatureZones.map((zone) => ({
+                minTemp: toRequiredNumber(zone.minTemp),
+                maxTemp: toRequiredNumber(zone.maxTemp),
+              })),
+              requirement,
+            ),
+        )
+        if (tempCompatible.length === 0) {
+          throw appError('NO_TEMPERATURE_COMPATIBLE_TRUCK', 'No available truck covers the required temperature range.')
+        }
+
+        const candidates = await Promise.all(
+          tempCompatible.map(async (truck) => {
+            const allocatedPallets = await getTruckAllocatedPallets(tx, truck.id)
+            return {
+              truckId: truck.id,
+              truckNumber: truck.truckNumber,
+              availablePallets: Math.max(0, truck.totalCapacity - allocatedPallets),
+              routeFit: routeFitScore(truck, {
+                origin: input.shipment.origin,
+                destination: input.shipment.destination,
+              }),
+            }
+          }),
+        )
+        const { allocations, uncoveredPallets } = allocatePalletsDeterministic(candidates, input.shipment.palletCount)
+        if (uncoveredPallets > 0) {
+          throw appError('INSUFFICIENT_CAPACITY', 'No complete allocation is possible for this shipment.')
+        }
+
+        await model.createBookingAllocations(
+          bookingId,
+          allocations.map((allocation) => ({
+            truckId: allocation.truckId,
+            palletCount: allocation.palletCount,
+          })),
+          tx,
+        )
+
+        const shipmentData = shipmentDataFromInput(input)
+        await model.updateShipmentDetailsRecord(
+          existing.shipmentId,
+          {
+            ...shipmentData,
+            status: existing.status === 'DISRUPTED' ? 'DISRUPTED' : 'BOOKED',
+          },
+          tx,
+        )
+
+        const updated = await model.findBookingById(bookingId, tx)
+        if (!updated) {
+          throw appError('INTERNAL_ERROR', 'Booking could not be reloaded after update.')
+        }
+        const newAllocations = updated.allocations.map((allocation) => ({
+          allocationId: allocation.id,
+          truckId: allocation.truckId,
+          truckNumber: allocation.truck.truckNumber,
+          palletCount: allocation.palletCount,
+          status: allocation.status,
+        }))
+        const changedFields = [
+          ['reference', existing.shipment.reference, input.shipment.reference],
+          ['palletCount', existing.shipment.palletCount, input.shipment.palletCount],
+          ['requiredMinTemp', toRequiredNumber(existing.shipment.requiredMinTemp), input.shipment.requiredMinTemp],
+          ['requiredMaxTemp', toRequiredNumber(existing.shipment.requiredMaxTemp), input.shipment.requiredMaxTemp],
+          ['origin', existing.shipment.origin, input.shipment.origin],
+          ['destination', existing.shipment.destination, input.shipment.destination],
+          ['urgency', existing.shipment.urgency, input.shipment.urgency ?? 'MEDIUM'],
+          [
+            'deliveryBy',
+            existing.shipment.deliveryBy ? existing.shipment.deliveryBy.toISOString() : null,
+            input.shipment.deliveryBy ? new Date(input.shipment.deliveryBy).toISOString() : null,
+          ],
+        ]
+          .filter(([, previous, next]) => previous !== next)
+          .map(([field]) => field as string)
+
+        await recordAudit(
+          {
+            actor: 'system',
+            action: 'BOOKING_UPDATED',
+            entityType: 'BOOKING',
+            entityId: bookingId,
+            metadata: {
+              bookingId,
+              shipmentId: existing.shipmentId,
+              shipmentReference: input.shipment.reference,
+              changedFields,
+              previousAllocations,
+              newAllocations,
+              totalAllocated: newAllocations.reduce((sum, allocation) => sum + allocation.palletCount, 0),
+            },
+          },
+          tx,
+        )
+
+        return mapBooking(updated)
+      },
+      { timeout: 15000, maxWait: 5000 },
+    )
+  } catch (error: unknown) {
+    if (isUniqueViolation(error)) {
+      throw appError('SHIPMENT_ALREADY_BOOKED', `Shipment ${input.shipment.reference} is already booked.`)
+    }
+    throw error
+  }
+}
+
+export const deleteBooking = async (bookingId: string): Promise<{ id: string }> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const existing = await model.findBookingById(bookingId, tx)
+      if (!existing) {
+        throw appError('NOT_FOUND', 'Booking not found.')
+      }
+
+      const initialSourceIds = existing.allocations.map((allocation) => allocation.id)
+      const initialPlans = await model.findRescuePlansForBookingDeletion(existing.shipmentId, initialSourceIds, tx)
+      await lockEmergencyRows(
+        tx,
+        initialPlans.map((plan) => plan.emergencyId),
+      )
+      const locked = await model.lockBookingRow(tx, bookingId)
+      if (!locked) {
+        throw appError('NOT_FOUND', 'Booking not found.')
+      }
+
+      const booking = await model.findBookingById(bookingId, tx)
+      if (!booking) {
+        throw appError('NOT_FOUND', 'Booking not found.')
+      }
+
+      const sourceAllocationIds = booking.allocations.map((allocation) => allocation.id)
+      const plans = await model.findRescuePlansForBookingDeletion(booking.shipmentId, sourceAllocationIds, tx)
+      const planIds = [...new Set(plans.map((plan) => plan.id))]
+      await lockTruckRows(
+        tx,
+        booking.allocations.map((allocation) => allocation.truckId),
+      )
+
+      const deletedPlans = planIds.length > 0 ? await model.deleteRescuePlansByIds(planIds, tx) : { count: 0 }
+      const deletedAllocations = await model.deleteBookingAllocations(bookingId, tx)
+      await model.deleteBookingRecord(bookingId, tx)
+
+      let deletedShipment = false
+      const remainingBookings = await model.countBookingsByShipment(booking.shipmentId, tx)
+      if (remainingBookings === 0) {
+        await model.deleteShipmentRecord(booking.shipmentId, tx)
+        deletedShipment = true
+      }
+
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'BOOKING_DELETED',
+          entityType: 'BOOKING',
+          entityId: bookingId,
+          metadata: {
+            bookingId,
+            shipmentId: booking.shipmentId,
+            shipmentReference: booking.shipment.reference,
+            deletedAllocations: deletedAllocations.count,
+            deletedRescuePlans: deletedPlans.count,
+            deletedShipment,
+          },
+        },
+        tx,
+      )
+
+      return { id: bookingId }
     },
     { timeout: 15000, maxWait: 5000 },
   )

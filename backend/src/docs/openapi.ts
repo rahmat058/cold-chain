@@ -20,6 +20,7 @@ export const openApiDocument = {
     { name: 'Rescue', description: 'Deterministic rescue planning and dispatcher decisions.' },
     { name: 'Audit', description: 'Append-only audit trail.' },
     { name: 'Dashboard', description: 'Database-derived KPI overview.' },
+    { name: 'Search', description: 'Cross-entity global search for the operations console.' },
   ],
   paths: {
     '/health': {
@@ -274,6 +275,27 @@ export const openApiDocument = {
           '500': { $ref: '#/components/responses/InternalError' },
         },
       },
+      delete: {
+        tags: ['Trucks'],
+        summary: 'Delete a truck with full transactional cascade',
+        description:
+          'Deletes the truck and its temperature zones, booking allocations, affected bookings and orphaned shipments, emergencies, rescue plans and rescue allocations in one transaction. Audit logs are never deleted.',
+        operationId: 'deleteTruck',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
+        responses: {
+          '200': {
+            description: 'Truck and dependent records deleted.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DeleteResultEnvelope' },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
     },
     '/api/bookings': {
       get: {
@@ -396,6 +418,76 @@ export const openApiDocument = {
                     data: { $ref: '#/components/schemas/BookingRecord' },
                   },
                 },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      patch: {
+        tags: ['Bookings'],
+        summary: 'Edit a booking and deterministically reallocate pallets',
+        description:
+          'Only active bookings (CONFIRMED or DISRUPTED) can be edited. Replaces the shipment fields and reallocates pallets across eligible AVAILABLE trucks inside one locked transaction. On insufficient capacity the transaction rolls back and the original allocations remain.',
+        operationId: 'updateBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/UpdateBookingRequest' },
+              example: {
+                shipment: {
+                  reference: 'SHIP-1001',
+                  palletCount: 8,
+                  requiredMinTemp: -22,
+                  requiredMaxTemp: -18,
+                  origin: 'Dhaka',
+                  destination: 'Chattogram',
+                  urgency: 'HIGH',
+                  deliveryBy: '2026-12-26T12:00:00.000Z',
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Booking updated and reallocated.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: {
+                    data: { $ref: '#/components/schemas/BookingRecord' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/BookingConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      delete: {
+        tags: ['Bookings'],
+        summary: 'Delete a booking with cascading allocations and related cleanup',
+        description:
+          'Deletes the booking, its allocations, rescue plans/allocations referencing its shipment or source allocations, and its shipment when no other booking references it. Audit logs are preserved.',
+        operationId: 'deleteBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
+        responses: {
+          '200': {
+            description: 'Booking and dependent records deleted.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DeleteResultEnvelope' },
               },
             },
           },
@@ -595,6 +687,27 @@ export const openApiDocument = {
           '500': { $ref: '#/components/responses/InternalError' },
         },
       },
+      delete: {
+        tags: ['Emergencies'],
+        summary: 'Delete an emergency with its rescue plans',
+        description:
+          'Deletes the emergency and all its rescue plans and rescue allocations in one transaction. Audit logs are preserved.',
+        operationId: 'deleteEmergency',
+        parameters: [{ $ref: '#/components/parameters/EmergencyIdPath' }],
+        responses: {
+          '200': {
+            description: 'Emergency and dependent records deleted.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DeleteResultEnvelope' },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
     },
     '/api/emergencies/{emergencyId}/plan': {
       post: {
@@ -717,6 +830,25 @@ export const openApiDocument = {
                     data: { $ref: '#/components/schemas/RescuePlanDetail' },
                   },
                 },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      delete: {
+        tags: ['Rescue'],
+        summary: 'Delete a rescue plan and its allocations',
+        operationId: 'deleteRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        responses: {
+          '200': {
+            description: 'Rescue plan and allocations deleted.',
+            content: {
+              'application/json': {
+                schema: { $ref: '#/components/schemas/DeleteResultEnvelope' },
               },
             },
           },
@@ -914,6 +1046,39 @@ export const openApiDocument = {
               },
             },
           },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/search': {
+      get: {
+        tags: ['Search'],
+        summary: 'Search trucks, bookings, emergencies, rescue plans and locations',
+        operationId: 'searchGlobal',
+        parameters: [
+          {
+            name: 'q',
+            in: 'query',
+            required: true,
+            schema: { type: 'string', minLength: 1, maxLength: 100 },
+          },
+        ],
+        responses: {
+          '200': {
+            description: 'Search results across operations entities.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: {
+                    data: { $ref: '#/components/schemas/GlobalSearchResponse' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
           '500': { $ref: '#/components/responses/InternalError' },
         },
       },
@@ -1159,6 +1324,7 @@ export const openApiDocument = {
           'IDEMPOTENCY_KEY_REUSED',
           'INSUFFICIENT_CAPACITY',
           'SHIPMENT_ALREADY_BOOKED',
+          'BOOKING_NOT_EDITABLE',
           'RESCUE_PLAN_ALREADY_PROCESSED',
           'RESCUE_CAPACITY_CHANGED',
           'TRUCK_NOT_ELIGIBLE',
@@ -1348,6 +1514,54 @@ export const openApiDocument = {
         required: ['shipment'],
         properties: {
           shipment: { $ref: '#/components/schemas/ShipmentInput' },
+        },
+      },
+      UpdateBookingRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['shipment'],
+        properties: {
+          shipment: { $ref: '#/components/schemas/ShipmentInput' },
+        },
+      },
+      DeleteResult: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+        },
+      },
+      DeleteResultEnvelope: {
+        type: 'object',
+        required: ['data'],
+        properties: {
+          data: { $ref: '#/components/schemas/DeleteResult' },
+        },
+      },
+      GlobalSearchResult: {
+        type: 'object',
+        required: ['id', 'entityType', 'title', 'subtitle', 'reference', 'matchedField'],
+        properties: {
+          id: { type: 'string' },
+          entityType: {
+            type: 'string',
+            enum: ['TRUCK', 'BOOKING', 'EMERGENCY', 'RESCUE_PLAN', 'LOCATION'],
+          },
+          title: { type: 'string' },
+          subtitle: { type: 'string' },
+          reference: { type: 'string', nullable: true },
+          matchedField: { type: 'string', nullable: true },
+        },
+      },
+      GlobalSearchResponse: {
+        type: 'object',
+        required: ['query', 'results'],
+        properties: {
+          query: { type: 'string' },
+          results: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/GlobalSearchResult' },
+          },
         },
       },
       BookingAllocationSummary: {

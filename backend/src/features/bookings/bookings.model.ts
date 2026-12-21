@@ -110,9 +110,35 @@ export const updateShipmentRecord = (
 export const updateShipmentStatus = (id: string, status: 'BOOKED' | 'CANCELLED', client: DatabaseClient = prisma) =>
   client.shipment.update({ where: { id }, data: { status } })
 
+export const updateShipmentDetailsRecord = (
+  id: string,
+  input: {
+    reference: string
+    palletCount: number
+    requiredMinTemp: number
+    requiredMaxTemp: number
+    origin: string
+    destination: string
+    urgency: Urgency
+    deliveryBy: Date | null
+    status: 'BOOKED' | 'DISRUPTED'
+  },
+  client: DatabaseClient = prisma,
+) =>
+  client.shipment.update({
+    where: { id },
+    data: input,
+  })
+
 export const listAvailableTrucksWithZones = (client: DatabaseClient = prisma) =>
   client.truck.findMany({
     where: { status: 'AVAILABLE' },
+    include: { temperatureZones: true },
+    orderBy: { id: 'asc' },
+  })
+
+export const listAllTrucksWithZones = (client: DatabaseClient = prisma) =>
+  client.truck.findMany({
     include: { temperatureZones: true },
     orderBy: { id: 'asc' },
   })
@@ -176,3 +202,49 @@ export const releaseActiveAllocations = (bookingId: string, releasedAt: Date, cl
 
 export const updateBookingStatus = (id: string, status: 'CANCELLED', client: DatabaseClient = prisma) =>
   client.booking.update({ where: { id }, data: { status } })
+
+export const deleteBookingAllocations = (bookingId: string, client: DatabaseClient = prisma) =>
+  client.bookingAllocation.deleteMany({ where: { bookingId } })
+
+export const createBookingAllocations = (
+  bookingId: string,
+  allocations: Array<{ truckId: string; palletCount: number }>,
+  client: DatabaseClient = prisma,
+) =>
+  client.bookingAllocation.createMany({
+    data: allocations.map((allocation) => ({
+      bookingId,
+      truckId: allocation.truckId,
+      palletCount: allocation.palletCount,
+      status: 'ACTIVE' as const,
+    })),
+  })
+
+export const findRescuePlansForBookingDeletion = (
+  shipmentId: string,
+  sourceAllocationIds: string[],
+  client: DatabaseClient = prisma,
+) =>
+  client.rescuePlan.findMany({
+    where: {
+      OR: [
+        { allocations: { some: { shipmentId } } },
+        ...(sourceAllocationIds.length > 0
+          ? [{ allocations: { some: { sourceAllocationId: { in: sourceAllocationIds } } } }]
+          : []),
+      ],
+    },
+    select: { id: true, emergencyId: true },
+  })
+
+export const deleteRescuePlansByIds = (ids: string[], client: DatabaseClient = prisma) =>
+  client.rescuePlan.deleteMany({ where: { id: { in: ids } } })
+
+export const deleteBookingRecord = (id: string, client: DatabaseClient = prisma) =>
+  client.booking.delete({ where: { id }, select: { id: true } })
+
+export const countBookingsByShipment = (shipmentId: string, client: DatabaseClient = prisma) =>
+  client.booking.count({ where: { shipmentId } })
+
+export const deleteShipmentRecord = (id: string, client: DatabaseClient = prisma) =>
+  client.shipment.delete({ where: { id }, select: { id: true } })

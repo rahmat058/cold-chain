@@ -618,3 +618,40 @@ export const rejectPlan = async (rescuePlanId: string, input: RejectPlanInput): 
     { timeout: 15000, maxWait: 5000 },
   )
 }
+
+export const deletePlan = async (rescuePlanId: string): Promise<{ id: string }> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
+      if (!initialPlan) {
+        throw appError('NOT_FOUND', 'Rescue plan not found.')
+      }
+      await model.lockEmergencyRow(tx, initialPlan.emergencyId)
+      const plan = await model.findRescuePlanById(rescuePlanId, tx)
+      if (!plan) {
+        throw appError('NOT_FOUND', 'Rescue plan not found.')
+      }
+
+      const allocationCount = plan.allocations.length
+      await model.deleteRescuePlanRecord(rescuePlanId, tx)
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'RESCUE_PLAN_DELETED',
+          entityType: 'RESCUE_PLAN',
+          entityId: rescuePlanId,
+          metadata: {
+            rescuePlanId,
+            emergencyId: plan.emergencyId,
+            status: plan.status,
+            deletedAllocations: allocationCount,
+          },
+        },
+        tx,
+      )
+
+      return { id: rescuePlanId }
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
+}

@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { Badge, Icon, LinkButton, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
+import { Badge, Button, Icon, LinkButton, Select, Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
-import { MainLayout } from '@/components/templates'
+import { ConfirmDialog, MainLayout } from '@/components/templates'
+import { useDeleteRescuePlan } from '@/hooks/useDeleteRescuePlan'
 import type { RescuePlanStatus } from '@/services/rescue'
 import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import { emergencyTypeLabels, rescuePlanStatusMeta } from '@/utils/Status.Utils'
@@ -78,51 +79,12 @@ const rescuePlanColumns: DataTableColumn<RescuePlanListItem>[] = [
     header: 'Created',
     cell: ({ row }) => <span className="text-slate-600">{formatDateTime(row.original.createdAt)}</span>,
   },
-  {
-    id: 'actions',
-    header: 'Actions',
-    enableSorting: false,
-    enableHiding: false,
-    meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
-    cell: ({ row }) => (
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <LinkButton
-                href={`/emergencies/${row.original.emergencyId}`}
-                variant="outline"
-                size="icon-sm"
-                className="border-amber-200 bg-amber-50 text-amber-600 hover:border-amber-300 hover:bg-amber-100"
-                aria-label={`View emergency for ${row.original.truckNumber}`}>
-                <Icon name="alert-triangle" size={15} strokeWidth={2} />
-              </LinkButton>
-            }
-          />
-          <TooltipContent>View emergency</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <LinkButton
-                href={`/rescue-plans/${row.original.rescuePlanId}`}
-                variant="secondary"
-                size="icon-sm"
-                aria-label={`View plan ${formatShortId(row.original.rescuePlanId)}`}>
-                <Icon name="clipboard" size={15} strokeWidth={2} />
-              </LinkButton>
-            }
-          />
-          <TooltipContent>View plan</TooltipContent>
-        </Tooltip>
-      </div>
-    ),
-  },
 ]
 
 export function RescuePlans() {
   const [statusFilter, setStatusFilter] = useState<RescuePlanStatus | ''>('')
   const [page, setPage] = useState(1)
+  const { deleteTarget, requestDelete, dismissDelete, confirmDelete, isDeleting, deleteError } = useDeleteRescuePlan()
 
   const { data, isPending, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['rescue-plans'],
@@ -134,6 +96,69 @@ export function RescuePlans() {
   const totalPages = Math.max(1, Math.ceil(plans.length / PAGE_LIMIT))
   const currentPage = Math.min(page, totalPages)
   const pagePlans = plans.slice((currentPage - 1) * PAGE_LIMIT, currentPage * PAGE_LIMIT)
+
+  const columns: DataTableColumn<RescuePlanListItem>[] = [
+    ...rescuePlanColumns,
+    {
+      id: 'actions',
+      header: 'Actions',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
+      cell: ({ row }) => (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <LinkButton
+                  href={`/emergencies/${row.original.emergencyId}`}
+                  variant="outline"
+                  size="icon-sm"
+                  className="border-amber-200 bg-amber-50 text-amber-600 hover:border-amber-300 hover:bg-amber-100"
+                  aria-label={`View emergency for ${row.original.truckNumber}`}>
+                  <Icon name="alert-triangle" size={15} strokeWidth={2} />
+                </LinkButton>
+              }
+            />
+            <TooltipContent>View emergency</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <LinkButton
+                  href={`/rescue-plans/${row.original.rescuePlanId}`}
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={`View plan ${formatShortId(row.original.rescuePlanId)}`}>
+                  <Icon name="clipboard" size={15} strokeWidth={2} />
+                </LinkButton>
+              }
+            />
+            <TooltipContent>View plan</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="destructive-text"
+                  size="icon-sm"
+                  aria-label={`Delete plan ${formatShortId(row.original.rescuePlanId)}`}
+                  onClick={() =>
+                    requestDelete({
+                      rescuePlanId: row.original.rescuePlanId,
+                      label: `${formatShortId(row.original.rescuePlanId)} for ${row.original.truckNumber}`,
+                    })
+                  }
+                />
+              }>
+              <Icon name="trash" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Delete plan</TooltipContent>
+          </Tooltip>
+        </div>
+      ),
+    },
+  ]
 
   return (
     <MainLayout active="rescue">
@@ -162,7 +187,7 @@ export function RescuePlans() {
             />
           ) : (
             <DataTable
-              columns={rescuePlanColumns}
+              columns={columns}
               data={pagePlans}
               isLoading={isPending}
               loadingLabel="Loading rescue plans…"
@@ -197,6 +222,21 @@ export function RescuePlans() {
             />
           )}
         </section>
+
+        <ConfirmDialog
+          open={deleteTarget !== null}
+          title={deleteTarget ? `Delete rescue plan ${deleteTarget.label}?` : 'Delete rescue plan?'}
+          description={
+            deleteTarget
+              ? `Deleting rescue plan ${deleteTarget.label} removes its proposed candidates, rescue allocations and planning history from the emergency. Audit history is kept. This action cannot be undone.`
+              : ''
+          }
+          confirmLabel="Delete rescue plan"
+          pending={isDeleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onClose={dismissDelete}
+        />
       </div>
     </MainLayout>
   )

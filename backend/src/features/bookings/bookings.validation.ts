@@ -2,25 +2,25 @@ import { z } from 'zod'
 
 export const urgencySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])
 
-export const createBookingSchema = z
+const shipmentInputSchema = z
   .object({
-    shipment: z
-      .object({
-        reference: z.string().trim().min(1).max(100),
-        palletCount: z.number().int().positive(),
-        requiredMinTemp: z.number().finite(),
-        requiredMaxTemp: z.number().finite(),
-        origin: z.string().trim().min(1).max(100),
-        destination: z.string().trim().min(1).max(100),
-        urgency: urgencySchema.optional(),
-        deliveryBy: z.string().datetime().optional(),
-      })
-      .strict()
-      .refine((shipment) => shipment.requiredMinTemp <= shipment.requiredMaxTemp, {
-        message: 'requiredMinTemp must be less than or equal to requiredMaxTemp',
-      }),
+    reference: z.string().trim().min(1).max(100),
+    palletCount: z.number().int().positive(),
+    requiredMinTemp: z.number().finite(),
+    requiredMaxTemp: z.number().finite(),
+    origin: z.string().trim().min(1).max(100),
+    destination: z.string().trim().min(1).max(100),
+    urgency: urgencySchema.optional(),
+    deliveryBy: z.string().datetime().optional(),
   })
   .strict()
+  .refine((shipment) => shipment.requiredMinTemp <= shipment.requiredMaxTemp, {
+    message: 'requiredMinTemp must be less than or equal to requiredMaxTemp',
+  })
+
+export const createBookingSchema = z.object({ shipment: shipmentInputSchema }).strict()
+
+export const updateBookingSchema = createBookingSchema
 
 export const listBookingsQuerySchema = z
   .object({

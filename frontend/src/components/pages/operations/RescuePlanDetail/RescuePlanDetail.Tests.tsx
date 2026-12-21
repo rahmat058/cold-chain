@@ -5,6 +5,12 @@ import { renderWithProviders } from '@/test/render'
 import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail as RescuePlanDetailData } from '@/services/rescue'
 import { RescuePlanDetail } from './RescuePlanDetail.Layout'
 
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => searchParamsMock.current,
+}))
+
 vi.mock('@/services/rescue', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/rescue')>()
   return { ...actual, getPlan: vi.fn(), approvePlan: vi.fn(), rejectPlan: vi.fn() }
@@ -85,6 +91,7 @@ const incompletePlan: RescuePlanDetailData = {
 describe('Rescue plan detail page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.current = new URLSearchParams()
     mockedGetPlan.mockResolvedValue(samplePlan)
     mockedApprovePlan.mockResolvedValue({
       rescuePlanId: 'plan-1',
@@ -161,5 +168,16 @@ describe('Rescue plan detail page', () => {
       screen.queryByText('Incomplete rescue: only 0 of 4 affected pallets can be covered.'),
     ).not.toBeInTheDocument()
     expect(screen.getByText('Planner notes')).toBeInTheDocument()
+  })
+
+  it('highlights and scrolls the header when the highlight query matches the plan id', async () => {
+    searchParamsMock.current = new URLSearchParams('highlight=plan-1')
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView')
+    renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
+    const heading = await screen.findByRole('heading', { name: /Rescue Plan/ })
+    const header = heading.closest('header')
+    expect(header).toHaveAttribute('data-highlighted', 'true')
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+    scrollSpy.mockRestore()
   })
 })

@@ -1,14 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
-import { createEmergency, listEmergencies, updateEmergency, type Emergency } from '@/services/emergencies'
+import {
+  createEmergency,
+  deleteEmergency,
+  listEmergencies,
+  updateEmergency,
+  type Emergency,
+} from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
 import { Emergencies } from './Emergencies.Layout'
 
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
-  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn(), updateEmergency: vi.fn() }
+  return {
+    ...actual,
+    listEmergencies: vi.fn(),
+    createEmergency: vi.fn(),
+    updateEmergency: vi.fn(),
+    deleteEmergency: vi.fn(),
+  }
 })
 
 vi.mock('@/services/trucks', async (importOriginal) => {
@@ -19,6 +31,7 @@ vi.mock('@/services/trucks', async (importOriginal) => {
 const mockedListEmergencies = vi.mocked(listEmergencies)
 const mockedCreateEmergency = vi.mocked(createEmergency)
 const mockedUpdateEmergency = vi.mocked(updateEmergency)
+const mockedDeleteEmergency = vi.mocked(deleteEmergency)
 const mockedListTrucks = vi.mocked(listTrucks)
 
 const sampleEmergency: Emergency = {
@@ -53,6 +66,7 @@ describe('Emergencies page', () => {
       rescuePlans: [],
       description: 'Updated report notes',
     })
+    mockedDeleteEmergency.mockResolvedValue({ id: 'emergency-1' })
     mockedListTrucks.mockResolvedValue({
       data: [
         {
@@ -124,5 +138,43 @@ describe('Emergencies page', () => {
       }),
     )
     expect(await screen.findByText('Emergency updated')).toBeInTheDocument()
+  })
+
+  it('opens the delete confirmation, cancels cleanly and deletes after confirmation', async () => {
+    renderWithProviders(<Emergencies />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete emergency for TRUCK-001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete emergency for TRUCK-001?' })
+    expect(within(dialog).getByText(/rescue plans, proposed rescue allocations/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/Audit history is kept/)).toBeInTheDocument()
+    expect(mockedDeleteEmergency).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Delete emergency for TRUCK-001?' })).not.toBeInTheDocument(),
+    )
+    expect(mockedDeleteEmergency).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete emergency for TRUCK-001' }))
+    const secondDialog = await screen.findByRole('dialog', { name: 'Delete emergency for TRUCK-001?' })
+    await userEvent.click(within(secondDialog).getByRole('button', { name: 'Delete emergency' }))
+
+    await waitFor(() => expect(mockedDeleteEmergency).toHaveBeenCalledWith('emergency-1'))
+    expect(await screen.findByText('Emergency deleted')).toBeInTheDocument()
+    expect(screen.getByText('Emergency for TRUCK-001 was deleted.')).toBeInTheDocument()
+  })
+
+  it('keeps the delete confirmation open with a plain-language error on failure', async () => {
+    mockedDeleteEmergency.mockRejectedValueOnce(new Error('Emergency is still pending approval.'))
+    renderWithProviders(<Emergencies />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete emergency for TRUCK-001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete emergency for TRUCK-001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete emergency' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Emergency is still pending approval.')
+    expect(screen.getByRole('dialog', { name: 'Delete emergency for TRUCK-001?' })).toBeInTheDocument()
   })
 })

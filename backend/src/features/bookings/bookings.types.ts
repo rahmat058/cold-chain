@@ -18,6 +18,8 @@ export interface CreateBookingInput {
   shipment: ShipmentInput
 }
 
+export type UpdateBookingInput = CreateBookingInput
+
 export interface BookingListFilters {
   status?: BookingStatus
   shipmentReference?: string

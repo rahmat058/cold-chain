@@ -7,6 +7,7 @@ export interface EmergencyDetailProps {
 
 export interface EmergencyDetailHeaderProps {
   emergency: EmergencyDetail
+  highlighted?: boolean
 }
 
 export interface EmergencyReportDetailsProps {
@@ -19,6 +20,7 @@ export interface EmergencyCargoProps {
 
 export interface EmergencyPlansProps {
   plans: RescuePlanSummary[]
+  onDeletePlan: (plan: RescuePlanSummary) => void
 }
 
 export interface EmergencyRescuePanelProps {

@@ -1,13 +1,25 @@
-import { act, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmergency, listEmergencies, updateEmergency, type Emergency } from '@/services/emergencies'
+import {
+  createEmergency,
+  deleteEmergency,
+  listEmergencies,
+  updateEmergency,
+  type Emergency,
+} from '@/services/emergencies'
 import { listTrucks } from '@/services/trucks'
 import { renderHookWithProviders } from '@/test/render'
 import { useEmergencies } from './useEmergencies'
 
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
-  return { ...actual, listEmergencies: vi.fn(), createEmergency: vi.fn(), updateEmergency: vi.fn() }
+  return {
+    ...actual,
+    listEmergencies: vi.fn(),
+    createEmergency: vi.fn(),
+    updateEmergency: vi.fn(),
+    deleteEmergency: vi.fn(),
+  }
 })
 
 vi.mock('@/services/trucks', async (importOriginal) => {
@@ -18,6 +30,7 @@ vi.mock('@/services/trucks', async (importOriginal) => {
 const mockedListEmergencies = vi.mocked(listEmergencies)
 const mockedCreateEmergency = vi.mocked(createEmergency)
 const mockedUpdateEmergency = vi.mocked(updateEmergency)
+const mockedDeleteEmergency = vi.mocked(deleteEmergency)
 const mockedListTrucks = vi.mocked(listTrucks)
 
 const sampleEmergency: Emergency = {
@@ -52,6 +65,7 @@ describe('useEmergencies', () => {
       rescuePlans: [],
       description: 'Updated report notes',
     })
+    mockedDeleteEmergency.mockResolvedValue({ id: 'emergency-1' })
     mockedListTrucks.mockResolvedValue({
       data: [
         {
@@ -128,5 +142,37 @@ describe('useEmergencies', () => {
       }),
     )
     await waitFor(() => expect(result.current.isFormOpen).toBe(false))
+  })
+
+  it('confirms and cancels emergency deletion with a success toast', async () => {
+    const { result } = renderHookWithProviders(() => useEmergencies())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    act(() => result.current.requestDelete(sampleEmergency))
+    expect(result.current.deleteTarget?.id).toBe('emergency-1')
+
+    act(() => result.current.dismissDelete())
+    expect(result.current.deleteTarget).toBeNull()
+
+    act(() => result.current.requestDelete(sampleEmergency))
+    act(() => result.current.confirmDelete())
+
+    await waitFor(() => expect(mockedDeleteEmergency).toHaveBeenCalledWith('emergency-1'))
+    await waitFor(() => expect(result.current.deleteTarget).toBeNull())
+    expect(await screen.findByText('Emergency deleted')).toBeInTheDocument()
+    expect(screen.getByText('Emergency for TRUCK-001 was deleted.')).toBeInTheDocument()
+  })
+
+  it('keeps the delete dialog open and exposes a plain-language error on failure', async () => {
+    mockedDeleteEmergency.mockRejectedValueOnce(new Error('Emergency is still pending approval.'))
+    const { result } = renderHookWithProviders(() => useEmergencies())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+
+    act(() => result.current.requestDelete(sampleEmergency))
+    act(() => result.current.confirmDelete())
+
+    await waitFor(() => expect(result.current.deleteError).toBe('Emergency is still pending approval.'))
+    expect(result.current.deleteTarget?.id).toBe('emergency-1')
+    expect(result.current.isDeleting).toBe(false)
   })
 })

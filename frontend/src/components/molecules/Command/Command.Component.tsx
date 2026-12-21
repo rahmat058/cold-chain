@@ -42,7 +42,7 @@ export function CommandDialog({
         <DialogPrimitive.Popup
           data-slot="command-dialog-content"
           className={cn(
-            'fixed top-1/3 left-1/2 z-50 w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-surface p-0 text-sm text-text-primary shadow-popover outline-none sm:max-w-lg',
+            'fixed top-1/2 left-1/2 z-50 max-h-[calc(100vh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-border bg-surface p-0 text-sm text-text-primary shadow-popover outline-none sm:max-w-lg',
             'duration-200 fade-in-0 fade-out-0 zoom-in-95 zoom-out-95 data-ending-style:animate-out data-starting-style:animate-in motion-reduce:animate-none',
             className,
           )}>
@@ -82,7 +82,7 @@ export function CommandList({ className, ...props }: CommandListProps) {
   return (
     <CommandPrimitive.List
       data-slot="command-list"
-      className={cn('no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none', className)}
+      className={cn('no-scrollbar max-h-80 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none', className)}
       {...props}
     />
   )

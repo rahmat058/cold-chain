@@ -1,4 +1,6 @@
-import type { PaginationMeta } from '@/services/http'
+import type { DeleteResult, PaginationMeta } from '@/services/http'
+
+export type { DeleteResult }
 
 export type TruckStatus = 'AVAILABLE' | 'IN_TRANSIT' | 'OUT_OF_SERVICE' | 'MAINTENANCE'
 

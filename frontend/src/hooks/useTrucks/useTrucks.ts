@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { notifyDanger, notifySuccess } from '@/components/molecules'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFormModal } from '@/hooks/useFormModal'
+import { useHighlightParam } from '@/hooks/useHighlightParam'
 import {
   createTruck,
+  deleteTruck,
   listTrucks,
   updateTruck,
   type CreateTruckPayload,
@@ -16,14 +19,42 @@ export const TRUCKS_PAGE_LIMIT = 10
 
 export function useTrucks() {
   const queryClient = useQueryClient()
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const highlightId = useHighlightParam()
+  const searchParamsString = searchParams.toString()
+  const urlSearch = searchParams.get('search') ?? ''
   const formModal = useFormModal()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(urlSearch)
+  const [previousUrlSearch, setPreviousUrlSearch] = useState(urlSearch)
   const [statusFilter, setStatusFilter] = useState<TruckStatus | ''>('')
   const [page, setPage] = useState(1)
+  if (urlSearch !== previousUrlSearch) {
+    setPreviousUrlSearch(urlSearch)
+    setSearch(urlSearch)
+    setPage(1)
+  }
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [editingTruck, setEditingTruck] = useState<Truck | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<Truck | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const debouncedSearch = useDebouncedValue(search)
   const searchTerm = debouncedSearch.trim()
+
+  useEffect(() => {
+    const currentParams = new URLSearchParams(searchParamsString)
+    const currentUrlSearch = currentParams.get('search') ?? ''
+    if (currentUrlSearch === searchTerm) return
+
+    if (searchTerm === '') {
+      currentParams.delete('search')
+    } else {
+      currentParams.set('search', searchTerm)
+    }
+    const queryString = currentParams.toString()
+    router.replace(queryString ? `${pathname}?${queryString}` : pathname, { scroll: false })
+  }, [searchTerm, pathname, router, searchParamsString])
 
   const query = {
     search: searchTerm === '' ? undefined : searchTerm,
@@ -62,6 +93,31 @@ export function useTrucks() {
         'Unable to save truck',
         mutationFailure instanceof Error ? mutationFailure.message : 'Unable to save truck.',
       )
+    },
+  })
+
+  const invalidateTruckDeletionQueries = () => {
+    void queryClient.invalidateQueries({ queryKey: ['trucks'] })
+    void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+    void queryClient.invalidateQueries({ queryKey: ['emergencies'] })
+    void queryClient.invalidateQueries({ queryKey: ['emergency'] })
+    void queryClient.invalidateQueries({ queryKey: ['rescue-plans'] })
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    void queryClient.invalidateQueries({ queryKey: ['alerts'] })
+    void queryClient.invalidateQueries({ queryKey: ['audit-logs'] })
+  }
+
+  const deleteMutation = useMutation({
+    mutationFn: (truck: Truck) => deleteTruck(truck.id),
+    onSuccess: (_result, truck) => {
+      setDeleteTarget(null)
+      setDeleteError(null)
+      notifySuccess('Truck deleted', `${truck.truckNumber} was deleted.`)
+      invalidateTruckDeletionQueries()
+    },
+    onError: (mutationFailure) => {
+      setDeleteError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to delete truck.')
+      invalidateTruckDeletionQueries()
     },
   })
 
@@ -104,6 +160,22 @@ export function useTrucks() {
     }
   }
 
+  const requestDelete = (truck: Truck) => {
+    setDeleteError(null)
+    setDeleteTarget(truck)
+  }
+
+  const dismissDelete = () => {
+    if (deleteMutation.isPending) return
+    setDeleteTarget(null)
+    setDeleteError(null)
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    deleteMutation.mutate(deleteTarget)
+  }
+
   return {
     search,
     statusFilter,
@@ -111,6 +183,7 @@ export function useTrucks() {
     setPage,
     updateSearch,
     updateStatusFilter,
+    highlightId,
     data: listQuery.data,
     isPending: listQuery.isPending,
     isError: listQuery.isError,
@@ -131,5 +204,11 @@ export function useTrucks() {
     openEdit,
     closeForm,
     submitTruck,
+    deleteTarget,
+    requestDelete,
+    dismissDelete,
+    confirmDelete,
+    isDeleting: deleteMutation.isPending,
+    deleteError,
   }
 }

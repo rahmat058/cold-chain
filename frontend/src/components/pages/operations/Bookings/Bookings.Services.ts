@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { CreateBookingPayload } from '@/services/bookings'
+import type { Booking, CreateBookingPayload } from '@/services/bookings'
 import type { BookingFormValues } from './Bookings.Types'
 
 const temperatureValue = z
@@ -8,36 +8,53 @@ const temperatureValue = z
   .min(1, 'Temperature is required.')
   .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
 
+const bookingFields = {
+  reference: z.string().trim().min(1, 'Shipment reference is required.').max(100, 'Reference is too long.'),
+  palletCount: z
+    .string()
+    .trim()
+    .min(1, 'Pallet count is required.')
+    .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
+    .refine(
+      (value) => Number.isInteger(Number(value)) && Number(value) > 0,
+      'Pallet count must be a positive whole number.',
+    ),
+  requiredMinTemp: temperatureValue,
+  requiredMaxTemp: temperatureValue,
+  origin: z.string().trim().min(1, 'Origin is required.').max(100, 'Origin is too long.'),
+  destination: z.string().trim().min(1, 'Destination is required.').max(100, 'Destination is too long.'),
+  urgency: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
+  deliveryBy: z
+    .string()
+    .refine(
+      (value) => value.trim() === '' || !Number.isNaN(new Date(value).getTime()),
+      'Enter a valid delivery deadline.',
+    ),
+}
+
+const validTemperatureRange = (value: { requiredMinTemp: string; requiredMaxTemp: string }) =>
+  Number(value.requiredMinTemp) <= Number(value.requiredMaxTemp)
+
 export const bookingFormSchema: z.ZodType<BookingFormValues> = z
   .object({
-    reference: z.string().trim().min(1, 'Shipment reference is required.').max(100, 'Reference is too long.'),
-    palletCount: z
-      .string()
-      .trim()
-      .min(1, 'Pallet count is required.')
-      .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
-      .refine(
-        (value) => Number.isInteger(Number(value)) && Number(value) > 0,
-        'Pallet count must be a positive whole number.',
-      ),
-    requiredMinTemp: temperatureValue,
-    requiredMaxTemp: temperatureValue,
-    origin: z.string().trim().min(1, 'Origin is required.').max(100, 'Origin is too long.'),
-    destination: z.string().trim().min(1, 'Destination is required.').max(100, 'Destination is too long.'),
-    urgency: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
-    deliveryBy: z
-      .string()
-      .refine(
-        (value) => value.trim() === '' || !Number.isNaN(new Date(value).getTime()),
-        'Enter a valid delivery deadline.',
-      ),
+    ...bookingFields,
     idempotencyKey: z
       .string()
       .trim()
       .min(1, 'Idempotency key is required.')
       .max(200, 'Idempotency key must be 200 characters or fewer.'),
   })
-  .refine((value) => Number(value.requiredMinTemp) <= Number(value.requiredMaxTemp), {
+  .refine(validTemperatureRange, {
+    message: 'Minimum temperature must be lower than maximum.',
+    path: ['requiredMaxTemp'],
+  })
+
+export const bookingEditFormSchema: z.ZodType<BookingFormValues> = z
+  .object({
+    ...bookingFields,
+    idempotencyKey: z.string().trim().max(200, 'Idempotency key must be 200 characters or fewer.'),
+  })
+  .refine(validTemperatureRange, {
     message: 'Minimum temperature must be lower than maximum.',
     path: ['requiredMaxTemp'],
   })
@@ -93,6 +110,28 @@ export function emptyBookingForm(): BookingFormValues {
     urgency: 'HIGH',
     deliveryBy: '',
     idempotencyKey: generateIdempotencyKey(),
+  }
+}
+
+function toDateTimeLocalValue(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+export function bookingToFormValues(booking: Booking): BookingFormValues {
+  return {
+    reference: booking.shipment.reference,
+    palletCount: String(booking.shipment.palletCount),
+    requiredMinTemp: String(booking.shipment.requiredMinTemp),
+    requiredMaxTemp: String(booking.shipment.requiredMaxTemp),
+    origin: booking.shipment.origin,
+    destination: booking.shipment.destination,
+    urgency: booking.shipment.urgency,
+    deliveryBy: toDateTimeLocalValue(booking.shipment.deliveryBy),
+    idempotencyKey: '',
   }
 }
 

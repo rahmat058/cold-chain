@@ -51,4 +51,5 @@ export const http = {
     request<T>({ ...config, method: 'POST', url, data }),
   patch: <T>(url: string, data?: unknown, config?: AxiosRequestConfig) =>
     request<T>({ ...config, method: 'PATCH', url, data }),
+  delete: <T>(url: string, config?: AxiosRequestConfig) => request<T>({ ...config, method: 'DELETE', url }),
 }

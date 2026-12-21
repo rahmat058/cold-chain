@@ -237,3 +237,43 @@ export const updateEmergency = async (
 
   return getEmergency(emergencyId)
 }
+
+export const deleteEmergency = async (emergencyId: string): Promise<{ id: string }> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const locked = await model.lockEmergencyRow(tx, emergencyId)
+      if (!locked) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+      const emergency = await model.findEmergencyById(emergencyId, tx)
+      if (!emergency) {
+        throw appError('NOT_FOUND', 'Emergency not found.')
+      }
+
+      const planCount = emergency.rescuePlans.length
+      const allocationCount = await model.countRescueAllocationsForEmergency(emergencyId, tx)
+      await model.deleteRescuePlansForEmergency(emergencyId, tx)
+      await model.deleteEmergencyRecord(emergencyId, tx)
+
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'EMERGENCY_DELETED',
+          entityType: 'EMERGENCY',
+          entityId: emergencyId,
+          metadata: {
+            emergencyId,
+            truckId: emergency.truckId,
+            truckNumber: emergency.truck.truckNumber,
+            deletedRescuePlans: planCount,
+            deletedRescueAllocations: allocationCount,
+          },
+        },
+        tx,
+      )
+
+      return { id: emergencyId }
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
+}

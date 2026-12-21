@@ -1,5 +1,7 @@
 import type { CreateBookingPayload, Urgency } from '@/services/bookings'
 
+export type BookingFormMode = 'create' | 'edit'
+
 export interface BookingFormValues {
   reference: string
   palletCount: string
@@ -13,6 +15,7 @@ export interface BookingFormValues {
 }
 
 export interface BookingFormProps {
+  mode: BookingFormMode
   initialValues: BookingFormValues
   pending: boolean
   serverError: string | null

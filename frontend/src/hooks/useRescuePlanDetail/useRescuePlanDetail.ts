@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { notifySuccess } from '@/components/molecules'
+import { useHighlightParam } from '@/hooks/useHighlightParam'
 import { approvePlan, getPlan, rejectPlan, type ApprovePlanResult, type RejectPlanResult } from '@/services/rescue'
 
 type DecisionInput =
@@ -9,6 +10,8 @@ type DecisionInput =
 
 export function useRescuePlanDetail(rescuePlanId: string) {
   const queryClient = useQueryClient()
+  const highlightId = useHighlightParam()
+  const isHighlighted = highlightId !== null && highlightId === rescuePlanId
   const [dispatcher, setDispatcher] = useState('Operations Team')
   const [rejectReason, setRejectReason] = useState('')
   const [isConfirmingApprove, setIsConfirmingApprove] = useState(false)
@@ -139,5 +142,6 @@ export function useRescuePlanDetail(rescuePlanId: string) {
     pendingAction: decisionMutation.isPending ? (decisionMutation.variables?.action ?? null) : null,
     approve,
     reject,
+    isHighlighted,
   }
 }

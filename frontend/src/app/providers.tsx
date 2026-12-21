@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { TooltipProvider } from '@/components/atoms'
-import { Toaster } from '@/components/molecules'
+import { GlobalSearch, Toaster } from '@/components/molecules'
 import { useAlertCountSync } from '@/hooks/useAlertCountSync'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -11,7 +11,10 @@ function RuntimeProviders({ children }: { children: ReactNode }) {
 
   return (
     <TooltipProvider>
-      <Toaster>{children}</Toaster>
+      <Toaster>
+        {children}
+        <GlobalSearch />
+      </Toaster>
     </TooltipProvider>
   )
 }

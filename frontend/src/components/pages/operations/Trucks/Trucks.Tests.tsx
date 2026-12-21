@@ -2,17 +2,32 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
-import { createTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
+import { createTruck, deleteTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
 import { Trucks } from './Trucks.Layout'
+
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => searchParamsMock.current,
+  usePathname: () => '/trucks',
+}))
 
 vi.mock('@/services/trucks', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/trucks')>()
-  return { ...actual, listTrucks: vi.fn(), createTruck: vi.fn(), updateTruck: vi.fn() }
+  return {
+    ...actual,
+    listTrucks: vi.fn(),
+    createTruck: vi.fn(),
+    updateTruck: vi.fn(),
+    deleteTruck: vi.fn(),
+  }
 })
 
 const mockedListTrucks = vi.mocked(listTrucks)
 const mockedCreateTruck = vi.mocked(createTruck)
 const mockedUpdateTruck = vi.mocked(updateTruck)
+const mockedDeleteTruck = vi.mocked(deleteTruck)
 
 const sampleTruck: Truck = {
   id: 'truck-1',
@@ -31,9 +46,11 @@ const sampleTruck: Truck = {
 describe('Trucks page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.current = new URLSearchParams()
     mockedListTrucks.mockResolvedValue({ data: [sampleTruck], meta: { page: 1, limit: 10, total: 1 } })
     mockedCreateTruck.mockResolvedValue(sampleTruck)
     mockedUpdateTruck.mockResolvedValue(sampleTruck)
+    mockedDeleteTruck.mockResolvedValue({ id: 'truck-1' })
   })
 
   it('shows the loading state', () => {
@@ -52,6 +69,61 @@ describe('Trucks page', () => {
     expect(within(row).getByText(/8\/10/)).toBeInTheDocument()
     expect(within(row).getByText('2 available')).toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Edit TRUCK-001' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Delete TRUCK-001' })).toBeInTheDocument()
+  })
+
+  it('filters and highlights a truck from URL query parameters', async () => {
+    searchParamsMock.current = new URLSearchParams('search=TRUCK-001&highlight=truck-1')
+    const { container } = renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+
+    expect(screen.getByPlaceholderText('Truck number, origin or destination')).toHaveValue('TRUCK-001')
+    const highlightedRow = container.querySelector('tbody tr[data-highlighted="true"]')
+    expect(highlightedRow).toHaveTextContent('TRUCK-001')
+  })
+
+  it('opens the delete confirmation with cascade details and cancels cleanly', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete TRUCK-001' }))
+    expect(await screen.findByRole('dialog', { name: 'Delete truck TRUCK-001?' })).toBeInTheDocument()
+    expect(screen.getByText(/temperature zones, pallet allocations/)).toBeInTheDocument()
+    expect(screen.getByText(/Audit history is kept/)).toBeInTheDocument()
+    expect(mockedDeleteTruck).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Delete truck TRUCK-001?' })).not.toBeInTheDocument(),
+    )
+    expect(mockedDeleteTruck).not.toHaveBeenCalled()
+  })
+
+  it('deletes a truck after confirmation and shows a success toast', async () => {
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete TRUCK-001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete truck TRUCK-001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete truck' }))
+
+    await waitFor(() => expect(mockedDeleteTruck).toHaveBeenCalledWith('truck-1'))
+    expect(await screen.findByText('Truck deleted')).toBeInTheDocument()
+    expect(screen.getByText('TRUCK-001 was deleted.')).toBeInTheDocument()
+  })
+
+  it('keeps the delete dialog open and shows a plain-language error on failure', async () => {
+    mockedDeleteTruck.mockRejectedValueOnce(new Error('Truck has active allocations.'))
+    renderWithProviders(<Trucks />)
+    await screen.findByText('TRUCK-001')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete TRUCK-001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete truck TRUCK-001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete truck' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Truck has active allocations.')
+    expect(screen.getByRole('dialog', { name: 'Delete truck TRUCK-001?' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Delete truck' })).toBeEnabled()
   })
 
   it('shows a tooltip when hovering an action icon', async () => {

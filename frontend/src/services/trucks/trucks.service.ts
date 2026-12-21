@@ -1,4 +1,4 @@
-import { http, type PaginationMeta } from '@/services/http'
+import { http, type DeleteResult, type PaginationMeta } from '@/services/http'
 import type { CreateTruckPayload, Truck, TruckListResult, TruckQuery, UpdateTruckPayload } from './trucks.types'
 
 export function listTrucks(query: TruckQuery = {}): Promise<TruckListResult> {
@@ -15,4 +15,8 @@ export function createTruck(payload: CreateTruckPayload): Promise<Truck> {
 
 export function updateTruck(truckId: string, payload: UpdateTruckPayload): Promise<Truck> {
   return http.patch<Truck>(`/trucks/${truckId}`, payload)
+}
+
+export function deleteTruck(truckId: string): Promise<DeleteResult> {
+  return http.delete<DeleteResult>(`/trucks/${truckId}`)
 }

@@ -135,3 +135,6 @@ export const listRescuePlansByEmergency = (emergencyId: string, client: Database
     orderBy: { createdAt: 'desc' },
     include: planInclude,
   })
+
+export const deleteRescuePlanRecord = (rescuePlanId: string, client: DatabaseClient = prisma) =>
+  client.rescuePlan.delete({ where: { id: rescuePlanId }, select: { id: true } })

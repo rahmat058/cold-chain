@@ -36,6 +36,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
     pendingAction,
     approve,
     reject,
+    isHighlighted,
   } = useRescuePlanDetail(rescuePlanId)
 
   if (isPending) {
@@ -64,7 +65,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
   return (
     <MainLayout active="rescue">
       <div className="space-y-5">
-        <RescuePlanHeader plan={plan} />
+        <RescuePlanHeader plan={plan} highlighted={isHighlighted} />
 
         {!plan.complete ? (
           <section

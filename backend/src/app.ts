@@ -10,6 +10,7 @@ import { dashboardRouter } from './features/dashboard/dashboard.router.js'
 import { emergenciesRouter } from './features/emergencies/emergencies.router.js'
 import { healthRouter } from './features/health/health.router.js'
 import { rescueRouter } from './features/rescue/rescue.router.js'
+import { searchRouter } from './features/search/search.router.js'
 import { trucksRouter } from './features/trucks/trucks.router.js'
 import { errorHandler, notFoundHandler } from './shared/error.js'
 
@@ -42,6 +43,7 @@ export const buildApp = () => {
   api.use('/emergencies', emergenciesRouter)
   api.use('/audit-logs', auditRouter)
   api.use('/dashboard', dashboardRouter)
+  api.use('/search', searchRouter)
   api.use('/', rescueRouter)
   app.use('/api', api)
 

@@ -4,6 +4,12 @@ import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail } from '@/servi
 import { renderHookWithProviders } from '@/test/render'
 import { useRescuePlanDetail } from './useRescuePlanDetail'
 
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => searchParamsMock.current,
+}))
+
 vi.mock('@/services/rescue', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/rescue')>()
   return { ...actual, getPlan: vi.fn(), approvePlan: vi.fn(), rejectPlan: vi.fn() }
@@ -36,6 +42,7 @@ const samplePlan: RescuePlanDetail = {
 describe('useRescuePlanDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.current = new URLSearchParams()
     mockedGetPlan.mockResolvedValue(samplePlan)
     mockedApprovePlan.mockResolvedValue({
       rescuePlanId: 'plan-1',
@@ -105,5 +112,17 @@ describe('useRescuePlanDetail', () => {
     expect(result.current.isConfirmingReject).toBe(true)
     act(() => result.current.cancelRejectConfirm())
     expect(result.current.isConfirmingReject).toBe(false)
+  })
+
+  it('marks the plan as highlighted only when the highlight query matches its id', async () => {
+    searchParamsMock.current = new URLSearchParams('highlight=plan-1')
+    const matching = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
+    await waitFor(() => expect(matching.result.current.plan).toBeDefined())
+    expect(matching.result.current.isHighlighted).toBe(true)
+
+    searchParamsMock.current = new URLSearchParams('highlight=other-plan')
+    const other = renderHookWithProviders(() => useRescuePlanDetail('plan-1'))
+    await waitFor(() => expect(other.result.current.plan).toBeDefined())
+    expect(other.result.current.isHighlighted).toBe(false)
   })
 })

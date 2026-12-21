@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, http } from '@/services/http'
-import { cancelBooking, createBooking, getBooking, listBookings } from './bookings.service'
-import type { Booking, BookingCreation, CreateBookingPayload } from './bookings.types'
+import {
+  cancelBooking,
+  createBooking,
+  deleteBooking,
+  getBooking,
+  listBookings,
+  updateBooking,
+} from './bookings.service'
+import type { Booking, BookingCreation, CreateBookingPayload, UpdateBookingPayload } from './bookings.types'
 
 vi.mock('@/services/http', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/http')>()
@@ -12,6 +19,7 @@ vi.mock('@/services/http', async (importOriginal) => {
       getWithMeta: vi.fn(),
       post: vi.fn(),
       patch: vi.fn(),
+      delete: vi.fn(),
     },
   }
 })
@@ -90,6 +98,23 @@ describe('bookings.service', () => {
 
     await expect(cancelBooking('booking-1')).resolves.toMatchObject({ status: 'CANCELLED' })
     expect(http.post).toHaveBeenCalledWith('/bookings/booking-1/cancel')
+  })
+
+  it('updates and deletes a booking through the documented endpoints', async () => {
+    const updatePayload: UpdateBookingPayload = {
+      shipment: {
+        ...payload.shipment,
+        palletCount: 4,
+      },
+    }
+    vi.mocked(http.patch).mockResolvedValue({ ...booking, totalAllocated: 4 })
+    vi.mocked(http.delete).mockResolvedValue({ id: 'booking-1' })
+
+    await expect(updateBooking('booking-1', updatePayload)).resolves.toMatchObject({ totalAllocated: 4 })
+    expect(http.patch).toHaveBeenCalledWith('/bookings/booking-1', updatePayload)
+
+    await expect(deleteBooking('booking-1')).resolves.toEqual({ id: 'booking-1' })
+    expect(http.delete).toHaveBeenCalledWith('/bookings/booking-1')
   })
 
   it('propagates a typed conflict error', async () => {

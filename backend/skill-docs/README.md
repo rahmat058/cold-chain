@@ -4,15 +4,15 @@ Guardrails and copy-paste templates for ColdChain Pro backend work. This folder 
 
 ## Source of truth (read before editing)
 
-| Document                                  | Use                                                          |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `../../skills/prd-writer/PRD.md`          | FR-01 to FR-08 business rules, roles, demo scenarios A–G     |
-| `../../skills/api-spec-writer/API.md`     | endpoints, envelopes, statuses, error codes, validation      |
-| `../../skills/backend-writer/DATABASE.md` | schema, constraints, capacity accounting, locks/transactions |
-| `../../skills/plan-writer/PLAN.md`        | phases, testing plan, seed, checklist                        |
-| `../README.md`                            | backend structure, scripts, env, mounted API                 |
-| `../../rules/scoped/backend.md`           | non-negotiable invariants and commands                       |
-| `../../.commandcode/skills/backend-feature/SKILL.md`   | end-to-end feature workflow                                  |
+| Document                                             | Use                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------ |
+| `../../skills/prd-writer/PRD.md`                     | FR-01 to FR-08 business rules, roles, demo scenarios A–G     |
+| `../../skills/api-spec-writer/API.md`                | endpoints, envelopes, statuses, error codes, validation      |
+| `../../skills/backend-writer/DATABASE.md`            | schema, constraints, capacity accounting, locks/transactions |
+| `../../skills/plan-writer/PLAN.md`                   | phases, testing plan, seed, checklist                        |
+| `../README.md`                                       | backend structure, scripts, env, mounted API                 |
+| `../../rules/scoped/backend.md`                      | non-negotiable invariants and commands                       |
+| `../../.commandcode/skills/backend-feature/SKILL.md` | end-to-end feature workflow                                  |
 
 ## Feature module files
 

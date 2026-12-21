@@ -12,7 +12,7 @@ import {
 } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
 import { DataTable, type DataTableColumn } from '@/components/organisms'
-import { MainLayout, Modal } from '@/components/templates'
+import { MainLayout, Modal, ConfirmDialog } from '@/components/templates'
 import { useTrucks, TRUCKS_PAGE_LIMIT } from '@/hooks/useTrucks'
 import type { Truck, TruckStatus } from '@/services/trucks'
 import { TruckForm } from './Parts/TruckForm.Component'
@@ -112,6 +112,13 @@ export function Trucks() {
     openEdit,
     closeForm,
     submitTruck,
+    highlightId,
+    deleteTarget,
+    requestDelete,
+    dismissDelete,
+    confirmDelete,
+    isDeleting,
+    deleteError,
   } = useTrucks()
 
   const columns: DataTableColumn<Truck>[] = [
@@ -123,20 +130,36 @@ export function Trucks() {
       enableHiding: false,
       meta: { align: 'right', headerClassName: 'text-right', cellClassName: 'text-right' },
       cell: ({ row }) => (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                variant="secondary"
-                size="icon-sm"
-                aria-label={`Edit ${row.original.truckNumber}`}
-                onClick={() => openEdit(row.original)}
-              />
-            }>
-            <Icon name="pencil" size={15} strokeWidth={2} />
-          </TooltipTrigger>
-          <TooltipContent>Edit truck</TooltipContent>
-        </Tooltip>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={`Edit ${row.original.truckNumber}`}
+                  onClick={() => openEdit(row.original)}
+                />
+              }>
+              <Icon name="pencil" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Edit truck</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="destructive-text"
+                  size="icon-sm"
+                  aria-label={`Delete ${row.original.truckNumber}`}
+                  onClick={() => requestDelete(row.original)}
+                />
+              }>
+              <Icon name="trash" size={15} strokeWidth={2} />
+            </TooltipTrigger>
+            <TooltipContent>Delete truck</TooltipContent>
+          </Tooltip>
+        </div>
       ),
     },
   ]
@@ -211,6 +234,7 @@ export function Trucks() {
               pageSize={data?.meta.limit ?? TRUCKS_PAGE_LIMIT}
               onPageChange={setPage}
               itemLabel="trucks"
+              highlightRowId={highlightId}
               minWidthClassName="min-w-[760px]"
               search={{
                 value: search,
@@ -229,6 +253,21 @@ export function Trucks() {
             />
           )}
         </section>
+
+        <ConfirmDialog
+          open={deleteTarget !== null}
+          title={deleteTarget ? `Delete truck ${deleteTarget.truckNumber}?` : 'Delete truck?'}
+          description={
+            deleteTarget
+              ? `Deleting ${deleteTarget.truckNumber} permanently removes its temperature zones, pallet allocations, linked emergencies and rescue plans, and affected bookings and shipments. Audit history is kept. This action cannot be undone.`
+              : ''
+          }
+          confirmLabel="Delete truck"
+          pending={isDeleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onClose={dismissDelete}
+        />
       </div>
     </MainLayout>
   )

@@ -201,4 +201,47 @@ describe('DataTable', () => {
     expect(onPageChange).toHaveBeenNthCalledWith(1, 2)
     expect(onPageChange).toHaveBeenNthCalledWith(2, 2)
   })
+
+  it('marks the highlighted row and scrolls it into view once', () => {
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const { container, rerender } = render(
+      <DataTable
+        columns={columns}
+        data={rows}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+        highlightRowId="2"
+      />,
+    )
+
+    const highlighted = container.querySelectorAll('tbody tr[data-highlighted="true"]')
+    expect(highlighted).toHaveLength(1)
+    expect(highlighted[0]).toHaveTextContent('Alpha')
+    expect(scrollSpy).toHaveBeenCalledTimes(1)
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' })
+
+    rerender(
+      <DataTable
+        columns={columns}
+        data={[...rows]}
+        getRowId={(row) => row.id}
+        ariaLabel="Sample table"
+        total={2}
+        page={1}
+        pageSize={10}
+        onPageChange={vi.fn()}
+        itemLabel="rows"
+        highlightRowId="2"
+      />,
+    )
+
+    expect(container.querySelectorAll('tbody tr[data-highlighted="true"]')).toHaveLength(1)
+    expect(scrollSpy).toHaveBeenCalledTimes(1)
+    scrollSpy.mockRestore()
+  })
 })

@@ -34,5 +34,6 @@ export interface DataTableProps<TData extends RowData> {
   enableRowSelection?: boolean
   search?: DataTableSearchConfig
   toolbar?: ReactNode
+  highlightRowId?: string | null
   minWidthClassName?: string
 }

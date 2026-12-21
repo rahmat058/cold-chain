@@ -64,7 +64,8 @@ Never expose stack traces, SQL, secrets or raw database errors to clients.
 | `INSUFFICIENT_CAPACITY`           |  409 | No complete allocation possible                                                            |
 | `CAPACITY_CHANGED_RETRY`          |  409 | Transient capacity change; retry the request safely                                        |
 | `SHIPMENT_ALREADY_BOOKED`         |  409 | Shipment already has an active booking                                                     |
-| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan is no longer pending, version mismatch, or emergency status disallows plan generation   |
+| `BOOKING_NOT_EDITABLE`            |  409 | Only active bookings (`CONFIRMED`/`DISRUPTED`) can be edited                               |
+| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan is no longer pending, version mismatch, or emergency status disallows plan generation |
 | `RESCUE_CAPACITY_CHANGED`         |  409 | Capacity/eligibility changed since planning                                                |
 | `TRUCK_NOT_ELIGIBLE`              |  422 | Truck violates a business rule                                                             |
 | `NO_TEMPERATURE_COMPATIBLE_TRUCK` |  422 | No truck covers the shipment temperature range                                             |
@@ -173,6 +174,16 @@ Business rules:
 - A truck with active cargo cannot be changed to a status that makes the allocation disappear; status changes preserve allocation records.
 - Writes an audit event.
 
+### `DELETE /api/trucks/:truckId`
+
+Deletes a truck and its dependent data with a full transactional cascade:
+temperature zones, booking allocations, affected bookings and shipments left without bookings, rescue allocations/plans referencing the truck or removed allocations/shipments, and emergencies on the truck with their rescue plans. Unrelated data remains.
+
+- Runs in one PostgreSQL transaction with sorted row locks.
+- Audit logs are append-only and are never deleted; writes a `TRUCK_DELETED` audit event with removed counts.
+- Response `200`: `{ "data": { "id": "uuid" } }`.
+- Invalid UUID -> `400 VALIDATION_ERROR`; unknown ID -> `404 NOT_FOUND`.
+
 ## 4. Bookings
 
 ### `POST /api/bookings`
@@ -249,6 +260,29 @@ Query parameters: `page` (default 1), `limit` (default 20, max 100).
 
 Returns shipment details and all truck allocations. Invalid/unknown ID -> `400`/`404`.
 
+### `PATCH /api/bookings/:bookingId`
+
+Edits an active booking and deterministically reallocates pallets in one locked transaction.
+
+Request body: same `{ "shipment": { ... } }` shape as `POST /api/bookings` (no `Idempotency-Key` required).
+
+Behavior:
+
+- Only bookings in `CONFIRMED` or `DISRUPTED` status are editable; otherwise `409 BOOKING_NOT_EDITABLE`.
+- Lock the booking row, then all truck rows in sorted order; remove the booking's existing allocations inside the transaction and recompute capacity from active allocations/rescue reservations.
+- Reallocate using the same deterministic eligibility (AVAILABLE + temperature-compatible) and ordering rules as booking creation.
+- On insufficient capacity the transaction rolls back and the original booking, shipment fields and allocations remain unchanged (`409 INSUFFICIENT_CAPACITY`).
+- Reference conflicts -> `409 SHIPMENT_ALREADY_BOOKED`; temperature incompatibility -> `422 NO_TEMPERATURE_COMPATIBLE_TRUCK`.
+- Updates shipment fields, creates fresh ACTIVE allocations and writes `BOOKING_UPDATED` audit metadata (changed fields, previous/new allocations).
+- Response `200` with the full booking record (same shape as `GET /api/bookings/:bookingId`).
+
+### `DELETE /api/bookings/:bookingId`
+
+Deletes the booking, its allocations, rescue plans/allocations referencing its shipment or source allocations, and its shipment when no other booking references it. Runs in one transaction with locks; preserves append-only audit logs and writes `BOOKING_DELETED`.
+
+- Response `200`: `{ "data": { "id": "uuid" } }`.
+- Invalid UUID -> `400 VALIDATION_ERROR`; unknown ID -> `404 NOT_FOUND`.
+
 ### `POST /api/bookings/:bookingId/cancel`
 
 Cancels a booking and releases active allocations in one transaction. Must be idempotent or return a clear already-cancelled result. Writes audit event.
@@ -321,6 +355,13 @@ Request body (at least one field):
 - Locks the emergency row, writes an `EMERGENCY_UPDATED` audit event with `changedFields`/`from`/`to`, and returns `200` with the updated emergency detail (affected cargo and rescue plans included).
 - Unknown ID -> `404 NOT_FOUND`; empty or invalid body -> `400 VALIDATION_ERROR`.
 
+### `DELETE /api/emergencies/:emergencyId`
+
+Deletes the emergency and all its rescue plans/rescue allocations in one locked transaction. Audit logs are preserved and `EMERGENCY_DELETED` is recorded.
+
+- Response `200`: `{ "data": { "id": "uuid" } }`.
+- Invalid UUID -> `400 VALIDATION_ERROR`; unknown ID -> `404 NOT_FOUND`.
+
 ## 6. Rescue Planning
 
 ### `POST /api/emergencies/:emergencyId/plan`
@@ -359,7 +400,10 @@ Response `201`:
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
+        "reasons": [
+          "Temperature range is compatible.",
+          "Four pallet slots are available."
+        ]
       }
     ],
     "rejectedCandidates": [
@@ -391,6 +435,13 @@ Returns plan history for the emergency.
 ### `GET /api/rescue-plans/:rescuePlanId`
 
 Returns plan details, candidates, explanations and status.
+
+### `DELETE /api/rescue-plans/:rescuePlanId`
+
+Deletes a rescue plan and its rescue allocations via FK cascade. Locks the emergency row, preserves audit history and records `RESCUE_PLAN_DELETED`.
+
+- Response `200`: `{ "data": { "id": "uuid" } }`.
+- Invalid UUID -> `400 VALIDATION_ERROR`; unknown ID -> `404 NOT_FOUND`.
 
 ## 7. Dispatcher Decisions
 
@@ -497,6 +548,37 @@ Response `200`:
 ```
 
 All values are derived from database state, never hardcoded.
+
+### Global Search
+
+#### `GET /api/search?q=<term>`
+
+Case-insensitive global search for the operations console.
+
+- `q` is required, trimmed, 1-100 characters; unknown query parameters are rejected with `400 VALIDATION_ERROR`.
+- Searches Trucks (`truckNumber`, `origin`, `destination`, `region`), Bookings/Shipments (`reference`, `origin`, `destination`), Emergencies (`truckNumber`, `description`), Rescue Plans (emergency truck number / allocation shipment reference), and deduplicated Locations.
+- Each entity group is capped at 5 results with deterministic ordering.
+- Response `200`:
+
+```json
+{
+  "data": {
+    "query": "Dhaka",
+    "results": [
+      {
+        "id": "uuid",
+        "entityType": "TRUCK",
+        "title": "TRUCK-001",
+        "subtitle": "Dhaka → Chattogram · AVAILABLE",
+        "reference": "TRUCK-001",
+        "matchedField": "origin"
+      }
+    ]
+  }
+}
+```
+
+`entityType` is one of `TRUCK`, `BOOKING`, `EMERGENCY`, `RESCUE_PLAN`, `LOCATION`. The frontend maps results to deep links with `highlight=<id>` / filter query parameters.
 
 ## 10. Pagination, Filtering and Sorting
 
@@ -861,7 +943,10 @@ Response: `201`
           "capacityFit": 85,
           "routeCompatibility": 100
         },
-        "reasons": ["Temperature range is compatible.", "Four pallet slots are available."]
+        "reasons": [
+          "Temperature range is compatible.",
+          "Four pallet slots are available."
+        ]
       }
     ],
     "rejectedCandidates": [
@@ -1019,19 +1104,20 @@ All values must be derived from database state, not hardcoded.
 
 #### 11. Error Code Catalogue
 
-| Error code                      | HTTP | Meaning                             |
-| ------------------------------- | ---: | ----------------------------------- |
-| `VALIDATION_ERROR`              |  400 | Invalid request shape               |
-| `IDEMPOTENCY_KEY_REQUIRED`      |  400 | Missing idempotency header          |
-| `NOT_FOUND`                     |  404 | Resource not found                  |
-| `IDEMPOTENCY_KEY_REUSED`        |  409 | Same key, different request         |
-| `INSUFFICIENT_CAPACITY`         |  409 | No complete allocation possible     |
-| `SHIPMENT_ALREADY_BOOKED`       |  409 | Shipment already has active booking |
+| Error code                      | HTTP | Meaning                                                                                 |
+| ------------------------------- | ---: | --------------------------------------------------------------------------------------- |
+| `VALIDATION_ERROR`              |  400 | Invalid request shape                                                                   |
+| `IDEMPOTENCY_KEY_REQUIRED`      |  400 | Missing idempotency header                                                              |
+| `NOT_FOUND`                     |  404 | Resource not found                                                                      |
+| `IDEMPOTENCY_KEY_REUSED`        |  409 | Same key, different request                                                             |
+| `INSUFFICIENT_CAPACITY`         |  409 | No complete allocation possible                                                         |
+| `SHIPMENT_ALREADY_BOOKED`       |  409 | Shipment already has active booking                                                     |
+| `BOOKING_NOT_EDITABLE`          |  409 | Only active bookings can be edited                                                      |
 | `RESCUE_PLAN_ALREADY_PROCESSED` |  409 | Plan no longer pending, version mismatch, or emergency status disallows plan generation |
-| `RESCUE_CAPACITY_CHANGED`       |  409 | Capacity changed since planning     |
-| `TRUCK_NOT_ELIGIBLE`            |  422 | Truck violates a business rule      |
-| `INTERNAL_ERROR`                |  500 | Unexpected server failure           |
-| `DATABASE_UNAVAILABLE`          |  503 | Database not ready / unavailable    |
+| `RESCUE_CAPACITY_CHANGED`       |  409 | Capacity changed since planning                                                         |
+| `TRUCK_NOT_ELIGIBLE`            |  422 | Truck violates a business rule                                                          |
+| `INTERNAL_ERROR`                |  500 | Unexpected server failure                                                               |
+| `DATABASE_UNAVAILABLE`          |  503 | Database not ready / unavailable                                                        |
 
 #### 12. API Implementation Notes
 

@@ -1,4 +1,4 @@
-import { http } from '@/services/http'
+import { http, type DeleteResult } from '@/services/http'
 import type {
   ApprovePlanPayload,
   ApprovePlanResult,
@@ -30,4 +30,8 @@ export function approvePlan(rescuePlanId: string, payload: ApprovePlanPayload): 
 
 export function rejectPlan(rescuePlanId: string, payload: RejectPlanPayload): Promise<RejectPlanResult> {
   return http.post<RejectPlanResult>(`/rescue-plans/${rescuePlanId}/reject`, payload)
+}
+
+export function deletePlan(rescuePlanId: string): Promise<DeleteResult> {
+  return http.delete<DeleteResult>(`/rescue-plans/${rescuePlanId}`)
 }

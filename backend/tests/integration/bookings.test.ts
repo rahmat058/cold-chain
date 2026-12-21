@@ -257,4 +257,178 @@ describe('booking engine integration', () => {
     expect(activeAllocations._sum.palletCount).toBe(10)
     expect(await prisma.booking.count()).toBe(2)
   })
+
+  it('edits a booking shipment and deterministically reallocates pallets', async () => {
+    const truckA = await createTestTruck({ truckNumber: 'TRUCK-EDIT-A', totalCapacity: 4 })
+    const truckB = await createTestTruck({ truckNumber: 'TRUCK-EDIT-B', totalCapacity: 5 })
+
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'edit-booking-key')
+      .send(bookingPayload('SHIP-EDIT-1', 6))
+    expect(created.status).toBe(201)
+    const bookingId = created.body.data.bookingId as string
+
+    const updated = await request(app)
+      .patch(`/api/bookings/${bookingId}`)
+      .send({
+        shipment: {
+          reference: 'SHIP-EDIT-1',
+          palletCount: 3,
+          requiredMinTemp: -22,
+          requiredMaxTemp: -18,
+          origin: 'Dhaka',
+          destination: 'Chattogram',
+          urgency: 'LOW',
+          deliveryBy: '2026-12-30T10:00:00.000Z',
+        },
+      })
+    expect(updated.status).toBe(200)
+    expect(updated.body.data).toMatchObject({
+      bookingId,
+      status: 'CONFIRMED',
+      totalAllocated: 3,
+      shipment: {
+        reference: 'SHIP-EDIT-1',
+        palletCount: 3,
+        urgency: 'LOW',
+        deliveryBy: '2026-12-30T10:00:00.000Z',
+      },
+    })
+    expect(updated.body.data.allocations).toHaveLength(1)
+    expect(updated.body.data.allocations[0]).toMatchObject({
+      truckId: truckB.id,
+      truckNumber: 'TRUCK-EDIT-B',
+      palletCount: 3,
+      status: 'ACTIVE',
+    })
+
+    const truckAAfter = await request(app).get(`/api/trucks/${truckA.id}`)
+    const truckBAfter = await request(app).get(`/api/trucks/${truckB.id}`)
+    expect(truckAAfter.body.data).toMatchObject({ allocatedPallets: 0, availablePallets: 4 })
+    expect(truckBAfter.body.data).toMatchObject({ allocatedPallets: 3, availablePallets: 2 })
+
+    const audit = await prisma.auditLog.findMany({ where: { action: 'BOOKING_UPDATED', entityId: bookingId } })
+    expect(audit).toHaveLength(1)
+    expect(audit[0]?.metadata).toMatchObject({
+      changedFields: expect.arrayContaining(['palletCount', 'urgency', 'deliveryBy']),
+      totalAllocated: 3,
+    })
+  })
+
+  it('rolls back an edit when reallocation does not have enough capacity', async () => {
+    const truck = await createTestTruck({ truckNumber: 'TRUCK-EDIT-SMALL', totalCapacity: 4 })
+    const created = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'edit-rollback-key')
+      .send(bookingPayload('SHIP-EDIT-ROLLBACK', 2))
+    expect(created.status).toBe(201)
+    const bookingId = created.body.data.bookingId as string
+
+    const before = await prisma.bookingAllocation.findMany({ where: { bookingId } })
+
+    const failed = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-ROLLBACK', 5))
+    expect(failed.status).toBe(409)
+    expect(failed.body.error.code).toBe('INSUFFICIENT_CAPACITY')
+
+    const after = await prisma.bookingAllocation.findMany({ where: { bookingId } })
+    expect(after).toHaveLength(before.length)
+    expect(after[0]?.id).toBe(before[0]?.id)
+    expect(after[0]?.palletCount).toBe(2)
+    expect(after[0]?.status).toBe('ACTIVE')
+
+    const booking = await prisma.booking.findUniqueOrThrow({ where: { id: bookingId } })
+    const shipment = await prisma.shipment.findUniqueOrThrow({ where: { id: booking.shipmentId } })
+    expect(shipment.palletCount).toBe(2)
+
+    const truckAfter = await request(app).get(`/api/trucks/${truck.id}`)
+    expect(truckAfter.body.data).toMatchObject({ allocatedPallets: 2, availablePallets: 2 })
+  })
+
+  it('validates booking edit conflicts, eligibility, status and ids', async () => {
+    const frozenTruck = await createTestTruck({ truckNumber: 'TRUCK-EDIT-FROZEN', totalCapacity: 8 })
+    const first = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'edit-conflict-a')
+      .send(bookingPayload('SHIP-EDIT-A', 2))
+    expect(first.status).toBe(201)
+    const bookingId = first.body.data.bookingId as string
+    await createTestTruck({ truckNumber: 'TRUCK-EDIT-FROZEN-2', totalCapacity: 5 })
+    const second = await request(app)
+      .post('/api/bookings')
+      .set('Idempotency-Key', 'edit-conflict-b')
+      .send(bookingPayload('SHIP-EDIT-B', 2))
+    expect(second.status).toBe(201)
+
+    const conflict = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-B', 2))
+    expect(conflict.status).toBe(409)
+    expect(conflict.body.error.code).toBe('SHIPMENT_ALREADY_BOOKED')
+
+    const incompatible = await request(app)
+      .patch(`/api/bookings/${bookingId}`)
+      .send(bookingPayload('SHIP-EDIT-A', 2, { requiredMinTemp: 2, requiredMaxTemp: 8 }))
+    expect(incompatible.status).toBe(422)
+    expect(incompatible.body.error.code).toBe('NO_TEMPERATURE_COMPATIBLE_TRUCK')
+
+    await request(app).post(`/api/bookings/${bookingId}/cancel`).send()
+    const cancelled = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-A', 2))
+    expect(cancelled.status).toBe(409)
+    expect(cancelled.body.error.code).toBe('BOOKING_NOT_EDITABLE')
+
+    const missing = await request(app)
+      .patch('/api/bookings/00000000-0000-4000-8000-000000000000')
+      .send(bookingPayload('SHIP-MISSING', 2))
+    expect(missing.status).toBe(404)
+
+    const invalid = await request(app).patch('/api/bookings/not-a-uuid').send(bookingPayload('SHIP-BAD', 2))
+    expect(invalid.status).toBe(400)
+    expect(invalid.body.error.code).toBe('VALIDATION_ERROR')
+    expect(frozenTruck.id).toBeTruthy()
+  })
+
+  it('deletes a booking with allocations, shipment and related rescue records while preserving audit history', async () => {
+    const affected = await createTestTruck({ truckNumber: 'TRUCK-BOOK-DEL', totalCapacity: 10 })
+    const cargo = await createBookedCargo({
+      truckId: affected.id,
+      reference: 'SHIP-BOOK-DEL',
+      palletCount: 4,
+    })
+    await createTestTruck({ truckNumber: 'TRUCK-BOOK-DEL-RESCUE', totalCapacity: 6 })
+    const emergency = await request(app).post('/api/emergencies').send({
+      truckId: affected.id,
+      type: 'COOLING_FAILURE',
+      severity: 'CRITICAL',
+      description: 'Reefer failure.',
+    })
+    expect(emergency.status).toBe(201)
+    const plan = await request(app)
+      .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
+      .send({})
+    expect(plan.status).toBe(201)
+    expect(await prisma.rescueAllocation.count()).toBe(1)
+
+    const auditBefore = await prisma.auditLog.count()
+    const deleted = await request(app).delete(`/api/bookings/${cargo.booking.id}`)
+    expect(deleted.status).toBe(200)
+    expect(deleted.body.data).toEqual({ id: cargo.booking.id })
+
+    expect(await prisma.booking.findUnique({ where: { id: cargo.booking.id } })).toBeNull()
+    expect(await prisma.bookingAllocation.count()).toBe(0)
+    expect(await prisma.shipment.findUnique({ where: { id: cargo.shipment.id } })).toBeNull()
+    expect(await prisma.rescuePlan.count()).toBe(0)
+    expect(await prisma.rescueAllocation.count()).toBe(0)
+    expect(await prisma.emergency.count()).toBe(1)
+
+    const truck = await request(app).get(`/api/trucks/${affected.id}`)
+    expect(truck.body.data.allocatedPallets).toBe(0)
+
+    expect(await prisma.auditLog.count()).toBeGreaterThanOrEqual(auditBefore)
+    expect(await prisma.auditLog.count({ where: { action: 'BOOKING_DELETED', entityId: cargo.booking.id } })).toBe(1)
+    expect(await prisma.auditLog.count({ where: { action: 'EMERGENCY_CREATED' } })).toBe(1)
+
+    const missing = await request(app).delete('/api/bookings/00000000-0000-4000-8000-000000000000')
+    expect(missing.status).toBe(404)
+    const invalid = await request(app).delete('/api/bookings/not-a-uuid')
+    expect(invalid.status).toBe(400)
+  })
 })

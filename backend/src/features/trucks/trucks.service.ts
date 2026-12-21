@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import { recordAudit } from '../audit/audit.service.js'
 import { getTruckAllocatedPallets } from '../../shared/capacity.js'
-import { lockTruckRows } from '../../shared/locks.js'
+import { lockBookingRows, lockEmergencyRows, lockTruckRows } from '../../shared/locks.js'
 import { toNumber } from '../../shared/numbers.js'
 import { appError } from '../../shared/error.js'
 import * as model from './trucks.model.js'
@@ -151,4 +151,101 @@ export const updateTruck = async (truckId: string, input: UpdateTruckInput): Pro
     }
     throw error
   }
+}
+
+export const deleteTruck = async (truckId: string): Promise<{ id: string }> => {
+  return prisma.$transaction(
+    async (tx) => {
+      const existing = await model.findTruckById(truckId, tx)
+      if (!existing) {
+        throw appError('NOT_FOUND', 'Truck not found.')
+      }
+
+      const initialAllocations = await model.findTruckAllocationsForDeletion(truckId, tx)
+      const initialBookingIds = [...new Set(initialAllocations.map((allocation) => allocation.bookingId))]
+      const initialBookings = await model.findBookingsForDeletion(initialBookingIds, tx)
+      const initialShipmentIds = [...new Set(initialBookings.map((booking) => booking.shipmentId))]
+      const initialEmergencies = await model.findEmergenciesByTruckId(truckId, tx)
+      const initialShipmentIdsToDelete = await model.findShipmentsWithoutOtherBookings(
+        initialShipmentIds,
+        initialBookingIds,
+        tx,
+      )
+      const initialSourceAllocationIds = [
+        ...new Set(initialBookings.flatMap((booking) => booking.allocations.map((allocation) => allocation.id))),
+      ]
+      const initialPlans = await model.findRescuePlansForTruckDeletion(
+        {
+          truckId,
+          emergencyIds: initialEmergencies.map((emergency) => emergency.id),
+          shipmentIds: initialShipmentIdsToDelete,
+          sourceAllocationIds: initialSourceAllocationIds,
+        },
+        tx,
+      )
+      await lockEmergencyRows(tx, [
+        ...initialEmergencies.map((emergency) => emergency.id),
+        ...initialPlans.map((plan) => plan.emergencyId),
+      ])
+      await lockBookingRows(tx, initialBookingIds)
+      const allTruckIds = await model.listAllTruckIds(tx)
+      await lockTruckRows(
+        tx,
+        allTruckIds.map((truck) => truck.id),
+      )
+
+      const truck = await model.findTruckById(truckId, tx)
+      if (!truck) {
+        throw appError('NOT_FOUND', 'Truck not found.')
+      }
+      const allocationsOnTruck = await model.findTruckAllocationsForDeletion(truckId, tx)
+      const bookingIds = [...new Set(allocationsOnTruck.map((allocation) => allocation.bookingId))]
+      const bookings = await model.findBookingsForDeletion(bookingIds, tx)
+      const shipmentIds = [...new Set(bookings.map((booking) => booking.shipmentId))]
+      const emergencies = await model.findEmergenciesByTruckId(truckId, tx)
+      const emergencyIds = emergencies.map((emergency) => emergency.id)
+      const shipmentIdsToDelete = await model.findShipmentsWithoutOtherBookings(shipmentIds, bookingIds, tx)
+      const sourceAllocationIds = [
+        ...new Set(bookings.flatMap((booking) => booking.allocations.map((allocation) => allocation.id))),
+      ]
+      const plans = await model.findRescuePlansForTruckDeletion(
+        {
+          truckId,
+          emergencyIds,
+          shipmentIds: shipmentIdsToDelete,
+          sourceAllocationIds,
+        },
+        tx,
+      )
+      const planIds = [...new Set(plans.map((plan) => plan.id))]
+
+      const deletedPlans = await model.deleteRescuePlansByIds(planIds, tx)
+      const deletedBookings = await model.deleteBookingsByIds(bookingIds, tx)
+      const deletedShipments = await model.deleteShipmentsByIds(shipmentIdsToDelete, tx)
+      const deletedEmergencies = await model.deleteEmergenciesByIds(emergencyIds, tx)
+      await model.deleteTruckRecord(truckId, tx)
+
+      await recordAudit(
+        {
+          actor: 'system',
+          action: 'TRUCK_DELETED',
+          entityType: 'TRUCK',
+          entityId: truckId,
+          metadata: {
+            truckId,
+            truckNumber: truck.truckNumber,
+            deletedTemperatureZones: truck.temperatureZones.length,
+            deletedBookings: deletedBookings.count,
+            deletedShipments: deletedShipments.count,
+            deletedEmergencies: deletedEmergencies.count,
+            deletedRescuePlans: deletedPlans.count,
+          },
+        },
+        tx,
+      )
+
+      return { id: truckId }
+    },
+    { timeout: 15000, maxWait: 5000 },
+  )
 }

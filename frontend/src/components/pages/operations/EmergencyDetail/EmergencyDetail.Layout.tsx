@@ -3,8 +3,10 @@
 import Link from 'next/link'
 import { Icon } from '@/components/atoms'
 import { StateBlock } from '@/components/molecules'
-import { MainLayout } from '@/components/templates'
+import { ConfirmDialog, MainLayout } from '@/components/templates'
+import { useDeleteRescuePlan } from '@/hooks/useDeleteRescuePlan'
 import { useEmergencyDetail } from '@/hooks/useEmergencyDetail'
+import { formatShortId } from '@/utils/Format.Utils'
 import { EmergencyCargo } from './Parts/EmergencyCargo.Component'
 import { EmergencyDetailHeader } from './Parts/EmergencyDetailHeader.Component'
 import { EmergencyDetailSkeleton } from './Parts/EmergencyDetailSkeleton.Component'
@@ -25,7 +27,9 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
     generateError,
     isGenerating,
     generateRescuePlan,
+    isHighlighted,
   } = useEmergencyDetail(emergencyId)
+  const planDelete = useDeleteRescuePlan()
 
   if (isPending) {
     return (
@@ -51,7 +55,7 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
   return (
     <MainLayout active="emergencies">
       <div className="space-y-5">
-        <EmergencyDetailHeader emergency={data} />
+        <EmergencyDetailHeader emergency={data} highlighted={isHighlighted} />
 
         {generatedPlanId ? (
           <div
@@ -89,9 +93,34 @@ export function EmergencyDetail({ emergencyId }: EmergencyDetailProps) {
           <div className="space-y-5 xl:order-1 xl:col-span-8">
             <EmergencyReportDetails emergency={data} />
             <EmergencyCargo shipments={data.affectedShipments} />
-            <EmergencyPlans plans={data.rescuePlans} />
+            <EmergencyPlans
+              plans={data.rescuePlans}
+              onDeletePlan={(plan) =>
+                planDelete.requestDelete({
+                  rescuePlanId: plan.rescuePlanId,
+                  label: `${formatShortId(plan.rescuePlanId)} for ${data.truckNumber}`,
+                })
+              }
+            />
           </div>
         </div>
+
+        <ConfirmDialog
+          open={planDelete.deleteTarget !== null}
+          title={
+            planDelete.deleteTarget ? `Delete rescue plan ${planDelete.deleteTarget.label}?` : 'Delete rescue plan?'
+          }
+          description={
+            planDelete.deleteTarget
+              ? `Deleting rescue plan ${planDelete.deleteTarget.label} removes its proposed candidates and allocations from this emergency. Audit history is kept. This action cannot be undone.`
+              : ''
+          }
+          confirmLabel="Delete rescue plan"
+          pending={planDelete.isDeleting}
+          error={planDelete.deleteError}
+          onConfirm={planDelete.confirmDelete}
+          onClose={planDelete.dismissDelete}
+        />
       </div>
     </MainLayout>
   )

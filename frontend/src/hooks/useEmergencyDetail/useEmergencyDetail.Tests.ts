@@ -5,6 +5,12 @@ import { generatePlan } from '@/services/rescue'
 import { renderHookWithProviders } from '@/test/render'
 import { useEmergencyDetail } from './useEmergencyDetail'
 
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => searchParamsMock.current,
+}))
+
 vi.mock('@/services/emergencies', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/emergencies')>()
   return { ...actual, getEmergency: vi.fn() }
@@ -36,6 +42,7 @@ const sampleDetail: EmergencyDetail = {
 describe('useEmergencyDetail', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.current = new URLSearchParams()
     mockedGetEmergency.mockResolvedValue(sampleDetail)
     mockedGeneratePlan.mockResolvedValue({
       rescuePlanId: 'plan-2',
@@ -81,5 +88,17 @@ describe('useEmergencyDetail', () => {
 
     await waitFor(() => expect(result.current.generateError).toBe('Emergency is not in a plannable state.'))
     await waitFor(() => expect(mockedGetEmergency.mock.calls.length).toBeGreaterThan(callsAfterLoad))
+  })
+
+  it('marks the emergency as highlighted only when the highlight query matches its id', async () => {
+    searchParamsMock.current = new URLSearchParams('highlight=emergency-1')
+    const matching = renderHookWithProviders(() => useEmergencyDetail('emergency-1'))
+    await waitFor(() => expect(matching.result.current.data).toBeDefined())
+    expect(matching.result.current.isHighlighted).toBe(true)
+
+    searchParamsMock.current = new URLSearchParams('highlight=other-emergency')
+    const other = renderHookWithProviders(() => useEmergencyDetail('emergency-1'))
+    await waitFor(() => expect(other.result.current.data).toBeDefined())
+    expect(other.result.current.isHighlighted).toBe(false)
   })
 })
