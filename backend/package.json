@@ -22,9 +22,6 @@
     "db:seed": "tsx src/seed/seed.ts",
     "check": "pnpm typecheck && pnpm format:check && pnpm test"
   },
-  "prisma": {
-    "seed": "tsx src/seed/seed.ts"
-  },
   "dependencies": {
     "@prisma/client": "^6.5.0",
     "cors": "^2.8.5",

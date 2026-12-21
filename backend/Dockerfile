@@ -7,7 +7,7 @@ RUN pnpm install --no-frozen-lockfile
 COPY . .
 RUN pnpm prisma:generate
 EXPOSE 4000
-CMD ["sh", "-c", "pnpm prisma:deploy && pnpm db:seed && pnpm dev"]
+CMD ["sh", "-c", "pnpm prisma:generate && pnpm prisma:deploy && pnpm db:seed && pnpm dev"]
 
 FROM node:22-alpine AS build
 RUN corepack enable
