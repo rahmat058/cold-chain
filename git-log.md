@@ -156,3 +156,6 @@
 
 - `791ba61e6cc6e5601d6f6a03fb6d3a53df56cf30` (2026-12-21) Kazi Rahamatullah — added: multiagents skills and agents for coding assistant
 - `222a73605f5ddccab13305d27fbd65d111639a48` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `8d1f55ffab849f7ef8ba9a584ce4fbd1ccd8ab20` (2026-12-22) Kazi Rahamatullah — fixed: hydration issue on booking route
+- `9c572cd80c2c6d66d0de91f3ff16587fed4f9df6` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
