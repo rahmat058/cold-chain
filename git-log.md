@@ -141,3 +141,6 @@
 
 - `c8004a2737b9c585d215cb2467a421274896e4a4` (2026-12-21) Kazi Rahamatullah — refactor: youtube play modal cross button style
 - `057cf8a54d0fa0f964a60b5b5ad3ff2c19ef3c92` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `aa1e18d19b36d800bb60e0fd8beab663ba932760` (2026-12-21) Kazi Rahamatullah — refactor: remove unnecessary folder
+- `5083e5b6269a73bfbc6db0fe6029002ff3b40c3a` (2026-12-20) github-actions[bot] — chore: update git-log.md [skip ci]
