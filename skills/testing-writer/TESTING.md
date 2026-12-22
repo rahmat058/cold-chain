@@ -52,12 +52,12 @@ Frontend config: `frontend/vitest.config.ts` (jsdom, setup `src/test/setup.ts`, 
 
 ### Test tooling
 
-| Tool                         | Use                                                 |
-| ---------------------------- | --------------------------------------------------- |
-| Vitest                       | unit + frontend + route/integration runner          |
-| Supertest                    | Express HTTP route/API tests                        |
-| Testing Library / user-event | frontend component/page behavior                    |
-| Prisma                       | schema/migrations/DB access in integration tests    |
+| Tool                         | Use                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------- |
+| Vitest                       | unit + frontend + route/integration runner                              |
+| Supertest                    | Express HTTP route/API tests                                            |
+| Testing Library / user-event | frontend component/page behavior                                        |
+| Prisma                       | schema/migrations/DB access in integration tests                        |
 | Docker Compose               | PostgreSQL/Redis Stack/MailHog service lifecycle for clean-start checks |
 
 ## 3. Unit Testing Guide
@@ -102,22 +102,22 @@ All concurrency/transaction behavior must run against real PostgreSQL. Use isola
 
 Required integration tests:
 
-| Scenario                       | Assertion                                                                                                              |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Create booking single truck    | booking + allocation rows persisted, total allocated equals pallet count                                               |
-| Split booking across trucks    | deterministic allocation across >=2 trucks, sum equals requested pallets                                               |
-| Insufficient eligible capacity | 409 conflict; zero booking/allocation rows left after rollback                                                         |
-| Idempotency replay             | same key + same normalized payload returns stored result; exactly one booking                                          |
-| Idempotency key reuse          | same key + different payload -> `409 IDEMPOTENCY_KEY_REUSED`                                                           |
-| Emergency idempotency          | `POST /api/emergencies` missing key -> 400; replay same emergency with one audit/status change; key misuse -> 409 + scoped conflict audit; concurrent same-key creates one emergency; rollback on truck-not-found leaves no idempotency row |
-| Concurrent/stress last-slot booking | 12 concurrent 1-pallet bookings on a 5-slot truck -> 5 success/7 conflicts, total active exactly 5; concurrent same-key replay -> one booking; concurrent same-key different payloads -> one winner/rest 409 |
-| Concurrent last-slot booking   | one succeeds, one fails conflict; total active allocations never exceeds truck capacity                                |
-| Emergency creation             | emergency + truck status policy + affected active cargo + audit rows atomic                                            |
-| Rescue planning                | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores with local triage assistant; incomplete plan marked |
-| Concurrent rescue approval     | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets; stress 8 concurrent approvals / competing plans with spare capacity also covered |
-| Approval retry                 | no duplicate dispatch/allocation                                                                                       |
-| Rejection                      | only pending plan; reason/dispatcher/timestamp/audit recorded; rejected plan cannot be approved                        |
-| API caching/headers            | `/api` GET responses carry `Cache-Control: no-store`; Redis cache returns `X-Cache: HIT` on repeat, invalidates via version bump on successful mutations, never caches errors, and reports `X-Cache: BYPASS` when Redis is unavailable |
+| Scenario                            | Assertion                                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create booking single truck         | booking + allocation rows persisted, total allocated equals pallet count                                                                                                                                                                    |
+| Split booking across trucks         | deterministic allocation across >=2 trucks, sum equals requested pallets                                                                                                                                                                    |
+| Insufficient eligible capacity      | 409 conflict; zero booking/allocation rows left after rollback                                                                                                                                                                              |
+| Idempotency replay                  | same key + same normalized payload returns stored result; exactly one booking                                                                                                                                                               |
+| Idempotency key reuse               | same key + different payload -> `409 IDEMPOTENCY_KEY_REUSED`                                                                                                                                                                                |
+| Emergency idempotency               | `POST /api/emergencies` missing key -> 400; replay same emergency with one audit/status change; key misuse -> 409 + scoped conflict audit; concurrent same-key creates one emergency; rollback on truck-not-found leaves no idempotency row |
+| Concurrent/stress last-slot booking | 12 concurrent 1-pallet bookings on a 5-slot truck -> 5 success/7 conflicts, total active exactly 5; concurrent same-key replay -> one booking; concurrent same-key different payloads -> one winner/rest 409                                |
+| Concurrent last-slot booking        | one succeeds, one fails conflict; total active allocations never exceeds truck capacity                                                                                                                                                     |
+| Emergency creation                  | emergency + truck status policy + affected active cargo + audit rows atomic                                                                                                                                                                 |
+| Rescue planning                     | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores with local triage assistant; incomplete plan marked                                                                                                  |
+| Concurrent rescue approval          | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets; stress 8 concurrent approvals / competing plans with spare capacity also covered                                    |
+| Approval retry                      | no duplicate dispatch/allocation                                                                                                                                                                                                            |
+| Rejection                           | only pending plan; reason/dispatcher/timestamp/audit recorded; rejected plan cannot be approved                                                                                                                                             |
+| API caching/headers                 | `/api` GET responses carry `Cache-Control: no-store`; Redis cache returns `X-Cache: HIT` on repeat, invalidates via version bump on successful mutations, never caches errors, and reports `X-Cache: BYPASS` when Redis is unavailable      |
 
 Core last-slot concurrency example:
 

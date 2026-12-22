@@ -54,18 +54,18 @@ docker compose ps
 - Redis dashboard (RedisInsight): `http://localhost:8001`
 - MailHog inbox (local email): `http://localhost:8025` (SMTP `localhost:1025`)
 
-| Service              | URL                                     | Purpose                                                |
-| -------------------- | --------------------------------------- | ------------------------------------------------------ |
-| Frontend             | `http://localhost:3000`                 | Operations console                                     |
-| Backend API          | `http://localhost:4000`                 | REST API with Redis read-response caching              |
-| Health check         | `http://localhost:4000/health`          | API liveness                                           |
-| Readiness            | `http://localhost:4000/health/ready`    | PostgreSQL readiness + Redis cache status              |
-| Swagger UI           | `http://localhost:4000/api-docs`        | Interactive API documentation                          |
-| PostgreSQL dashboard | `http://localhost:5050`                 | pgAdmin — inspect tables and verify seeded data        |
-| Redis dashboard      | `http://localhost:8001`                 | RedisInsight — inspect cache keys and TTLs             |
-| Redis                | `localhost:6379`                        | Redis Stack cache (`appendonly` persistence)           |
-| MailHog UI           | `http://localhost:8025`                 | Local inbox for booking-confirmation emails            |
-| MailHog SMTP         | `localhost:1025`                        | SMTP endpoint used by the backend                      |
+| Service              | URL                                  | Purpose                                         |
+| -------------------- | ------------------------------------ | ----------------------------------------------- |
+| Frontend             | `http://localhost:3000`              | Operations console                              |
+| Backend API          | `http://localhost:4000`              | REST API with Redis read-response caching       |
+| Health check         | `http://localhost:4000/health`       | API liveness                                    |
+| Readiness            | `http://localhost:4000/health/ready` | PostgreSQL readiness + Redis cache status       |
+| Swagger UI           | `http://localhost:4000/api-docs`     | Interactive API documentation                   |
+| PostgreSQL dashboard | `http://localhost:5050`              | pgAdmin — inspect tables and verify seeded data |
+| Redis dashboard      | `http://localhost:8001`              | RedisInsight — inspect cache keys and TTLs      |
+| Redis                | `localhost:6379`                     | Redis Stack cache (`appendonly` persistence)    |
+| MailHog UI           | `http://localhost:8025`              | Local inbox for booking-confirmation emails     |
+| MailHog SMTP         | `localhost:1025`                     | SMTP endpoint used by the backend               |
 
 pgAdmin login: open `http://localhost:5050` and sign in with Email `admin@example.com`, Password `admin` (override with `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` in root `.env`). Then register the database with **Add New Server** (or use the Query Tool's **Let's connect to the server** form) with the Compose service values:
 
@@ -134,15 +134,15 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, external notif
 
 ## Tech stack
 
-| Layer    | Choice                                                                                                                                            |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Tailwind CSS v4 with design tokens        |
-| Backend  | Express 5 + TypeScript, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                                   |
-| Database | PostgreSQL 16                                                                                                                                     |
-| Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api` response caching with RedisInsight web dashboard              |
-| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation email                                           |
-| Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                                                           |
-| Runtime  | Docker Compose from the repo root                                                                                                                 |
+| Layer    | Choice                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Tailwind CSS v4 with design tokens |
+| Backend  | Express 5 + TypeScript, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                            |
+| Database | PostgreSQL 16                                                                                                                              |
+| Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api` response caching with RedisInsight web dashboard    |
+| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation email                                    |
+| Tests    | Vitest, Supertest (backend), Testing Library (frontend)                                                                                    |
+| Runtime  | Docker Compose from the repo root                                                                                                          |
 
 ### Deliberate architecture decisions
 

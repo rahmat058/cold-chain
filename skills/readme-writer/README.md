@@ -60,7 +60,7 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 | Layer    | Choice                                                                                                                                            |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Axios, Tailwind CSS v4 with design tokens |
-| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                              |
+| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                            |
 | Database | PostgreSQL 16                                                                                                                                     |
 | Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api` response caching + RedisInsight web dashboard              |
 | Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation email                                           |

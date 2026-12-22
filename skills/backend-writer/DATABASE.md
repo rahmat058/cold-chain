@@ -26,7 +26,7 @@
 | `Emergency`            | Disruption affecting a truck and its cargo                                                                                               |
 | `RescuePlan`           | Proposed emergency transfer with version, status, planner version, explanation JSON                                                      |
 | `RescueAllocation`     | Proposed/approved pallet transfer to a rescue truck, optionally linked to source allocation                                              |
-| `IdempotencyRecord`    | Durable request replay protection (scoped `(scope, key)` unique + request hash + response)                                              |
+| `IdempotencyRecord`    | Durable request replay protection (scoped `(scope, key)` unique + request hash + response)                                               |
 | `AuditLog`             | Append-only activity history (polymorphic `entityType` + `entityId`)                                                                     |
 
 ## 3. Relationship Rules
@@ -177,18 +177,18 @@ Relations: `truck`, `rescuePlans`. Indexes: `[truckId, status]`, `[status, sever
 
 ### RescuePlan
 
-| Field                    | Type             | Notes                                                                                                       |
-| ------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `id`                     | UUID             | PK                                                                                                          |
-| `emergencyId`            | UUID             | FK -> Emergency                                                                                             |
-| `status`                 | RescuePlanStatus | default `PENDING_APPROVAL`                                                                                  |
-| `version`                | Int              | optimistic lock default 1                                                                                   |
-| `plannerVersion`         | String           | default `heuristic-v1`                                                                                      |
-| `score`                  | Decimal(6,2)?    | optional overall score                                                                                      |
+| Field                    | Type             | Notes                                                                                                                                         |
+| ------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                     | UUID             | PK                                                                                                                                            |
+| `emergencyId`            | UUID             | FK -> Emergency                                                                                                                               |
+| `status`                 | RescuePlanStatus | default `PENDING_APPROVAL`                                                                                                                    |
+| `version`                | Int              | optimistic lock default 1                                                                                                                     |
+| `plannerVersion`         | String           | default `heuristic-v1`                                                                                                                        |
+| `score`                  | Decimal(6,2)?    | optional overall score                                                                                                                        |
 | `explanation`            | Json             | candidates, rejected candidates, reasons, score breakdowns, completeness flag, incomplete flag, limitations, local triage `assistant` summary |
-| `approvedBy`             | String?          | dispatcher label                                                                                            |
-| `decisionReason`         | String?          | rejection/decision reason                                                                                   |
-| `createdAt`, `updatedAt` | timestamptz      | timestamps                                                                                                  |
+| `approvedBy`             | String?          | dispatcher label                                                                                                                              |
+| `decisionReason`         | String?          | rejection/decision reason                                                                                                                     |
+| `createdAt`, `updatedAt` | timestamptz      | timestamps                                                                                                                                    |
 
 Relations: `emergency`, `allocations`. Index: `[emergencyId, status]`.
 
@@ -209,15 +209,15 @@ Indexes: `[truckId, status]`, `[rescuePlanId]`, `[shipmentId, status]`.
 
 ### IdempotencyRecord
 
-| Field                    | Type              | Notes                             |
-| ------------------------ | ----------------- | --------------------------------- |
-| `id`                     | UUID              | PK                                |
-| `scope`                  | IdempotencyScope  | `BOOKING` or `EMERGENCY`, default `BOOKING` |
+| Field                    | Type              | Notes                                           |
+| ------------------------ | ----------------- | ----------------------------------------------- |
+| `id`                     | UUID              | PK                                              |
+| `scope`                  | IdempotencyScope  | `BOOKING` or `EMERGENCY`, default `BOOKING`     |
 | `key`                    | String            | scoped by `scope`; unique together with `scope` |
-| `requestHash`            | String            | canonical normalized request hash |
-| `status`                 | IdempotencyStatus | default `PROCESSING`              |
-| `response`               | Json?             | stored response payload           |
-| `createdAt`, `updatedAt` | timestamptz       | timestamps                        |
+| `requestHash`            | String            | canonical normalized request hash               |
+| `status`                 | IdempotencyStatus | default `PROCESSING`                            |
+| `response`               | Json?             | stored response payload                         |
+| `createdAt`, `updatedAt` | timestamptz       | timestamps                                      |
 
 Indexes: unique `[scope, key]`, `[createdAt]`.
 
