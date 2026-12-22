@@ -174,3 +174,6 @@
 
 - `d340ed02c88acdb5032927c632dbb84cf526606e` (2026-12-23) Kazi Rahamatullah — added: mailhog, redis, pgadmin
 - `2dc4fd619563ed70475e5ab3741952aa8c45f2e0` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `0478388504adc0af0f232caf63dc13dc1d0d76aa` (2026-12-23) Kazi Rahamatullah — updated: env and readme file
+- `171053d2dc20217129f388df0263d39c3f52a22c` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
