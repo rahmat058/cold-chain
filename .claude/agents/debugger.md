@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: 'Diagnose and fix failing ColdChain Pro tests, builds, Docker services, Prisma/PostgreSQL issues or runtime errors. Use when something fails or behaves unexpectedly and you need root-cause debugging with verification.'
+description: "Diagnose and fix failing ColdChain Pro tests, builds, Docker services, Prisma/PostgreSQL issues or runtime errors. Use when something fails or behaves unexpectedly and you need root-cause debugging with verification."
 tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 

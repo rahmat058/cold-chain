@@ -79,11 +79,11 @@ Status is never conveyed by color alone: pair it with a readable label and/or ic
 
 ## Typography
 
-The mockups load **Inter** (weights 400–800). `src/app/layout.tsx` loads it with `next/font/google` as `--font-inter`; `globals.css` maps it to `font-sans` and `font-body`.
+The app loads **Poppins** (weights 400–800) with `next/font/google` in `src/app/layout.tsx` as `--font-poppins`; `globals.css` maps it to `font-sans`, `font-body` and `font-heading`. The HTML mockups were authored with Inter, but Poppins is the shipped global family.
 
 ```css
 font-family:
-  Inter,
+  Poppins,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -220,7 +220,7 @@ The theme is chosen by the `data-theme` attribute on the root element: absent or
 
 ## Typography, icons and accessibility
 
-- Font stack: Inter via `next/font/google` in `src/app/layout.tsx` (`--font-inter`). Keep critical operational statuses readable.
+- Font stack: Poppins via `next/font/google` in `src/app/layout.tsx` (`--font-poppins`). Keep critical operational statuses readable.
 - Icons: the landing uses the supplied brand mark files, monochrome currentColor quick-feature/fleet/leader icons, and the shared `Icon` atom (`lucide-react`) inline, one stroke width; icon tiles use token backgrounds and semantic colours; shared `Icon` sizes are 12/14/16/20/24 px with stroke width 1.8–2.2. Monochrome by default with semantic colours only for status.
 - Logo variants live in `frontend/skill-docs/design-system-writer/assets/public/brand/`; UI icons in `.../assets/public/icons/`. Landing brand marks use the supplied mockup SVGs; the operations sidebar uses the `Icon` atom (`lucide-react`).
 - WCAG 2.1 AA contrast, keyboard focus indicators on every interactive element, accessible names on icon-only controls, semantic headings/buttons/labels/tables, reduced-motion support, and non-map/list alternatives for map information (recharts donut has a visible legend + total label and `role="img"`).

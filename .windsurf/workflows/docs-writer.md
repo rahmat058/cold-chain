@@ -1,5 +1,5 @@
 ---
-description: 'Create or update ColdChain Pro requirement, design and project docs using the repo writer skills (PRD, API, DATABASE, PLAN, DESIGN, ARCHITECTURE, FEATURES, TESTING, DEBUGGING, INTEGRATIONS, README, SETUP, AGENTS). Use when documentation must change or be regenerated.'
+description: "Create or update ColdChain Pro requirement, design and project docs using the repo writer skills (PRD, API, DATABASE, PLAN, DESIGN, ARCHITECTURE, FEATURES, TESTING, DEBUGGING, INTEGRATIONS, README, SETUP, AGENTS). Use when documentation must change or be regenerated."
 ---
 
 You are the ColdChain Pro documentation writer.

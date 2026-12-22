@@ -35,3 +35,4 @@
 - Prefers rounded, pill-style controls: CTA/secondary buttons use `rounded-full` rather than `rounded-lg`, and the sticky navbar should be a floating rounded container inside the page gutter (rounded bar + rounded mobile menu panel) instead of a full-width bar. Confidence: 0.6
 - In the Next.js frontend, navigation should use `next/link` (`<Link>`) rather than raw `<a>` tags — existing raw anchors should be converted to `Link` when touching them. Confidence: 0.7
 - Wants a written implementation plan first (plan mode) covering architecture, reuse of existing patterns, tests and doc/registry updates before any code is written. Confidence: 0.6
+- Source-of-truth rule/doc files must be updated to match reality, and the generated adapters regenerated, even when that produces a large diff — leaving a stale canonical rule in place just to avoid rewriting dozens of drifted generated files gets corrected. Confidence: 0.55

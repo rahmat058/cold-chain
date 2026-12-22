@@ -2,7 +2,7 @@
 
 > Visual and UX source of truth. Derived from the migrated ColdChain Pro design requirements below and `skills/prd-writer/PRD.md`, aligned with `frontend/skill-docs/03-design-tokens.md` and `frontend/skill-docs/04-components.md`.
 >
-> **Canonical visual reference:** the root HTML mockups `landing.html` and `dashboard.html` were converted into the React screens. Their typography (Inter), Tailwind radii, spacing, shadows, button treatments and card recipes are authoritative; the values in sections 2–5 and 7 below mirror those mockups. The archival "Cold-Chain Logistics UI Design Style Guide" at the bottom is historical context only and is superseded wherever it differs.
+> **Canonical visual reference:** the root HTML mockups `landing.html` and `dashboard.html` were converted into the React screens. Their layout, Tailwind radii, spacing, shadows, button treatments and card recipes are authoritative; the app ships Poppins in place of the mockups' Inter. The values in sections 2–5 and 7 below mirror those mockups. The archival "Cold-Chain Logistics UI Design Style Guide" at the bottom is historical context only and is superseded wherever it differs.
 
 ## 1. Visual Direction and Principles
 
@@ -78,11 +78,11 @@ For rescue candidates visually distinguish **recommended**, **eligible**, **requ
 
 ## 3. Typography
 
-Font stack (loaded in `src/app/layout.tsx` as `--font-inter` and mapped to `font-sans`/`font-body`):
+Font stack (loaded in `src/app/layout.tsx` as `--font-poppins` and mapped to `font-sans`/`font-body`):
 
 ```css
 font-family:
-  Inter,
+  Poppins,
   ui-sans-serif,
   system-ui,
   -apple-system,
@@ -285,7 +285,7 @@ Animations: operations screens keep subtle transitions (hover/focus, skeleton sh
 
 ## 11. Implementation Guardrails
 
-- Convert the HTML mockups (`landing.html`, `dashboard.html`) to React with their exact button, shadow, spacing and radius classes; design tokens in `frontend/src/styles/globals.css` mirror those values (Inter, Tailwind default radii, mockup shadows, mockup animations).
+- Convert the HTML mockups (`landing.html`, `dashboard.html`) to React with their exact button, shadow, spacing and radius classes; design tokens in `frontend/src/styles/globals.css` mirror those values (Poppins in place of the mockups' Inter, Tailwind default radii, mockup shadows, mockup animations).
 - Keep design tokens in `frontend/src/styles/tokens/*` and the Tailwind `@theme` block in `globals.css`; style components with Tailwind utilities, never CSS Modules. Mockup-specified arbitrary sizes (`h-[76px]`, `w-[250px]`, `text-[15px]`) and inline-SVG mockup hex attributes are allowed when lifted directly from the HTML.
 - Use Recharts (`recharts`) for dashboard charts; the temperature distribution donut also exposes center total and a legend list.
 - Build reusable components instead of one-off styling; register component folders in `frontend/skill-docs/04-components.md`.
