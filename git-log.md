@@ -168,3 +168,6 @@
 
 - `c65e9c718a432c53e021821ae6abc349856b0a8b` (2026-12-22) Kazi Rahamatullah — added: redis cache server side and updated skills docs
 - `2d34e0c872b278e33147f13e8baaa43b47b06949` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `28c4c2433b5f81908b7f4409c8be855a7ad95aa7` (2026-12-22) Kazi Rahamatullah — updated: env related file data variable import
+- `2b997e85a76ac250d89509643502eb6cfb40e815` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
