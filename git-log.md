@@ -183,3 +183,6 @@
 
 - `b6915f668733b20f8ceaca02744d422ed3173cd4` (2026-12-23) Kazi Rahamatullah — added: rescue operation dispatched mail confirmation
 - `83efaca7d41470cdb6e158d4ac76be326df2c812` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `8cc6f8d24b555ac65877b15cf66b961d3ac7f477` (2026-12-23) Kazi Rahamatullah — added: link to details in data table first column
+- `de707cc9e510e72e8cf0f22ad3c6d19961478b8a` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
