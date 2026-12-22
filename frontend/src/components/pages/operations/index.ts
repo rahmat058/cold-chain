@@ -1,4 +1,5 @@
 export * from './AuditLog'
+export * from './BookingDetail'
 export * from './Bookings'
 export * from './Dashboard'
 export * from './Emergencies'

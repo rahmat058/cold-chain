@@ -90,6 +90,7 @@ describe('Emergencies page', () => {
   it('lists emergencies with affected cargo summary', async () => {
     renderWithProviders(<Emergencies />)
     expect(await screen.findByText('TRUCK-001')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'TRUCK-001' })).toHaveAttribute('href', '/emergencies/emergency-1')
     expect(screen.getAllByText('Cooling failure').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Pending approval').length).toBeGreaterThan(0)
     expect(screen.getByText('1 shipment · 8 pallets')).toBeInTheDocument()

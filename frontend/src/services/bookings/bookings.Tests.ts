@@ -1,13 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, http } from '@/services/http'
-import {
-  cancelBooking,
-  createBooking,
-  deleteBooking,
-  getBooking,
-  listBookings,
-  updateBooking,
-} from './bookings.service'
+import { cancelBooking, createBooking, getBooking, listBookings, updateBooking } from './bookings.service'
 import type { Booking, BookingCreation, CreateBookingPayload, UpdateBookingPayload } from './bookings.types'
 
 vi.mock('@/services/http', async (importOriginal) => {
@@ -100,7 +93,7 @@ describe('bookings.service', () => {
     expect(http.post).toHaveBeenCalledWith('/bookings/booking-1/cancel')
   })
 
-  it('updates and deletes a booking through the documented endpoints', async () => {
+  it('updates a booking through the documented endpoints', async () => {
     const updatePayload: UpdateBookingPayload = {
       shipment: {
         ...payload.shipment,
@@ -108,13 +101,9 @@ describe('bookings.service', () => {
       },
     }
     vi.mocked(http.patch).mockResolvedValue({ ...booking, totalAllocated: 4 })
-    vi.mocked(http.delete).mockResolvedValue({ id: 'booking-1' })
 
     await expect(updateBooking('booking-1', updatePayload)).resolves.toMatchObject({ totalAllocated: 4 })
     expect(http.patch).toHaveBeenCalledWith('/bookings/booking-1', updatePayload)
-
-    await expect(deleteBooking('booking-1')).resolves.toEqual({ id: 'booking-1' })
-    expect(http.delete).toHaveBeenCalledWith('/bookings/booking-1')
   })
 
   it('propagates a typed conflict error', async () => {

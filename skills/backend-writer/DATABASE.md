@@ -423,7 +423,6 @@ Bootstrap:
 9. Create Shipment/Booking/BookingAllocation rows; update shipment status; persist idempotency record response and audit event in the same transaction; commit.
 10. List/get/cancel: cancel releases active allocations in one transaction, is idempotent/clear already-cancelled response, writes audit event.
 11. Edit (`PATCH /api/bookings/:bookingId`): only active bookings (CONFIRMED/DISRUPTED) are editable; lock booking and trucks in sorted order, remove existing allocations in the transaction, recompute capacity and deterministically reallocate, update shipment fields, insert fresh active allocations, audit `BOOKING_UPDATED`; insufficient capacity rolls back and restores original allocations. `BOOKING_NOT_EDITABLE` (409) for inactive bookings.
-12. Delete (`DELETE /api/bookings/:bookingId`): remove related rescue plans/allocations, booking allocations, booking, and orphaned shipment in one transaction; audit `BOOKING_DELETED`; audit logs preserved.
 
 ### Idempotency
 
@@ -456,7 +455,7 @@ Bootstrap:
 ### Audit (`audit/`)
 
 - `GET /api/audit-logs` filters `entityType`, `entityId`, `action`, `from`, `to`, page/limit.
-- Append-only writes for truck changes/deletes, booking create/edit/cancel/delete, allocation changes, emergency changes/deletes, rescue plan generate/approve/reject/delete/dispatch and idempotency conflicts. Metadata structured, no secrets/personal data. Audit entries are never deleted by any cascade operation.
+- Append-only writes for truck changes/deletes, booking create/edit/cancel, allocation changes, emergency changes/deletes, rescue plan generate/approve/reject/delete/dispatch and idempotency conflicts. Metadata structured, no secrets/personal data. Audit entries are never deleted by any cascade operation.
 - Actor label from `system` or dispatcher input.
 
 ### Dashboard (`dashboard/`)

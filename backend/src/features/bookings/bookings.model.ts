@@ -186,32 +186,3 @@ export const createBookingAllocations = (
       status: 'ACTIVE' as const,
     })),
   })
-
-export const findRescuePlansForBookingDeletion = (
-  shipmentId: string,
-  sourceAllocationIds: string[],
-  client: DatabaseClient = prisma,
-) =>
-  client.rescuePlan.findMany({
-    where: {
-      OR: [
-        { allocations: { some: { shipmentId } } },
-        ...(sourceAllocationIds.length > 0
-          ? [{ allocations: { some: { sourceAllocationId: { in: sourceAllocationIds } } } }]
-          : []),
-      ],
-    },
-    select: { id: true, emergencyId: true },
-  })
-
-export const deleteRescuePlansByIds = (ids: string[], client: DatabaseClient = prisma) =>
-  client.rescuePlan.deleteMany({ where: { id: { in: ids } } })
-
-export const deleteBookingRecord = (id: string, client: DatabaseClient = prisma) =>
-  client.booking.delete({ where: { id }, select: { id: true } })
-
-export const countBookingsByShipment = (shipmentId: string, client: DatabaseClient = prisma) =>
-  client.booking.count({ where: { shipmentId } })
-
-export const deleteShipmentRecord = (id: string, client: DatabaseClient = prisma) =>
-  client.shipment.delete({ where: { id }, select: { id: true } })

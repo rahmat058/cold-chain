@@ -2,14 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
-import {
-  cancelBooking,
-  createBooking,
-  deleteBooking,
-  listBookings,
-  updateBooking,
-  type Booking,
-} from '@/services/bookings'
+import { cancelBooking, createBooking, listBookings, updateBooking, type Booking } from '@/services/bookings'
 import { Bookings } from './Bookings.Layout'
 import { bookingFormSchema, emptyBookingForm } from './Bookings.Services'
 
@@ -29,7 +22,6 @@ vi.mock('@/services/bookings', async (importOriginal) => {
     createBooking: vi.fn(),
     updateBooking: vi.fn(),
     cancelBooking: vi.fn(),
-    deleteBooking: vi.fn(),
   }
 })
 
@@ -37,7 +29,6 @@ const mockedListBookings = vi.mocked(listBookings)
 const mockedCreateBooking = vi.mocked(createBooking)
 const mockedUpdateBooking = vi.mocked(updateBooking)
 const mockedCancelBooking = vi.mocked(cancelBooking)
-const mockedDeleteBooking = vi.mocked(deleteBooking)
 
 const sampleBooking: Booking = {
   bookingId: 'booking-1',
@@ -80,7 +71,6 @@ describe('Bookings page', () => {
       shipment: { ...sampleBooking.shipment, palletCount: 4 },
       totalAllocated: 4,
     })
-    mockedDeleteBooking.mockResolvedValue({ id: 'booking-1' })
     mockedCreateBooking.mockResolvedValue({
       bookingId: 'booking-2',
       shipmentId: 'shipment-2',
@@ -97,8 +87,10 @@ describe('Bookings page', () => {
     if (!row) return
     expect(within(row).getByText('TRUCK-001 (8)')).toBeInTheDocument()
     expect(within(row).getByText('Confirmed')).toBeInTheDocument()
+    expect(within(row).getByRole('link', { name: 'SHIP-1001' })).toHaveAttribute('href', '/bookings/booking-1')
     expect(within(row).getByRole('button', { name: 'Edit booking SHIP-1001' })).toBeInTheDocument()
-    expect(within(row).getByRole('button', { name: 'Delete booking SHIP-1001' })).toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Cancel booking SHIP-1001' })).toBeInTheDocument()
+    expect(within(row).queryByRole('button', { name: 'Delete booking SHIP-1001' })).not.toBeInTheDocument()
   })
 
   it('filters and highlights a booking from URL query parameters', async () => {
@@ -110,15 +102,25 @@ describe('Bookings page', () => {
     expect(container.querySelector('tbody tr[data-highlighted="true"]')).toHaveTextContent('SHIP-1001')
   })
 
-  it('cancels a booking after inline confirmation', async () => {
+  it('opens a cancel confirmation modal and cancels only after confirmation', async () => {
     renderWithProviders(<Bookings />)
-    const row = (await screen.findByText('SHIP-1001')).closest('tr')
-    expect(row).not.toBeNull()
-    if (!row) return
+    await screen.findByText('SHIP-1001')
 
-    await userEvent.click(within(row).getByRole('button', { name: 'Cancel booking SHIP-1001' }))
-    await userEvent.click(within(row).getByRole('button', { name: 'Confirm cancel' }))
-    expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel booking SHIP-1001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cancel booking SHIP-1001?' })
+    expect(within(dialog).getByText(/releases its 8 allocated pallets/)).toBeInTheDocument()
+    expect(mockedCancelBooking).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Keep booking' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cancel booking SHIP-1001?' })).not.toBeInTheDocument(),
+    )
+    expect(mockedCancelBooking).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel booking SHIP-1001' }))
+    const confirmDialog = await screen.findByRole('dialog', { name: 'Cancel booking SHIP-1001?' })
+    await userEvent.click(within(confirmDialog).getByRole('button', { name: 'Cancel booking' }))
+    await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
     expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()
     expect(screen.getByText('SHIP-1001 cancelled.')).toBeInTheDocument()
   })
@@ -168,59 +170,43 @@ describe('Bookings page', () => {
     expect(screen.getByLabelText('Shipment reference')).toHaveValue('SHIP-1001')
   })
 
-  it('opens the delete confirmation with cascade details and cancels cleanly', async () => {
-    renderWithProviders(<Bookings />)
-    await screen.findByText('SHIP-1001')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Delete booking SHIP-1001' }))
-    expect(await screen.findByRole('dialog', { name: 'Delete booking SHIP-1001?' })).toBeInTheDocument()
-    expect(screen.getByText(/releases its 8 allocated pallets/)).toBeInTheDocument()
-    expect(screen.getByText(/rescue plan allocations/)).toBeInTheDocument()
-    expect(screen.getByText(/deletes the shipment record/)).toBeInTheDocument()
-    expect(mockedDeleteBooking).not.toHaveBeenCalled()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: 'Delete booking SHIP-1001?' })).not.toBeInTheDocument(),
-    )
-    expect(mockedDeleteBooking).not.toHaveBeenCalled()
-  })
-
-  it('disables the delete dialog while pending and deletes after confirmation', async () => {
-    let resolveDelete: (value: { id: string }) => void = () => undefined
-    mockedDeleteBooking.mockReturnValueOnce(
+  it('disables the cancel dialog while pending and closes after success', async () => {
+    let resolveCancel: (value: Booking) => void = () => undefined
+    mockedCancelBooking.mockReturnValueOnce(
       new Promise((resolve) => {
-        resolveDelete = resolve
+        resolveCancel = resolve
       }),
     )
     renderWithProviders(<Bookings />)
     await screen.findByText('SHIP-1001')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete booking SHIP-1001' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Delete booking SHIP-1001?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete booking' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel booking SHIP-1001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cancel booking SHIP-1001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel booking' }))
 
-    expect(within(dialog).getByRole('button', { name: 'Delete booking' })).toBeDisabled()
-    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Cancel booking' })).toBeDisabled()
+    expect(within(dialog).getByRole('button', { name: 'Keep booking' })).toBeDisabled()
 
-    resolveDelete({ id: 'booking-1' })
-    await waitFor(() => expect(mockedDeleteBooking).toHaveBeenCalledWith('booking-1'))
-    expect(await screen.findByText('Booking deleted')).toBeInTheDocument()
-    expect(screen.getByText('SHIP-1001 was deleted.')).toBeInTheDocument()
+    resolveCancel({ ...sampleBooking, status: 'CANCELLED' })
+    await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
+    expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Cancel booking SHIP-1001?' })).not.toBeInTheDocument(),
+    )
   })
 
-  it('keeps the delete dialog open with a plain-language error on failure', async () => {
-    mockedDeleteBooking.mockRejectedValueOnce(new Error('Booking already dispatched.'))
+  it('keeps the cancel dialog open with a plain-language error on failure', async () => {
+    mockedCancelBooking.mockRejectedValueOnce(new Error('Booking already cancelled.'))
     renderWithProviders(<Bookings />)
     await screen.findByText('SHIP-1001')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Delete booking SHIP-1001' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Delete booking SHIP-1001?' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete booking' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel booking SHIP-1001' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Cancel booking SHIP-1001?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel booking' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Booking already dispatched.')
-    expect(screen.getByRole('dialog', { name: 'Delete booking SHIP-1001?' })).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: 'Delete booking' })).toBeEnabled()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Booking already cancelled.')
+    expect(screen.getByRole('dialog', { name: 'Cancel booking SHIP-1001?' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Cancel booking' })).toBeEnabled()
   })
 
   it('selects origin and destination districts from the cascading location picker', async () => {

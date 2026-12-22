@@ -113,7 +113,7 @@ Acceptance criteria:
 Booking confirmation email:
 
 - After a new booking commits as `CONFIRMED`, send a plain-text confirmation email through local MailHog SMTP to `BOOKING_CONFIRMATION_TO` from `MAIL_FROM`.
-- Delivery is best-effort: SMTP failures are logged and never fail or retry the booking; idempotent replays, rolled-back requests, `PATCH`/cancel/delete and seed-created bookings send no email.
+- Delivery is best-effort: SMTP failures are logged and never fail or retry the booking; idempotent replays, rolled-back requests, `PATCH`/cancel and seed-created bookings send no email.
 
 ### FR-03: Idempotent booking requests
 

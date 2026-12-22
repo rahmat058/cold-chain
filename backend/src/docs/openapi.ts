@@ -476,27 +476,6 @@ export const openApiDocument = {
           '500': { $ref: '#/components/responses/InternalError' },
         },
       },
-      delete: {
-        tags: ['Bookings'],
-        summary: 'Delete a booking with cascading allocations and related cleanup',
-        description:
-          'Deletes the booking, its allocations, rescue plans/allocations referencing its shipment or source allocations, and its shipment when no other booking references it. Audit logs are preserved.',
-        operationId: 'deleteBooking',
-        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
-        responses: {
-          '200': {
-            description: 'Booking and dependent records deleted.',
-            content: {
-              'application/json': {
-                schema: { $ref: '#/components/schemas/DeleteResultEnvelope' },
-              },
-            },
-          },
-          '400': { $ref: '#/components/responses/ValidationError' },
-          '404': { $ref: '#/components/responses/NotFound' },
-          '500': { $ref: '#/components/responses/InternalError' },
-        },
-      },
     },
     '/api/bookings/{bookingId}/cancel': {
       post: {

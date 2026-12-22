@@ -283,13 +283,6 @@ Behavior:
 - Updates shipment fields, creates fresh ACTIVE allocations and writes `BOOKING_UPDATED` audit metadata (changed fields, previous/new allocations).
 - Response `200` with the full booking record (same shape as `GET /api/bookings/:bookingId`).
 
-### `DELETE /api/bookings/:bookingId`
-
-Deletes the booking, its allocations, rescue plans/allocations referencing its shipment or source allocations, and its shipment when no other booking references it. Runs in one transaction with locks; preserves append-only audit logs and writes `BOOKING_DELETED`.
-
-- Response `200`: `{ "data": { "id": "uuid" } }`.
-- Invalid UUID -> `400 VALIDATION_ERROR`; unknown ID -> `404 NOT_FOUND`.
-
 ### `POST /api/bookings/:bookingId/cancel`
 
 Cancels a booking and releases active allocations in one transaction. Must be idempotent or return a clear already-cancelled result. Writes audit event.

@@ -38,7 +38,8 @@ frontend/
 │   │   ├── contact/page.tsx         # contact channels and FAQ
 │   │   ├── dashboard/page.tsx       # operations overview
 │   │   ├── trucks/page.tsx          # trucks list + create/edit/delete
-│   │   ├── bookings/page.tsx        # bookings list + booking form/edit/cancel/delete
+│   │   ├── bookings/page.tsx        # bookings list + booking form/edit/cancel
+│   │   ├── bookings/[bookingId]/page.tsx # booking detail
 │   │   ├── emergencies/page.tsx     # emergencies list + create/edit/delete
 │   │   ├── emergencies/[emergencyId]/page.tsx  # emergency detail
 │   │   ├── rescue-plans/page.tsx    # rescue operations list + delete
@@ -63,7 +64,8 @@ frontend/
 │   │       └── operations/
 │   │           ├── Dashboard/       # KPIs, temperature chart, shipments, fleet map
 │   │           ├── Trucks/          # fleet table + create/edit form + delete confirmation
-│   │           ├── Bookings/        # booking list + form + edit + cancel and delete confirmations
+│   │           ├── Bookings/        # booking list + form + edit + cancel confirmation modal + detail links
+│   │           ├── BookingDetail/   # booking header, shipment details, truck allocations, skeleton
 │   │           ├── Emergencies/     # list, report/edit form, delete confirmation, services, tests
 │   │           ├── EmergencyDetail/ # gradient header, stat tiles, report details,
 │   │           │                    # affected cargo, rescue plans (+ plan delete), rescue planning panel, skeleton
@@ -71,13 +73,13 @@ frontend/
 │   │           ├── RescuePlanDetail/# header, local triage assistant, candidates, cargo coverage,
 │   │           │                    # rejected candidates, planner notes, decision panel, skeleton, tests
 │   │           └── AuditLog/        # audit filter bar + paginated table
-│   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookings, useCommandPalette,
+│   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookingDetail, useBookings, useCommandPalette,
 │   │                                # useDebouncedValue, useDeleteRescuePlan, useEmergencies, useEmergencyDetail,
 │   │                                # useFormModal, useGlobalSearch, useHighlightParam, useIsMobile,
 │   │                                # useRescuePlanDetail, useSidebarLayout, useTrucks
 │   ├── services/                    # http axios boundary + domain services
 │   │   ├── http/                    # base URL, envelopes, typed ApiError
-│   │   ├── bookings/                # list/get/create/update/cancel/delete
+│   │   ├── bookings/                # list/get/create/update/cancel (no delete)
 │   │   ├── emergencies/             # list/get/create (Idempotency-Key)/update/delete
 │   │   ├── rescue/                  # generatePlan, listPlans, getPlan, approvePlan, rejectPlan, deletePlan
 │   │   ├── search/                  # searchGlobal (GET /api/search)
@@ -266,26 +268,26 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 
 ### Shared edit, delete and global search flows
 
-- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
+- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the booking/emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
 - **Shared delete confirmation.** Every delete action opens the same `ConfirmDialog` template with a pending spinner, an inline error alert and a destructive confirm button; success shows a toast and invalidates the affected query keys:
   - `/trucks`: `deleteTruck` → `DELETE /api/trucks/:truckId` (invalidates trucks, bookings, emergencies, emergency, rescue-plans, dashboard, alerts, audit-logs).
-  - `/bookings`: `deleteBooking` → `DELETE /api/bookings/:bookingId`.
   - `/emergencies`: `deleteEmergency` → `DELETE /api/emergencies/:emergencyId`.
   - `/rescue-plans` and the plan list on the emergency detail page: `useDeleteRescuePlan` → `deletePlan` → `DELETE /api/rescue-plans/:rescuePlanId`.
-- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation keeps its own confirmation step (`cancelBooking` → `POST /api/bookings/:bookingId/cancel`). Create forms for both bookings and emergencies keep the Idempotency-Key field editable with a "New key" action so an operator can manually retry or reuse a key in the UI.
+- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation opens the shared `ConfirmDialog` (`Cancel booking <reference>?` with Keep booking / Cancel booking actions) and calls `cancelBooking` → `POST /api/bookings/:bookingId/cancel`; bookings have no delete action. Each booking, emergency truck and rescue plan list links its first column to the corresponding detail page (`/bookings/:bookingId`, `/emergencies/:emergencyId`, `/rescue-plans/:rescuePlanId`). Create forms for both bookings and emergencies keep the Idempotency-Key field editable with a "New key" action so an operator can manually retry or reuse a key in the UI.
 
 ### Frontend route to API map
 
-| Screen                        | Page component            | Hook                                        | Service call                                                                       |
-| ----------------------------- | ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `/trucks`                     | `Trucks.Layout`           | `useTrucks`                                 | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck`                          |
-| `/bookings`                   | `Bookings.Layout`         | `useBookings`                               | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking`, `deleteBooking` |
-| `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`                            | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency`         |
-| `/emergencies/:emergencyId`   | `EmergencyDetail.Layout`  | `useEmergencyDetail`, `useDeleteRescuePlan` | `getEmergency`, `generatePlan`, `deletePlan`                                       |
-| `/rescue-plans`               | `RescuePlans.Layout`      | inline `useQuery`, `useDeleteRescuePlan`    | `listEmergencies` + `getEmergency` (via `loadRescuePlans`), `deletePlan`           |
-| `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail`                       | `getPlan`, `approvePlan`, `rejectPlan`                                             |
-| `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`                           | `listAuditLogs`                                                                    |
-| global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`      | `searchGlobal` → `GET /api/search?q=<term>`                                        |
+| Screen                        | Page component            | Hook                                        | Service call                                                               |
+| ----------------------------- | ------------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
+| `/trucks`                     | `Trucks.Layout`           | `useTrucks`                                 | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck`                  |
+| `/bookings`                   | `Bookings.Layout`         | `useBookings`                               | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking`          |
+| `/bookings/:bookingId`        | `BookingDetail.Layout`    | `useBookingDetail`                          | `getBooking`                                                               |
+| `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`                            | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency` |
+| `/emergencies/:emergencyId`   | `EmergencyDetail.Layout`  | `useEmergencyDetail`, `useDeleteRescuePlan` | `getEmergency`, `generatePlan`, `deletePlan`                               |
+| `/rescue-plans`               | `RescuePlans.Layout`      | inline `useQuery`, `useDeleteRescuePlan`    | `listEmergencies` + `getEmergency` (via `loadRescuePlans`), `deletePlan`   |
+| `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail`                       | `getPlan`, `approvePlan`, `rejectPlan`                                     |
+| `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`                           | `listAuditLogs`                                                            |
+| global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`      | `searchGlobal` → `GET /api/search?q=<term>`                                |
 
 ## How the emergency detail page works
 
@@ -351,8 +353,8 @@ Defined in `.env.example`; never commit a real `.env`.
 
 ## Tests
 
-- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, filters, URL highlight, cancel confirmation, editable Idempotency-Key, edit form, delete confirmation), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
-- Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useBookings`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
+- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
+- Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useBookings`, `useBookingDetail`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
 - Service tests verify HTTP paths, payloads, envelopes and typed errors for every domain service (`http`, `trucks`, `bookings`, `emergencies`, `rescue`, `search`, `audit`, `dashboard`).
 - Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
 

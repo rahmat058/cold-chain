@@ -41,6 +41,10 @@ describe('Rescue plans page', () => {
   it('lists rescue plans and links to the plan detail', async () => {
     renderWithProviders(<RescuePlans />)
     expect(await screen.findByText('b1111111')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'b1111111' })).toHaveAttribute(
+      'href',
+      '/rescue-plans/b1111111-1111-4111-8111-111111111111',
+    )
     expect(screen.getByText('TRUCK-001')).toBeInTheDocument()
     expect(screen.getByText('Complete')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'View plan b1111111' })).toHaveAttribute(

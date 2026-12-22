@@ -1,13 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  cancelBooking,
-  createBooking,
-  deleteBooking,
-  listBookings,
-  updateBooking,
-  type Booking,
-} from '@/services/bookings'
+import { cancelBooking, createBooking, listBookings, updateBooking, type Booking } from '@/services/bookings'
 import { renderHookWithProviders } from '@/test/render'
 import { useBookings } from './useBookings'
 
@@ -28,7 +21,6 @@ vi.mock('@/services/bookings', async (importOriginal) => {
     createBooking: vi.fn(),
     updateBooking: vi.fn(),
     cancelBooking: vi.fn(),
-    deleteBooking: vi.fn(),
   }
 })
 
@@ -36,7 +28,6 @@ const mockedListBookings = vi.mocked(listBookings)
 const mockedCreateBooking = vi.mocked(createBooking)
 const mockedUpdateBooking = vi.mocked(updateBooking)
 const mockedCancelBooking = vi.mocked(cancelBooking)
-const mockedDeleteBooking = vi.mocked(deleteBooking)
 
 const sampleBooking: Booking = {
   bookingId: 'booking-1',
@@ -91,7 +82,6 @@ describe('useBookings', () => {
       shipment: { ...sampleBooking.shipment, palletCount: 4 },
       totalAllocated: 4,
     })
-    mockedDeleteBooking.mockResolvedValue({ id: 'booking-1' })
     mockedCreateBooking.mockResolvedValue({
       bookingId: 'booking-2',
       shipmentId: 'shipment-2',
@@ -174,51 +164,34 @@ describe('useBookings', () => {
     expect(result.current.editingBooking?.bookingId).toBe('booking-1')
   })
 
-  it('requires inline confirmation before cancelling a booking', async () => {
+  it('opens a cancel confirmation target and cancels only after confirmation', async () => {
     const { result } = renderHookWithProviders(() => useBookings())
     await waitFor(() => expect(result.current.data).toBeDefined())
 
-    act(() => result.current.requestCancel('booking-1'))
-    expect(result.current.confirmCancelId).toBe('booking-1')
+    act(() => result.current.requestCancel(sampleBooking))
+    expect(result.current.cancelTarget?.bookingId).toBe('booking-1')
 
     act(() => result.current.dismissCancel())
-    expect(result.current.confirmCancelId).toBeNull()
+    expect(result.current.cancelTarget).toBeNull()
 
-    act(() => result.current.requestCancel('booking-1'))
-    act(() => result.current.cancelBookingById('booking-1'))
+    act(() => result.current.requestCancel(sampleBooking))
+    act(() => result.current.confirmCancel())
     await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
-    await waitFor(() => expect(result.current.confirmCancelId).toBeNull())
+    await waitFor(() => expect(result.current.cancelTarget).toBeNull())
+    expect(await screen.findByText('Booking cancelled')).toBeInTheDocument()
+    expect(screen.getByText('SHIP-1001 cancelled.')).toBeInTheDocument()
   })
 
-  it('confirms and cancels booking deletion with a success toast', async () => {
+  it('keeps the cancel confirmation open and exposes a plain-language error on failure', async () => {
+    mockedCancelBooking.mockRejectedValueOnce(new Error('Booking has already been cancelled.'))
     const { result } = renderHookWithProviders(() => useBookings())
     await waitFor(() => expect(result.current.data).toBeDefined())
 
-    act(() => result.current.requestDelete(sampleBooking))
-    expect(result.current.deleteTarget?.bookingId).toBe('booking-1')
+    act(() => result.current.requestCancel(sampleBooking))
+    act(() => result.current.confirmCancel())
 
-    act(() => result.current.dismissDelete())
-    expect(result.current.deleteTarget).toBeNull()
-
-    act(() => result.current.requestDelete(sampleBooking))
-    act(() => result.current.confirmDelete())
-
-    await waitFor(() => expect(mockedDeleteBooking).toHaveBeenCalledWith('booking-1'))
-    await waitFor(() => expect(result.current.deleteTarget).toBeNull())
-    expect(await screen.findByText('Booking deleted')).toBeInTheDocument()
-    expect(screen.getByText('SHIP-1001 was deleted.')).toBeInTheDocument()
-  })
-
-  it('keeps the delete dialog open and exposes a plain-language error on failure', async () => {
-    mockedDeleteBooking.mockRejectedValueOnce(new Error('Booking has already been dispatched.'))
-    const { result } = renderHookWithProviders(() => useBookings())
-    await waitFor(() => expect(result.current.data).toBeDefined())
-
-    act(() => result.current.requestDelete(sampleBooking))
-    act(() => result.current.confirmDelete())
-
-    await waitFor(() => expect(result.current.deleteError).toBe('Booking has already been dispatched.'))
-    expect(result.current.deleteTarget?.bookingId).toBe('booking-1')
+    await waitFor(() => expect(result.current.cancelError).toBe('Booking has already been cancelled.'))
+    expect(result.current.cancelTarget?.bookingId).toBe('booking-1')
   })
 
   it('refetches bookings after a create conflict', async () => {
@@ -240,8 +213,8 @@ describe('useBookings', () => {
     await waitFor(() => expect(result.current.data).toBeDefined())
     const callsAfterLoad = mockedListBookings.mock.calls.length
 
-    act(() => result.current.requestCancel('booking-1'))
-    act(() => result.current.cancelBookingById('booking-1'))
+    act(() => result.current.requestCancel(sampleBooking))
+    act(() => result.current.confirmCancel())
 
     await waitFor(() => expect(mockedCancelBooking).toHaveBeenCalledWith('booking-1'))
     await waitFor(() => expect(mockedListBookings.mock.calls.length).toBeGreaterThan(callsAfterLoad))

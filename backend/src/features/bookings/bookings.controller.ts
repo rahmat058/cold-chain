@@ -45,9 +45,3 @@ export const update = asyncHandler(async (req, res) => {
   const result = await service.updateBooking(bookingId, input)
   sendSuccess(res, result)
 })
-
-export const remove = asyncHandler(async (req, res) => {
-  const { bookingId } = bookingIdParamSchema.parse(req.params)
-  const result = await service.deleteBooking(bookingId)
-  sendSuccess(res, result)
-})

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { notifyDanger, notifySuccess } from '@/components/molecules'
+import { notifySuccess } from '@/components/molecules'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFormModal } from '@/hooks/useFormModal'
 import { useHighlightParam } from '@/hooks/useHighlightParam'
 import {
   cancelBooking,
   createBooking,
-  deleteBooking,
   listBookings,
   updateBooking,
   type Booking,
@@ -39,10 +38,9 @@ export function useBookings() {
   }
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null)
   const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
-  const [confirmCancelId, setConfirmCancelId] = useState<string | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<Booking | null>(null)
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null)
+  const [cancelError, setCancelError] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
-  const [deleteError, setDeleteError] = useState<string | null>(null)
   const debouncedReferenceFilter = useDebouncedValue(referenceFilter)
   const referenceTerm = debouncedReferenceFilter.trim()
 
@@ -129,31 +127,14 @@ export function useBookings() {
   const cancelMutation = useMutation({
     mutationFn: (bookingId: string) => cancelBooking(bookingId),
     onSuccess: (booking) => {
-      setConfirmCancelId(null)
+      setCancelTarget(null)
+      setCancelError(null)
       setMutationError(null)
       notifySuccess('Booking cancelled', `${booking.shipment.reference} cancelled.`)
       invalidateBookingQueries()
     },
     onError: (mutationFailure) => {
-      setConfirmCancelId(null)
-      notifyDanger(
-        'Unable to cancel booking',
-        mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.',
-      )
-      invalidateBookingQueries()
-    },
-  })
-
-  const deleteMutation = useMutation({
-    mutationFn: (booking: Booking) => deleteBooking(booking.bookingId),
-    onSuccess: (_result, booking) => {
-      setDeleteTarget(null)
-      setDeleteError(null)
-      notifySuccess('Booking deleted', `${booking.shipment.reference} was deleted.`)
-      invalidateBookingQueries()
-    },
-    onError: (mutationFailure) => {
-      setDeleteError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to delete booking.')
+      setCancelError(mutationFailure instanceof Error ? mutationFailure.message : 'Unable to cancel booking.')
       invalidateBookingQueries()
     },
   })
@@ -207,24 +188,20 @@ export function useBookings() {
     createMutation.mutate({ payload, idempotencyKey })
   }
 
-  const requestCancel = (bookingId: string) => setConfirmCancelId(bookingId)
-  const dismissCancel = () => setConfirmCancelId(null)
-  const cancelBookingById = (bookingId: string) => cancelMutation.mutate(bookingId)
-
-  const requestDelete = (booking: Booking) => {
-    setDeleteError(null)
-    setDeleteTarget(booking)
+  const requestCancel = (booking: Booking) => {
+    setCancelError(null)
+    setCancelTarget(booking)
   }
 
-  const dismissDelete = () => {
-    if (deleteMutation.isPending) return
-    setDeleteTarget(null)
-    setDeleteError(null)
+  const dismissCancel = () => {
+    if (cancelMutation.isPending) return
+    setCancelTarget(null)
+    setCancelError(null)
   }
 
-  const confirmDelete = () => {
-    if (!deleteTarget) return
-    deleteMutation.mutate(deleteTarget)
+  const confirmCancel = () => {
+    if (!cancelTarget) return
+    cancelMutation.mutate(cancelTarget.bookingId)
   }
 
   return {
@@ -251,16 +228,11 @@ export function useBookings() {
     openEdit,
     closeForm,
     submitBooking,
-    confirmCancelId,
+    cancelTarget,
     requestCancel,
     dismissCancel,
-    cancelBookingById,
+    confirmCancel,
     isCancelling: cancelMutation.isPending,
-    deleteTarget,
-    requestDelete,
-    dismissDelete,
-    confirmDelete,
-    isDeleting: deleteMutation.isPending,
-    deleteError,
+    cancelError,
   }
 }

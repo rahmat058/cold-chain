@@ -1,4 +1,4 @@
-import type { BookingStatus } from '@/services/bookings'
+import type { AllocationStatus, BookingStatus, Urgency } from '@/services/bookings'
 import type { EmergencyStatus, EmergencyType, Severity } from '@/services/emergencies'
 import type { RescueAllocationStatus, RescuePlanStatus } from '@/services/rescue'
 import type { TruckStatus } from '@/services/trucks'
@@ -17,6 +17,19 @@ export const bookingStatusMeta: Record<BookingStatus, { label: string; tone: Sta
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },
   DISRUPTED: { label: 'Disrupted', tone: 'danger' },
   COMPLETED: { label: 'Completed', tone: 'info' },
+}
+
+export const bookingUrgencyMeta: Record<Urgency, { label: string; tone: StatusTone }> = {
+  LOW: { label: 'Low', tone: 'neutral' },
+  MEDIUM: { label: 'Medium', tone: 'info' },
+  HIGH: { label: 'High', tone: 'warning' },
+  CRITICAL: { label: 'Critical', tone: 'danger' },
+}
+
+export const bookingAllocationStatusMeta: Record<AllocationStatus, { label: string; tone: StatusTone }> = {
+  ACTIVE: { label: 'Active', tone: 'success' },
+  RELEASED: { label: 'Released', tone: 'neutral' },
+  TRANSFERRED: { label: 'Transferred', tone: 'info' },
 }
 
 export const emergencyStatusMeta: Record<EmergencyStatus, { label: string; tone: StatusTone }> = {

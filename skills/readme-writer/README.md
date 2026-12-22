@@ -42,15 +42,15 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, external notif
 ## Features
 
 - Truck management with derived allocated/available pallet capacity, plus truck editing and a transactional delete cascade.
-- Atomic split-shipment booking with deterministic allocation and all-or-nothing rollback, plus booking edit, cancel and delete.
+- Atomic split-shipment booking with deterministic allocation and all-or-nothing rollback, plus booking detail view, edit and cancel confirmation.
 - Durable scoped idempotent booking and emergency creation endpoints with request hash replay protection (`IdempotencyRecord(scope, key)`).
 - Emergency creation (`COOLING_FAILURE`, `TEMPERATURE_BREACH`) with affected cargo discovery and truck status policy, report editing and emergency deletion.
 - Two-stage deterministic rescue planner with reasons, score breakdown, planner version, incomplete-plan marking and a local offline AI-assisted triage summary boundary (`local-heuristic` / `local-triage-v1`).
 - Conflict-safe rescue approval/rejection with conditional status/version transition, plus rescue-plan deletion.
 - Grouped global search across trucks, bookings, emergencies, rescue plans and locations (`GET /api/search`).
 - Append-only audit log and database-derived dashboard overview; bounded transient PostgreSQL retries; Redis Stack read-response caching with version invalidation (`X-Cache: HIT/MISS/BYPASS`) and RedisInsight dashboard; `Cache-Control: no-store` on `/api`.
-- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/delete/seed), plus a best-effort local MailHog rescue-dispatch email after a complete rescue plan transitions to `DISPATCHED` (no retry, no email on rejection/incomplete/failed/duplicate approvals).
-- Operations console screens: marketing pages, Dashboard overview, Trucks list/create/edit/delete, Bookings list/form/edit/cancel/delete (editable Idempotency-Key), Emergencies list/create/edit/delete (Idempotency-Key), Emergency detail + rescue plan generation, Rescue operations list, Rescue plan detail approve/reject + local triage assistant, Audit log list — inside a collapsible sidebar shell with a global search command palette (`Ctrl+K` / `Cmd+K`).
+- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/seed), plus a best-effort local MailHog rescue-dispatch email after a complete rescue plan transitions to `DISPATCHED` (no retry, no email on rejection/incomplete/failed/duplicate approvals).
+- Operations console screens: marketing pages, Dashboard overview, Trucks list/create/edit/delete, Bookings list/form/edit/cancel (editable Idempotency-Key) with detail links and confirmation modal, Booking detail, Emergencies list/create/edit/delete (Idempotency-Key), Emergency detail + rescue plan generation, Rescue operations list, Rescue plan detail approve/reject + local triage assistant, Audit log list — inside a collapsible sidebar shell with a global search command palette (`Ctrl+K` / `Cmd+K`).
 - Health/readiness endpoints (PostgreSQL + Redis status), Swagger/OpenAPI documentation, deterministic idempotent seed data, and unit + real PostgreSQL integration/stress suites covering trucks, bookings, booking/rescue mail, emergencies, rescue, search, retries, triage and Redis cache middleware.
 
 Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/features-writer/FEATURES.md`; API contract in `skills/api-spec-writer/API.md`.
@@ -224,7 +224,7 @@ Base path `/api`, JSON envelopes `{ data, meta? }` and `{ error: { code, message
 - `GET /health`, `GET /api/health`, `GET /health/ready`
 - `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 JSON)
 - `GET/POST /api/trucks`, `GET/PATCH/DELETE /api/trucks/:truckId`
-- `POST/GET /api/bookings`, `GET/PATCH/DELETE /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` (requires `Idempotency-Key` on create)
+- `POST/GET /api/bookings`, `GET/PATCH /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` (requires `Idempotency-Key` on create)
 - `POST/GET /api/emergencies`, `GET/PATCH/DELETE /api/emergencies/:emergencyId` (requires `Idempotency-Key` on create)
 - `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans` (plan responses include local triage `assistant`)
 - `GET/DELETE /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject`
@@ -243,7 +243,7 @@ No authentication is implemented; the API is a prototype.
 5. Create a `COOLING_FAILURE` emergency for a truck carrying active cargo (with `Idempotency-Key`); review affected shipments; generate a rescue plan.
 6. In rescue plan detail, review the local triage assistant summary, eligible/rejected candidates with reasons and scores; approve or reject; on concurrent approval, only one succeeds and one receives `409 RESCUE_PLAN_ALREADY_PROCESSED`.
 7. Use the header search (`Ctrl+K` / `Cmd+K`) to find a truck, booking, emergency, rescue plan or location; selecting a result opens the screen with the matching row or header highlighted.
-8. Edit or delete trucks, bookings, emergencies and rescue plans from the console; every delete asks for confirmation in a shared dialog and the audit history stays intact.
+8. Edit or delete trucks, emergencies and rescue plans from the console, or edit and cancel bookings after confirmation; every delete/cancel asks for confirmation in a shared dialog and the audit history stays intact.
 9. Review the audit log for all actions; repeat a GET and check `X-Cache: HIT`, then mutate and confirm the next GET is `MISS` via RedisInsight (`http://localhost:8001`).
 
 Demo scenarios A–G and acceptance criteria: `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)`.

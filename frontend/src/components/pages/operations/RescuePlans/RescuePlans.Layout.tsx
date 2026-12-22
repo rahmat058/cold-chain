@@ -32,7 +32,11 @@ const rescuePlanColumns: DataTableColumn<RescuePlanListItem>[] = [
     accessorFn: (plan) => plan.rescuePlanId,
     header: 'Plan',
     cell: ({ row }) => (
-      <span className="font-semibold text-text-primary">{formatShortId(row.original.rescuePlanId)}</span>
+      <Link
+        href={`/rescue-plans/${row.original.rescuePlanId}`}
+        className="font-semibold text-brand-700 hover:text-brand-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+        {formatShortId(row.original.rescuePlanId)}
+      </Link>
     ),
   },
   {

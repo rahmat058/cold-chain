@@ -60,7 +60,7 @@ backend/
 │   ├── features/            # one feature module per folder, each with the same file pattern
 │   │   ├── health/          # /health, /api/health, /health/ready
 │   │   ├── trucks/          # router, controller, validation, service, model, types (list/get/create/update/delete)
-│   │   ├── bookings/        # atomic split booking + durable idempotency + best-effort MailHog confirmation email + update + cancel + delete
+│   │   ├── bookings/        # atomic split booking + durable idempotency + best-effort MailHog confirmation email + update + cancel
 │   │   ├── emergencies/     # create, list/detail, PATCH report edit, DELETE, affected cargo, audit
 │   │   ├── rescue/          # deterministic planner + local triage assistant, plan history, approve/reject transactions, rescue dispatch mail, plan delete
 │   │   ├── search/          # grouped global search across trucks, bookings, emergencies, plans and locations
@@ -79,7 +79,7 @@ Every feature folder follows the same convention: `<name>.router.ts` wires route
 
 ## Status
 
-All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus edit, cancel and delete, scoped durable idempotency for emergency/IoT alert creation, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning with a local AI-assisted triage summary, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. Read-only `/api` GET responses are cached in Redis (default TTL 60 seconds, `X-Cache: HIT/MISS/BYPASS`) using versioned keys and invalidated centrally on successful mutations; `Cache-Control: no-store` is still sent so browsers do not locally cache responses. Critical write transactions use bounded retries for known transient PostgreSQL conflicts, and high-contention booking/approval tests cover stress-scale concurrent requests. The frontend is wired to these endpoints for every operations screen, including emergency detail and rescue plan detail decision/triage flows and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
+All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus detail, edit and cancel, scoped durable idempotency for emergency/IoT alert creation, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning with a local AI-assisted triage summary, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. Read-only `/api` GET responses are cached in Redis (default TTL 60 seconds, `X-Cache: HIT/MISS/BYPASS`) using versioned keys and invalidated centrally on successful mutations; `Cache-Control: no-store` is still sent so browsers do not locally cache responses. Critical write transactions use bounded retries for known transient PostgreSQL conflicts, and high-contention booking/approval tests cover stress-scale concurrent requests. The frontend is wired to these endpoints for every operations screen, including emergency detail and rescue plan detail decision/triage flows and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
 
 ## API documentation
 
@@ -174,7 +174,7 @@ Key emergency and rescue routes:
 Fleet, booking and search routes:
 
 - `GET/POST /api/trucks`, `GET/PATCH/DELETE /api/trucks/:truckId` — `PATCH` edits approved fields (`null` clears optional route/coordinates; `409 TRUCK_NOT_ELIGIBLE` for business-rule violations); `DELETE` runs a transactional cascade over temperature zones, allocations, linked emergencies/rescue plans and affected bookings/shipments while keeping append-only audit logs (`TRUCK_DELETED`).
-- `POST/GET /api/bookings`, `GET/PATCH/DELETE /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` — `PATCH` reallocates a `CONFIRMED`/`DISRUPTED` booking in one locked transaction (`409 BOOKING_NOT_EDITABLE`, `409 INSUFFICIENT_CAPACITY`); `DELETE` removes the booking, allocations and linked rescue data and writes `BOOKING_DELETED`.
+- `POST/GET /api/bookings`, `GET/PATCH /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel` — `PATCH` reallocates a `CONFIRMED`/`DISRUPTED` booking in one locked transaction (`409 BOOKING_NOT_EDITABLE`, `409 INSUFFICIENT_CAPACITY`); `POST /cancel` releases active allocations and marks the booking and shipment cancelled (no booking delete endpoint).
 - `GET /api/search?q=<term>` — case-insensitive global search across trucks, bookings, emergencies, rescue plans and deduplicated locations; `q` is required, trimmed and 1–100 characters, unknown query params return `400 VALIDATION_ERROR`, and each entity group is capped at 5 results.
 
 Response and error envelopes follow `../skills/api-spec-writer/API.md`: success is `{ data, meta? }`, errors are `{ error: { code, message, details } }`.

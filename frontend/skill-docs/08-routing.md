@@ -30,6 +30,7 @@ Marketing routes map to page folders under `src/components/pages/marketing/`; op
 | `/dashboard`                   | Operations overview                       | `pages/operations/Dashboard`        | built  |
 | `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | built  |
 | `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | built  |
+| `/bookings/[bookingId]`        | Booking detail with allocations           | `pages/operations/BookingDetail`    | built  |
 | `/emergencies`                 | Emergency list + create/edit              | `pages/operations/Emergencies`      | built  |
 | `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | built  |
 | `/rescue-plans`                | Rescue operations list                    | `pages/operations/RescuePlans`      | built  |
@@ -46,10 +47,11 @@ Global search results deep-link into list and detail screens with optional filte
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `/trucks?search=<term>&highlight=<truckId>`               | initializes and syncs the truck search filter; highlights and scrolls the matching truck row     |
 | `/bookings?shipmentReference=<ref>&highlight=<bookingId>` | initializes and syncs the shipment reference filter; highlights and scrolls the matching booking |
+| `/bookings/[bookingId]?highlight=<bookingId>`             | highlights and scrolls the booking detail header when the id matches the current booking         |
 | `/emergencies/[emergencyId]?highlight=<emergencyId>`      | highlights and scrolls the emergency header when the id matches the current emergency            |
 | `/rescue-plans/[rescuePlanId]?highlight=<rescuePlanId>`   | highlights and scrolls the rescue plan header when the id matches the current rescue plan        |
 
-- `src/app/trucks/page.tsx`, `src/app/bookings/page.tsx`, `src/app/emergencies/[emergencyId]/page.tsx` and `src/app/rescue-plans/[rescuePlanId]/page.tsx` wrap their page Layout in `<Suspense>` because their hooks read `useSearchParams` (`useTrucks`, `useBookings`, `useHighlightParam`).
+- `src/app/trucks/page.tsx`, `src/app/bookings/page.tsx`, `src/app/bookings/[bookingId]/page.tsx`, `src/app/emergencies/[emergencyId]/page.tsx` and `src/app/rescue-plans/[rescuePlanId]/page.tsx` wrap their page Layout in `<Suspense>` because their hooks read `useSearchParams` (`useTrucks`, `useBookings`, `useBookingDetail`, `useHighlightParam`).
 - The global search palette (`GlobalSearch`) is mounted once in `src/app/providers.tsx`, not in each layout, so layouts never fetch search data and every route shares Ctrl+K / Cmd+K access.
 - Audit log stays read-only append-only; it has no edit or delete deep links.
 

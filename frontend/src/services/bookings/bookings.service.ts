@@ -1,4 +1,4 @@
-import { http, type DeleteResult, type PaginationMeta } from '@/services/http'
+import { http, type PaginationMeta } from '@/services/http'
 import type {
   Booking,
   BookingCreation,
@@ -28,8 +28,4 @@ export function cancelBooking(bookingId: string): Promise<Booking> {
 
 export function updateBooking(bookingId: string, payload: UpdateBookingPayload): Promise<Booking> {
   return http.patch<Booking>(`/bookings/${bookingId}`, payload)
-}
-
-export function deleteBooking(bookingId: string): Promise<DeleteResult> {
-  return http.delete<DeleteResult>(`/bookings/${bookingId}`)
 }

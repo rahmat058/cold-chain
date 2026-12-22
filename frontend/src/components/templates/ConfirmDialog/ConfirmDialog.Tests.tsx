@@ -36,9 +36,9 @@ describe('ConfirmDialog', () => {
     render(
       <ConfirmDialog
         open
-        title="Delete booking?"
+        title="Delete rescue plan?"
         description="This cannot be undone."
-        confirmLabel="Delete booking"
+        confirmLabel="Delete rescue plan"
         pending
         error={null}
         onConfirm={onConfirm}
@@ -46,7 +46,7 @@ describe('ConfirmDialog', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'Delete booking' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete rescue plan' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
 

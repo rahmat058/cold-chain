@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   Badge,
   Button,
@@ -39,7 +40,13 @@ const bookingColumns: DataTableColumn<Booking>[] = [
     id: 'reference',
     accessorFn: (booking) => booking.shipment.reference,
     header: 'Reference',
-    cell: ({ row }) => <span className="font-semibold text-text-primary">{row.original.shipment.reference}</span>,
+    cell: ({ row }) => (
+      <Link
+        href={`/bookings/${row.original.bookingId}`}
+        className="font-semibold text-brand-700 hover:text-brand-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+        {row.original.shipment.reference}
+      </Link>
+    ),
   },
   {
     id: 'route',
@@ -125,18 +132,13 @@ export function Bookings() {
     openEdit,
     closeForm,
     submitBooking,
-    confirmCancelId,
+    cancelTarget,
     requestCancel,
     dismissCancel,
-    cancelBookingById,
+    confirmCancel,
     isCancelling,
+    cancelError,
     highlightId,
-    deleteTarget,
-    requestDelete,
-    dismissDelete,
-    confirmDelete,
-    isDeleting,
-    deleteError,
   } = useBookings()
 
   const columns: DataTableColumn<Booking>[] = [
@@ -150,7 +152,6 @@ export function Bookings() {
       cell: ({ row }) => {
         const booking = row.original
         const canCancel = booking.status === 'CONFIRMED' || booking.status === 'DISRUPTED'
-        const isConfirming = confirmCancelId === booking.bookingId
         return (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {canCancel ? (
@@ -171,77 +172,22 @@ export function Bookings() {
             ) : null}
 
             {canCancel ? (
-              isConfirming ? (
-                <>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="destructive"
-                          size="icon-sm"
-                          aria-label="Confirm cancel"
-                          disabled={isCancelling}
-                          onClick={() => cancelBookingById(booking.bookingId)}
-                        />
-                      }>
-                      <Icon
-                        name={isCancelling ? 'loader' : 'check'}
-                        size={15}
-                        strokeWidth={2}
-                        className={isCancelling ? 'animate-spin motion-reduce:animate-none' : undefined}
-                      />
-                    </TooltipTrigger>
-                    <TooltipContent>Confirm cancellation</TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <Button
-                          variant="secondary"
-                          size="icon-sm"
-                          aria-label="Keep booking"
-                          disabled={isCancelling}
-                          onClick={dismissCancel}
-                        />
-                      }>
-                      <Icon name="x" size={15} strokeWidth={2} />
-                    </TooltipTrigger>
-                    <TooltipContent>Keep booking</TooltipContent>
-                  </Tooltip>
-                </>
-              ) : (
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="destructive"
-                        size="icon-sm"
-                        aria-label={`Cancel booking ${booking.shipment.reference}`}
-                        disabled={isCancelling}
-                        onClick={() => requestCancel(booking.bookingId)}
-                      />
-                    }>
-                    <Icon name="x" size={15} strokeWidth={2} />
-                  </TooltipTrigger>
-                  <TooltipContent>Cancel booking</TooltipContent>
-                </Tooltip>
-              )
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant="destructive"
+                      size="icon-sm"
+                      aria-label={`Cancel booking ${booking.shipment.reference}`}
+                      disabled={isCancelling}
+                      onClick={() => requestCancel(booking)}
+                    />
+                  }>
+                  <Icon name="x" size={15} strokeWidth={2} />
+                </TooltipTrigger>
+                <TooltipContent>Cancel booking</TooltipContent>
+              </Tooltip>
             ) : null}
-
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="destructive-text"
-                    size="icon-sm"
-                    aria-label={`Delete booking ${booking.shipment.reference}`}
-                    onClick={() => requestDelete(booking)}
-                  />
-                }>
-                <Icon name="trash" size={15} strokeWidth={2} />
-              </TooltipTrigger>
-              <TooltipContent>Delete booking</TooltipContent>
-            </Tooltip>
           </div>
         )
       },
@@ -342,18 +288,19 @@ export function Bookings() {
         </section>
 
         <ConfirmDialog
-          open={deleteTarget !== null}
-          title={deleteTarget ? `Delete booking ${deleteTarget.shipment.reference}?` : 'Delete booking?'}
+          open={cancelTarget !== null}
+          title={cancelTarget ? `Cancel booking ${cancelTarget.shipment.reference}?` : 'Cancel booking?'}
           description={
-            deleteTarget
-              ? `Deleting ${deleteTarget.shipment.reference} permanently removes the booking, releases its ${deleteTarget.totalAllocated} allocated pallets, removes linked rescue plan allocations and deletes the shipment record. Audit history is kept. This action cannot be undone.`
+            cancelTarget
+              ? `Cancelling ${cancelTarget.shipment.reference} releases its ${cancelTarget.totalAllocated} allocated pallets and marks the booking and shipment as cancelled. This action cannot be undone.`
               : ''
           }
-          confirmLabel="Delete booking"
-          pending={isDeleting}
-          error={deleteError}
-          onConfirm={confirmDelete}
-          onClose={dismissDelete}
+          confirmLabel="Cancel booking"
+          cancelLabel="Keep booking"
+          pending={isCancelling}
+          error={cancelError}
+          onConfirm={confirmCancel}
+          onClose={dismissCancel}
         />
       </div>
     </MainLayout>

@@ -83,6 +83,6 @@ Every data view handles: loading (skeleton/text/spinner), empty (helpful next ac
 
 - `QueryClientProvider` and `useAlertCountSync` live in `src/app/providers.tsx`; `GlobalSearch` is mounted there too so global search is available on every route without layouts fetching data.
 - Zustand stores: `src/store/alerts/alerts.store.ts` holds the global alert badge count shared by the sidebar and navbar; `src/store/commandPalette/commandPalette.store.ts` holds only the global search palette open state.
-- Hooks: `useAlertCount`, `useAlertCountSync`, `useCommandPalette`, `useGlobalSearch`, `useHighlightParam`, `useSidebarLayout`, `useFormModal`, `useDeleteRescuePlan`, `useTrucks`, `useBookings`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDebouncedValue`, `useIsMobile`.
+- Hooks: `useAlertCount`, `useAlertCountSync`, `useCommandPalette`, `useGlobalSearch`, `useHighlightParam`, `useSidebarLayout`, `useFormModal`, `useDeleteRescuePlan`, `useTrucks`, `useBookings`, `useBookingDetail`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDebouncedValue`, `useIsMobile`.
 - Server lists/details remain in TanStack Query; no Redux, `X.Slice.ts` or `X.Saga.ts` files exist or are planned.
 - If the API returns `501 NOT_IMPLEMENTED` while a feature is still scaffolded, show the error state; do not silently substitute fake success.

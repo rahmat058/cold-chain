@@ -4,7 +4,7 @@ import { getTruckAllocatedPallets } from '../../shared/capacity.js'
 import { AppError, appError } from '../../shared/error.js'
 import { hashRequest } from '../../shared/idempotency.js'
 import { claimIdempotencyRecord, completeIdempotencyRecord } from '../../shared/idempotencyStore.js'
-import { lockEmergencyRows, lockTruckRows } from '../../shared/locks.js'
+import { lockTruckRows } from '../../shared/locks.js'
 import { withTransactionRetry } from '../../shared/retry.js'
 import { toRequiredNumber } from '../../shared/numbers.js'
 import { allocatePalletsDeterministic, routeFitScore } from '../../shared/routing.js'
@@ -542,73 +542,4 @@ export const updateBooking = async (bookingId: string, input: UpdateBookingInput
     }
     throw error
   }
-}
-
-export const deleteBooking = async (bookingId: string): Promise<{ id: string }> => {
-  return withTransactionRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const existing = await model.findBookingById(bookingId, tx)
-        if (!existing) {
-          throw appError('NOT_FOUND', 'Booking not found.')
-        }
-
-        const initialSourceIds = existing.allocations.map((allocation) => allocation.id)
-        const initialPlans = await model.findRescuePlansForBookingDeletion(existing.shipmentId, initialSourceIds, tx)
-        await lockEmergencyRows(
-          tx,
-          initialPlans.map((plan) => plan.emergencyId),
-        )
-        const locked = await model.lockBookingRow(tx, bookingId)
-        if (!locked) {
-          throw appError('NOT_FOUND', 'Booking not found.')
-        }
-
-        const booking = await model.findBookingById(bookingId, tx)
-        if (!booking) {
-          throw appError('NOT_FOUND', 'Booking not found.')
-        }
-
-        const sourceAllocationIds = booking.allocations.map((allocation) => allocation.id)
-        const plans = await model.findRescuePlansForBookingDeletion(booking.shipmentId, sourceAllocationIds, tx)
-        const planIds = [...new Set(plans.map((plan) => plan.id))]
-        await lockTruckRows(
-          tx,
-          booking.allocations.map((allocation) => allocation.truckId),
-        )
-
-        const deletedPlans = planIds.length > 0 ? await model.deleteRescuePlansByIds(planIds, tx) : { count: 0 }
-        const deletedAllocations = await model.deleteBookingAllocations(bookingId, tx)
-        await model.deleteBookingRecord(bookingId, tx)
-
-        let deletedShipment = false
-        const remainingBookings = await model.countBookingsByShipment(booking.shipmentId, tx)
-        if (remainingBookings === 0) {
-          await model.deleteShipmentRecord(booking.shipmentId, tx)
-          deletedShipment = true
-        }
-
-        await recordAudit(
-          {
-            actor: 'system',
-            action: 'BOOKING_DELETED',
-            entityType: 'BOOKING',
-            entityId: bookingId,
-            metadata: {
-              bookingId,
-              shipmentId: booking.shipmentId,
-              shipmentReference: booking.shipment.reference,
-              deletedAllocations: deletedAllocations.count,
-              deletedRescuePlans: deletedPlans.count,
-              deletedShipment,
-            },
-          },
-          tx,
-        )
-
-        return { id: bookingId }
-      },
-      { timeout: 15000, maxWait: 5000 },
-    ),
-  )
 }

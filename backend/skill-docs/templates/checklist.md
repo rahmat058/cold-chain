@@ -16,7 +16,7 @@ Use this before considering any API feature done. Read `backend/skill-docs/READM
 - [ ] Capacity derived from active `BookingAllocation` rows + active rescue reservations inside transaction; no stored `availableCapacity`.
 - [ ] Booking: candidate selection deterministic; all-or-nothing allocation; transaction + sorted truck ID locks `FOR UPDATE`; re-read status/temp/capacity after locks; no partial booking rows on rollback.
 - [ ] Idempotency: required header; unique key + canonical request hash in DB; same key+same payload replays stored result; different payload `409 IDEMPOTENCY_KEY_REUSED`; concurrent same-key never duplicates; response stored in same transaction.
-- [ ] Booking confirmation email: sent only after a newly created `CONFIRMED` booking commits; best-effort, no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/delete/seed.
+- [ ] Booking confirmation email: sent only after a newly created `CONFIRMED` booking commits; best-effort, no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/seed.
 - [ ] Rescue dispatch email: sent only after a complete plan transitions to `DISPATCHED` and commits; best-effort, no retry, no email on rejected/incomplete/failed/duplicate/concurrent-losing requests or retries.
 - [ ] Emergency: atomic emergency + truck status policy + affected cargo lookup + audit; cooling failure -> `OUT_OF_SERVICE`; breach policy explicit; failed truck never rescue candidate.
 - [ ] Rescue planner: stage A eligibility filters first; stage B deterministic scoring (distance 40, eta 30, capacity fit 20, route compatibility 10); weights centralized; missing location/ETA documented neutral policy + limitation; rejected reasons; incomplete plan marked and not approvable as complete.

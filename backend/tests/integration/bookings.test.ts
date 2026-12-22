@@ -387,53 +387,15 @@ describe('booking engine integration', () => {
     expect(frozenTruck.id).toBeTruthy()
   })
 
-  it('deletes a booking with allocations, shipment and related rescue records while preserving audit history', async () => {
-    const affected = await createTestTruck({ truckNumber: 'TRUCK-BOOK-DEL', totalCapacity: 10 })
-    const cargo = await createBookedCargo({
-      truckId: affected.id,
-      reference: 'SHIP-BOOK-DEL',
-      palletCount: 4,
-    })
-    await createTestTruck({ truckNumber: 'TRUCK-BOOK-DEL-RESCUE', totalCapacity: 6 })
-    const emergency = await request(app)
-      .post('/api/emergencies')
-      .set('Idempotency-Key', 'booking-delete-emergency')
-      .send({
-        truckId: affected.id,
-        type: 'COOLING_FAILURE',
-        severity: 'CRITICAL',
-        description: 'Reefer failure.',
-      })
-    expect(emergency.status).toBe(201)
-    const plan = await request(app)
-      .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
-      .send({})
-    expect(plan.status).toBe(201)
-    expect(await prisma.rescueAllocation.count()).toBe(1)
+  it('does not expose a booking delete endpoint', async () => {
+    const truck = await createTestTruck({ truckNumber: 'TRUCK-NO-DELETE', totalCapacity: 4 })
+    const cargo = await createBookedCargo({ truckId: truck.id, reference: 'SHIP-NO-DELETE', palletCount: 2 })
 
-    const auditBefore = await prisma.auditLog.count()
-    const deleted = await request(app).delete(`/api/bookings/${cargo.booking.id}`)
-    expect(deleted.status).toBe(200)
-    expect(deleted.body.data).toEqual({ id: cargo.booking.id })
+    const res = await request(app).delete(`/api/bookings/${cargo.booking.id}`)
 
-    expect(await prisma.booking.findUnique({ where: { id: cargo.booking.id } })).toBeNull()
-    expect(await prisma.bookingAllocation.count()).toBe(0)
-    expect(await prisma.shipment.findUnique({ where: { id: cargo.shipment.id } })).toBeNull()
-    expect(await prisma.rescuePlan.count()).toBe(0)
-    expect(await prisma.rescueAllocation.count()).toBe(0)
-    expect(await prisma.emergency.count()).toBe(1)
-
-    const truck = await request(app).get(`/api/trucks/${affected.id}`)
-    expect(truck.body.data.allocatedPallets).toBe(0)
-
-    expect(await prisma.auditLog.count()).toBeGreaterThanOrEqual(auditBefore)
-    expect(await prisma.auditLog.count({ where: { action: 'BOOKING_DELETED', entityId: cargo.booking.id } })).toBe(1)
-    expect(await prisma.auditLog.count({ where: { action: 'EMERGENCY_CREATED' } })).toBe(1)
-
-    const missing = await request(app).delete('/api/bookings/00000000-0000-4000-8000-000000000000')
-    expect(missing.status).toBe(404)
-    const invalid = await request(app).delete('/api/bookings/not-a-uuid')
-    expect(invalid.status).toBe(400)
+    expect(res.status).toBe(404)
+    expect(res.body.error.code).toBe('NOT_FOUND')
+    expect(await prisma.booking.findUnique({ where: { id: cargo.booking.id } })).not.toBeNull()
   })
 
   it('prevents overselling under many concurrent single-pallet bookings', async () => {
