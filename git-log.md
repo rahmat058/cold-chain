@@ -180,3 +180,6 @@
 
 - `ed0d9853d04887cffdcf261967b3cf218ee50798` (2026-12-23) Kazi Rahamatullah — refactor: all md files style format prettier
 - `aa9159cd9f76b94a48f7246996641aefcc0ea3ba` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `b6915f668733b20f8ceaca02744d422ed3173cd4` (2026-12-23) Kazi Rahamatullah — added: rescue operation dispatched mail confirmation
+- `83efaca7d41470cdb6e158d4ac76be326df2c812` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
