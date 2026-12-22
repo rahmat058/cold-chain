@@ -16,12 +16,13 @@ Use this before considering any API feature done. Read `backend/skill-docs/READM
 - [ ] Capacity derived from active `BookingAllocation` rows + active rescue reservations inside transaction; no stored `availableCapacity`.
 - [ ] Booking: candidate selection deterministic; all-or-nothing allocation; transaction + sorted truck ID locks `FOR UPDATE`; re-read status/temp/capacity after locks; no partial booking rows on rollback.
 - [ ] Idempotency: required header; unique key + canonical request hash in DB; same key+same payload replays stored result; different payload `409 IDEMPOTENCY_KEY_REUSED`; concurrent same-key never duplicates; response stored in same transaction.
+- [ ] Booking confirmation email: sent only after a newly created `CONFIRMED` booking commits; best-effort, no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/delete/seed.
 - [ ] Emergency: atomic emergency + truck status policy + affected cargo lookup + audit; cooling failure -> `OUT_OF_SERVICE`; breach policy explicit; failed truck never rescue candidate.
 - [ ] Rescue planner: stage A eligibility filters first; stage B deterministic scoring (distance 40, eta 30, capacity fit 20, route compatibility 10); weights centralized; missing location/ETA documented neutral policy + limitation; rejected reasons; incomplete plan marked and not approvable as complete.
 - [ ] Approval: conditional `PENDING_APPROVAL` + `version = expectedVersion`; sorted locks; revalidate status/temp/capacity inside transaction; release/transfer source and create destination reservations without double-counting; concurrent approvals one success + one `409`; no duplicate dispatch on retry.
 - [ ] Rejection only pending plan; reason/dispatcher/timestamp/audit recorded.
 - [ ] Audit append-only for all required mutations; no secrets/personal data.
-- [ ] No auth added; no notifications/payments/Kafka/Redis/microservices/paid AI.
+- [ ] No auth added; no payments/Kafka/message queue/microservices/paid AI; no external notification provider beyond the best-effort local MailHog booking-confirmation email.
 
 ## Security and errors
 
@@ -32,8 +33,8 @@ Use this before considering any API feature done. Read `backend/skill-docs/READM
 
 ## Tests and verification
 
-- [ ] Unit tests added for domain helpers/validation/planner/allocation/hashing/state transitions.
-- [ ] Integration tests against real PostgreSQL for split booking, rollback, idempotency replay/reuse, concurrent last-slot, emergency, rescue planning, concurrent approvals, duplicate reservation prevention.
+- [ ] Unit tests added for domain helpers/validation/planner/allocation/hashing/state transitions and booking mail formatting/send/fallback.
+- [ ] Integration tests against real PostgreSQL for split booking, rollback, idempotency replay/reuse, concurrent last-slot, booking confirmation email delivery/failure/dedup, emergency, rescue planning, concurrent approvals, duplicate reservation prevention.
 - [ ] `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm build` pass in `backend/` (`pnpm check` covers typecheck + format:check + test, not build).
 - [ ] Seed deterministic/idempotent; migration applies from empty DB.
 - [ ] Updated docs/status/checklists where contract/behavior changed; report actual commands/results.

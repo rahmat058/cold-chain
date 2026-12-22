@@ -5,9 +5,9 @@
 
 ## 1. Goal and Strategy
 
-Deliver a working, demonstrable prototype focused on correctness of booking, capacity, idempotency, emergency handling and rescue approval over visual polish. Use the simplest reliable architecture: modular monolith with Next.js (latest) + React 19 operations console, Express + TypeScript API, Prisma, PostgreSQL 16, Redis 7 (`redis` v6 client) for read-response caching with Redis Commander dashboard, Zod validation, Vitest + Supertest, Docker Compose; scoped durable idempotency for bookings and emergency/IoT alerts, bounded transient retries, and a local offline triage assistant boundary.
+Deliver a working, demonstrable prototype focused on correctness of booking, capacity, idempotency, emergency handling and rescue approval over visual polish. Use the simplest reliable architecture: modular monolith with Next.js (latest) + React 19 operations console, Express + TypeScript API, Prisma, PostgreSQL 16, Redis Stack (`redis` v6 client) for read-response caching with RedisInsight dashboard, MailHog + nodemailer for best-effort booking-confirmation email, Zod validation, Vitest + Supertest, Docker Compose; scoped durable idempotency for bookings and emergency/IoT alerts, bounded transient retries, and a local offline triage assistant boundary.
 
-No message brokers/queues, microservices, paid AI APIs or authentication. Redis is used only for non-authoritative read-response caching with TTL + version invalidation. The rescue planner is a local deterministic heuristic (`heuristic-v1`) with a local rule-based AI-assisted triage summary (`local-heuristic` / `local-triage-v1`).
+No message brokers/queues, microservices, paid AI APIs, external notification providers or authentication. Redis is used only for non-authoritative read-response caching with TTL + version invalidation. The rescue planner is a local deterministic heuristic (`heuristic-v1`) with a local rule-based AI-assisted triage summary (`local-heuristic` / `local-triage-v1`). The only external side effect is the best-effort local MailHog booking-confirmation email, never retried.
 
 ## 2. Phases Overview
 
@@ -16,11 +16,11 @@ No message brokers/queues, microservices, paid AI APIs or authentication. Redis 
 | 0     | Repository and tool setup                     | High     | —                | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started                                                |
 | 1     | Database and seed data                        | High     | Phase 0          | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client                         |
 | 2     | Truck and capacity services                   | High     | Phase 1          | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper                           |
-| 3     | Booking engine + idempotency + Redis cache    | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable scoped idempotency for bookings + emergency/IoT alerts, canonical hash, audit writes, error mapping, bounded transient retries, Redis read-response cache + invalidation |
+| 3     | Booking engine + idempotency + Redis cache    | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable scoped idempotency for bookings + emergency/IoT alerts, canonical hash, audit writes, error mapping, bounded transient retries, Redis Stack read-response cache + invalidation, best-effort MailHog booking-confirmation email |
 | 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage, local offline triage assistant boundary |
 | 5     | Dispatcher approval and audit                 | High     | Phase 4          | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events            |
 | 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility, design tokens and local triage panel                     |
-| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose (Postgres + Redis + Adminer + Redis Commander), startup migration/seed, clean-volume test, all checks passing, README/agent log complete |
+| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose (Postgres + Redis Stack + pgAdmin + MailHog), startup migration/seed, clean-volume test, all checks passing, README/agent log complete |
 
 Phases are sequential for core invariants; do not start Phase 4–5 before booking locking/idempotency foundations are implemented and tested. UI can start screen scaffolding parallel to backend once API contracts are fixed, but final UI mutations must call the real backend.
 
@@ -291,7 +291,8 @@ Agent instructions:
 - [ ] Atomic split booking.
 - [ ] Concurrent oversell prevention.
 - [ ] Durable idempotency.
-- [ ] Redis read-response cache with version invalidation + Redis Commander dashboard.
+- [ ] Redis Stack read-response cache with version invalidation + RedisInsight dashboard.
+- [ ] Best-effort local MailHog booking-confirmation email for new `CONFIRMED` bookings (no retry, no resend on replay).
 - [ ] Emergency creation.
 - [ ] Local rescue planner with deterministic hard filters.
 - [ ] Concurrent dispatcher approval protection.
@@ -312,9 +313,10 @@ Agent instructions:
 - No live GPS, road routing, or traffic-aware ETA.
 - Rescue scoring is a deterministic heuristic (`heuristic-v1`), not a trained AI model. The local AI-assisted triage assistant (`local-heuristic` / `local-triage-v1`) is offline, rule-based decision support; it never overrides deterministic eligibility/capacity/scoring/completeness and requires no paid API key.
 - No real dispatch-provider integration; approval records the prototype dispatch state.
-- Redis 7 caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `redis:7-alpine` + Redis Commander dashboard on port 8082); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker (BullMQ/Kafka) or live SSE/WebSocket push.
+- Redis Stack caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `redis/redis-stack` + RedisInsight dashboard on port 8001); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker (BullMQ/Kafka) or live SSE/WebSocket push.
+- Booking-confirmation email is delivered only to local MailHog (SMTP 1025, UI 8025) with no real external email provider; delivery is best-effort, never retried, and never resent on idempotent replay.
 - Single PostgreSQL database and modular monolith deployment.
-- Clean-start verification: backend healthcheck gates frontend startup; `docker compose up --build` from a fresh volume verifies migrations/seed, `/health/ready` reports `redis: up`, Adminer (`8081`) and Redis Commander (`8082`) load, repeated API GETs show `X-Cache: MISS` then `HIT`, and a mutation invalidates the cache version.
+- Clean-start verification: backend healthcheck gates frontend startup; `docker compose up --build` from a fresh volume verifies migrations/seed, `/health/ready` reports `redis: up`, pgAdmin (`5050`), RedisInsight (`8001`) and MailHog (`8025`) load, repeated API GETs show `X-Cache: MISS` then `HIT`, a mutation invalidates the cache version, and a new booking produces exactly one MailHog message.
 
 ---
 
@@ -489,7 +491,7 @@ Concurrency strategy:
 - Recompute active allocations after acquiring locks.
 - Use a consistent lock order in booking and rescue code.
 - Handle known transient transaction conflicts with bounded retry only.
-- Never retry a non-idempotent external side effect. This prototype has no external dispatch side effect.
+- Never retry a non-idempotent external side effect. The best-effort MailHog booking-confirmation email is never retried and never blocks the committed booking; this prototype has no real dispatch side effect.
 
 Idempotency implementation note:
 

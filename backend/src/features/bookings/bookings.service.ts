@@ -11,6 +11,7 @@ import { allocatePalletsDeterministic, routeFitScore } from '../../shared/routin
 import { zonesCoverRange } from '../../shared/temperature.js'
 import { recordAudit } from '../audit/audit.service.js'
 import * as model from './bookings.model.js'
+import { sendBookingConfirmationEmail } from './bookings.mail.js'
 import type { BookingRecord } from './bookings.model.js'
 import type {
   AllocationStatus,
@@ -129,7 +130,7 @@ const shipmentDataFromInput = (input: CreateBookingInput) => ({
 export const createBooking = async (input: CreateBookingInput, idempotencyKey: string): Promise<BookingCreationDto> => {
   const requestHash = hashRequest(input)
   try {
-    return await withTransactionRetry(() =>
+    const result = await withTransactionRetry(() =>
       prisma.$transaction(
         async (tx) => {
           const idempotencyRecord = await claimIdempotencyRecord(tx, 'BOOKING', idempotencyKey, requestHash)
@@ -140,7 +141,7 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
             throw appError('IDEMPOTENCY_KEY_REUSED', 'This Idempotency-Key was already used with a different payload.')
           }
           if (idempotencyRecord.status === 'COMPLETED' && idempotencyRecord.response !== null) {
-            return parseStoredResponse(idempotencyRecord.response)
+            return { response: parseStoredResponse(idempotencyRecord.response), created: false }
           }
           if (idempotencyRecord.status !== 'PROCESSING') {
             throw appError(
@@ -273,11 +274,15 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
           }
 
           await completeIdempotencyRecord(tx, idempotencyRecord.id, response as unknown as Prisma.InputJsonValue)
-          return response
+          return { response, created: true }
         },
         { timeout: 15000, maxWait: 5000 },
       ),
     )
+    if (result.created) {
+      await sendBookingConfirmationEmail(input, result.response)
+    }
+    return result.response
   } catch (error: unknown) {
     if (error instanceof AppError && error.code === 'IDEMPOTENCY_KEY_REUSED') {
       await recordAudit({

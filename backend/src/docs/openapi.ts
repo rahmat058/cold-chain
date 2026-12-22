@@ -336,7 +336,7 @@ export const openApiDocument = {
         tags: ['Bookings'],
         summary: 'Create an atomic booking with durable idempotency',
         description:
-          'Requires the Idempotency-Key header. Allocation is all-or-nothing across one or more trucks. Same key and canonical payload replays the stored response; same key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED.',
+          'Requires the Idempotency-Key header. Allocation is all-or-nothing across one or more trucks. Same key and canonical payload replays the stored response; same key with a different payload returns 409 IDEMPOTENCY_KEY_REUSED. A booking confirmation email is sent through local MailHog after a newly created CONFIRMED booking commits; delivery is best-effort and never fails or retries the request.',
         operationId: 'createBooking',
         parameters: [{ $ref: '#/components/parameters/IdempotencyKeyHeader' }],
         requestBody: {

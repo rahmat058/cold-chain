@@ -479,7 +479,7 @@ Bootstrap:
 
 ## 14. Scalability and Performance Considerations
 
-MVP keeps one PostgreSQL service plus Redis 7 for non-authoritative read-response caching; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). Redis caches `/api` GET responses with TTL + version invalidation and is inspectable via Redis Commander (`http://localhost:8082`); do not add a message queue for the synchronous transactional core and never read authoritative capacity/rescue/idempotency state from cache. Future: partial indexes, read replicas, async dispatch outbox with idempotent external side effects (out of scope).
+MVP keeps one PostgreSQL service plus Redis Stack for non-authoritative read-response caching; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). Redis Stack caches `/api` GET responses with TTL + version invalidation and is inspectable via RedisInsight (`http://localhost:8001`); do not add a message queue for the synchronous transactional core and never read authoritative capacity/rescue/idempotency state from cache. The only external side effect is the best-effort local MailHog booking-confirmation email (never retried, never fails the booking, never resent on replay). Future: partial indexes, read replicas, async dispatch outbox with idempotent external side effects (out of scope).
 
 ## 15. Environment Variables and Local Backend Commands
 
@@ -493,9 +493,14 @@ CORS_ORIGIN=http://localhost:3000
 LOG_LEVEL=info
 REDIS_URL=redis://localhost:6379
 REDIS_CACHE_TTL_SECONDS=60
+MAIL_ENABLED=true
+SMTP_HOST=localhost
+SMTP_PORT=1025
+MAIL_FROM=no-reply@coldchain.local
+BOOKING_CONFIRMATION_TO=ops@coldchain.local
 ```
 
-Run locally (PostgreSQL and Redis via `docker compose up -d db redis` from repo root or local Postgres 16 + Redis 7):
+Run locally (PostgreSQL, Redis Stack and MailHog via `docker compose up -d db redis mailhog` from repo root or local Postgres 16 + Redis Stack + MailHog):
 
 ```bash
 cd backend

@@ -21,9 +21,9 @@ No in-memory state for idempotency or capacity; no SQLite substitute for Postgre
 
 ### Local backend tests
 
-1. Start the Docker PostgreSQL 16 image (`postgres:16-alpine`): `docker compose up -d db` from repo root.
-2. Copy `backend/.env.example` to `backend/.env` and keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` for host-run tests against the Docker PostgreSQL service (local secret; never commit `.env` or `.env.test`).
-3. For test runs, use a dedicated test database URL via ignored `backend/.env.test` / environment; run migrations on it before integration tests.
+1. Start the Docker PostgreSQL 16, Redis Stack and MailHog services (`postgres:16-alpine`, `redis/redis-stack:latest`, `mailhog/mailhog:latest`): `docker compose up -d db redis mailhog` from repo root.
+2. Copy `backend/.env.example` to `backend/.env` and keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, `REDIS_URL=redis://localhost:6379`, `SMTP_PORT=1025` (`MAIL_ENABLED=true`) for host-run tests against the Docker services (local secret; never commit `.env` or `.env.test`).
+3. For test runs, use a dedicated test database URL via ignored `backend/.env.test` / environment; run migrations on it before integration tests. Test mode keeps `MAIL_ENABLED` false by default, so unit/integration suites use an injected `MailClient` fake and never require real SMTP access.
 4. Run:
    ```bash
    cd backend
@@ -58,7 +58,7 @@ Frontend config: `frontend/vitest.config.ts` (jsdom, setup `src/test/setup.ts`, 
 | Supertest                    | Express HTTP route/API tests                        |
 | Testing Library / user-event | frontend component/page behavior                    |
 | Prisma                       | schema/migrations/DB access in integration tests    |
-| Docker Compose               | PostgreSQL/service lifecycle for clean-start checks |
+| Docker Compose               | PostgreSQL/Redis Stack/MailHog service lifecycle for clean-start checks |
 
 ## 3. Unit Testing Guide
 
@@ -67,6 +67,7 @@ Cover at minimum:
 - Temperature containment boundaries: candidate zone fully contains shipment required range (`min <= requiredMin` and `max >= requiredMax`), inclusive boundary behavior documented and consistent.
 - Capacity calculation: sum active `BookingAllocation` rows + active rescue reservations; released/transferred allocations excluded; capacity never stored as mutable available value.
 - Deterministic allocation distribution: route-compatible preference, remaining capacity descending, stable truck ID tie-break; split quantities sum exactly to pallet count.
+- Booking confirmation mail: formatting includes reference/route/pallets/temperature/allocations; `sendMail` returns false with no client, captures messages with a fake client, and logs/swallow failures without throwing.
 - Planner stage A eligibility filters: available, not failed truck, temperature compatible, enough capacity, route policy, committed-incompatible exclusion.
 - Planner stage B scoring: normalization 0–100, weights distance 40 / eta 30 / capacity fit 20 / route compatibility 10 centralized; deterministic ordering/tie-breaks; missing location/ETA neutral policy + limitation exposed; incomplete plan flagged.
 - Local triage assistant (`local-heuristic` / `local-triage-v1`): deterministic complete/incomplete/no-cargo recommendations, risk flags for missing data/severity/incomplete coverage, and proof that the assistant does not mutate candidates/allocations or override planner eligibility/weights.
@@ -159,8 +160,9 @@ Follow `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/13-review-ch
 
 ## 9. Performance and Security Testing
 
-- Bounded pagination (max 100) and search length limits; payload limit 100 kb; helmet/CORS allowlist/x-powered-by disabled; `/api` responses send `Cache-Control: no-store`; Redis caches read-only GET responses with TTL + version invalidation, never authoritative capacity/idempotency/rescue state; no message queue/broker.
-- Redis cache verification: unit tests for TTL/JSON/version/fallback (`tests/unit/cache.test.ts`), integration tests for `X-Cache` MISS→HIT, mutation invalidation, error non-caching and Redis-unavailable bypass (`tests/integration/cache.test.ts`), and live Docker verification plus Redis Commander at `http://localhost:8082`.
+- Bounded pagination (max 100) and search length limits; payload limit 100 kb; helmet/CORS allowlist/x-powered-by disabled; `/api` responses send `Cache-Control: no-store`; Redis Stack caches read-only GET responses with TTL + version invalidation, never authoritative capacity/idempotency/rescue state; no message queue/broker. Booking-confirmation email is the only external side effect: local MailHog only, best-effort with no retries and no resend on idempotent replay.
+- Redis cache verification: unit tests for TTL/JSON/version/fallback (`tests/unit/cache.test.ts`), integration tests for `X-Cache` MISS→HIT, mutation invalidation, error non-caching and Redis-unavailable bypass (`tests/integration/cache.test.ts`), and live Docker verification plus RedisInsight at `http://localhost:8001`.
+- Booking mail verification: unit tests for formatting and send/fallback (`tests/unit/mail.test.ts`); integration tests against real PostgreSQL with an injected fake `MailClient` for one-send on new booking, no resend on replay/key reuse, rollback no-send, failure isolation with no retry, and one send for concurrent same-key requests (`tests/integration/bookingMail.test.ts`). Live Docker verification inspects `http://localhost:8025` / `GET http://localhost:8025/api/v2/messages`.
 - Verify indexes used for truck/capacity, bookings, allocations, emergencies, rescue plans, audit log; watch slow capacity aggregation queries.
 - Validate no secret/stack/SQL leakage in errors and logs; no `.env`/`.env.test` committed; `.env.example` placeholders only.
 - No authentication endpoints by scope; test endpoints allow intended demo access without trusting client-supplied capacity/totals/scores/eligibility.

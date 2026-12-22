@@ -110,6 +110,11 @@ Acceptance criteria:
 - Multi-truck split allocation is supported and deterministic.
 - A partial booking is never returned as successful.
 
+Booking confirmation email:
+
+- After a new booking commits as `CONFIRMED`, send a plain-text confirmation email through local MailHog SMTP to `BOOKING_CONFIRMATION_TO` from `MAIL_FROM`.
+- Delivery is best-effort: SMTP failures are logged and never fail or retry the booking; idempotent replays, rolled-back requests, `PATCH`/cancel/delete and seed-created bookings send no email.
+
 ### FR-03: Idempotent booking requests
 
 `POST /api/bookings` requires the `Idempotency-Key` header.
@@ -231,8 +236,8 @@ UI requirements:
 | Correctness   | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions.                                                        |
 | Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe; bounded retry only for known transient PostgreSQL conflicts. |
 | Idempotency   | Durable in the database (scoped unique key + canonical request hash), surviving restart; never an in-memory map. Bookings and emergency/IoT alert creation are both idempotent. |
-| Caching       | Redis 7 caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT`/`MISS`/`BYPASS`). Capacity/idempotency/rescue state remains authoritative inside PostgreSQL locking transactions and is never read from cache; `/api` responses still send `Cache-Control: no-store`; TanStack Query is the UI cache only. |
-| Queueing      | No BullMQ/Kafka/message queue for the synchronous transactional core; Redis is used only for read-response caching. Durable idempotency + row locks handle contention and retries. |
+| Caching       | Redis Stack (`redis/redis-stack`) caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT`/`MISS`/`BYPASS`). Capacity/idempotency/rescue state remains authoritative inside PostgreSQL locking transactions and is never read from cache; `/api` responses still send `Cache-Control: no-store`; TanStack Query is the UI cache only. |
+| Queueing      | No BullMQ/Kafka/message queue for the synchronous transactional core; Redis is used only for read-response caching. The only external side effect is the best-effort local MailHog booking-confirmation email, which is never retried. Durable idempotency + row locks handle contention and retries. |
 | Reliability   | Multi-step operations roll back completely; bounded retries only for safe transient conflicts.                                                         |
 | Type safety   | TypeScript strict mode across frontend and backend; no `any`.                                                                                          |
 | Validation    | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination.                      |
@@ -280,7 +285,7 @@ Use one consistent transition policy; if a plan and an emergency need different 
 
 ## 9. Integrations
 
-The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, notifications, cloud storage, analytics, Kafka, message brokers, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API, API -> PostgreSQL, API -> Redis read-response cache, Redis Commander/Adminer dashboards, Docker Compose networking. Details: `skills/integrations-writer/INTEGRATIONS.md`.
+The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, external notification providers, cloud storage, analytics, Kafka, message brokers, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API, API -> PostgreSQL, API -> Redis Stack read-response cache, MailHog booking-confirmation email, RedisInsight/pgAdmin dashboards, Docker Compose networking. Details: `skills/integrations-writer/INTEGRATIONS.md`.
 
 ## 10. Loading, Empty and Error States
 
@@ -302,7 +307,8 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Deterministic two-stage rescue planner with explanations and score breakdown.
 - Concurrent-safe rescue approval/rejection.
 - Append-only audit trail.
-- Redis-backed read-response caching with version invalidation and a Redis Commander web dashboard.
+- Redis Stack-backed read-response caching with version invalidation and a RedisInsight web dashboard.
+- Best-effort local MailHog booking-confirmation email for new `CONFIRMED` bookings.
 - Functional operations console wired to the real API.
 - One-command Docker Compose startup with migrations and deterministic seed data.
 - Unit and PostgreSQL integration tests covering the seven demo scenarios.
@@ -313,7 +319,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Real ERP integrations or IoT device connectivity.
 - Paid LLM APIs, autonomous dispatch agents or external AI services.
 - Live GPS tracking, route optimization APIs, live traffic/ETA.
-- Payments, invoicing, customer portals, notifications.
+- Payments, invoicing, customer portals, external notification providers beyond the local MailHog booking-confirmation email.
 - Kubernetes, microservices and message brokers.
 
 ### Success criteria
@@ -353,8 +359,8 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
 - **Decided prototype policy:** idempotency keys are scoped per operation via `IdempotencyRecord.scope`; bookings use `BOOKING`, emergency creation uses `EMERGENCY`. Both endpoints require `Idempotency-Key`; replays are stored in the same transaction as creation.
 - **Decided prototype scope:** "real-time" means capacity, emergency and rescue state is server-derived and refreshed through TanStack Query invalidation/refetch after mutations and on refetch; live WebSocket/SSE push is out of scope for this prototype.
-- **Decided prototype scope:** Redis 7 caches read-only `/api` GET responses (TTL 60s by default, versioned key invalidation on successful mutations, Redis Commander dashboard on port 8082); no message queue/broker; the local AI-assisted triage assistant is rule-based/offline (`local-heuristic` / `local-triage-v1`), advisory only, and never overrides deterministic planner guarantees.
-- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration/stress tests, including scoped emergency idempotency, bounded transient retries, Redis read-response caching and the local triage assistant. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with triage panel and approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
+- **Decided prototype scope:** Redis Stack caches read-only `/api` GET responses (TTL 60s by default, versioned key invalidation on successful mutations, RedisInsight dashboard on port 8001); no message queue/broker; MailHog captures best-effort booking-confirmation email locally (SMTP 1025, UI 8025) with no retry and no resend on idempotent replay; the local AI-assisted triage assistant is rule-based/offline (`local-heuristic` / `local-triage-v1`), advisory only, and never overrides deterministic planner guarantees.
+- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration/stress tests, including scoped emergency idempotency, bounded transient retries, Redis Stack read-response caching, best-effort local MailHog booking-confirmation email and the local triage assistant. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with triage panel and approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
 
 ---
 

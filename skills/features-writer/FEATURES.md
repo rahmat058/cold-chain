@@ -2,7 +2,7 @@
 
 > Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
-> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, including the local triage assistant panel and editable emergency/booking Idempotency-Key inputs. Read-only `/api` GET responses are cached in Redis with version invalidation and a Redis Commander dashboard; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
+> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, including the local triage assistant panel and editable emergency/booking Idempotency-Key inputs. Read-only `/api` GET responses are cached in Redis Stack with version invalidation and a RedisInsight dashboard; newly created bookings send a best-effort local MailHog confirmation email; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
 
 ## 1. Feature Map and Dependencies
 
@@ -58,17 +58,17 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 3. F-02 Shared backend primitives
 
-**Scope:** Shared error handling, success envelope, async wrapper, bounded pagination, idempotency canonical hash/helpers, Redis cache helper/middleware, request extraction, bootstrap env/logger/database/Redis/shutdown.
+**Scope:** Shared error handling, success envelope, async wrapper, bounded pagination, idempotency canonical hash/helpers, Redis cache helper/middleware, best-effort mail client seam, request extraction, bootstrap env/logger/database/Redis/mailer/shutdown.
 
-**Steps:** Keep `AppError` + `errorHandler` + `notFoundHandler` in `src/shared/error.ts`; success `{ data, meta? }` in `http.ts`; `asyncHandler`; pagination defaults 1/20 max 100; canonical request normalization/hash in `idempotency.ts` (stable key ordering, normalized strings); Redis cache helper in `src/shared/cache.ts` (TTL JSON cache, shared version key `coldchain:cache:version`, invalidation, ping/fallback) and `src/bootstrap/redis.ts` (client connect/disconnect/readiness, degrade to bypass when unavailable); validation error mapping to `VALIDATION_ERROR`; never expose stack/SQL/DB errors.
+**Steps:** Keep `AppError` + `errorHandler` + `notFoundHandler` in `src/shared/error.ts`; success `{ data, meta? }` in `http.ts`; `asyncHandler`; pagination defaults 1/20 max 100; canonical request normalization/hash in `idempotency.ts` (stable key ordering, normalized strings); Redis cache helper in `src/shared/cache.ts` (TTL JSON cache, shared version key `coldchain:cache:version`, invalidation, ping/fallback) and `src/bootstrap/redis.ts` (client connect/disconnect/readiness, degrade to bypass when unavailable); mail client seam in `src/shared/mail.ts` and nodemailer transport in `src/bootstrap/mail.ts` (`MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `BOOKING_CONFIRMATION_TO`; errors logged and never thrown/retried); validation error mapping to `VALIDATION_ERROR`; never expose stack/SQL/DB errors.
 
-**Caching behavior:** Read-only `/api` GET responses (except `/api/health*`) are cache-aside in Redis: `X-Cache: HIT|MISS|BYPASS`, default TTL from `REDIS_CACHE_TTL_SECONDS=60`, versioned keys `coldchain:cache:v<version>:http:<url>`; successful mutations increment the version before responding; errors are never cached; `/api` responses still send `Cache-Control: no-store` so browsers don't locally cache. Redis never serves authoritative capacity/idempotency/rescue checks. Redis Commander provides a dashboard at `http://localhost:8082`.
+**Caching behavior:** Read-only `/api` GET responses (except `/api/health*`) are cache-aside in Redis Stack: `X-Cache: HIT|MISS|BYPASS`, default TTL from `REDIS_CACHE_TTL_SECONDS=60`, versioned keys `coldchain:cache:v<version>:http:<url>`; successful mutations increment the version before responding; errors are never cached; `/api` responses still send `Cache-Control: no-store` so browsers don't locally cache. Redis never serves authoritative capacity/idempotency/rescue checks. RedisInsight provides a dashboard at `http://localhost:8001`.
 
 **Testing checklist:** unit tests for error envelope shapes/status codes, pagination bounds, idempotency canonical hash stability (different property order -> same hash; different payload -> different hash), cache get/set/version/TTL/fallback; integration tests for cache HIT/MISS and mutation invalidation. Existing tests under `backend/tests/unit/` cover health, idempotency, pagination and cache — extend rather than duplicate.
 
 ## 4. F-03 Atomic split booking engine
 
-**Scope:** `POST /api/bookings` validates shipment, selects eligible trucks, locks rows in stable sorted ID order, recomputes capacity, allocates all pallets deterministically across one or more trucks, persists booking + allocations in one transaction, or rejects with zero changes.
+**Scope:** `POST /api/bookings` validates shipment, selects eligible trucks, locks rows in stable sorted ID order, recomputes capacity, allocates all pallets deterministically across one or more trucks, persists booking + allocations in one transaction, or rejects with zero changes. After a newly created `CONFIRMED` booking commits, send a best-effort plain-text confirmation email through local MailHog (`bookings.mail.ts`); failures are logged, never retried, and replays never resend.
 
 **Backend steps:**
 
@@ -76,6 +76,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 2. Eligibility/candidate selection: trucks `AVAILABLE`, temperature zone fully contains shipment required range, route preference (route-compatible first; deterministic tie-break by remaining capacity descending then stable truck ID). Route policy must be documented and consistent.
 3. Transaction service: begin transaction; lock candidate truck rows in sorted ID order (`SELECT ... FOR UPDATE`); re-read status/temperature/capacity; compute deterministic split; ensure total covered exactly equals `palletCount`; create Shipment/Booking/BookingAllocation (status ACTIVE) rows; update shipment status; write audit event; commit. On insufficiency: rollback with no booking/allocation rows; error `409 INSUFFICIENT_CAPACITY` (and `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` when no compatible truck exists; `409 SHIPMENT_ALREADY_BOOKED` if active booking exists).
 4. Query endpoints: `GET /api/bookings` (filters `status`, `shipmentReference`, page/limit), `GET /api/bookings/:bookingId` (shipment + allocations), `POST /api/bookings/:bookingId/cancel` (one transaction releases active allocations; idempotent/clear already-cancelled; audit event).
+5. Confirmation email hook: return `{ response, created }` from the booking transaction; only when `created` is true after commit, call `sendBookingConfirmationEmail(input, response)` (best-effort, ignored failure, no retry, response envelope unchanged). Idempotent replays, conflicts, rollbacks, `PATCH`, cancel, delete and seed paths never send mail.
 
 **Database:** `Shipment`, `Booking`, `BookingAllocation` (active capacity ledger), `IdempotencyRecord`, `AuditLog`. No `availableCapacity` field. Indexes per `skills/backend-writer/DATABASE.md`.
 
@@ -87,8 +88,8 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Testing checklist:**
 
-- Unit: allocation distribution ordering/tie-break; temperature compatibility boundaries; capacity aggregation; canonical hash.
-- Integration (real PostgreSQL): normal booking; split booking (4+2 style); insufficient capacity rollback; concurrent last-slot booking; cancel releases correctly; no capacity exceeded.
+- Unit: allocation distribution ordering/tie-break; temperature compatibility boundaries; capacity aggregation; canonical hash; booking confirmation message formatting and `sendMail` fallback/warning behavior.
+- Integration (real PostgreSQL): normal booking; split booking (4+2 style); insufficient capacity rollback; concurrent last-slot booking; cancel releases correctly; no capacity exceeded; booking confirmation email sent once for new bookings, never on idempotent replay/rollback/conflict, mail failure still returns `201` without retry.
 - UI: loading/empty/error/pending/conflict/success; no fake success; keyboard/accessible controls.
 
 **User flow:** Book `SHIP-SEED-1003` (6 frozen pallets, -22..-18°C, Dhaka -> Khulna) -> get split allocations -> cancel -> capacity restored.
@@ -266,10 +267,10 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 13. Cross-Feature Testing and Done Criteria
 
-- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, canonical hashing, state transitions.
-- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/emergency/emergency-idempotency/planning/triage/approvals/competing plans/duplicate reservation prevention, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
+- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, booking mail formatting/send/fallback, canonical hashing, state transitions.
+- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/booking confirmation email delivery and failure isolation/emergency/emergency-idempotency/planning/triage/approvals/competing plans/duplicate reservation prevention, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
 - Seed deterministic and idempotent; demo scenarios A–G demonstrable.
 - Every feature includes audit events where specified and uses documented error codes/statuses/envelopes.
 - UI mutations call real backend; refresh server state; show conflicts; no fake success.
 - Update docs/registries and status notes in the same change; run all checks; report actual commands/results.
-- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, notifications, Kafka/message queues/BullMQ, microservices, paid LLM APIs or authoritative Redis caches for capacity/idempotency/rescue state. Redis is allowed only as the read-response cache implemented in F-02.
+- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, external notification providers beyond the best-effort local MailHog booking-confirmation email, Kafka/message queues/BullMQ, microservices, paid LLM APIs or authoritative Redis caches for capacity/idempotency/rescue state. Redis is allowed only as the read-response cache implemented in F-02.

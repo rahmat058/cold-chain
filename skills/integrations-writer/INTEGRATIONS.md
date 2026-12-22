@@ -13,18 +13,19 @@
 | Live GPS / route optimization / traffic APIs               | Not integrated (out of scope)          | Planner uses deterministic documented proximity/ETA fallback policy                                                           |
 | Paid LLM / external AI APIs                                | Not integrated (out of scope)          | Rescue planner is deterministic `heuristic-v1` plus an offline rule-based AI-assisted triage boundary (`local-heuristic` / `local-triage-v1`); no paid API key or external model |
 | Local AI-assisted triage provider                          | Integrated locally (`rescue.triage.ts`) | Advisory summary/recommendation/risk flags from deterministic planner draft; cannot override eligibility/capacity/scoring/completeness |
-| Redis response cache (`redis:7-alpine`)                    | Integrated (local Docker Compose)      | Cache-aside for read-only `/api` GET responses (TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT/MISS/BYPASS`); Redis outage degrades to PostgreSQL bypass |
-| Redis Commander web dashboard (`rediscommander/redis-commander`) | Integrated (local Docker Compose)      | Adminer-style website on `http://localhost:8082` (`REDIS_UI_PORT`) for browsing Redis keys and TTLs; not an external integration |
-| Queues / message brokers (BullMQ, Kafka, AMQP)             | Not integrated (deliberate)            | Core workflows are synchronous and transactional with no external side effects; durable idempotency + PostgreSQL locks handle contention/retries |
+| Redis response cache (`redis/redis-stack:latest`)        | Integrated (local Docker Compose)      | Cache-aside for read-only `/api` GET responses (TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT/MISS/BYPASS`); Redis outage degrades to PostgreSQL bypass |
+| RedisInsight web dashboard (embedded in `redis/redis-stack`) | Integrated (local Docker Compose)   | Redis web UI on `http://localhost:8001` (`REDIS_UI_PORT`) for browsing Redis keys, TTLs and commands; not an external integration |
+| Queues / message brokers (BullMQ, Kafka, AMQP)             | Not integrated (deliberate)            | Core workflows are synchronous and transactional; the only external side effect is the local MailHog booking-confirmation email; durable idempotency + PostgreSQL locks handle contention/retries |
 | Payments / invoicing                                       | Not integrated (out of scope)          | —                                                                                                                             |
-| Email / SMS / push notifications                           | Not integrated (out of scope)          | —                                                                                                                             |
+| External email / SMS / push providers                     | Not integrated (out of scope)          | No real external notification provider; local MailHog booking-confirmation email is the only in-scope notification            |
+| MailHog local booking-confirmation email (`mailhog/mailhog`) | Integrated (local Docker Compose)    | Best-effort plain-text email after a newly created `CONFIRMED` booking commits; SMTP `1025`, UI `http://localhost:8025`; no retries, no resend on idempotent replay |
 | Cloud storage / file upload                                | Not integrated (out of scope)          | —                                                                                                                             |
 | Analytics / error tracking (Sentry, etc.)                  | Not integrated                         | Logs only; no analytics SDK                                                                                                   |
-| Kafka / message brokers / microservices                    | Not integrated (out of scope)          | Modular monolith + one PostgreSQL + Redis read cache                                                                          |
+| Kafka / message brokers / microservices                    | Not integrated (out of scope)          | Modular monolith + one PostgreSQL + Redis Stack read cache                                                                     |
 | PostgreSQL 16 database (Docker image `postgres:16-alpine`) | Local Docker Compose service `db`      | Runtime database connection via Compose-injected `DATABASE_URL` (`db:5432`) or local `localhost:5432`                         |
-| Adminer database dashboard (`adminer:latest`)              | Local Docker Compose service `adminer` | Developer convenience UI on `http://localhost:8081` (`ADMINER_PORT`) for inspecting local tables; not an external integration |
+| pgAdmin database dashboard (`dpage/pgadmin4:latest`)       | Local Docker Compose service `pgadmin` | Developer convenience UI on `http://localhost:5050` (`PGADMIN_PORT`) for inspecting local tables; login from `PGADMIN_EMAIL`/`PGADMIN_PASSWORD`; not an external integration |
 
-All application integrations are local: browser -> HTTP API, API -> PostgreSQL through Prisma, API -> Redis read-response cache, Redis Commander/Adminer dashboards, Docker Compose service networking. AI coding agents are development tooling only and interact with repo files/rules; they are not application runtime integrations.
+All application integrations are local: browser -> HTTP API, API -> PostgreSQL through Prisma, API -> Redis Stack read-response cache, API -> MailHog SMTP for booking confirmation email, RedisInsight/pgAdmin/MailHog dashboards, Docker Compose service networking. AI coding agents are development tooling only and interact with repo files/rules; they are not application runtime integrations.
 
 ## 2. Internal Runtime Connections
 
@@ -47,20 +48,28 @@ All application integrations are local: browser -> HTTP API, API -> PostgreSQL t
 - **Error handling:** `GET /health/ready` checks DB and returns `503 DATABASE_UNAVAILABLE`; never expose raw DB/SQL errors; log structured errors.
 - **Security:** env-only secrets; parameterized Prisma queries; migrations reviewed; no public database port required in production (Compose exposes locally for dev convenience).
 
-### 2.3 Backend -> Redis read cache
+### 2.3 Backend -> Redis Stack read cache
 
 - **Purpose:** non-authoritative server-side cache-aside for read-only `/api` GET responses (dashboard, trucks, bookings, emergencies, rescue plans, search, audit logs); never used for authoritative capacity/idempotency/rescue decisions.
-- **Configuration:** `REDIS_URL` (Compose: `redis://redis:6379`; host local: `redis://localhost:6379`) and `REDIS_CACHE_TTL_SECONDS` (default 60). Redis runs via `redis:7-alpine` with `--appendonly yes` and volume `coldchain-redis`.
+- **Configuration:** `REDIS_URL` (Compose: `redis://redis:6379`; host local: `redis://localhost:6379`) and `REDIS_CACHE_TTL_SECONDS` (default 60). Redis runs via `redis/redis-stack:latest` with `REDIS_ARGS="--appendonly yes"`, volume `coldchain-redis` at `/data`, and RedisInsight mapped to `REDIS_UI_PORT` (default `8001`).
 - **Implementation:** `backend/src/bootstrap/redis.ts` creates the `redis` v6 client and registers a cache provider; `backend/src/shared/cache.ts` handles JSON get/set with TTL, versioned keys (`coldchain:cache:v<version>:http:<originalUrl>`) and version invalidation (`coldchain:cache:version`); `backend/src/app.ts` middleware implements cache HIT/MISS/BYPASS and mutation invalidation.
 - **Failure behavior:** if Redis is unreachable or commands time out, operations degrade to cache bypass and PostgreSQL reads; `/health/ready` reports `redis: "up" | "down"` without returning 503 for Redis alone.
-- **Dashboard:** Redis Commander (`http://localhost:8082`) is a local developer dashboard for browsing keys/TTLs. It is not an external integration; never expose it publicly.
+- **Dashboard:** RedisInsight (`http://localhost:8001`) is a local developer dashboard for browsing keys/TTLs. It is not an external integration; never expose it publicly.
 
-### 2.4 Docker Compose service networking
+### 2.4 Backend -> MailHog local booking-confirmation email
 
-- **Services:** `db` (Postgres 16 healthcheck), `redis` (Redis 7 healthcheck + append-only persistence), `backend` (waits for DB + Redis healthy, runs generate/migrate/seed + dev API, exposes `/health/ready` healthcheck), `frontend` (dev target on port 3000, waits for backend healthcheck), `adminer` (local DB dashboard, default `http://localhost:8081`), `redis-commander` (local Redis dashboard, waits for Redis healthy, default `http://localhost:8082`).
-- **Configuration:** root `.env` supports `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `ADMINER_PORT`, `REDIS_PORT`, `REDIS_UI_PORT`.
-- **Usage:** `docker compose up --build` from repo root; internal `DATABASE_URL` uses host `db:5432`, internal `REDIS_URL` uses host `redis:6379`.
-- **Monitoring:** container logs via `docker compose logs`; health checks at `/health` and `/health/ready`; Swagger UI at `/api-docs`; Adminer at `ADMINER_PORT`; Redis Commander at `REDIS_UI_PORT`; `X-Cache` headers show cache behavior.
+- **Purpose:** send one plain-text confirmation email when `POST /api/bookings` commits a newly created `CONFIRMED` booking to the configured inbox; local development notification only.
+- **Configuration:** `MAIL_ENABLED` (default `false`; Compose sets `true`), `SMTP_HOST` (`localhost` for host-run, `mailhog` in Compose), `SMTP_PORT` (`1025`), `MAIL_FROM` (`no-reply@coldchain.local`), `BOOKING_CONFIRMATION_TO` (`ops@coldchain.local`). The `mailhog` service maps SMTP `1025` (`MAILHOG_SMTP_PORT`) and UI `8025` (`MAILHOG_UI_PORT`) and persists messages in `coldchain-mailhog` (maildir).
+- **Implementation:** `backend/src/bootstrap/mail.ts` builds the nodemailer SMTP transport and registers a `MailClient`; `backend/src/shared/mail.ts` wraps delivery and logs/absorbs failures; `backend/src/features/bookings/bookings.mail.ts` formats the booking email; `createBooking` calls it only when the transaction reports `created: true`.
+- **Failure behavior:** delivery is best-effort after commit. SMTP errors log a warning and never fail or retry the booking; idempotent replays (`BOOKING` scope completed), rollbacks, `PATCH`, cancel, delete and seed paths send no email.
+- **Inspection:** open `http://localhost:8025` (MailHog UI) or `GET http://localhost:8025/api/v2/messages`; `tests/unit/mail.test.ts` and `tests/integration/bookingMail.test.ts` verify formatting, fallback and replay dedup.
+
+### 2.5 Docker Compose service networking
+
+- **Services:** `db` (Postgres 16 healthcheck), `redis` (Redis Stack healthcheck + append-only persistence + RedisInsight), `mailhog` (SMTP 1025/UI 8025 + maildir volume), `backend` (waits for DB + Redis healthy and MailHog started, runs generate/migrate/seed + dev API, exposes `/health/ready` healthcheck), `frontend` (dev target on port 3000, waits for backend healthcheck), `pgadmin` (local PostgreSQL dashboard, default `http://localhost:5050`).
+- **Configuration:** root `.env` supports `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `PGADMIN_EMAIL`, `PGADMIN_PASSWORD`, `PGADMIN_PORT`, `REDIS_PORT`, `REDIS_UI_PORT`, `MAILHOG_SMTP_PORT`, `MAILHOG_UI_PORT`; Compose loads `backend/.env` and `frontend/.env` via optional `env_file`.
+- **Usage:** `docker compose up --build` from repo root; internal `DATABASE_URL` uses host `db:5432`, `REDIS_URL` uses `redis:6379`, and `SMTP_HOST=mailhog` / `SMTP_PORT=1025`.
+- **Monitoring:** container logs via `docker compose logs`; health checks at `/health` and `/health/ready`; Swagger UI at `/api-docs`; pgAdmin at `PGADMIN_PORT` (default 5050); RedisInsight at `REDIS_UI_PORT` (default 8001); MailHog at `MAILHOG_UI_PORT` (default 8025); `X-Cache` headers show cache behavior.
 
 ## 3. Credentials and Environment Variables
 
@@ -74,9 +83,13 @@ POSTGRES_PASSWORD=coldchain
 POSTGRES_PORT=5432
 API_PORT=4000
 WEB_PORT=3000
-ADMINER_PORT=8081
+PGADMIN_EMAIL=admin@example.com
+PGADMIN_PASSWORD=admin
+PGADMIN_PORT=5050
 REDIS_PORT=6379
-REDIS_UI_PORT=8082
+REDIS_UI_PORT=8001
+MAILHOG_SMTP_PORT=1025
+MAILHOG_UI_PORT=8025
 
 # backend/.env
 NODE_ENV=development
@@ -86,6 +99,11 @@ CORS_ORIGIN=http://localhost:3000
 LOG_LEVEL=info
 REDIS_URL=redis://localhost:6379
 REDIS_CACHE_TTL_SECONDS=60
+MAIL_ENABLED=true
+SMTP_HOST=localhost
+SMTP_PORT=1025
+MAIL_FROM=no-reply@coldchain.local
+BOOKING_CONFIRMATION_TO=ops@coldchain.local
 
 # frontend/.env
 NEXT_PUBLIC_API_URL=http://localhost:4000
@@ -103,15 +121,16 @@ Rules:
 
 - No paid services, quotas or per-call costs in the prototype.
 - No API rate limiting implemented (no auth/infra scope). A future public deployment would add rate limiting and document limits, `429` behavior and budget/quotas here.
-- The database runs locally from the Docker PostgreSQL image (`postgres:16-alpine`) with a named volume (`coldchain-postgres`), and Redis runs locally from `redis:7-alpine` with volume `coldchain-redis`; monitor local disk usage. No paid database service or provider quota exists in this prototype.
+- The database runs locally from the Docker PostgreSQL image (`postgres:16-alpine`) with a named volume (`coldchain-postgres`), Redis runs locally from `redis/redis-stack:latest` with volume `coldchain-redis`, and MailHog runs locally with a `coldchain-mailhog` maildir volume; monitor local disk usage. No paid database service or provider quota exists in this prototype.
 
 ## 5. Error Handling, Retries and Fallback
 
 - **Frontend HTTP boundary:** typed errors, loading/error states, retry via user action or query refetch; show conflict/errors in plain language; never fake success.
 - **Idempotency:** retries of `POST /api/bookings` and `POST /api/emergencies` are safe through durable `IdempotencyKey` records scoped by operation (`BOOKING` / `EMERGENCY`); same key+same payload replays, different payload returns `409 IDEMPOTENCY_KEY_REUSED`. Concurrent same-key requests serialize on the unique `(scope, key)` row.
-- **Caching / queueing boundary:** Redis 7 caches read-only `/api` GET responses (default TTL 60s, versioned cache keys invalidated by incrementing `coldchain:cache:version` on successful mutations, `X-Cache: HIT/MISS/BYPASS`). Redis outage degrades to cache bypass/PostgreSQL. `/api` responses keep `Cache-Control: no-store` so browsers do not hold local copies; TanStack Query is the UI cache. Authoritative capacity/idempotency/rescue state is never cached; no message queue/broker (BullMQ/Kafka) is used; a durable outbox/queue would only be added with real external side effects.
+- **Caching / queueing boundary:** Redis Stack caches read-only `/api` GET responses (default TTL 60s, versioned cache keys invalidated by incrementing `coldchain:cache:version` on successful mutations, `X-Cache: HIT/MISS/BYPASS`). Redis outage degrades to cache bypass/PostgreSQL. `/api` responses keep `Cache-Control: no-store` so browsers do not hold local copies; TanStack Query is the UI cache. Authoritative capacity/idempotency/rescue state is never cached; no message queue/broker (BullMQ/Kafka) is used.
+- **Booking-confirmation email boundary:** `POST /api/bookings` sends one plain-text email through local MailHog only after a newly created `CONFIRMED` booking commits. Delivery is best-effort: SMTP failures are logged as warnings and never fail or retry the booking request; idempotent replays, rollbacks, `PATCH`, cancel, delete and seed paths send no email. No real external email provider is integrated.
 - **AI integration boundary:** `rescue.triage.ts` exposes a local `TriageAssistant` contract and offline rule-based implementation (`local-heuristic` / `local-triage-v1`). It requires no paid API key, cannot override deterministic eligibility/capacity/scoring/completeness, and can be swapped for another local provider behind the same boundary later.
-- **External side effects:** none exist (no real dispatch provider). Any future external dispatch must be idempotent, retried only when safe, and recorded atomically with state in the DB (outbox pattern; not in MVP).
+- **External side effects:** the only external side effect is the best-effort local MailHog booking-confirmation email. No real external dispatch provider exists; any future external dispatch or third-party email must be idempotent, retried only when safe, and recorded atomically with state in the DB (outbox pattern; not in MVP).
 - **Database unavailable:** readiness returns `503 DATABASE_UNAVAILABLE`; request errors map to documented envelope; transactions roll back; bounded retries only for safe transient conflicts.
 - **No fallback to in-memory idempotency/capacity** and no fallback to mock data in production UI.
 
@@ -127,19 +146,20 @@ Rules:
 
 ## 7. Testing Each Integration
 
-- **Database + Redis:**
-  - `docker compose up -d db redis` then `cd backend && pnpm prisma:migrate && pnpm db:seed`.
+- **Database + Redis + MailHog:**
+  - `docker compose up -d db redis mailhog` then `cd backend && pnpm prisma:migrate && pnpm db:seed`.
   - `curl http://localhost:4000/health/ready` -> ready/database up and `redis: "up"` (when Redis is stopped, API still responds with `redis: "down"` and `X-Cache: BYPASS`).
-  - Integration tests run against real PostgreSQL: `pnpm test:integration` (configure test `DATABASE_URL` locally, never commit). Cache tests verify `X-Cache` HIT/MISS, mutation version invalidation, error non-caching and Redis-unavailable bypass.
-  - Check Redis keys with `docker compose exec redis redis-cli KEYS 'coldchain:cache:*'` or Redis Commander at `http://localhost:8082`.
+  - Integration tests run against real PostgreSQL: `pnpm test:integration` (configure test `DATABASE_URL` locally, never commit). Cache tests verify `X-Cache` HIT/MISS, mutation version invalidation, error non-caching and Redis-unavailable bypass; booking mail tests use an injected fake mail client for success, failure isolation, replay dedup and concurrency.
+  - Check Redis keys with `docker compose exec redis redis-cli KEYS 'coldchain:cache:*'` or RedisInsight at `http://localhost:8001`.
+  - Verify booking email by creating a new booking through `POST /api/bookings` and inspecting `http://localhost:8025` (or `GET http://localhost:8025/api/v2/messages`); replaying the same `Idempotency-Key` must not add a message.
 - **Frontend -> backend:**
   - Open console, dashboard fetches real `/api/dashboard/overview`; network tab shows requests to `NEXT_PUBLIC_API_URL`; `/api` responses carry `Cache-Control: no-store` and `X-Cache: MISS` then `HIT` on repeat without mutations.
   - Verify booking and emergency create forms send `Idempotency-Key` and rescue plan detail shows the local triage assistant panel; mutate data and confirm the next GET returns `X-Cache: MISS` with fresh data.
   - Run `cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build` and review `frontend/skill-docs/13-review-checklist.md`.
 - **Compose networking:**
-  - Clean-start test `docker compose down -v` then `docker compose up --build`; verify health/readiness, Swagger at `/api-docs`, Adminer at `http://localhost:8081`, Redis Commander at `http://localhost:8082`, and the console.
-- **Adminer / Redis Commander:**
-  - Local inspection only; Adminer login uses Compose defaults (`PostgreSQL`, server `db`, `coldchain`/`coldchain`/`coldchain`); Redis Commander auto-connects to `redis:6379`. Never expose either publicly or treat them as application dependencies.
+  - Clean-start test `docker compose down -v` then `docker compose up --build`; verify health/readiness, Swagger at `/api-docs`, pgAdmin at `http://localhost:5050`, RedisInsight at `http://localhost:8001`, MailHog at `http://localhost:8025`, and the console.
+- **pgAdmin / RedisInsight / MailHog:**
+  - Local inspection only; pgAdmin login uses `PGADMIN_EMAIL`/`PGADMIN_PASSWORD` Compose defaults (`admin@example.com`/`admin`) and server connection `db`, `coldchain`/`coldchain`/`coldchain`; RedisInsight connects to `redis:6379`; MailHog UI/API reads messages from `http://localhost:8025`. Never expose them publicly or treat them as application dependencies.
 - **No external integrations to test:** any future integration must add automated tests for success, validation failure, timeout/error and idempotency/credential handling.
 
 ## 8. Monitoring and Logging
@@ -147,7 +167,7 @@ Rules:
 - Structured Winston logs in backend (`LOG_LEVEL`), request method/URL/status/duration, no secrets.
 - Append-only `AuditLog` records business actions; admin query at `GET /api/audit-logs`.
 - Health/readiness endpoints for orchestrator/Compose checks; readiness reports PostgreSQL and Redis status.
-- Redis Commander at `http://localhost:8082` and Adminer at `http://localhost:8081` support local debugging.
+- RedisInsight at `http://localhost:8001`, pgAdmin at `http://localhost:5050` and MailHog at `http://localhost:8025` support local debugging.
 - No Sentry/LogRocket/external analytics configured. For debugging, use `docker compose logs`, backend logs, browser network tab and database inspection; see `skills/debugging-writer/DEBUGGING.md`.
 
 ## 9. How to Add a New Integration Later
@@ -161,18 +181,19 @@ Only add integrations if project scope changes and the human approves. Recommend
 5. **Security:** least-privilege keys, rotation procedure, no secrets in frontend bundle (`NEXT_PUBLIC_*` is public), sanitize logs, HTTPS endpoints.
 6. **Testing:** unit tests for mapping/error handling; integration/contract tests with mocked provider boundary where appropriate; never use fake success in UI; document manual verification commands.
 7. **Observability:** log errors without secrets, add health dependency status if critical, document monitoring.
-8. **Scope check:** authentication, paid LLM APIs, Kafka/message brokers, microservices and real ERP/IoT/GPS remain out of scope unless the assignment requirement is updated. Redis is already integrated for read-response caching only; never add authoritative capacity/rescue/idempotency caches. For any future offline AI provider, implement the existing `TriageAssistant` boundary in `rescue.triage.ts` without letting it override deterministic eligibility, capacity, scoring or completeness.
+8. **Scope check:** authentication, paid LLM APIs, Kafka/message brokers, microservices and real ERP/IoT/GPS remain out of scope unless the assignment requirement is updated. The local MailHog booking-confirmation email is already in scope and must keep its best-effort/no-retry/no-replay-resend semantics; any real external email provider requires approval and documentation updates. Redis is already integrated for read-response caching only; never add authoritative capacity/rescue/idempotency caches. For any future offline AI provider, implement the existing `TriageAssistant` boundary in `rescue.triage.ts` without letting it override deterministic eligibility, capacity, scoring or completeness.
 
 ## 10. Troubleshooting Common Integration Issues
 
 | Problem                                         | Likely cause                                                                                | Solution                                                                                                                                                |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frontend gets CORS error                        | Origin missing in `CORS_ORIGIN` or `NEXT_PUBLIC_API_URL` wrong                              | Update backend `CORS_ORIGIN`, set frontend `NEXT_PUBLIC_API_URL`, restart/rebuild                                                                       |
-| `503 DATABASE_UNAVAILABLE`                      | DB container not running/healthy, wrong `DATABASE_URL`/host/port, or migrations not applied | Run `docker compose up -d db redis`; for Compose use injected host `db:5432`, for host-run backend use `localhost:5432`; verify credentials; apply migrations |
+| `503 DATABASE_UNAVAILABLE`                      | DB container not running/healthy, wrong `DATABASE_URL`/host/port, or migrations not applied | Run `docker compose up -d db redis mailhog`; for Compose use injected host `db:5432`, for host-run backend use `localhost:5432`; verify credentials; apply migrations |
 | Prisma connection works locally but not Compose | Using `localhost` inside container                                                          | Let Compose inject `db` host URL; don't override with localhost in container env                                                                        |
 | `501 NOT_IMPLEMENTED`                           | Feature module not implemented yet                                                          | All features are implemented; verify route mounting/rebuild; no fake UI success                                                                                                                                         |
 | Redis unavailable / `X-Cache: BYPASS`           | Redis container stopped or `REDIS_URL` wrong                                                | Run `docker compose up -d redis`; verify `REDIS_URL` (`redis://redis:6379` Compose, `redis://localhost:6379` local); API continues with PostgreSQL reads                                                                |
-| Stale API GET after mutation                    | Mutation failed (no invalidation) or cache version not incremented                          | Verify mutation returned 2xx/3xx; inspect `coldchain:cache:version` in Redis Commander (`8082`); errors are never cached and never invalidate                                                                            |
+| Stale API GET after mutation                    | Mutation failed (no invalidation) or cache version not incremented                          | Verify mutation returned 2xx/3xx; inspect `coldchain:cache:version` in RedisInsight (`8001`); errors are never cached and never invalidate                                                                            |
+| Booking confirmation email missing from MailHog | Mail disabled, MailHog/smtp host wrong, or best-effort delivery failed (warning logged)     | Check backend logs for `Mail delivery failed`; ensure `MAIL_ENABLED=true`, Compose `SMTP_HOST=mailhog`/`SMTP_PORT=1025` (host `localhost`), and `docker compose up -d mailhog`; replays intentionally send no new email |
 | `409 IDEMPOTENCY_KEY_REUSED`                    | Same key sent with changed booking payload                                                  | Use a new key for a new logical request; inspect canonical hash/payload                                                                                 |
 | `409 RESCUE_PLAN_ALREADY_PROCESSED`             | Another dispatcher decided first or stale version                                           | Refresh plan status/version; show conflict clearly                                                                                                      |
 | Credential accidentally printed/staged          | `.env` not ignored or secret pasted into docs/commit                                        | Remove from commit/history as appropriate, rotate credential, keep secret only in ignored env file                                                      |

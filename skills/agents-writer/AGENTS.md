@@ -5,7 +5,7 @@
 
 ## 1. Scope: Runtime Agents vs Coding Agents
 
-ColdChain Pro has **no runtime autonomous AI agents, no autonomous dispatch agents, no paid LLM API calls and no MCP servers**. Rescue planning is a deterministic local heuristic engine (`heuristic-v1`) with an offline rule-based AI-assisted triage summary boundary (`local-heuristic` / `local-triage-v1`) that is advisory only and cannot override deterministic eligibility/capacity/scoring/completeness. Redis 7 is used only as a non-authoritative read-response cache with TTL + version invalidation and a Redis Commander dashboard. The assignment requires disclosing the AI coding agent(s) used to build the solution and preserving original agent logs in `git-log.md`.
+ColdChain Pro has **no runtime autonomous AI agents, no autonomous dispatch agents, no paid LLM API calls and no MCP servers**. Rescue planning is a deterministic local heuristic engine (`heuristic-v1`) with an offline rule-based AI-assisted triage summary boundary (`local-heuristic` / `local-triage-v1`) that is advisory only and cannot override deterministic eligibility/capacity/scoring/completeness. Redis Stack is used only as a non-authoritative read-response cache with TTL + version invalidation and a RedisInsight dashboard. Local MailHog best-effort booking-confirmation email is the only notification side effect; external notification providers remain out of scope. The assignment requires disclosing the AI coding agent(s) used to build the solution and preserving original agent logs in `git-log.md`.
 
 This document defines the **coding-agent system** that helps humans build and maintain the repository. The canonical sources are `rules/`, `.commandcode/skills/` and `.commandcode/agents/`; the sync script generates adapters for Command Code (`AGENTS.md`), Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI and GitHub Copilot, plus the cross-agent `AGENTS.md` and `.agents/skills/` copies.
 
@@ -96,9 +96,12 @@ rules/skills before changing anything. Read existing files before editing them.
 Source of truth: the project docs (skills/prd-writer/PRD.md through
 skills/debugging-writer/DEBUGGING.md). Do not invent requirements, endpoints, fields, states or screens.
 Scope: core logic only. No authentication, signup, login, JWT, RBAC, payments,
-notifications, Kafka/message queues, microservices or paid AI APIs. Redis is used
-only for non-authoritative read-response caching with TTL + version invalidation
-and a Redis Commander dashboard. Rescue planning is a deterministic local
+external notification providers, Kafka/message queues, microservices or paid AI APIs.
+Redis Stack is used only for non-authoritative read-response caching with TTL + version
+invalidation and a RedisInsight dashboard. The local MailHog booking-confirmation email
+is the only notification side effect: best-effort after a newly committed CONFIRMED
+booking, never retried, never resent on idempotent replay, never fails the booking.
+Rescue planning is a deterministic local
 heuristic assisted by an offline rule-based triage summary, never a trained model
 or external LLM. All repository content stays in English.
 
@@ -108,7 +111,9 @@ and POST /api/emergencies require Idempotency-Key with durable scoped DB
 idempotency ((scope, key) unique + canonical hash); transactions lock truck IDs in
 sorted order and recompute capacity inside the transaction; rescue planner
 filters before scoring and incomplete plans cannot be approved; local triage
-assistant remains advisory; duplicate dispatch on retry is forbidden; audit
+assistant remains advisory; duplicate dispatch on retry is forbidden; booking
+confirmation email is best-effort only after a newly created CONFIRMED booking
+commits (never retried, never resent on replay, never fails the booking); audit
 events are append-only without secrets; never expose stack traces, SQL, secrets
 or raw database errors.
 
@@ -157,7 +162,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - No secrets/credentials/.env committed; `.env.example` holds placeholders only.
 - No destructive git/filesystem actions without explicit approval; no commits unless asked.
 - No invented requirements/endpoints/fields/states/screens; flag assumptions.
-- No paid AI APIs, Kafka/message queues, microservices, notifications or payments. Redis is allowed only for read-response caching with invalidation; never cache authoritative capacity/idempotency/rescue state.
+- No paid AI APIs, Kafka/message queues, microservices, external notification providers or payments. Redis Stack is allowed only for read-response caching with invalidation (RedisInsight dashboard); local MailHog booking-confirmation email must remain best-effort with no retries and no replay resend; never cache authoritative capacity/idempotency/rescue state.
 - Never trust client-supplied capacity, totals, scores, eligibility or allocations.
 - Keep controllers/components thin; business invariants in services and PostgreSQL.
 - Preserve the migrated requirement docs and original `git-log.md` content.
@@ -166,7 +171,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 ## 11. Error Handling, Retries and Recovery
 
 - Backend: one error middleware maps known `AppError` codes; unknown errors become `500 INTERNAL_ERROR`; never leak internals.
-- Database concurrency: bounded retries only for safe transient conflicts; no retry of non-idempotent external side effects (none exist in this prototype).
+- Database concurrency: bounded retries only for safe transient conflicts; never retry the best-effort local MailHog booking-confirmation email or any future external side effect; this prototype has no real dispatch side effect.
 - Idempotent booking: replay stored result for same key/hash; `409` on key reuse with different payload; concurrent same-key never duplicates.
 - Planner/approval: conflicts return documented `409` codes and leave no partial allocation changes.
 - Agents: if a command fails, read logs, isolate cause, fix root cause; do not bypass checks (`--no-verify`) or weaken tests. If unable to proceed, report the blocker and evidence.
@@ -177,7 +182,8 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - **Business audit:** append-only `AuditLog` rows for truck changes, booking create/cancel, allocation changes, emergency changes, rescue plan generate/approve/reject/dispatch and idempotency conflicts.
 - **Agent observability:** `git-log.md` captures original agent logs; `scripts/sync-agent-rules.sh --check` verifies generated adapter consistency; verification commands provide evidence in handoff notes.
 - **Health:** `GET /health` and `GET /health/ready` (DB check + `redis: up|down`; Redis down degrades to cache bypass).
-- **Cache observability:** `/api` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; Redis Commander at `http://localhost:8082` shows keys/TTLs.
+- **Cache observability:** `/api` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; RedisInsight at `http://localhost:8001` shows keys/TTLs.
+- **Mail observability:** backend logs a warning if best-effort MailHog delivery fails (`Mail delivery failed`); MailHog UI/API at `http://localhost:8025` / `GET /api/v2/messages` shows captured booking-confirmation emails; idempotent replays intentionally produce no new message.
 
 ## 13. Human-in-the-Loop Points
 

@@ -45,7 +45,7 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 ## Non-negotiable invariants
 
 - Capacity is derived from active `BookingAllocation` rows plus active rescue reservations inside the same transaction that locks truck rows; never a stored `availableCapacity` field.
-- Booking is all-or-nothing; `Idempotency-Key` is durable in PostgreSQL (unique key + canonical request hash); same key + same payload replays; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED`.
+- Booking is all-or-nothing; `Idempotency-Key` is durable in PostgreSQL (unique key + canonical request hash); same key + same payload replays; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED`. A best-effort local MailHog confirmation email is sent only after a newly created `CONFIRMED` booking commits; failures are logged, never retried, and replays never resend.
 - Transactions use `SELECT ... FOR UPDATE` with truck IDs locked in stable sorted order in booking and rescue approval.
 - Rescue planner filters deterministically before scoring; incomplete plans are marked incomplete and cannot be approved as complete; a cooling-failed truck is never a rescue candidate.
 - Rescue approval conditionally transitions `PENDING_APPROVAL` with `version = expectedVersion`; concurrent approvals yield one success + one `409 RESCUE_PLAN_ALREADY_PROCESSED`; no duplicate dispatch.
@@ -53,9 +53,9 @@ Cross-cutting helpers live in `backend/src/shared/` (`error.ts`, `http.ts`, `asy
 
 ## Environment and database
 
-- `backend/.env` is local only and ignored by git; never commit or push it. For host-run development, use the Docker Compose PostgreSQL image (`postgres:16-alpine`) URL: `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`.
-- Only `backend/.env.example` is committed, with safe placeholder `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` and non-secret defaults.
-- Start Postgres with `docker compose up -d db` (repo root), then `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm db:seed`, `pnpm dev` in `backend/`.
+- `backend/.env` is local only and ignored by git; never commit or push it. For host-run development, use the Docker Compose PostgreSQL image (`postgres:16-alpine`) URL: `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, Redis Stack `REDIS_URL=redis://localhost:6379`, and MailHog `SMTP_HOST=localhost` / `SMTP_PORT=1025` (`MAIL_ENABLED=true`).
+- Only `backend/.env.example` is committed, with safe placeholder `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` and non-secret defaults (including `MAIL_FROM` / `BOOKING_CONFIRMATION_TO`).
+- Start Postgres, Redis Stack and MailHog with `docker compose up -d db redis mailhog` (repo root), then `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm db:seed`, `pnpm dev` in `backend/`.
 - Migrations and seed must work from an empty database; seed is deterministic/idempotent.
 
 ## Commands

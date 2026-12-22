@@ -16,10 +16,12 @@ services:
       retries: 10
 
   redis:
-    image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    image: redis/redis-stack:latest
+    environment:
+      REDIS_ARGS: "--appendonly yes"
     ports:
       - "${REDIS_PORT:-6379}:6379"
+      - "${REDIS_UI_PORT:-8001}:8001"
     volumes:
       - coldchain-redis:/data
     healthcheck:
@@ -39,6 +41,9 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-coldchain}:${POSTGRES_PASSWORD:-coldchain}@db:5432/${POSTGRES_DB:-coldchain}?schema=public
       REDIS_URL: redis://redis:6379
       CORS_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      MAIL_ENABLED: "true"
+      SMTP_HOST: mailhog
+      SMTP_PORT: "1025"
       CHOKIDAR_USEPOLLING: "true"
       CHOKIDAR_INTERVAL: "300"
     ports:
@@ -63,6 +68,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mailhog:
+        condition: service_started
 
   frontend:
     build:
@@ -87,26 +94,34 @@ services:
       backend:
         condition: service_healthy
 
-  adminer:
-    image: adminer:latest
+  pgadmin:
+    image: dpage/pgadmin4:latest
     environment:
-      ADMINER_DEFAULT_SERVER: db
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
     ports:
-      - "${ADMINER_PORT:-8081}:8080"
+      - "${PGADMIN_PORT:-5050}:80"
+    volumes:
+      - coldchain-pgadmin:/var/lib/pgadmin
     depends_on:
       db:
         condition: service_healthy
 
-  redis-commander:
-    image: rediscommander/redis-commander:latest
+  mailhog:
+    image: mailhog/mailhog:latest
+    # MailHog runs as uid 1000; root lets it write the named maildir volume.
+    user: "0:0"
     environment:
-      REDIS_HOSTS: local:redis:6379
+      MH_STORAGE: maildir
+      MH_MAILDIR_PATH: /var/lib/mailhog
     ports:
-      - "${REDIS_UI_PORT:-8082}:8081"
-    depends_on:
-      redis:
-        condition: service_healthy
+      - "${MAILHOG_SMTP_PORT:-1025}:1025"
+      - "${MAILHOG_UI_PORT:-8025}:8025"
+    volumes:
+      - coldchain-mailhog:/var/lib/mailhog
 
 volumes:
   coldchain-postgres:
   coldchain-redis:
+  coldchain-pgadmin:
+  coldchain-mailhog:

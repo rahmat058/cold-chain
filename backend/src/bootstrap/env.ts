@@ -23,6 +23,14 @@ const envSchema = z.object({
     })
     .default('redis://localhost:6379'),
   REDIS_CACHE_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(60),
+  MAIL_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  SMTP_HOST: z.string().trim().min(1).default('localhost'),
+  SMTP_PORT: z.coerce.number().int().positive().max(65535).default(1025),
+  MAIL_FROM: z.string().trim().email().default('no-reply@coldchain.local'),
+  BOOKING_CONFIRMATION_TO: z.string().trim().email().default('ops@coldchain.local'),
 })
 
 const parsed = envSchema.safeParse(process.env)
@@ -42,5 +50,10 @@ export const env = {
   logLevel: parsed.data.LOG_LEVEL,
   redisUrl: parsed.data.REDIS_URL,
   redisCacheTtlSeconds: parsed.data.REDIS_CACHE_TTL_SECONDS,
+  mailEnabled: parsed.data.MAIL_ENABLED,
+  smtpHost: parsed.data.SMTP_HOST,
+  smtpPort: parsed.data.SMTP_PORT,
+  mailFrom: parsed.data.MAIL_FROM,
+  bookingConfirmationTo: parsed.data.BOOKING_CONFIRMATION_TO,
   isProd: parsed.data.NODE_ENV === 'production',
 }

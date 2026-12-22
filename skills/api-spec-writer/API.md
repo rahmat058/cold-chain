@@ -238,6 +238,12 @@ Idempotency behavior:
 - Concurrent same-key requests: exactly one logical operation; the other waits/replays or receives a documented retryable conflict; never two bookings.
 - Idempotency record, booking, allocations and stored response commit in one transaction.
 
+Booking confirmation email (local MailHog side effect):
+
+- After a newly created `CONFIRMED` booking commits, the backend sends a plain-text confirmation email through local MailHog SMTP to `BOOKING_CONFIRMATION_TO` from `MAIL_FROM`.
+- Delivery is best-effort: SMTP failures are logged as warnings and never change the `201` response or retry the request; idempotent replays, conflicts, rolled-back requests, `PATCH`, cancel, delete and seed paths send no email.
+- The response body and status contract are unchanged by email delivery.
+
 Business errors:
 
 - `409 INSUFFICIENT_CAPACITY` — no complete allocation possible.
