@@ -115,7 +115,7 @@ Start the Docker PostgreSQL and Redis services:
 docker compose up -d db redis
 ```
 
-For host-run backend development, keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` and `REDIS_URL=redis://localhost:6379` in ignored `backend/.env`; Compose injects the internal `@db:5432` and `redis:6379` URLs automatically. Never commit `.env` or credentials.
+For host-run backend development, keep `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` and `REDIS_URL=redis://localhost:6379` in ignored `backend/.env`; Compose loads `backend/.env` and `frontend/.env` via `env_file` and overrides the internal `@db:5432` and `redis:6379` URLs automatically. Never commit `.env` or credentials.
 
 Backend:
 
@@ -181,7 +181,7 @@ NEXT_PUBLIC_API_URL=http://localhost:4000
 NEXT_PUBLIC_APP_ENV=development
 ```
 
-Never commit `.env`, `.env.test`, secrets, credentials or local database volumes. The container entrypoint runs migrations and seed using Compose-injected env; no secrets are baked into images.
+Never commit `.env`, `.env.test`, secrets, credentials or local database volumes. Compose reads each app's `.env` via `env_file` (optional when absent), and the container entrypoint runs migrations and seed using the resolved environment; no secrets are baked into images.
 
 ## Database setup
 

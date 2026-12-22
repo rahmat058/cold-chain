@@ -175,6 +175,8 @@ Services:
 - `adminer`: local database dashboard (`adminer:latest`) mapped to `ADMINER_PORT` (default 8081) for inspecting tables; login System `PostgreSQL`, Server `db`, Username/Password/Database `coldchain` (default compose values).
 - `redis-commander`: Redis web dashboard (`rediscommander/redis-commander:latest`) mapped to `REDIS_UI_PORT` (default 8082), auto-connected to `redis:6379`; browse `coldchain:cache:*` keys and TTLs.
 
+Both app services load their ignored `.env` files through Compose `env_file` (`backend/.env`, `frontend/.env`, optional when absent); Compose only overrides container-network values (`DATABASE_URL`, `REDIS_URL`, `CORS_ORIGIN` from `WEB_PORT`) and dev tooling flags.
+
 URLs: console `http://localhost:3000`, API `http://localhost:4000`, health `http://localhost:4000/health`, readiness `http://localhost:4000/health/ready`, Swagger UI `http://localhost:4000/api-docs`, OpenAPI JSON `http://localhost:4000/api-docs.json`, Adminer `http://localhost:8081`, Redis Commander `http://localhost:8082`.
 
 Stop: Ctrl+C or `docker compose down`. To test a fresh install, remove the old containers and volumes (this deletes local DB/Redis data — only do this when intended):

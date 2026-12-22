@@ -36,3 +36,4 @@
 - In the Next.js frontend, navigation should use `next/link` (`<Link>`) rather than raw `<a>` tags — existing raw anchors should be converted to `Link` when touching them. Confidence: 0.7
 - Wants a written implementation plan first (plan mode) covering architecture, reuse of existing patterns, tests and doc/registry updates before any code is written. Confidence: 0.6
 - Source-of-truth rule/doc files must be updated to match reality, and the generated adapters regenerated, even when that produces a large diff — leaving a stale canonical rule in place just to avoid rewriting dozens of drifted generated files gets corrected. Confidence: 0.55
+- Application configuration values should live in each app's own `.env` file (gitignored, with `.env.example` tracked) and be loaded from there by both backend and frontend — not hardcoded in `docker-compose.yml`, which should only override values that genuinely differ inside the container network. Confidence: 0.6

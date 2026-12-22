@@ -1,6 +1,6 @@
 # Integration tests
 
-Real PostgreSQL integration tests (transactions, locking, idempotency, rollback and concurrency) run against the database configured in `backend/.env`. Do not use SQLite, in-memory state or mocks as a substitute for these tests.
+Real PostgreSQL integration tests (transactions, locking, idempotency, rollback and concurrency) run with `NODE_ENV=test`, which loads the ignored `backend/.env.test` (falling back to validated defaults when absent). Do not use SQLite, in-memory state or mocks as a substitute for these tests.
 
 Suites in this folder:
 
