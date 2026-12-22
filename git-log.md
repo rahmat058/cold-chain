@@ -165,3 +165,6 @@
 
 - `ddb65be431a6e99b7b7e677ce0a80633bcba52fe` (2026-12-22) Kazi Rahamatullah — refactor: inter font to poppins
 - `2960287d48f70a3c12535eb201d42948531760a0` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `c65e9c718a432c53e021821ae6abc349856b0a8b` (2026-12-22) Kazi Rahamatullah — added: redis cache server side and updated skills docs
+- `2d34e0c872b278e33147f13e8baaa43b47b06949` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
