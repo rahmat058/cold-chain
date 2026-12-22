@@ -171,3 +171,6 @@
 
 - `28c4c2433b5f81908b7f4409c8be855a7ad95aa7` (2026-12-22) Kazi Rahamatullah — updated: env related file data variable import
 - `2b997e85a76ac250d89509643502eb6cfb40e815` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `d340ed02c88acdb5032927c632dbb84cf526606e` (2026-12-23) Kazi Rahamatullah — added: mailhog, redis, pgadmin
+- `2dc4fd619563ed70475e5ab3741952aa8c45f2e0` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
