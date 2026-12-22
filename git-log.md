@@ -162,3 +162,6 @@
 
 - `ad33ce40758b237c60b44ba8c82d97c30480e53c` (2026-12-22) Kazi Rahamatullah — style: updated terms and privacy page badge color
 - `f9bf7998cfd9742a25aac9d5801b0b8c8257e0cb` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `ddb65be431a6e99b7b7e677ce0a80633bcba52fe` (2026-12-22) Kazi Rahamatullah — refactor: inter font to poppins
+- `2960287d48f70a3c12535eb201d42948531760a0` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
