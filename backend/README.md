@@ -16,19 +16,19 @@ Backend templates and the feature done checklist live in `skill-docs/README.md` 
 
 ## Stack
 
-| Piece      | Choice                                                      |
-| ---------- | ----------------------------------------------------------- |
-| Language   | TypeScript (strict)                                         |
-| HTTP       | Express 5                                                   |
-| Database   | PostgreSQL 16                                               |
-| Cache      | Redis Stack (read-response cache, `redis` v6; RedisInsight) |
-| Mail       | MailHog SMTP via nodemailer (best-effort booking email)     |
-| ORM        | Prisma 6                                                    |
-| Validation | Zod at the HTTP boundary                                    |
-| Logging    | Winston                                                     |
-| Tests      | Vitest + Supertest                                          |
-| Build      | tsup (ESM)                                                  |
-| Containers | Dockerfile + root `docker-compose.yml`                      |
+| Piece      | Choice                                                                    |
+| ---------- | ------------------------------------------------------------------------- |
+| Language   | TypeScript (strict)                                                       |
+| HTTP       | Express 5                                                                 |
+| Database   | PostgreSQL 16                                                             |
+| Cache      | Redis Stack (read-response cache, `redis` v6; RedisInsight)               |
+| Mail       | MailHog SMTP via nodemailer (best-effort booking + rescue dispatch email) |
+| ORM        | Prisma 6                                                                  |
+| Validation | Zod at the HTTP boundary                                                  |
+| Logging    | Winston                                                                   |
+| Tests      | Vitest + Supertest                                                        |
+| Build      | tsup (ESM)                                                                |
+| Containers | Dockerfile + root `docker-compose.yml`                                    |
 
 ## Folder structure
 
@@ -62,14 +62,14 @@ backend/
 │   │   ├── trucks/          # router, controller, validation, service, model, types (list/get/create/update/delete)
 │   │   ├── bookings/        # atomic split booking + durable idempotency + best-effort MailHog confirmation email + update + cancel + delete
 │   │   ├── emergencies/     # create, list/detail, PATCH report edit, DELETE, affected cargo, audit
-│   │   ├── rescue/          # deterministic planner + local triage assistant, plan history, approve/reject transactions, plan delete
+│   │   ├── rescue/          # deterministic planner + local triage assistant, plan history, approve/reject transactions, rescue dispatch mail, plan delete
 │   │   ├── search/          # grouped global search across trucks, bookings, emergencies, plans and locations
 │   │   ├── audit/           # append-only audit log queries
 │   │   └── dashboard/       # database-derived KPI aggregation
 │   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations + emergency/plan
 ├── tests/
 │   ├── unit/                # shared/cache/retry/triage/mail primitives, planner math and Swagger contract tests
-│   └── integration/         # real PostgreSQL transaction/concurrency/stress tests + booking mail + Redis cache middleware tests (trucks, bookings, emergencies, rescue, search, cache)
+│   └── integration/         # real PostgreSQL transaction/concurrency/stress tests + booking/rescue mail + Redis cache middleware tests (trucks, bookings, emergencies, rescue, search, cache)
 ├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 ├── Dockerfile, docker-entrypoint.sh
 └── README.md
@@ -83,7 +83,7 @@ All backend feature APIs are implemented and tested against real PostgreSQL: tru
 
 ## API documentation
 
-Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`). When running the root Compose stack, pgAdmin is available at `http://localhost:5050` for inspecting PostgreSQL tables, RedisInsight is available at `http://localhost:8001` for inspecting the Redis cache, and MailHog is available at `http://localhost:8025` (SMTP `localhost:1025`) for local booking-confirmation email. `GET /health/ready` reports PostgreSQL readiness plus `redis: "up" | "down"`; when Redis is unavailable the API keeps serving requests with cache bypass.
+Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`). When running the root Compose stack, pgAdmin is available at `http://localhost:5050` for inspecting PostgreSQL tables, RedisInsight is available at `http://localhost:8001` for inspecting the Redis cache, and MailHog is available at `http://localhost:8025` (SMTP `localhost:1025`) for local booking-confirmation and rescue-dispatch emails. `GET /health/ready` reports PostgreSQL readiness plus `redis: "up" | "down"`; when Redis is unavailable the API keeps serving requests with cache bypass.
 
 ## Setup
 
@@ -120,20 +120,21 @@ If Redis is not running locally, the API still starts and serves reads directly 
 
 ## Environment variables
 
-| Variable                  | Default                       | Notes                                                              |
-| ------------------------- | ----------------------------- | ------------------------------------------------------------------ |
-| `NODE_ENV`                | `development`                 | `development` \| `production` \| `test`                            |
-| `PORT`                    | `4000`                        | API port                                                           |
-| `DATABASE_URL`            | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL |
-| `REDIS_URL`               | `redis://localhost:6379`      | Redis Stack URL (`redis://redis:6379` inside Compose)              |
-| `REDIS_CACHE_TTL_SECONDS` | `60`                          | TTL for cached read-only `/api` GET responses (1–3600)             |
-| `CORS_ORIGIN`             | `http://localhost:3000`       | comma-separated allowlist                                          |
-| `LOG_LEVEL`               | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                   |
-| `MAIL_ENABLED`            | `false`                       | enables SMTP booking-confirmation delivery (`true` in Compose)     |
-| `SMTP_HOST`               | `localhost`                   | SMTP host (`mailhog` inside Compose)                               |
-| `SMTP_PORT`               | `1025`                        | MailHog SMTP port                                                  |
-| `MAIL_FROM`               | `no-reply@coldchain.local`    | confirmation email sender                                          |
-| `BOOKING_CONFIRMATION_TO` | `ops@coldchain.local`         | configured inbox for booking confirmation emails                   |
+| Variable                  | Default                       | Notes                                                                              |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
+| `NODE_ENV`                | `development`                 | `development` \| `production` \| `test`                                            |
+| `PORT`                    | `4000`                        | API port                                                                           |
+| `DATABASE_URL`            | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL                 |
+| `REDIS_URL`               | `redis://localhost:6379`      | Redis Stack URL (`redis://redis:6379` inside Compose)                              |
+| `REDIS_CACHE_TTL_SECONDS` | `60`                          | TTL for cached read-only `/api` GET responses (1–3600)                             |
+| `CORS_ORIGIN`             | `http://localhost:3000`       | comma-separated allowlist                                                          |
+| `LOG_LEVEL`               | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                                   |
+| `MAIL_ENABLED`            | `false`                       | enables SMTP booking-confirmation and rescue-dispatch delivery (`true` in Compose) |
+| `SMTP_HOST`               | `localhost`                   | SMTP host (`mailhog` inside Compose)                                               |
+| `SMTP_PORT`               | `1025`                        | MailHog SMTP port                                                                  |
+| `MAIL_FROM`               | `no-reply@coldchain.local`    | confirmation and dispatch email sender                                             |
+| `BOOKING_CONFIRMATION_TO` | `ops@coldchain.local`         | configured inbox for booking confirmation emails                                   |
+| `RESCUE_DISPATCH_TO`      | `ops@coldchain.local`         | configured inbox for rescue dispatch emails                                        |
 
 ## Redis response caching
 
@@ -143,12 +144,13 @@ If Redis is not running locally, the API still starts and serves reads directly 
 - `/api` responses continue to send `Cache-Control: no-store` so clients/browsers do not keep local copies; Redis is the only server-side read cache. Authoritative capacity, idempotency and rescue approval checks never read from Redis — they always use PostgreSQL row locks inside the transaction.
 - Tests: `tests/unit/cache.test.ts` (TTL, JSON parse, versioning, fallback) and `tests/integration/cache.test.ts` (HIT/MISS, mutation invalidation, error caching avoidance, bypass). In Compose, inspect keys through RedisInsight at `http://localhost:8001` or `docker compose exec redis redis-cli KEYS 'coldchain:cache:*'`.
 
-## Booking confirmation email
+## Booking confirmation and rescue dispatch emails
 
 - `POST /api/bookings` sends a plain-text confirmation email after a newly created `CONFIRMED` booking commits, using `bookings.mail.ts` (message formatter) and the `nodemailer` SMTP transport configured in `src/bootstrap/mail.ts`.
-- Configuration comes from `MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM` and `BOOKING_CONFIRMATION_TO`. Compose loads `backend/.env` and overrides `MAIL_ENABLED=true`, `SMTP_HOST=mailhog` and `SMTP_PORT=1025`; host-run development uses `localhost:1025` against `docker compose up -d mailhog`.
-- Delivery is best-effort after commit: failures log a warning and the booking still returns `201`; there are no retries, idempotent replays (`BOOKING` scope completed) never resend, and `PATCH`, cancel, delete and seed paths do not send email.
-- Inspect messages at `http://localhost:8025` (MailHog UI) or `GET http://localhost:8025/api/v2/messages`. Tests: `tests/unit/mail.test.ts` and `tests/integration/bookingMail.test.ts`.
+- `POST /api/rescue-plans/:rescuePlanId/approve` sends a plain-text dispatch email after a complete plan transitions to `DISPATCHED` and commits, using `rescue.mail.ts` (message formatter) and the same SMTP transport. Rejected, incomplete, failed, duplicate and concurrent-losing requests send no email.
+- Configuration comes from `MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `BOOKING_CONFIRMATION_TO` and `RESCUE_DISPATCH_TO`. Compose loads `backend/.env` and overrides `MAIL_ENABLED=true`, `SMTP_HOST=mailhog` and `SMTP_PORT=1025`; host-run development uses `localhost:1025` against `docker compose up -d mailhog`.
+- Delivery is best-effort after commit: failures log a warning and the operation still succeeds (`201` booking / `200` approval); there are no retries, idempotent replays (`BOOKING` scope completed) and failed/duplicate approval retries never resend, and `PATCH`, cancel, delete, reject and seed paths do not send email.
+- Inspect messages at `http://localhost:8025` (MailHog UI) or `GET http://localhost:8025/api/v2/messages`. Tests: `tests/unit/mail.test.ts`, `tests/integration/bookingMail.test.ts` and `tests/integration/rescueMail.test.ts`.
 
 ## API surface (mounted)
 

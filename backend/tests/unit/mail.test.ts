@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { buildBookingConfirmationMessage } from '../../src/features/bookings/bookings.mail.js'
 import type { BookingCreationDto, CreateBookingInput } from '../../src/features/bookings/bookings.types.js'
+import { buildRescueDispatchMessage } from '../../src/features/rescue/rescue.mail.js'
 import { sendMail, setMailClient, type MailClient, type MailMessage } from '../../src/shared/mail.js'
 
 const input: CreateBookingInput = {
@@ -36,6 +37,42 @@ class FakeMailClient implements MailClient {
     this.messages.push(message)
   }
 }
+
+describe('rescue dispatch mail', () => {
+  it('formats the dispatch email with plan, emergency, dispatcher and allocation details', () => {
+    const message = buildRescueDispatchMessage(
+      {
+        rescuePlanId: '55555555-5555-4555-8555-555555555555',
+        emergencyId: '66666666-6666-4666-8666-666666666666',
+        emergencyType: 'COOLING_FAILURE',
+        affectedTruckNumber: 'TRUCK-AFFECTED',
+        dispatcher: 'Operations Team',
+        allocations: [
+          {
+            truckNumber: 'TRUCK-RESCUE',
+            shipmentReference: 'SHIP-AFFECTED',
+            palletCount: 4,
+          },
+        ],
+      },
+      { from: 'no-reply@test.local', to: 'ops@test.local' },
+    )
+
+    expect(message).toMatchObject({
+      from: 'no-reply@test.local',
+      to: 'ops@test.local',
+      subject: 'Rescue plan dispatched: TRUCK-AFFECTED',
+    })
+    expect(message.text).toContain('Rescue plan ID: 55555555-5555-4555-8555-555555555555')
+    expect(message.text).toContain('Status: DISPATCHED')
+    expect(message.text).toContain('Emergency ID: 66666666-6666-4666-8666-666666666666')
+    expect(message.text).toContain('Emergency type: COOLING_FAILURE')
+    expect(message.text).toContain('Affected truck: TRUCK-AFFECTED')
+    expect(message.text).toContain('Approved by: Operations Team')
+    expect(message.text).toContain('Pallets dispatched: 4')
+    expect(message.text).toContain('- TRUCK-RESCUE: 4 pallets (SHIP-AFFECTED)')
+  })
+})
 
 describe('booking confirmation mail', () => {
   afterEach(() => {

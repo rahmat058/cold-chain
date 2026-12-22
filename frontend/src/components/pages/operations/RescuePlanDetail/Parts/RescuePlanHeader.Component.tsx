@@ -32,9 +32,9 @@ const DECISION_CARD_STYLES: Record<RescuePlanStatus, { card: string; tile: strin
     label: 'text-emerald-700/80',
   },
   REJECTED: {
-    card: 'border-slate-200 bg-gradient-to-br from-slate-100 to-white',
-    tile: 'bg-slate-500 shadow-soft',
-    label: 'text-slate-600',
+    card: 'border-rose-200/70 bg-gradient-to-br from-rose-50 to-white',
+    tile: 'bg-rose-500 shadow-tile-red',
+    label: 'text-rose-700/80',
   },
   FAILED: {
     card: 'border-rose-200/70 bg-gradient-to-br from-rose-50 to-white',

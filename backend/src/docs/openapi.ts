@@ -865,7 +865,7 @@ export const openApiDocument = {
         tags: ['Rescue'],
         summary: 'Approve a pending rescue plan',
         description:
-          'Conditional transition where status is PENDING_APPROVAL and version equals expectedVersion. Revalidates candidate trucks, atomically transfers/releases source allocations and creates destination reservations. Only one concurrent approval can win; retries do not duplicate dispatch.',
+          'Conditional transition where status is PENDING_APPROVAL and version equals expectedVersion. Revalidates candidate trucks, atomically transfers/releases source allocations and creates destination reservations. Only one concurrent approval can win; retries do not duplicate dispatch. A rescue dispatch email is sent through local MailHog after a complete plan transitions to DISPATCHED and commits; delivery is best-effort and never fails or retries the request.',
         operationId: 'approveRescuePlan',
         parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
         requestBody: {

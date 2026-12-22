@@ -27,7 +27,7 @@ const statusMeta: Record<EmergencyStatus, { label: string; tone: BadgeTone }> = 
   APPROVED: { label: 'Approved', tone: 'info' },
   DISPATCHED: { label: 'Dispatched', tone: 'info' },
   COMPLETED: { label: 'Completed', tone: 'success' },
-  REJECTED: { label: 'Rejected', tone: 'neutral' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },
   FAILED: { label: 'Failed', tone: 'danger' },
 }

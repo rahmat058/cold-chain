@@ -31,6 +31,7 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().max(65535).default(1025),
   MAIL_FROM: z.string().trim().email().default('no-reply@coldchain.local'),
   BOOKING_CONFIRMATION_TO: z.string().trim().email().default('ops@coldchain.local'),
+  RESCUE_DISPATCH_TO: z.string().trim().email().default('ops@coldchain.local'),
 })
 
 const parsed = envSchema.safeParse(process.env)
@@ -55,5 +56,6 @@ export const env = {
   smtpPort: parsed.data.SMTP_PORT,
   mailFrom: parsed.data.MAIL_FROM,
   bookingConfirmationTo: parsed.data.BOOKING_CONFIRMATION_TO,
+  rescueDispatchTo: parsed.data.RESCUE_DISPATCH_TO,
   isProd: parsed.data.NODE_ENV === 'production',
 }

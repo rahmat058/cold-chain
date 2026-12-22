@@ -162,7 +162,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - No secrets/credentials/.env committed; `.env.example` holds placeholders only.
 - No destructive git/filesystem actions without explicit approval; no commits unless asked.
 - No invented requirements/endpoints/fields/states/screens; flag assumptions.
-- No paid AI APIs, Kafka/message queues, microservices, external notification providers or payments. Redis Stack is allowed only for read-response caching with invalidation (RedisInsight dashboard); local MailHog booking-confirmation email must remain best-effort with no retries and no replay resend; never cache authoritative capacity/idempotency/rescue state.
+- No paid AI APIs, Kafka/message queues, microservices, external notification providers or payments. Redis Stack is allowed only for read-response caching with invalidation (RedisInsight dashboard); local MailHog booking-confirmation and rescue-dispatch emails must remain best-effort with no retries and no replay/retry resend; never cache authoritative capacity/idempotency/rescue state.
 - Never trust client-supplied capacity, totals, scores, eligibility or allocations.
 - Keep controllers/components thin; business invariants in services and PostgreSQL.
 - Preserve the migrated requirement docs and original `git-log.md` content.
@@ -171,7 +171,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 ## 11. Error Handling, Retries and Recovery
 
 - Backend: one error middleware maps known `AppError` codes; unknown errors become `500 INTERNAL_ERROR`; never leak internals.
-- Database concurrency: bounded retries only for safe transient conflicts; never retry the best-effort local MailHog booking-confirmation email or any future external side effect; this prototype has no real dispatch side effect.
+- Database concurrency: bounded retries only for safe transient conflicts; never retry the best-effort local MailHog booking-confirmation or rescue-dispatch emails or any future external side effect; this prototype has no real external dispatch provider.
 - Idempotent booking: replay stored result for same key/hash; `409` on key reuse with different payload; concurrent same-key never duplicates.
 - Planner/approval: conflicts return documented `409` codes and leave no partial allocation changes.
 - Agents: if a command fails, read logs, isolate cause, fix root cause; do not bypass checks (`--no-verify`) or weaken tests. If unable to proceed, report the blocker and evidence.
@@ -183,7 +183,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - **Agent observability:** `git-log.md` captures original agent logs; `scripts/sync-agent-rules.sh --check` verifies generated adapter consistency; verification commands provide evidence in handoff notes.
 - **Health:** `GET /health` and `GET /health/ready` (DB check + `redis: up|down`; Redis down degrades to cache bypass).
 - **Cache observability:** `/api` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; RedisInsight at `http://localhost:8001` shows keys/TTLs.
-- **Mail observability:** backend logs a warning if best-effort MailHog delivery fails (`Mail delivery failed`); MailHog UI/API at `http://localhost:8025` / `GET /api/v2/messages` shows captured booking-confirmation emails; idempotent replays intentionally produce no new message.
+- **Mail observability:** backend logs a warning if best-effort MailHog delivery fails (`Mail delivery failed`); MailHog UI/API at `http://localhost:8025` / `GET /api/v2/messages` shows captured booking-confirmation and rescue-dispatch emails; idempotent replays, rejected/incomplete/failed/duplicate approvals intentionally produce no new message.
 
 ## 13. Human-in-the-Loop Points
 

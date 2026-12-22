@@ -10,6 +10,7 @@ import { recordAudit } from '../audit/audit.service.js'
 import * as emergenciesModel from '../emergencies/emergencies.model.js'
 import * as model from './rescue.model.js'
 import type { RescuePlanRecord, SourceAllocationRecord } from './rescue.model.js'
+import { sendRescueDispatchEmail, type RescueDispatchMailInput } from './rescue.mail.js'
 import { PLANNER_VERSION, buildRescuePlanDraft } from './rescue.planner.js'
 import { TRIAGE_ASSISTANT_VERSION, localTriageAssistant } from './rescue.triage.js'
 import type {
@@ -409,7 +410,7 @@ export const getPlan = async (rescuePlanId: string): Promise<RescuePlanDetailDto
 
 export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput): Promise<ApprovePlanDto> => {
   try {
-    return await withTransactionRetry(() =>
+    const result = await withTransactionRetry(() =>
       prisma.$transaction(
         async (tx) => {
           const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
@@ -598,7 +599,8 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
             tx,
           )
 
-          return {
+          const affectedTruck = await model.findTruckWithZonesById(lockedPlan.emergency.truckId, tx)
+          const response: ApprovePlanDto = {
             rescuePlanId,
             status: 'DISPATCHED',
             approvedBy: input.dispatcher,
@@ -609,10 +611,25 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
               palletCount: allocation.palletCount,
             })),
           }
+          const mail: RescueDispatchMailInput = {
+            rescuePlanId,
+            emergencyId: lockedPlan.emergencyId,
+            emergencyType: lockedPlan.emergency.type,
+            affectedTruckNumber: affectedTruck?.truckNumber ?? lockedPlan.emergency.truckId,
+            dispatcher: input.dispatcher,
+            allocations: lockedPlan.allocations.map((allocation) => ({
+              truckNumber: allocation.truck.truckNumber,
+              shipmentReference: allocation.shipment.reference,
+              palletCount: allocation.palletCount,
+            })),
+          }
+          return { response, mail }
         },
         { timeout: 15000, maxWait: 5000 },
       ),
     )
+    await sendRescueDispatchEmail(result.mail)
+    return result.response
   } catch (error: unknown) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Another rescue plan for this emergency was already approved.')

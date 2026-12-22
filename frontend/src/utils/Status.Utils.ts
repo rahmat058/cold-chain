@@ -26,7 +26,7 @@ export const emergencyStatusMeta: Record<EmergencyStatus, { label: string; tone:
   APPROVED: { label: 'Approved', tone: 'info' },
   DISPATCHED: { label: 'Dispatched', tone: 'info' },
   COMPLETED: { label: 'Completed', tone: 'success' },
-  REJECTED: { label: 'Rejected', tone: 'neutral' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },
   FAILED: { label: 'Failed', tone: 'danger' },
 }
@@ -46,7 +46,7 @@ export const emergencyTypeLabels: Record<EmergencyType, string> = {
 export const rescuePlanStatusMeta: Record<RescuePlanStatus, { label: string; tone: StatusTone }> = {
   PENDING_APPROVAL: { label: 'Pending approval', tone: 'warning' },
   APPROVED: { label: 'Approved', tone: 'info' },
-  REJECTED: { label: 'Rejected', tone: 'neutral' },
+  REJECTED: { label: 'Rejected', tone: 'danger' },
   DISPATCHED: { label: 'Dispatched', tone: 'success' },
   FAILED: { label: 'Failed', tone: 'danger' },
   CANCELLED: { label: 'Cancelled', tone: 'neutral' },

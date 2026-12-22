@@ -6,7 +6,7 @@
 docker compose up --build
 ```
 
-Run this single command from the repository root after `git pull` to build and start the complete stack: PostgreSQL 16, Redis Stack with RedisInsight for read-response caching, MailHog for local booking-confirmation email, Express API with migrations and seed data, the Next.js operations console, and pgAdmin. Open `http://localhost:3000` (or `WEB_PORT`); the API is at `http://localhost:4000` with health at `http://localhost:4000/health`, readiness at `http://localhost:4000/health/ready` (includes `redis: up|down`), Swagger UI at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`), pgAdmin at `http://localhost:5050` (or `PGADMIN_PORT`), RedisInsight at `http://localhost:8001` (or `REDIS_UI_PORT`), and MailHog at `http://localhost:8025` (SMTP `localhost:1025` / `MAILHOG_SMTP_PORT`).
+Run this single command from the repository root after `git pull` to build and start the complete stack: PostgreSQL 16, Redis Stack with RedisInsight for read-response caching, MailHog for local booking-confirmation and rescue-dispatch emails, Express API with migrations and seed data, the Next.js operations console, and pgAdmin. Open `http://localhost:3000` (or `WEB_PORT`); the API is at `http://localhost:4000` with health at `http://localhost:4000/health`, readiness at `http://localhost:4000/health/ready` (includes `redis: up|down`), Swagger UI at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`), pgAdmin at `http://localhost:5050` (or `PGADMIN_PORT`), RedisInsight at `http://localhost:8001` (or `REDIS_UI_PORT`), and MailHog at `http://localhost:8025` (SMTP `localhost:1025` / `MAILHOG_SMTP_PORT`).
 
 ## AI coding agents used
 
@@ -49,9 +49,9 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, external notif
 - Conflict-safe rescue approval/rejection with conditional status/version transition, plus rescue-plan deletion.
 - Grouped global search across trucks, bookings, emergencies, rescue plans and locations (`GET /api/search`).
 - Append-only audit log and database-derived dashboard overview; bounded transient PostgreSQL retries; Redis Stack read-response caching with version invalidation (`X-Cache: HIT/MISS/BYPASS`) and RedisInsight dashboard; `Cache-Control: no-store` on `/api`.
-- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/delete/seed).
+- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/delete/seed), plus a best-effort local MailHog rescue-dispatch email after a complete rescue plan transitions to `DISPATCHED` (no retry, no email on rejection/incomplete/failed/duplicate approvals).
 - Operations console screens: marketing pages, Dashboard overview, Trucks list/create/edit/delete, Bookings list/form/edit/cancel/delete (editable Idempotency-Key), Emergencies list/create/edit/delete (Idempotency-Key), Emergency detail + rescue plan generation, Rescue operations list, Rescue plan detail approve/reject + local triage assistant, Audit log list — inside a collapsible sidebar shell with a global search command palette (`Ctrl+K` / `Cmd+K`).
-- Health/readiness endpoints (PostgreSQL + Redis status), Swagger/OpenAPI documentation, deterministic idempotent seed data, and unit + real PostgreSQL integration/stress suites covering trucks, bookings, booking mail, emergencies, rescue, search, retries, triage and Redis cache middleware.
+- Health/readiness endpoints (PostgreSQL + Redis status), Swagger/OpenAPI documentation, deterministic idempotent seed data, and unit + real PostgreSQL integration/stress suites covering trucks, bookings, booking/rescue mail, emergencies, rescue, search, retries, triage and Redis cache middleware.
 
 Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/features-writer/FEATURES.md`; API contract in `skills/api-spec-writer/API.md`.
 
@@ -63,7 +63,7 @@ Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/fe
 | Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                            |
 | Database | PostgreSQL 16                                                                                                                                     |
 | Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api` response caching + RedisInsight web dashboard              |
-| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation email                                           |
+| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation and rescue-dispatch emails                      |
 | Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                                                 |
 | Runtime  | Docker Compose (db + redis-stack + backend + frontend + pgadmin + mailhog), backend health gating frontend startup                                |
 | Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                                           |
@@ -146,7 +146,7 @@ Full stack (from repo root): `docker compose up --build` -> web at `http://local
 
 - **Development without Docker:** start Docker PostgreSQL + Redis Stack + MailHog (`docker compose up -d db redis mailhog`), backend `pnpm dev`, frontend `pnpm dev`.
 - **Full stack with Docker:** `docker compose up --build` from repo root.
-- **Production-like container check:** use the same Compose command from a clean checkout; verify `GET /health/ready` returns `ready` with `redis: up`, open the operations console, inspect `coldchain:cache:*` keys in RedisInsight, and confirm a new booking appears in MailHog once while a replay does not resend.
+- **Production-like container check:** use the same Compose command from a clean checkout; verify `GET /health/ready` returns `ready` with `redis: up`, open the operations console, inspect `coldchain:cache:*` keys in RedisInsight, and confirm a new booking appears in MailHog once while a replay does not resend, and approving a complete rescue plan produces one dispatch email.
 
 ## Configuration and environment variables
 
@@ -285,7 +285,7 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 - Rescue scoring is a deterministic heuristic (`heuristic-v1`), not a trained AI model. The local AI-assisted triage assistant (`local-heuristic` / `local-triage-v1`) is offline, rule-based decision support and never overrides deterministic eligibility/capacity/scoring/completeness.
 - No real dispatch-provider integration; approval records the prototype dispatch state.
 - Redis Stack caches read-only `/api` GET responses (TTL 60s, versioned key invalidation on successful mutations, RedisInsight at `http://localhost:8001`); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker.
-- Booking-confirmation email is delivered only to local MailHog (SMTP `1025`, UI `http://localhost:8025`); there is no real external email provider and delivery is best-effort with no retries.
+- Booking-confirmation and rescue-dispatch emails are delivered only to local MailHog (SMTP `1025`, UI `http://localhost:8025`); there is no real external email provider and delivery is best-effort with no retries, no resend on replay, and no email on rejected/incomplete/failed/duplicate approvals.
 - Single PostgreSQL database and modular monolith deployment.
 - No CI/CD build-and-test pipeline and no observability stack; the only GitHub Actions workflow (`.github/workflows/update-git-log.yml`) appends pushed commits to `git-log.md`.
 

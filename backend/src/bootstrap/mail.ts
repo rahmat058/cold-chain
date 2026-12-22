@@ -6,7 +6,7 @@ import { setMailClient } from '../shared/mail.js'
 export const configureMailer = (): void => {
   if (!env.mailEnabled) {
     setMailClient(null)
-    logger.info('Mailer disabled; booking confirmation emails are skipped')
+    logger.info('Mailer disabled; booking confirmation and rescue dispatch emails are skipped')
     return
   }
 

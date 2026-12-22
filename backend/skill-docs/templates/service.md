@@ -60,6 +60,6 @@ Append-only through application code for truck changes, booking create/cancel, a
 
 - Use `appError(code, message, details?)` only with codes in `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue). `NOT_IMPLEMENTED` is scaffold-only; remove as features land.
 - Never expose raw DB/SQL errors; log structured errors in shared middleware.
-- Bounded retries only for safe transient conflicts; never retry the best-effort MailHog booking-confirmation email (or any future external side effect). Booking email failures are logged and never fail or roll back the committed booking.
+- Bounded retries only for safe transient conflicts; never retry the best-effort MailHog booking-confirmation or rescue-dispatch emails (or any future external side effect). Mail failures are logged and never fail or roll back the committed operation.
 - No in-memory idempotency/capacity; no SQLite/mocks for transaction/concurrency behavior.
 - Services return typed DTOs; controllers wrap with envelope; never rewrap envelopes in services.

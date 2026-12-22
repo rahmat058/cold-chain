@@ -1,6 +1,6 @@
 ---
 name: frontend-developer
-description: 'Implement or change ColdChain Pro frontend UI, components, pages, layouts, services, hooks, forms and tests under frontend/. Use for any frontend feature, fix or refactor; follows the frontend-feature skill and frontend skill-docs.'
+description: "Implement or change ColdChain Pro frontend UI, components, pages, layouts, services, hooks, forms and tests under frontend/. Use for any frontend feature, fix or refactor; follows the frontend-feature skill and frontend skill-docs."
 tools: Read, Glob, Grep, Edit, Write, Bash
 ---
 

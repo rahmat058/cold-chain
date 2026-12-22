@@ -2,7 +2,7 @@
 
 > Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
-> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, including the local triage assistant panel and editable emergency/booking Idempotency-Key inputs. Read-only `/api` GET responses are cached in Redis Stack with version invalidation and a RedisInsight dashboard; newly created bookings send a best-effort local MailHog confirmation email; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
+> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, including the local triage assistant panel and editable emergency/booking Idempotency-Key inputs. Read-only `/api` GET responses are cached in Redis Stack with version invalidation and a RedisInsight dashboard; newly created bookings send a best-effort local MailHog confirmation email and approved complete rescue plans send a best-effort local MailHog dispatch email; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
 
 ## 1. Feature Map and Dependencies
 
@@ -175,7 +175,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 8. F-07 Conflict-safe rescue approval and rejection
 
-**Scope:** Dispatcher approves or rejects a pending plan; one concurrent decision wins; no duplicate dispatch or double-counted pallets.
+**Scope:** Dispatcher approves or rejects a pending plan; one concurrent decision wins; no duplicate dispatch or double-counted pallets. After a complete plan transitions to `DISPATCHED` and commits, send a best-effort plain-text dispatch email through local MailHog (`rescue.mail.ts`); failures are logged, never retried, and rejected/failed/duplicate requests send no email.
 
 **Backend steps:**
 
@@ -188,6 +188,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
    - atomically create destination rescue reservations (`RESERVED`/`DISPATCHED` per state machine) and transfer/release matching source `BookingAllocation` quantity without double counting; link `sourceAllocationId`;
    - update plan/emergency state consistently (`PENDING_APPROVAL` -> `APPROVED` -> `DISPATCHED`);
    - write audit events; commit.
+   - After commit, call `sendRescueDispatchEmail` for the dispatched plan (best-effort; failures never fail or retry approval; rejected/failed/duplicate requests send none).
    - Approval retry/replay must not create duplicate dispatch or duplicate reservations.
 3. Rejection: validate `expectedVersion`, `dispatcher`, required `reason`; only pending plan; conditional transition to `REJECTED`; record dispatcher label/reason/timestamp; write audit event; rejected plans cannot later be approved.
 4. Conflict responses documented: `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED`.
@@ -201,7 +202,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Testing checklist:**
 
 - Unit: state transition rules, incomplete plan block, version check mapping.
-- Integration (real PostgreSQL): approval creates destination reservations and releases/transfers source once; two concurrent approvals -> one success + one `409 RESCUE_PLAN_ALREADY_PROCESSED`; approval retry no duplicate dispatch; capacity change conflict; rejected plan cannot be approved; audit entries; total active allocations never double count.
+- Integration (real PostgreSQL): approval creates destination reservations and releases/transfers source once; two concurrent approvals -> one success + one `409 RESCUE_PLAN_ALREADY_PROCESSED`; approval retry no duplicate dispatch and no duplicate rescue-dispatch email; capacity change conflict; rejected/incomplete approval sends no mail; rescue dispatch email sent once on committed dispatch, failure isolation without retry, and one send for concurrent approvals; rejected plan cannot be approved; audit entries; total active allocations never double count.
 - UI: pending/reject reason/conflict/success states; accessible controls.
 
 **User flow:** Open pending plan -> approve -> plan becomes `DISPATCHED`, capacity updated, audit event written. Second concurrent dispatcher receives `409 RESCUE_PLAN_ALREADY_PROCESSED`.
@@ -267,10 +268,10 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 13. Cross-Feature Testing and Done Criteria
 
-- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, booking mail formatting/send/fallback, canonical hashing, state transitions.
-- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/booking confirmation email delivery and failure isolation/emergency/emergency-idempotency/planning/triage/approvals/competing plans/duplicate reservation prevention, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
+- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, booking and rescue dispatch mail formatting/send/fallback, canonical hashing, state transitions.
+- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/booking confirmation email delivery and failure isolation/emergency/emergency-idempotency/planning/triage/approvals/rescue dispatch email delivery and failure isolation/competing plans/duplicate reservation prevention, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
 - Seed deterministic and idempotent; demo scenarios A–G demonstrable.
 - Every feature includes audit events where specified and uses documented error codes/statuses/envelopes.
 - UI mutations call real backend; refresh server state; show conflicts; no fake success.
 - Update docs/registries and status notes in the same change; run all checks; report actual commands/results.
-- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, external notification providers beyond the best-effort local MailHog booking-confirmation email, Kafka/message queues/BullMQ, microservices, paid LLM APIs or authoritative Redis caches for capacity/idempotency/rescue state. Redis is allowed only as the read-response cache implemented in F-02.
+- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, external notification providers beyond the best-effort local MailHog booking-confirmation and rescue-dispatch emails, Kafka/message queues/BullMQ, microservices, paid LLM APIs or authoritative Redis caches for capacity/idempotency/rescue state. Redis is allowed only as the read-response cache implemented in F-02.

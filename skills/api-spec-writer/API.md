@@ -1040,6 +1040,12 @@ Rules:
 - If capacity is no longer available, return `409 RESCUE_CAPACITY_CHANGED`.
 - Approval must not create a duplicate dispatch on retry.
 
+Rescue dispatch email (local MailHog side effect):
+
+- After a complete plan transitions to `DISPATCHED` and the transaction commits, the backend sends a plain-text dispatch email through local MailHog SMTP to `RESCUE_DISPATCH_TO` from `MAIL_FROM`.
+- Delivery is best-effort: SMTP failures are logged as warnings and never change the `200` response, fail the approval or retry the request; rejected, incomplete, failed, concurrent-losing and duplicate requests send no email.
+- The response body and status contract are unchanged by email delivery.
+
 ##### `POST /api/rescue-plans/:rescuePlanId/reject`
 
 Request:
