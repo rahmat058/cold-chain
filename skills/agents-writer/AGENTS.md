@@ -5,7 +5,7 @@
 
 ## 1. Scope: Runtime Agents vs Coding Agents
 
-ColdChain Pro has **no runtime AI agents, no autonomous dispatch agents, no LLM API calls and no MCP servers**. Rescue planning is a deterministic local heuristic engine (`heuristic-v1`), not an AI agent system. The assignment requires disclosing the AI coding agent(s) used to build the solution and preserving original agent logs in `git-log.md`.
+ColdChain Pro has **no runtime autonomous AI agents, no autonomous dispatch agents, no paid LLM API calls and no MCP servers**. Rescue planning is a deterministic local heuristic engine (`heuristic-v1`) with an offline rule-based AI-assisted triage summary boundary (`local-heuristic` / `local-triage-v1`) that is advisory only and cannot override deterministic eligibility/capacity/scoring/completeness. Redis 7 is used only as a non-authoritative read-response cache with TTL + version invalidation and a Redis Commander dashboard. The assignment requires disclosing the AI coding agent(s) used to build the solution and preserving original agent logs in `git-log.md`.
 
 This document defines the **coding-agent system** that helps humans build and maintain the repository. The canonical sources are `rules/`, `.commandcode/skills/` and `.commandcode/agents/`; the sync script generates adapters for Command Code (`AGENTS.md`), Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI and GitHub Copilot, plus the cross-agent `AGENTS.md` and `.agents/skills/` copies.
 
@@ -96,17 +96,21 @@ rules/skills before changing anything. Read existing files before editing them.
 Source of truth: the project docs (skills/prd-writer/PRD.md through
 skills/debugging-writer/DEBUGGING.md). Do not invent requirements, endpoints, fields, states or screens.
 Scope: core logic only. No authentication, signup, login, JWT, RBAC, payments,
-notifications, Kafka, Redis, microservices or paid AI APIs. Rescue planning is
-a deterministic local heuristic, never a trained model. All repository content
-stays in English.
+notifications, Kafka/message queues, microservices or paid AI APIs. Redis is used
+only for non-authoritative read-response caching with TTL + version invalidation
+and a Redis Commander dashboard. Rescue planning is a deterministic local
+heuristic assisted by an offline rule-based triage summary, never a trained model
+or external LLM. All repository content stays in English.
 
 Preserve invariants: capacity derived from active allocation rows (plus active
 rescue reservations), never a mutable availableCapacity field; POST /api/bookings
-requires Idempotency-Key with durable DB idempotency (unique key + canonical hash);
-transactions lock truck IDs in sorted order and recompute capacity inside the
-transaction; rescue planner filters before scoring; duplicate dispatch on retry
-is forbidden; audit events are append-only without secrets; never expose stack
-traces, SQL, secrets or raw database errors.
+and POST /api/emergencies require Idempotency-Key with durable scoped DB
+idempotency ((scope, key) unique + canonical hash); transactions lock truck IDs in
+sorted order and recompute capacity inside the transaction; rescue planner
+filters before scoring and incomplete plans cannot be approved; local triage
+assistant remains advisory; duplicate dispatch on retry is forbidden; audit
+events are append-only without secrets; never expose stack traces, SQL, secrets
+or raw database errors.
 
 Validate with Zod at the HTTP boundary, use the standard { data, meta? } and
 { error: { code, message, details } } envelopes, and use documented error codes.
@@ -153,7 +157,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - No secrets/credentials/.env committed; `.env.example` holds placeholders only.
 - No destructive git/filesystem actions without explicit approval; no commits unless asked.
 - No invented requirements/endpoints/fields/states/screens; flag assumptions.
-- No paid AI APIs, Kafka, Redis, microservices, notifications or payments.
+- No paid AI APIs, Kafka/message queues, microservices, notifications or payments. Redis is allowed only for read-response caching with invalidation; never cache authoritative capacity/idempotency/rescue state.
 - Never trust client-supplied capacity, totals, scores, eligibility or allocations.
 - Keep controllers/components thin; business invariants in services and PostgreSQL.
 - Preserve the migrated requirement docs and original `git-log.md` content.
@@ -172,7 +176,8 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - **Application:** structured Winston logs with configurable `LOG_LEVEL`; request method/URL/status/duration; no secrets or full sensitive payloads.
 - **Business audit:** append-only `AuditLog` rows for truck changes, booking create/cancel, allocation changes, emergency changes, rescue plan generate/approve/reject/dispatch and idempotency conflicts.
 - **Agent observability:** `git-log.md` captures original agent logs; `scripts/sync-agent-rules.sh --check` verifies generated adapter consistency; verification commands provide evidence in handoff notes.
-- **Health:** `GET /health` and `GET /health/ready` (DB check).
+- **Health:** `GET /health` and `GET /health/ready` (DB check + `redis: up|down`; Redis down degrades to cache bypass).
+- **Cache observability:** `/api` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; Redis Commander at `http://localhost:8082` shows keys/TTLs.
 
 ## 13. Human-in-the-Loop Points
 

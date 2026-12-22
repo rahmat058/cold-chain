@@ -1,6 +1,7 @@
 import { asyncHandler } from '../../shared/async.js'
+import { appError } from '../../shared/error.js'
 import { sendSuccess } from '../../shared/http.js'
-import { requestQuery } from '../../shared/request.js'
+import { idempotencyKey, requestQuery } from '../../shared/request.js'
 import * as service from './emergencies.service.js'
 import {
   createEmergencySchema,
@@ -11,8 +12,12 @@ import {
 import type { CreateEmergencyInput, EmergencyListFilters, UpdateEmergencyInput } from './emergencies.types.js'
 
 export const create = asyncHandler(async (req, res) => {
+  const key = idempotencyKey(req)
+  if (!key) {
+    throw appError('IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header is required.')
+  }
   const input = createEmergencySchema.parse(req.body) as CreateEmergencyInput
-  const result = await service.createEmergency(input)
+  const result = await service.createEmergency(input, key)
   sendSuccess(res, result, undefined, 201)
 })
 

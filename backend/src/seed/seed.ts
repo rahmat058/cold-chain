@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../bootstrap/database.js'
 import { buildRescuePlanDraft } from '../features/rescue/rescue.planner.js'
+import { TRIAGE_ASSISTANT_VERSION, localTriageAssistant } from '../features/rescue/rescue.triage.js'
 import type { AffectedCargoUnit, AffectedShipmentSnapshot, PlanningTruck } from '../features/rescue/rescue.types.js'
 import { getTruckAllocatedPallets } from '../shared/capacity.js'
 import { hashRequest } from '../shared/idempotency.js'
@@ -374,6 +375,10 @@ const main = async () => {
     affectedUnits,
     candidateTrucks: planningTrucks,
   })
+  const assistant = localTriageAssistant.assist({
+    draft,
+    emergency: { type: 'COOLING_FAILURE', severity: 'CRITICAL', observedTemp: -8.5 },
+  })
 
   const explanation = {
     complete: draft.complete,
@@ -383,6 +388,7 @@ const main = async () => {
     rejectedCandidates: draft.rejectedCandidates,
     limitations: draft.limitations,
     affectedShipments: draft.affectedShipments,
+    assistant,
   } as unknown as Prisma.InputJsonValue
 
   await prisma.rescuePlan.upsert({
@@ -447,13 +453,14 @@ const main = async () => {
     totalAllocated: 8,
   } as unknown as Prisma.InputJsonValue
   await prisma.idempotencyRecord.upsert({
-    where: { key: 'seed-booking-SHIP-SEED-1001' },
+    where: { scope_key: { scope: 'BOOKING', key: 'seed-booking-SHIP-SEED-1001' } },
     update: {
       requestHash: hashRequest(idempotencyRequest),
       status: 'COMPLETED',
       response: idempotencyResponse,
     },
     create: {
+      scope: 'BOOKING',
       key: 'seed-booking-SHIP-SEED-1001',
       requestHash: hashRequest(idempotencyRequest),
       status: 'COMPLETED',
@@ -556,6 +563,7 @@ const main = async () => {
       candidateCount: draft.candidates.length,
       rejectedCandidateCount: draft.rejectedCandidates.length,
       plannerVersion: 'heuristic-v1',
+      triageAssistantVersion: TRIAGE_ASSISTANT_VERSION,
     },
     createdAt: new Date('2026-12-17T08:45:00.000Z'),
   })

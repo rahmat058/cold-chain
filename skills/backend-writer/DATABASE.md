@@ -26,7 +26,7 @@
 | `Emergency`            | Disruption affecting a truck and its cargo                                                                                               |
 | `RescuePlan`           | Proposed emergency transfer with version, status, planner version, explanation JSON                                                      |
 | `RescueAllocation`     | Proposed/approved pallet transfer to a rescue truck, optionally linked to source allocation                                              |
-| `IdempotencyRecord`    | Durable request replay protection (unique key + request hash + response)                                                                 |
+| `IdempotencyRecord`    | Durable request replay protection (scoped `(scope, key)` unique + request hash + response)                                              |
 | `AuditLog`             | Append-only activity history (polymorphic `entityType` + `entityId`)                                                                     |
 
 ## 3. Relationship Rules
@@ -39,7 +39,7 @@
 - One emergency may have multiple rescue plans, but only one plan may be actively approved/dispatched at a time.
 - One rescue plan has multiple proposed rescue allocations.
 - `RescueAllocation.sourceAllocationId` optionally identifies the exact source `BookingAllocation` quantity being transferred.
-- `IdempotencyRecord.key` is unique; stores request hash, status, response.
+- `IdempotencyRecord.(scope, key)` is unique; `scope` is `BOOKING` or `EMERGENCY`; stores request hash, status, response.
 - `AuditLog` references entities polymorphically (`entityType`, `entityId`); do not pretend the polymorphic ID is a relational foreign key.
 - Deletes use explicit transactional cascades in service code: dependent rows are removed in FK-safe order under locks. `AuditLog` rows are append-only and are never deleted by cascade operations.
 
@@ -185,7 +185,7 @@ Relations: `truck`, `rescuePlans`. Indexes: `[truckId, status]`, `[status, sever
 | `version`                | Int              | optimistic lock default 1                                                                                   |
 | `plannerVersion`         | String           | default `heuristic-v1`                                                                                      |
 | `score`                  | Decimal(6,2)?    | optional overall score                                                                                      |
-| `explanation`            | Json             | candidates, rejected candidates, reasons, score breakdowns, completeness flag, incomplete flag, limitations |
+| `explanation`            | Json             | candidates, rejected candidates, reasons, score breakdowns, completeness flag, incomplete flag, limitations, local triage `assistant` summary |
 | `approvedBy`             | String?          | dispatcher label                                                                                            |
 | `decisionReason`         | String?          | rejection/decision reason                                                                                   |
 | `createdAt`, `updatedAt` | timestamptz      | timestamps                                                                                                  |
@@ -212,13 +212,14 @@ Indexes: `[truckId, status]`, `[rescuePlanId]`, `[shipmentId, status]`.
 | Field                    | Type              | Notes                             |
 | ------------------------ | ----------------- | --------------------------------- |
 | `id`                     | UUID              | PK                                |
-| `key`                    | String            | unique                            |
+| `scope`                  | IdempotencyScope  | `BOOKING` or `EMERGENCY`, default `BOOKING` |
+| `key`                    | String            | scoped by `scope`; unique together with `scope` |
 | `requestHash`            | String            | canonical normalized request hash |
 | `status`                 | IdempotencyStatus | default `PROCESSING`              |
 | `response`               | Json?             | stored response payload           |
 | `createdAt`, `updatedAt` | timestamptz       | timestamps                        |
 
-Index: `[createdAt]`.
+Indexes: unique `[scope, key]`, `[createdAt]`.
 
 ### AuditLog
 
@@ -274,7 +275,7 @@ Required indexes (present/mirrored in schema):
 - `Emergency(truckId, status)`, `(status, severity)`.
 - `RescuePlan(emergencyId, status)`.
 - `RescueAllocation(truckId, status)`, `(rescuePlanId)`, `(shipmentId, status)`.
-- `IdempotencyRecord.key` unique, `(createdAt)`.
+- `IdempotencyRecord(scope, key)` unique, `(createdAt)`.
 - `AuditLog(entityType, entityId, createdAt)`, `(createdAt)`.
 
 Consider partial unique index/custom SQL migration for one active rescue plan per emergency if required; enforce transaction-safe service invariants as well. Use bounded pagination and avoid N+1 queries by aggregating capacity with grouped queries or Prisma includes limited to needed rows.
@@ -354,8 +355,8 @@ backend/
 ├── prisma/schema.prisma + migrations/
 ├── src/
 │   ├── server.ts, app.ts
-│   ├── bootstrap/  env, database, logger, shutdown, index
-│   ├── shared/     error.ts, http.ts, async.ts, pagination.ts, idempotency.ts, request.ts
+│   ├── bootstrap/  env, database, redis, logger, shutdown, index
+│   ├── shared/     error.ts, http.ts, async.ts, pagination.ts, idempotency.ts, idempotencyStore.ts, cache.ts, locks.ts, retry.ts, request.ts
 │   ├── features/
 │   │   ├── health/
 │   │   ├── trucks/
@@ -426,14 +427,15 @@ Bootstrap:
 
 ### Idempotency
 
-- Durable in `IdempotencyRecord`, unique key; store canonical hash + stored response/status in same transaction as booking.
+- Durable in `IdempotencyRecord`, scoped `(scope, key)` unique (`BOOKING` for bookings, `EMERGENCY` for emergency/IoT alert creation); store canonical hash + stored response/status in the same transaction as creation.
 - Normalize strings before hashing; hash stable canonical payload representation (not raw JSON order).
-- Never use in-memory Map; handle concurrent same-key requests safely (unique violation/serialization) without creating a second booking.
-- Same key + same hash replays stored original response; same key + different hash returns `409 IDEMPOTENCY_KEY_REUSED`; audit conflict.
+- Never use in-memory Map; handle concurrent same-key requests safely (unique violation/serialization) without creating a second booking/emergency.
+- Same key + same hash replays stored original response; same key + different hash returns `409 IDEMPOTENCY_KEY_REUSED`; audit conflict with `scope`.
+- Critical write transactions use bounded retries (`src/shared/retry.ts`) only for known transient PostgreSQL conflicts; `AppError`/business errors are never retried. Read-only `/api` GET responses are cached in Redis (`src/shared/cache.ts`, version key `coldchain:cache:version`, default TTL 60s) and invalidated on successful mutations; `/api` responses send `Cache-Control: no-store` so browsers do not locally cache. Capacity/idempotency/rescue state is never served from Redis; no message queue.
 
 ### Emergencies (`emergencies/`)
 
-- `POST /api/emergencies`: validate truck ID, type, severity, description, observedTemp; in one transaction persist emergency, apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, persist that snapshot in `Emergency.affectedShipments`, write audit events; return the emergency and affected shipments. List/detail read the stored snapshot so later booking cancellations or rescue plans do not rewrite historical affected cargo.
+- `POST /api/emergencies` requires `Idempotency-Key` and claims an `EMERGENCY` scope idempotency record in the transaction: replay returns the stored `EmergencyDto`; different payload returns `409 IDEMPOTENCY_KEY_REUSED` with `IDEMPOTENCY_CONFLICT` audit; only one emergency/status change/audit is written for concurrent same-key retries. Validate truck ID, type, severity, description, observedTemp; apply truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), find active allocations on truck -> affected shipments/pallet quantities, persist that snapshot in `Emergency.affectedShipments`, write audit events; return the emergency and affected shipments. List/detail read the stored snapshot so later booking cancellations or rescue plans do not rewrite historical affected cargo.
 - `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, stored affected cargo snapshot and associated rescue plans.
 - `DELETE /api/emergencies/:emergencyId` removes the emergency's rescue plans/allocations and emergency in one locked transaction; audit `EMERGENCY_DELETED`.
 - Global search (`GET /api/search?q=`) searches trucks, bookings/shipments, emergencies, rescue plans and locations case-insensitively with capped, deterministic groups.
@@ -445,6 +447,7 @@ Bootstrap:
 - Stage A deterministic filters: candidate `AVAILABLE`, not affected truck, temperature zone covers shipment range, sufficient remaining capacity, explicit route policy, not already committed incompatibly. Rejections recorded with reasons.
 - Stage B scoring only eligible candidates; normalize factors 0–100; deterministic tie-breaks; missing location/ETA -> documented neutral policy + limitation in response explanation.
 - Output includes proposed pallet quantities, eligibility/reject reasons, score + breakdown, planner version, creation timestamp, completeness flag; incomplete plan cannot be approved as complete. Same input -> same ordering/scores.
+- Local AI-assisted triage boundary (`rescue.triage.ts`, `local-heuristic` / `local-triage-v1`) persists an advisory `assistant` summary/recommendation/riskFlags/candidateNotes under the explanation JSON and returns it in generation/detail responses; it never overrides deterministic eligibility, capacity, scoring, ordering, proposals or completeness and requires no paid API/external model.
 - `POST /api/emergencies/:emergencyId/plan` creates `RescuePlan` (`PENDING_APPROVAL`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch. Generation is only allowed for emergency statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; any other status returns `409 RESCUE_PLAN_ALREADY_PROCESSED` before a plan is created.
 - `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId`, `DELETE /api/rescue-plans/:rescuePlanId` (cascades allocations and audits `RESCUE_PLAN_DELETED`).
 - Approval transaction: start tx; conditional transition where `status = PENDING_APPROVAL` and `version = expectedVersion` (affected rowcount exactly one else 409 `RESCUE_PLAN_ALREADY_PROCESSED`); lock candidate trucks in sorted ID order; revalidate status/temperature/capacity (`RESCUE_CAPACITY_CHANGED` if changed); atomically create destination rescue reservations and release/transfer corresponding source booking allocation quantity without double counting; update plan/emergency state consistently (`APPROVED` -> `DISPATCHED` per chosen state machine); write audit events; commit. Approval retry must not duplicate dispatch. Two concurrent approvals -> one success, one conflict.
@@ -463,7 +466,7 @@ Bootstrap:
 ### Health (`health/`)
 
 - `GET /health` and `GET /api/health` return `{ data: { status: "ok", service: "rajtech-api" } }`.
-- `GET /health/ready` checks PostgreSQL; on failure returns 503 `DATABASE_UNAVAILABLE`.
+- `GET /health/ready` checks PostgreSQL; on failure returns 503 `DATABASE_UNAVAILABLE`; on success includes `redis: "up" | "down"` without failing when Redis is unavailable (cache bypass).
 
 ## 13. Error Handling, Logging, Validation, Security
 
@@ -476,7 +479,7 @@ Bootstrap:
 
 ## 14. Scalability and Performance Considerations
 
-MVP keeps one PostgreSQL service; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). Do not add cache/queue infrastructure for the MVP. Future: partial indexes, read replicas/caching, async dispatch outbox with idempotent external side effects (all out of scope).
+MVP keeps one PostgreSQL service plus Redis 7 for non-authoritative read-response caching; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). Redis caches `/api` GET responses with TTL + version invalidation and is inspectable via Redis Commander (`http://localhost:8082`); do not add a message queue for the synchronous transactional core and never read authoritative capacity/rescue/idempotency state from cache. Future: partial indexes, read replicas, async dispatch outbox with idempotent external side effects (out of scope).
 
 ## 15. Environment Variables and Local Backend Commands
 
@@ -488,9 +491,11 @@ PORT=4000
 DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public
 CORS_ORIGIN=http://localhost:3000
 LOG_LEVEL=info
+REDIS_URL=redis://localhost:6379
+REDIS_CACHE_TTL_SECONDS=60
 ```
 
-Run locally (PostgreSQL via `docker compose up -d db` from repo root or local Postgres 16):
+Run locally (PostgreSQL and Redis via `docker compose up -d db redis` from repo root or local Postgres 16 + Redis 7):
 
 ```bash
 cd backend
@@ -555,7 +560,7 @@ Integration tests must run against real PostgreSQL, never SQLite or mocks. See `
 - One emergency affects one truck and may concern multiple shipments through affected cargo records or derived active allocations.
 - One emergency may have multiple rescue plans, but only one plan may be actively approved/dispatched at a time.
 - One rescue plan has multiple proposed rescue allocations.
-- Idempotency records are unique by key and store the request hash and response.
+- Idempotency records are unique by `(scope, key)` and store the request hash and response.
 - Audit logs reference entities polymorphically using entity type and ID. Avoid pretending a polymorphic ID is a relational foreign key.
 
 #### 4. Capacity Accounting
@@ -657,6 +662,11 @@ enum IdempotencyStatus {
   PROCESSING
   COMPLETED
   FAILED
+}
+
+enum IdempotencyScope {
+  BOOKING
+  EMERGENCY
 }
 
 model Truck {
@@ -793,13 +803,15 @@ model RescueAllocation {
 
 model IdempotencyRecord {
   id          String            @id @default(uuid()) @db.Uuid
-  key         String            @unique
+  scope       IdempotencyScope  @default(BOOKING)
+  key         String
   requestHash String
   status      IdempotencyStatus @default(PROCESSING)
   response    Json?
   createdAt   DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
 
+  @@unique([scope, key])
   @@index([createdAt])
 }
 
@@ -868,7 +880,7 @@ Adapt quoted table and column names to the actual Prisma migration naming conven
 - `Emergency(status, severity)`.
 - `RescuePlan(emergencyId, status)`.
 - `RescueAllocation(truckId, status)`.
-- `IdempotencyRecord.key` unique.
+- `IdempotencyRecord(scope, key)` unique.
 - `AuditLog(entityType, entityId, createdAt)`.
 
 #### 9. Transaction and Locking Requirements

@@ -105,6 +105,10 @@ describe('Emergencies page', () => {
     const truckSelect = await screen.findByLabelText('Truck')
     await waitFor(() => expect(truckSelect).toHaveTextContent('TRUCK-001'))
     await userEvent.type(screen.getByLabelText('Description'), 'Compressor failed')
+    const idempotencyKey = screen.getByLabelText('Idempotency key')
+    expect(idempotencyKey).not.toHaveAttribute('readonly')
+    await userEvent.clear(idempotencyKey)
+    await userEvent.type(idempotencyKey, 'emergency-key-test')
     await userEvent.click(screen.getByRole('button', { name: 'Create Emergency' }))
 
     await waitFor(() => expect(mockedCreateEmergency).toHaveBeenCalledOnce())
@@ -113,6 +117,7 @@ describe('Emergencies page', () => {
       type: 'COOLING_FAILURE',
       description: 'Compressor failed',
     })
+    expect(mockedCreateEmergency.mock.calls[0]?.[1]).toBe('emergency-key-test')
     expect(await screen.findByText('Emergency reported for TRUCK-001')).toBeInTheDocument()
     expect(
       screen.getByText('Cooling failure · Critical severity · 1 affected shipment — SHIP-1001: 8 pallets.'),
@@ -124,6 +129,7 @@ describe('Emergencies page', () => {
     await screen.findByText('TRUCK-001')
     await userEvent.click(screen.getByRole('button', { name: 'Edit emergency for TRUCK-001' }))
     expect(screen.getByRole('dialog', { name: 'Edit Emergency TRUCK-001' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Idempotency key')).not.toBeInTheDocument()
 
     const description = screen.getByLabelText('Description')
     await userEvent.clear(description)

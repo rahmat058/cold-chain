@@ -4,7 +4,7 @@ export const openApiDocument = {
     title: 'ColdChain Pro API',
     version: '1.0.0',
     description:
-      'REST API for the ColdChain Pro cold-chain cargo capacity and emergency re-allocation platform. Prototype scope: no authentication, deterministic local rescue planning, PostgreSQL-backed capacity and durable booking idempotency.',
+      'REST API for the ColdChain Pro cold-chain cargo capacity and emergency re-allocation platform. Prototype scope: no authentication, deterministic local rescue planning, PostgreSQL-backed capacity and durable booking/emergency idempotency, and Redis-backed read response caching with PostgreSQL as the authoritative store.',
   },
   servers: [
     {
@@ -90,7 +90,7 @@ export const openApiDocument = {
         operationId: 'getHealthReady',
         responses: {
           '200': {
-            description: 'Database is reachable.',
+            description: 'Database is reachable; Redis cache availability is reported separately.',
             content: {
               'application/json': {
                 schema: {
@@ -99,10 +99,11 @@ export const openApiDocument = {
                   properties: {
                     data: {
                       type: 'object',
-                      required: ['status', 'database'],
+                      required: ['status', 'database', 'redis'],
                       properties: {
                         status: { type: 'string', example: 'ready' },
                         database: { type: 'string', example: 'up' },
+                        redis: { type: 'string', enum: ['up', 'down'], example: 'up' },
                       },
                     },
                   },
@@ -564,8 +565,9 @@ export const openApiDocument = {
         tags: ['Emergencies'],
         summary: 'Create an emergency',
         description:
-          'Atomically persists the emergency, applies the truck status policy (COOLING_FAILURE sets OUT_OF_SERVICE; TEMPERATURE_BREACH has an explicit documented policy), finds affected active cargo and writes audit events.',
+          'Atomically persists the emergency, applies the truck status policy (COOLING_FAILURE sets OUT_OF_SERVICE; TEMPERATURE_BREACH has an explicit documented policy), finds affected active cargo and writes audit events. Requires Idempotency-Key: same key + same payload replays the stored emergency; same key + different payload returns 409 IDEMPOTENCY_KEY_REUSED.',
         operationId: 'createEmergency',
+        parameters: [{ $ref: '#/components/parameters/IdempotencyKeyHeader' }],
         requestBody: {
           required: true,
           content: {
@@ -1018,6 +1020,8 @@ export const openApiDocument = {
       get: {
         tags: ['Dashboard'],
         summary: 'Get database-derived KPI overview',
+        description:
+          'Read responses under /api are cached in Redis (default TTL 60 seconds, X-Cache: HIT/MISS/BYPASS) and invalidated centrally on successful mutations. PostgreSQL remains the authoritative source inside booking, emergency and rescue transactions.',
         operationId: 'getDashboardOverview',
         responses: {
           '200': {
@@ -1114,7 +1118,7 @@ export const openApiDocument = {
         name: 'Idempotency-Key',
         in: 'header',
         required: true,
-        description: 'Caller-provided key identifying one logical booking request.',
+        description: 'Caller-provided key identifying one logical booking or emergency report request.',
         schema: { type: 'string', minLength: 1, maxLength: 200 },
       },
       PageQuery: {
@@ -1775,6 +1779,33 @@ export const openApiDocument = {
         type: 'string',
         enum: ['PENDING_APPROVAL', 'APPROVED', 'REJECTED', 'DISPATCHED', 'FAILED', 'CANCELLED'],
       },
+      TriageCandidateNote: {
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'note'],
+        properties: {
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          note: { type: 'string' },
+        },
+      },
+      TriageAssistant: {
+        type: 'object',
+        required: ['provider', 'version', 'summary', 'recommendation', 'riskFlags', 'candidateNotes'],
+        properties: {
+          provider: { type: 'string', example: 'local-heuristic' },
+          version: { type: 'string', example: 'local-triage-v1' },
+          summary: { type: 'string' },
+          recommendation: {
+            type: 'string',
+            enum: ['READY_FOR_REVIEW', 'INCOMPLETE_RESCUE', 'NO_AFFECTED_CARGO'],
+          },
+          riskFlags: { type: 'array', items: { type: 'string' } },
+          candidateNotes: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/TriageCandidateNote' },
+          },
+        },
+      },
       RescuePlanGeneration: {
         type: 'object',
         required: [
@@ -1787,6 +1818,7 @@ export const openApiDocument = {
           'candidates',
           'rejectedCandidates',
           'limitations',
+          'assistant',
         ],
         properties: {
           rescuePlanId: { type: 'string', format: 'uuid' },
@@ -1814,6 +1846,12 @@ export const openApiDocument = {
             type: 'array',
             items: { type: 'string' },
             description: 'Exposed planner limitations, such as missing location/ETA neutral fallback.',
+          },
+          assistant: {
+            nullable: true,
+            description:
+              'Local, offline AI-assisted triage summary. It explains the deterministic plan and cannot override eligibility, capacity, scoring or completeness.',
+            allOf: [{ $ref: '#/components/schemas/TriageAssistant' }],
           },
           createdAt: { type: 'string', format: 'date-time' },
         },
@@ -1864,6 +1902,7 @@ export const openApiDocument = {
           'rejectedCandidates',
           'limitations',
           'affectedShipments',
+          'assistant',
           'allocations',
         ],
         properties: {
@@ -1891,6 +1930,12 @@ export const openApiDocument = {
           affectedShipments: {
             type: 'array',
             items: { $ref: '#/components/schemas/AffectedShipment' },
+          },
+          assistant: {
+            nullable: true,
+            description:
+              'Local, offline AI-assisted triage summary stored with the plan explanation. It cannot override deterministic eligibility, capacity, scoring or completeness.',
+            allOf: [{ $ref: '#/components/schemas/TriageAssistant' }],
           },
           allocations: {
             type: 'array',

@@ -16,17 +16,18 @@ Backend templates and the feature done checklist live in `skill-docs/README.md` 
 
 ## Stack
 
-| Piece      | Choice                                 |
-| ---------- | -------------------------------------- |
-| Language   | TypeScript (strict)                    |
-| HTTP       | Express 5                              |
-| Database   | PostgreSQL 16                          |
-| ORM        | Prisma 6                               |
-| Validation | Zod at the HTTP boundary               |
-| Logging    | Winston                                |
-| Tests      | Vitest + Supertest                     |
-| Build      | tsup (ESM)                             |
-| Containers | Dockerfile + root `docker-compose.yml` |
+| Piece      | Choice                                    |
+| ---------- | ----------------------------------------- |
+| Language   | TypeScript (strict)                       |
+| HTTP       | Express 5                                 |
+| Database   | PostgreSQL 16                             |
+| Cache      | Redis 7 (read-response cache, `redis` v6) |
+| ORM        | Prisma 6                                  |
+| Validation | Zod at the HTTP boundary                  |
+| Logging    | Winston                                   |
+| Tests      | Vitest + Supertest                        |
+| Build      | tsup (ESM)                                |
+| Containers | Dockerfile + root `docker-compose.yml`    |
 
 ## Folder structure
 
@@ -39,15 +40,18 @@ backend/
 ├── src/
 │   ├── server.ts            # bootstrap -> listen -> graceful shutdown
 │   ├── app.ts               # Express app, middleware, /health, /api route mounts, Swagger docs
-│   ├── bootstrap/           # env (zod), logger (winston), prisma client, shutdown handling
+│   ├── bootstrap/           # env (zod), logger (winston), prisma client, Redis client, shutdown handling
 │   ├── docs/                # openapi.ts contract + swagger.ts UI/JSON mounting
 │   ├── shared/              # cross-cutting primitives owned by no single feature:
 │   │   ├── error.ts         # AppError + single error middleware
 │   │   ├── http.ts          # success envelope helper
 │   │   ├── async.ts         # async handler wrapper
+│   │   ├── cache.ts         # Redis response-cache helper, versioned keys, JSON get/set + invalidation
 │   │   ├── locks.ts         # sorted truck row locks (`SELECT ... FOR UPDATE`)
 │   │   ├── capacity.ts      # derived capacity from active allocations/reservations
 │   │   ├── idempotency.ts   # canonical request hashing
+│   │   ├── idempotencyStore.ts # scoped durable claim/replay/complete helpers
+│   │   ├── retry.ts         # bounded retry for safe transient PostgreSQL conflicts
 │   │   ├── temperature.ts   # zone/range compatibility checks
 │   │   ├── routing.ts       # route compatibility / allocation helpers
 │   │   ├── pagination.ts, request.ts, numbers.ts
@@ -56,14 +60,14 @@ backend/
 │   │   ├── trucks/          # router, controller, validation, service, model, types (list/get/create/update/delete)
 │   │   ├── bookings/        # atomic split booking + durable idempotency + update + cancel + delete
 │   │   ├── emergencies/     # create, list/detail, PATCH report edit, DELETE, affected cargo, audit
-│   │   ├── rescue/          # deterministic planner, plan history, approve/reject transactions, plan delete
+│   │   ├── rescue/          # deterministic planner + local triage assistant, plan history, approve/reject transactions, plan delete
 │   │   ├── search/          # grouped global search across trucks, bookings, emergencies, plans and locations
 │   │   ├── audit/           # append-only audit log queries
 │   │   └── dashboard/       # database-derived KPI aggregation
 │   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations + emergency/plan
 ├── tests/
-│   ├── unit/                # shared primitives, planner math and Swagger contract tests
-│   └── integration/         # real PostgreSQL transaction/concurrency tests (trucks, bookings, emergencies, rescue, search)
+│   ├── unit/                # shared/cache/retry/triage primitives, planner math and Swagger contract tests
+│   └── integration/         # real PostgreSQL transaction/concurrency/stress tests + Redis cache middleware tests (trucks, bookings, emergencies, rescue, search, cache)
 ├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 ├── Dockerfile, docker-entrypoint.sh
 └── README.md
@@ -73,11 +77,11 @@ Every feature folder follows the same convention: `<name>.router.ts` wires route
 
 ## Status
 
-All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus edit, cancel and delete, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. The frontend is wired to these endpoints for every operations screen, including the redesigned emergency detail and rescue plan detail decision flow and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
+All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus edit, cancel and delete, scoped durable idempotency for emergency/IoT alert creation, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning with a local AI-assisted triage summary, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. Read-only `/api` GET responses are cached in Redis (default TTL 60 seconds, `X-Cache: HIT/MISS/BYPASS`) using versioned keys and invalidated centrally on successful mutations; `Cache-Control: no-store` is still sent so browsers do not locally cache responses. Critical write transactions use bounded retries for known transient PostgreSQL conflicts, and high-contention booking/approval tests cover stress-scale concurrent requests. The frontend is wired to these endpoints for every operations screen, including emergency detail and rescue plan detail decision/triage flows and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
 
 ## API documentation
 
-Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`). When running the root Compose stack, Adminer is available at `http://localhost:8081` for inspecting PostgreSQL tables.
+Swagger UI is served at `http://localhost:4000/api-docs` (OpenAPI JSON at `http://localhost:4000/api-docs.json`). When running the root Compose stack, Adminer is available at `http://localhost:8081` for inspecting PostgreSQL tables and Redis Commander is available at `http://localhost:8082` for inspecting the Redis cache. `GET /health/ready` reports PostgreSQL readiness plus `redis: "up" | "down"`; when Redis is unavailable the API keeps serving requests with cache bypass.
 
 ## Setup
 
@@ -87,7 +91,7 @@ pnpm install
 pnpm prisma:generate
 ```
 
-Start PostgreSQL from the Docker image `postgres:16-alpine` (from repo root: `docker compose up -d db`), then:
+Start PostgreSQL and Redis from the Docker images `postgres:16-alpine` and `redis:7-alpine` (from repo root: `docker compose up -d db redis`), then:
 
 ```bash
 pnpm prisma:migrate        # create/apply migrations locally
@@ -95,7 +99,7 @@ pnpm db:seed               # idempotent demo data
 pnpm dev                   # http://localhost:4000
 ```
 
-Full stack from the repo root: `docker compose up --build`.
+If Redis is not running locally, the API still starts and serves reads directly from PostgreSQL with cache bypass (`X-Cache: BYPASS`). Full stack from the repo root: `docker compose up --build`.
 
 ## Scripts
 
@@ -114,13 +118,23 @@ Full stack from the repo root: `docker compose up --build`.
 
 ## Environment variables
 
-| Variable       | Default                       | Notes                                                              |
-| -------------- | ----------------------------- | ------------------------------------------------------------------ |
-| `NODE_ENV`     | `development`                 | `development` \| `production` \| `test`                            |
-| `PORT`         | `4000`                        | API port                                                           |
-| `DATABASE_URL` | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL |
-| `CORS_ORIGIN`  | `http://localhost:3000`       | comma-separated allowlist                                          |
-| `LOG_LEVEL`    | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                   |
+| Variable                  | Default                       | Notes                                                              |
+| ------------------------- | ----------------------------- | ------------------------------------------------------------------ |
+| `NODE_ENV`                | `development`                 | `development` \| `production` \| `test`                            |
+| `PORT`                    | `4000`                        | API port                                                           |
+| `DATABASE_URL`            | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL |
+| `REDIS_URL`               | `redis://localhost:6379`      | Redis 7 URL (`redis://redis:6379` inside Compose)                  |
+| `REDIS_CACHE_TTL_SECONDS` | `60`                          | TTL for cached read-only `/api` GET responses (1–3600)             |
+| `CORS_ORIGIN`             | `http://localhost:3000`       | comma-separated allowlist                                          |
+| `LOG_LEVEL`               | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                   |
+
+## Redis response caching
+
+- `src/bootstrap/redis.ts` creates the `redis` v6 client, connects during bootstrap, invalidates the cache namespace on every `ready` event, and disconnects during graceful shutdown. If Redis is unavailable, the API still starts and every cache operation degrades to a bypass (`X-Cache: BYPASS`).
+- `src/shared/cache.ts` stores JSON cache entries with a TTL and a shared version key (`coldchain:cache:version`). Request keys look like `coldchain:cache:v<version>:http:<originalUrl>`.
+- In `src/app.ts`, cacheable GET routes under `/api` (except `/api/health*`) return `X-Cache: HIT` when served from Redis and `X-Cache: MISS` when computed from PostgreSQL and then cached. Successful mutating `/api` responses (2xx/3xx) increment the cache version before responding, immediately invalidating all cached reads. Validation/business errors are never cached and never invalidate.
+- `/api` responses continue to send `Cache-Control: no-store` so clients/browsers do not keep local copies; Redis is the only server-side read cache. Authoritative capacity, idempotency and rescue approval checks never read from Redis — they always use PostgreSQL row locks inside the transaction.
+- Tests: `tests/unit/cache.test.ts` (TTL, JSON parse, versioning, fallback) and `tests/integration/cache.test.ts` (HIT/MISS, mutation invalidation, error caching avoidance, bypass). In Compose, inspect keys through Redis Commander at `http://localhost:8082` or `docker compose exec redis redis-cli KEYS 'coldchain:cache:*'`.
 
 ## API surface (mounted)
 
@@ -130,12 +144,12 @@ Full stack from the repo root: `docker compose up --build`.
 
 Key emergency and rescue routes:
 
-- `POST /api/emergencies` — create a report, apply truck status policy, capture affected cargo and audit.
+- `POST /api/emergencies` — requires `Idempotency-Key`; create a report, apply truck status policy, capture affected cargo and audit (same key + same payload replays stored response; different payload returns `409 IDEMPOTENCY_KEY_REUSED`).
 - `GET /api/emergencies` — filtered/paginated list.
 - `GET /api/emergencies/:emergencyId` — emergency detail with affected cargo and rescue plans.
 - `PATCH /api/emergencies/:emergencyId` — edit `severity`, `description`, `observedTemp` (`null` clears reading).
 - `DELETE /api/emergencies/:emergencyId` — delete the emergency with its rescue plans and rescue allocations in one locked transaction (`EMERGENCY_DELETED`; audit logs preserved).
-- `POST /api/emergencies/:emergencyId/plan` — deterministic plan generation (`{ strategy: "BALANCED" }`).
+- `POST /api/emergencies/:emergencyId/plan` — deterministic plan generation (`{ strategy: "BALANCED" }`) plus local `local-heuristic · local-triage-v1` assistant summary.
 - `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId` — plan history/detail.
 - `DELETE /api/rescue-plans/:rescuePlanId` — delete a plan and its rescue allocations, locking the emergency row and recording `RESCUE_PLAN_DELETED`.
 - `POST /api/rescue-plans/:rescuePlanId/approve` — approve and dispatch a pending plan atomically.
@@ -153,8 +167,8 @@ Response and error envelopes follow `../skills/api-spec-writer/API.md`: success 
 
 ### Create and list/detail
 
-1. `POST /api/emergencies` validates the body with Zod (`truckId` UUID, supported `type`/`severity`, non-empty length-limited `description`, optional finite `observedTemp`) and rejects unknown fields. The truck must exist (`404 NOT_FOUND`).
-2. Inside one PostgreSQL transaction the service applies the truck status policy (`COOLING_FAILURE -> OUT_OF_SERVICE`; `TEMPERATURE_BREACH -> MAINTENANCE`), reads active `BookingAllocation` rows on the truck (bookings `CONFIRMED`/`DISRUPTED`) and builds the `affectedShipments` snapshot before persisting the emergency as `DETECTED` with that snapshot in `Emergency.affectedShipments`. Audit events record emergency creation and any truck status change.
+1. `POST /api/emergencies` requires a trimmed `Idempotency-Key` (max 200 chars; missing -> `400 IDEMPOTENCY_KEY_REQUIRED`). The body is validated with Zod (`truckId` UUID, supported `type`/`severity`, non-empty length-limited `description`, optional finite `observedTemp`) and unknown fields are rejected. The truck must exist (`404 NOT_FOUND`).
+2. Inside one PostgreSQL transaction the service claims a scoped `IdempotencyRecord` (`scope = EMERGENCY`): same key + canonical payload replays the stored `EmergencyDto` with no new emergency/status/audit writes; same key + different payload rolls back and returns `409 IDEMPOTENCY_KEY_REUSED` (confirmed with an `IDEMPOTENCY_CONFLICT` audit containing `scope: "EMERGENCY"`). For a new claim it applies the truck status policy (`COOLING_FAILURE -> OUT_OF_SERVICE`; `TEMPERATURE_BREACH -> MAINTENANCE`), reads active `BookingAllocation` rows on the truck (bookings `CONFIRMED`/`DISRUPTED`) and builds the `affectedShipments` snapshot before persisting the emergency as `DETECTED` with that snapshot in `Emergency.affectedShipments`; it writes audit events, stores the response JSON on the idempotency record and commits atomically.
 3. `GET /api/emergencies` applies `status`, `severity`, `type`, `page` and `limit` filters with bounded pagination. `GET /api/emergencies/:emergencyId` returns the emergency, the stored affected-cargo snapshot and rescue-plan summaries; unknown IDs return `404 NOT_FOUND`. List and detail read only the stored snapshot, so later booking cancellations or rescue plans never rewrite the affected cargo captured at creation time.
 4. A truck with an unresolved cooling failure (`OUT_OF_SERVICE`) is never eligible as a rescue candidate.
 
@@ -170,7 +184,7 @@ Response and error envelopes follow `../skills/api-spec-writer/API.md`: success 
 
 1. `POST /api/emergencies/:emergencyId/plan` opens one PostgreSQL transaction, locks the emergency row, rejects statuses outside `DETECTED`/`PLANNING`/`PENDING_APPROVAL`/`REJECTED` with `409 RESCUE_PLAN_ALREADY_PROCESSED` before any truck lock or plan write, then reloads all trucks (locked in sorted ID order) with derived available capacity, builds affected units from active allocations on the affected truck and runs the deterministic two-stage planner in `rescue.planner.ts` (planner version `heuristic-v1`).
 2. Stage A applies hard eligibility filters (candidate status, not the affected truck, temperature-zone coverage, remaining derived capacity, route policy) and records rejection reasons. Stage B scores only eligible candidates with fixed weights (distance 40, ETA 30, capacity fit 20, route compatibility 10) and deterministic tie-breaks.
-3. The plan is persisted as `PENDING_APPROVAL`, version `1`, with proposed `RescueAllocation` rows, an explanation JSON snapshot (candidates, rejected candidates, score breakdowns, limitations, `complete` flag) and `plannerVersion: heuristic-v1`. If full cargo cannot be covered the plan is marked incomplete (`complete: false`) and cannot be approved as complete. Generation is advisory only — no capacity is reserved. The emergency moves to `PENDING_APPROVAL` through the conditional update only when needed (`DETECTED`, `PLANNING` or `REJECTED`); a failed conditional transition returns `409 RESCUE_PLAN_ALREADY_PROCESSED`. `RESCUE_PLAN_GENERATED` is always audited and `EMERGENCY_STATUS_CHANGED` is audited only when the status actually transitions (skipped when already `PENDING_APPROVAL`).
+3. The deterministic `localTriageAssistant` (`rescue.triage.ts`, provider `local-heuristic`, version `local-triage-v1`) produces an advisory summary, recommendation (`READY_FOR_REVIEW | INCOMPLETE_RESCUE | NO_AFFECTED_CARGO`), risk flags and candidate notes from the planner draft. It works fully offline without a paid API key, persists under `explanation.assistant`, is returned in generation/detail responses, and cannot alter eligibility, weights, ordering, proposed pallets or completeness. The plan is persisted as `PENDING_APPROVAL`, version `1`, with proposed `RescueAllocation` rows, an explanation JSON snapshot (candidates, rejected candidates, score breakdowns, limitations, `complete` flag, assistant) and `plannerVersion: heuristic-v1`. If full cargo cannot be covered the plan is marked incomplete (`complete: false`) and cannot be approved as complete. Generation is advisory only — no capacity is reserved. The emergency moves to `PENDING_APPROVAL` through the conditional update only when needed (`DETECTED`, `PLANNING` or `REJECTED`); a failed conditional transition returns `409 RESCUE_PLAN_ALREADY_PROCESSED`. `RESCUE_PLAN_GENERATED` is always audited (including `triageAssistantVersion`) and `EMERGENCY_STATUS_CHANGED` is audited only when the status actually transitions (skipped when already `PENDING_APPROVAL`).
 
 ### Approve flow (transaction and locks)
 
@@ -198,8 +212,9 @@ The frontend flow that confirms and calls these endpoints is documented in the [
 
 - Capacity is derived from active allocation rows, never a stale `availableCapacity` column.
 - Booking and rescue approval run in one PostgreSQL transaction with sorted `SELECT ... FOR UPDATE` locks.
-- Idempotency is durable in `IdempotencyRecord` with a unique key and canonical request hash.
-- Planner filters are deterministic; scoring only runs on eligible candidates; incomplete plans cannot be approved as complete.
+- Idempotency is durable in `IdempotencyRecord` keyed by `(scope, key)` with a canonical request hash; bookings use `scope = BOOKING` and emergency/IoT alert creation uses `scope = EMERGENCY`.
+- Critical write transactions use bounded retry for known transient PostgreSQL conflicts; business conflicts are never retried.
+- Planner filters are deterministic; scoring only runs on eligible candidates; incomplete plans cannot be approved as complete. The local triage assistant is advisory only and cannot override deterministic eligibility, capacity, scores or completeness.
 - Emergency edits lock the row, update only report fields and write an audit event.
 - Affected cargo is snapshotted at emergency creation in `Emergency.affectedShipments`; list/detail read only that stored snapshot.
 - No authentication in this prototype, but never trust client-supplied totals, scores, eligibility or capacity.

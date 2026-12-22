@@ -1,4 +1,5 @@
 import request from 'supertest'
+import { randomUUID } from 'node:crypto'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import { prisma } from '../../src/bootstrap/database.js'
@@ -48,13 +49,16 @@ const setupRescueScenario = async (options: { cargoPallets?: number; rescueCapac
 }
 
 const createEmergency = async (truckId: string, type: 'COOLING_FAILURE' | 'TEMPERATURE_BREACH' = 'COOLING_FAILURE') => {
-  const res = await request(app).post('/api/emergencies').send({
-    truckId,
-    type,
-    severity: 'CRITICAL',
-    description: 'Cooling unit stopped responding.',
-    observedTemp: -5,
-  })
+  const res = await request(app)
+    .post('/api/emergencies')
+    .set('Idempotency-Key', `rescue-emergency-${randomUUID()}`)
+    .send({
+      truckId,
+      type,
+      severity: 'CRITICAL',
+      description: 'Cooling unit stopped responding.',
+      observedTemp: -5,
+    })
   expect(res.status).toBe(201)
   return res
 }
@@ -197,6 +201,14 @@ describe('emergency and rescue integration', () => {
       'routeCompatibility',
     ])
     expect(plan.limitations.some((entry: string) => entry.includes('ETA scoring'))).toBe(true)
+    expect(plan.assistant).toMatchObject({
+      provider: 'local-heuristic',
+      version: 'local-triage-v1',
+      recommendation: 'READY_FOR_REVIEW',
+    })
+    expect(plan.assistant.summary).toContain('TRUCK-RESCUE')
+    expect(plan.assistant.riskFlags.some((flag: string) => flag.includes('CRITICAL'))).toBe(true)
+    expect(plan.assistant.candidateNotes[0]).toMatchObject({ truckId: rescue.id, truckNumber: 'TRUCK-RESCUE' })
 
     const rejected = new Map<string, string[]>(
       plan.rejectedCandidates.map((entry: { truckId: string; reasons: string[] }) => [entry.truckId, entry.reasons]),
@@ -220,6 +232,11 @@ describe('emergency and rescue integration', () => {
       palletCount: 4,
       status: 'PROPOSED',
       sourceAllocationId: cargo.allocation.id,
+    })
+    expect(planIds.body.data.assistant).toMatchObject({
+      provider: 'local-heuristic',
+      version: 'local-triage-v1',
+      recommendation: 'READY_FOR_REVIEW',
     })
 
     const listPlans = await request(app).get(`/api/emergencies/${emergencyId}/plans`)
@@ -379,6 +396,7 @@ describe('emergency and rescue integration', () => {
     expect(plan.complete).toBe(false)
     expect(plan.candidates[0].proposedPallets).toBe(4)
     expect(plan.limitations.some((entry: string) => entry.includes('Incomplete rescue'))).toBe(true)
+    expect(plan.assistant.recommendation).toBe('INCOMPLETE_RESCUE')
 
     const approve = await request(app)
       .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
@@ -579,5 +597,59 @@ describe('emergency and rescue integration', () => {
     const transferAudits = await prisma.auditLog.findMany({ where: { action: 'ALLOCATION_TRANSFERRED' } })
     expect(transferAudits).toHaveLength(1)
     expect(transferAudits[0]?.metadata).toMatchObject({ remainingPallets: 2 })
+  })
+
+  it('lets exactly one of many concurrent approvals win', async () => {
+    const { affected, rescue } = await setupRescueScenario()
+    const emergency = await createEmergency(affected.id)
+    const planId = (await generatePlan(emergency.body.data.id as string)).body.data.rescuePlanId as string
+
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        request(app)
+          .post(`/api/rescue-plans/${planId}/approve`)
+          .send({ expectedVersion: 1, dispatcher: `dispatcher-${index}` }),
+      ),
+    )
+
+    const successes = responses.filter((res) => res.status === 200)
+    const conflicts = responses.filter((res) => res.status === 409)
+    expect(successes).toHaveLength(1)
+    expect(conflicts).toHaveLength(7)
+    expect(conflicts.every((res) => res.body.error.code === 'RESCUE_PLAN_ALREADY_PROCESSED')).toBe(true)
+
+    const storedPlan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
+    expect(storedPlan.status).toBe('DISPATCHED')
+    expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId, status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_APPROVED', entityId: planId } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(rescueTruck.body.data.allocatedPallets).toBe(4)
+  })
+
+  it('rejects a competing plan for the same emergency even with spare rescue capacity', async () => {
+    const { affected, rescue } = await setupRescueScenario({ rescueCapacity: 20 })
+    const emergency = await createEmergency(affected.id)
+    const emergencyId = emergency.body.data.id as string
+    const firstPlan = (await generatePlan(emergencyId)).body.data
+    const secondPlan = (await generatePlan(emergencyId)).body.data
+
+    const [first, second] = await Promise.all([
+      request(app)
+        .post(`/api/rescue-plans/${firstPlan.rescuePlanId as string}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+      request(app)
+        .post(`/api/rescue-plans/${secondPlan.rescuePlanId as string}/approve`)
+        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+    ])
+
+    expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
+    const conflict = first.status === 409 ? first : second
+    expect(conflict.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'PENDING_APPROVAL' } })).toBe(1)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'PROPOSED' } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(rescueTruck.body.data.allocatedPallets).toBe(4)
   })
 })

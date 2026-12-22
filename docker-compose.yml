@@ -15,6 +15,19 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - coldchain-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build:
       context: ./backend
@@ -23,6 +36,8 @@ services:
       NODE_ENV: development
       PORT: 4000
       DATABASE_URL: postgresql://${POSTGRES_USER:-coldchain}:${POSTGRES_PASSWORD:-coldchain}@db:5432/${POSTGRES_DB:-coldchain}?schema=public
+      REDIS_URL: redis://redis:6379
+      REDIS_CACHE_TTL_SECONDS: "60"
       CORS_ORIGIN: http://localhost:${WEB_PORT:-3000}
       LOG_LEVEL: info
       CHOKIDAR_USEPOLLING: "true"
@@ -32,8 +47,22 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://localhost:4000/health/ready').then((res) => process.exit(res.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
 
   frontend:
@@ -55,7 +84,8 @@ services:
       - /app/node_modules
       - /app/.next
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 
   adminer:
     image: adminer:latest
@@ -67,5 +97,16 @@ services:
       db:
         condition: service_healthy
 
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    environment:
+      REDIS_HOSTS: local:redis:6379
+    ports:
+      - "${REDIS_UI_PORT:-8082}:8081"
+    depends_on:
+      redis:
+        condition: service_healthy
+
 volumes:
   coldchain-postgres:
+  coldchain-redis:

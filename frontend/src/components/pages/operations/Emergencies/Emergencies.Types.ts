@@ -7,6 +7,7 @@ export interface EmergencyFormValues {
   severity: Severity
   description: string
   observedTemp: string
+  idempotencyKey: string
 }
 
 export type EmergencyFormMode = 'create' | 'edit'
@@ -20,5 +21,5 @@ export interface EmergencyFormProps {
   pending: boolean
   serverError: string | null
   onCancel: () => void
-  onSubmit: (payload: EmergencyFormPayload) => void
+  onSubmit: (payload: EmergencyFormPayload, idempotencyKey: string) => void
 }

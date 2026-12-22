@@ -94,18 +94,19 @@ Alias of `GET /health`.
 
 ### `GET /health/ready`
 
-Checks PostgreSQL connectivity. Response `200`:
+Checks PostgreSQL connectivity and reports Redis cache availability. Response `200`:
 
 ```json
 {
   "data": {
     "status": "ready",
-    "database": "up"
+    "database": "up",
+    "redis": "up"
   }
 }
 ```
 
-On failure: `503 DATABASE_UNAVAILABLE`.
+`redis` is `"up"` or `"down"`; Redis being down does not fail readiness — read endpoints fall back to PostgreSQL with `X-Cache: BYPASS`. On PostgreSQL failure: `503 DATABASE_UNAVAILABLE`.
 
 ## 3. Trucks
 
@@ -291,6 +292,10 @@ Cancels a booking and releases active allocations in one transaction. Must be id
 
 ### `POST /api/emergencies`
 
+Headers:
+
+- `Idempotency-Key` (required; trimmed, 1–200 characters). Durable records are scoped to `EMERGENCY`, so booking keys cannot collide. Missing -> `400 IDEMPOTENCY_KEY_REQUIRED`.
+
 Request body:
 
 ```json
@@ -326,7 +331,7 @@ Response `201`:
 }
 ```
 
-Creation atomically persists the emergency, applies the truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), finds affected active cargo and writes audit events. A truck with an unresolved cooling failure is never eligible as a rescue candidate.
+Creation atomically persists the emergency, applies the truck status policy (`COOLING_FAILURE` -> `OUT_OF_SERVICE`; explicit documented policy for `TEMPERATURE_BREACH`), finds affected active cargo and writes audit events. A truck with an unresolved cooling failure is never eligible as a rescue candidate. Same `Idempotency-Key` + same canonical payload replays the stored `201` response without creating another emergency, status change or audit entry; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED` and records an `IDEMPOTENCY_CONFLICT` audit with `scope: "EMERGENCY"`. Concurrent same-key requests serialize on the unique `(scope, key)` record and create at most one emergency.
 
 ### `GET /api/emergencies`
 
@@ -410,7 +415,21 @@ Response `201`:
         "reasons": ["Temperature range is incompatible."]
       }
     ],
-    "limitations": []
+    "limitations": [],
+    "assistant": {
+      "provider": "local-heuristic",
+      "version": "local-triage-v1",
+      "summary": "All 4 affected pallets can be covered by 1 eligible truck; top candidate TRUCK-003 proposes 4 pallets at score 91.5. Deterministic eligibility and capacity checks remain authoritative; dispatcher approval is required.",
+      "recommendation": "READY_FOR_REVIEW",
+      "riskFlags": ["Emergency severity is CRITICAL; prioritize dispatcher review."],
+      "candidateNotes": [
+        {
+          "truckId": "uuid",
+          "truckNumber": "TRUCK-003",
+          "note": "4 pallets proposed at score 91.5 (distance 95, ETA 90, capacity fit 85, route 100)."
+        }
+      ]
+    }
   }
 }
 ```
@@ -421,6 +440,7 @@ Response rules:
 - Eligible candidates are scored only after hard eligibility filters pass.
 - The response states whether the full affected cargo can be rescued (`complete`); a partial recommendation is marked incomplete and must not be presented or approved as a complete rescue. Missing-data and fallback notices are exposed in `limitations`.
 - Planner version is `heuristic-v1`. The prototype fixes the guardrail weights in one module: distance 40, eta 30, capacity fit 20, route compatibility 10. Missing location/ETA uses the documented neutral policy and exposes the limitation.
+- `assistant` is a local, offline, rule-based AI-assisted triage summary (`local-heuristic` / `local-triage-v1`; legacy plans may return `null`). Its `recommendation` is `READY_FOR_REVIEW`, `INCOMPLETE_RESCUE` or `NO_AFFECTED_CARGO`; it includes `summary`, `riskFlags` and `candidateNotes`. It is advisory only and cannot override deterministic eligibility, capacity, scoring, ordering, proposed pallets or completeness, and requires no paid API key or external model.
 - Plan generation is advisory only and does not reserve capacity or dispatch.
 - Plan generation is only allowed while the emergency status is `DETECTED`, `PLANNING`, `PENDING_APPROVAL` or `REJECTED`. Generating after the emergency moved to `APPROVED`, `DISPATCHED`, `COMPLETED`, `CANCELLED` or `FAILED` returns `409 RESCUE_PLAN_ALREADY_PROCESSED` and leaves the emergency and existing plans unchanged.
 - On success the emergency moves to `PENDING_APPROVAL` only when it was not already there.
@@ -431,7 +451,7 @@ Returns plan history for the emergency.
 
 ### `GET /api/rescue-plans/:rescuePlanId`
 
-Returns plan details, candidates, explanations and status.
+Returns plan details, candidates, explanations, local triage `assistant` summary and status.
 
 ### `DELETE /api/rescue-plans/:rescuePlanId`
 
@@ -590,7 +610,8 @@ Case-insensitive global search for the operations console.
 - IDs must be valid UUIDs.
 - Pallet counts must be positive integers.
 - Temperature values must be finite numbers with `min <= max`.
-- `truckNumber`, shipment reference and idempotency key must be non-empty and length-limited (`Idempotency-Key` maximum 200 characters).
+- `truckNumber`, shipment reference and idempotency key must be non-empty and length-limited (`Idempotency-Key` maximum 200 characters). `Idempotency-Key` is required for `POST /api/bookings` (`scope: BOOKING`) and `POST /api/emergencies` (`scope: EMERGENCY`); the two scopes are independent.
+- All `/api` responses send `Cache-Control: no-store`. Read-only `/api` GET responses are cached server-side in Redis (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT|MISS|BYPASS`); Redis outage degrades to cache bypass. Redis never caches authoritative capacity/idempotency/rescue state and no message queue is used.
 - Pagination must be bounded.
 - Enum fields must use supported values.
 - Reject unknown fields where practical to catch client mistakes.

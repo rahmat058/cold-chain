@@ -81,6 +81,11 @@ enum IdempotencyStatus {
   FAILED
 }
 
+enum IdempotencyScope {
+  BOOKING
+  EMERGENCY
+}
+
 model Truck {
   id             String      @id @default(uuid()) @db.Uuid
   truckNumber    String      @unique
@@ -223,13 +228,15 @@ model RescueAllocation {
 
 model IdempotencyRecord {
   id          String            @id @default(uuid()) @db.Uuid
-  key         String            @unique
+  scope       IdempotencyScope  @default(BOOKING)
+  key         String
   requestHash String
   status      IdempotencyStatus @default(PROCESSING)
   response    Json?
   createdAt   DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
 
+  @@unique([scope, key])
   @@index([createdAt])
 }
 

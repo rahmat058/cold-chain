@@ -5,7 +5,13 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select, Textarea } from '@/components/atoms'
 import { FormField } from '@/components/molecules'
-import { emergencyFormSchema, toEmergencyPayload, toEmergencyUpdatePayload } from '../Emergencies.Services'
+import { generateIdempotencyKey } from '@/utils/Idempotency.Utils'
+import {
+  emergencyEditFormSchema,
+  emergencyFormSchema,
+  toEmergencyPayload,
+  toEmergencyUpdatePayload,
+} from '../Emergencies.Services'
 import type { EmergencyFormProps, EmergencyFormValues } from '../Emergencies.Types'
 
 const typeOptions = [
@@ -30,6 +36,7 @@ export function EmergencyForm({
   onCancel,
   onSubmit,
 }: EmergencyFormProps) {
+  const isEdit = mode === 'edit'
   const {
     register,
     control,
@@ -38,7 +45,7 @@ export function EmergencyForm({
     setValue,
     formState: { errors },
   } = useForm<EmergencyFormValues>({
-    resolver: zodResolver(emergencyFormSchema),
+    resolver: zodResolver(isEdit ? emergencyEditFormSchema : emergencyFormSchema),
     defaultValues: initialValues,
     mode: 'onSubmit',
   })
@@ -54,12 +61,11 @@ export function EmergencyForm({
     label: `${truck.truckNumber} · ${truck.status}`,
   }))
   const typeLabel = typeOptions.find((option) => option.value === initialValues.type)?.label ?? initialValues.type
-  const isEdit = mode === 'edit'
 
   return (
     <form
       onSubmit={handleSubmit((values) =>
-        onSubmit(isEdit ? toEmergencyUpdatePayload(values) : toEmergencyPayload(values)),
+        onSubmit(isEdit ? toEmergencyUpdatePayload(values) : toEmergencyPayload(values), values.idempotencyKey),
       )}
       className="space-y-5"
       noValidate>
@@ -178,6 +184,39 @@ export function EmergencyForm({
             {...register('description')}
           />
         </FormField>
+
+        {!isEdit ? (
+          <FormField
+            label="Idempotency key"
+            htmlFor="emergency-idempotency-key"
+            error={errors.idempotencyKey?.message}
+            hint="Reuse the same key to safely retry an identical alert report."
+            className="md:col-span-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Controller
+                control={control}
+                name="idempotencyKey"
+                render={({ field }) => (
+                  <Input
+                    id="emergency-idempotency-key"
+                    value={field.value}
+                    onChange={field.onChange}
+                    className="min-w-0 flex-1 font-mono text-xs"
+                  />
+                )}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setValue('idempotencyKey', generateIdempotencyKey(), { shouldValidate: true })}
+                disabled={pending}>
+                <Icon name="rotate-ccw" size={14} strokeWidth={2} />
+                New key
+              </Button>
+            </div>
+          </FormField>
+        ) : null}
       </div>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">

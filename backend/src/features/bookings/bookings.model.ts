@@ -1,4 +1,4 @@
-import type { IdempotencyStatus, Prisma } from '@prisma/client'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import type { DatabaseClient } from '../../shared/capacity.js'
 import type { BookingListFilters, Urgency } from './bookings.types.js'
@@ -23,39 +23,6 @@ const buildBookingWhere = (filters: BookingListFilters): Prisma.BookingWhereInpu
       }
     : {}),
 })
-
-export interface IdempotencyRow {
-  id: string
-  key: string
-  requestHash: string
-  status: IdempotencyStatus
-  response: Prisma.JsonValue | null
-}
-
-export const claimIdempotencyRecord = async (
-  tx: Prisma.TransactionClient,
-  key: string,
-  requestHash: string,
-): Promise<IdempotencyRow | null> => {
-  await tx.$executeRaw`
-    INSERT INTO "IdempotencyRecord" ("id", "key", "requestHash", "status", "createdAt", "updatedAt")
-    VALUES (gen_random_uuid(), ${key}, ${requestHash}, 'PROCESSING'::"IdempotencyStatus", now(), now())
-    ON CONFLICT ("key") DO NOTHING
-  `
-  const rows = await tx.$queryRaw<IdempotencyRow[]>`
-    SELECT "id", "key", "requestHash", "status", "response"
-    FROM "IdempotencyRecord"
-    WHERE "key" = ${key}
-    FOR UPDATE
-  `
-  return rows[0] ?? null
-}
-
-export const completeIdempotencyRecord = (tx: Prisma.TransactionClient, id: string, response: Prisma.InputJsonValue) =>
-  tx.idempotencyRecord.update({
-    where: { id },
-    data: { status: 'COMPLETED', response },
-  })
 
 export const findShipmentByReference = (reference: string, client: DatabaseClient = prisma) =>
   client.shipment.findUnique({

@@ -186,12 +186,15 @@ describe('truck and dashboard integration', () => {
     const unrelatedTruck = await createTestTruck({ truckNumber: 'TRUCK-KEEP', totalCapacity: 8 })
     await createBookedCargo({ truckId: unrelatedTruck.id, reference: 'SHIP-KEEP', palletCount: 2 })
 
-    const emergency = await request(app).post('/api/emergencies').send({
-      truckId: affected.id,
-      type: 'COOLING_FAILURE',
-      severity: 'CRITICAL',
-      description: 'Compressor failed.',
-    })
+    const emergency = await request(app)
+      .post('/api/emergencies')
+      .set('Idempotency-Key', 'truck-delete-emergency')
+      .send({
+        truckId: affected.id,
+        type: 'COOLING_FAILURE',
+        severity: 'CRITICAL',
+        description: 'Compressor failed.',
+      })
     expect(emergency.status).toBe(201)
     const plan = await request(app)
       .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)

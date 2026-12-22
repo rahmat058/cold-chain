@@ -5,9 +5,9 @@
 
 ## 1. Goal and Strategy
 
-Deliver a working, demonstrable prototype focused on correctness of booking, capacity, idempotency, emergency handling and rescue approval over visual polish. Use the simplest reliable architecture: modular monolith with Next.js (latest) + React 19 operations console, Express + TypeScript API, Prisma, PostgreSQL 16, Zod validation, Vitest + Supertest, Docker Compose.
+Deliver a working, demonstrable prototype focused on correctness of booking, capacity, idempotency, emergency handling and rescue approval over visual polish. Use the simplest reliable architecture: modular monolith with Next.js (latest) + React 19 operations console, Express + TypeScript API, Prisma, PostgreSQL 16, Redis 7 (`redis` v6 client) for read-response caching with Redis Commander dashboard, Zod validation, Vitest + Supertest, Docker Compose; scoped durable idempotency for bookings and emergency/IoT alerts, bounded transient retries, and a local offline triage assistant boundary.
 
-No Redis, message brokers, microservices, paid AI APIs or authentication. The rescue planner is a local deterministic heuristic (`heuristic-v1`).
+No message brokers/queues, microservices, paid AI APIs or authentication. Redis is used only for non-authoritative read-response caching with TTL + version invalidation. The rescue planner is a local deterministic heuristic (`heuristic-v1`) with a local rule-based AI-assisted triage summary (`local-heuristic` / `local-triage-v1`).
 
 ## 2. Phases Overview
 
@@ -16,11 +16,11 @@ No Redis, message brokers, microservices, paid AI APIs or authentication. The re
 | 0     | Repository and tool setup                     | High     | —                | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started                                                |
 | 1     | Database and seed data                        | High     | Phase 0          | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client                         |
 | 2     | Truck and capacity services                   | High     | Phase 1          | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper                           |
-| 3     | Booking engine + idempotency                  | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable idempotency, canonical hash, audit writes, error mapping                            |
-| 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage |
+| 3     | Booking engine + idempotency + Redis cache    | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable scoped idempotency for bookings + emergency/IoT alerts, canonical hash, audit writes, error mapping, bounded transient retries, Redis read-response cache + invalidation |
+| 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage, local offline triage assistant boundary |
 | 5     | Dispatcher approval and audit                 | High     | Phase 4          | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events            |
-| 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility and design tokens                                 |
-| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose, startup migration/seed, clean-volume test, all checks passing, README/agent log complete                                           |
+| 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility, design tokens and local triage panel                     |
+| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose (Postgres + Redis + Adminer + Redis Commander), startup migration/seed, clean-volume test, all checks passing, README/agent log complete |
 
 Phases are sequential for core invariants; do not start Phase 4–5 before booking locking/idempotency foundations are implemented and tested. UI can start screen scaffolding parallel to backend once API contracts are fixed, but final UI mutations must call the real backend.
 
@@ -88,7 +88,7 @@ Exit criteria: capacity matches seeded allocations; temperature boundary tests p
 Tasks:
 
 1. Zod schema for booking/shipment request; reject unknown fields; canonicalization + canonical request hash.
-2. Require `Idempotency-Key`; implement durable `IdempotencyRecord` handling (unique key, request hash, stored response, processing/completed states; no in-memory maps).
+2. Require `Idempotency-Key`; implement durable `IdempotencyRecord` handling (scoped `(scope, key)` unique: `BOOKING` for bookings, `EMERGENCY` for emergency/IoT alerts; request hash, stored response, processing/completed states; no in-memory maps).
 3. Candidate truck selection (status `AVAILABLE`, temperature covers shipment range, route preference) and deterministic split allocation (route fit, remaining capacity descending, stable truck ID).
 4. PostgreSQL transaction: lock selected truck rows in sorted ID order with `SELECT ... FOR UPDATE`; recompute active capacity after locks; all-or-nothing allocation.
 5. Persist booking + all allocations; if insufficient, rollback with no partial rows; error mapping (`409 INSUFFICIENT_CAPACITY`, `409 SHIPMENT_ALREADY_BOOKED`, `422 NO_TEMPERATURE_COMPATIBLE_TRUCK`, `400 IDEMPOTENCY_KEY_REQUIRED`, `409 IDEMPOTENCY_KEY_REUSED`, documented retry conflict).
@@ -151,7 +151,7 @@ Exit criteria: user can complete core demo workflows through UI; all mutations c
 Tasks:
 
 - Backend Dockerfiles for frontend/backend and root `docker-compose.yml` with PostgreSQL healthcheck, backend waiting for DB, `prisma migrate deploy` + idempotent seed on startup, correct frontend API URL.
-- Frontend container runs the Next.js standalone server on port 3000 mapped to WEB_PORT; backend CORS allows the web origin.
+- Frontend container runs the Next.js dev target (`next dev`) on port 3000 mapped to WEB_PORT and depends on the backend healthcheck (`/health/ready`) so the console starts after migrations/seed; backend CORS allows the web origin. Production Dockerfile stages remain available.
 - Test from a clean Docker volume: stop old containers, fresh volume, run `docker compose up --build`, wait health, open console, exercise all demo scenarios; restart and verify data persists.
 - Run all checks; update README (single command at top, actual agents used, limitations, demo flow); verify `git-log.md` contains original unmodified agent logs; no secrets committed.
 - Complete submission checklist from `skills/plan-writer/PLAN.md` — `10. Submission Checklist`.
@@ -216,9 +216,10 @@ validation/error envelopes, agent logs, docs updates, check commands.
 ### Testing plan
 
 - Unit tests: temperature range compatibility, capacity calculation, allocation distribution, rescue candidate eligibility, score normalization and tie-breaking, request canonicalization/hash, state transition rules.
-- Real PostgreSQL integration tests: create booking; split booking across trucks; rollback failed split booking; replay idempotent request; reject key reuse with different payload; concurrent last-slot booking; emergency creation with affected cargo; rescue plan generation; rescue plan approval; two concurrent approvals; verify no duplicate destination reservation.
+- Real PostgreSQL integration tests: create booking; split booking across trucks; rollback failed split booking; replay idempotent request; reject key reuse with different payload; concurrent/stress last-slot booking; emergency creation with affected cargo; emergency idempotency (replay, key misuse, concurrent retries, rollback); rescue plan generation with local triage assistant; rescue plan approval; concurrent/stress approvals; competing plans with spare capacity; verify no duplicate destination reservation.
 - Do not use SQLite as a substitute for PostgreSQL concurrency tests. Locking and transaction behavior must be tested against the database engine used by the application.
 - Core concurrency example: a truck with capacity 10 and 8 active allocations has 2 free slots; two concurrent 2-pallet booking requests must yield exactly one success, one conflict, and total active allocations of 10 (never 12), with no partial allocation rows for the failed booking.
+- Stress, retry and caching verification: high-contention concurrent booking/approval tests; bounded retries only for known transient PostgreSQL conflicts (`src/shared/retry.ts`) with unit tests for the retry predicate/attempt cap; unit + integration tests for Redis cache get/set/version/TTL, `X-Cache: HIT/MISS/BYPASS`, mutation invalidation and Redis-unavailable bypass. `Cache-Control: no-store` stays on `/api` responses while Redis is the server-side read cache; no message queue.
 
 ### Error handling and observability
 
@@ -232,8 +233,8 @@ validation/error envelopes, agent logs, docs updates, check commands.
 | Risk                               | Problem                                             | Mitigation                                                                                                                                    |
 | ---------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Overselling / partial split        | Concurrent booking race or partial commit           | Postgres transaction + sorted `SELECT ... FOR UPDATE` + capacity recomputed inside tx + all-or-nothing rollback + concurrent integration test |
-| Idempotency duplicates             | Concurrent same-key retries                         | Unique `IdempotencyRecord.key` + canonical hash + stored response in same transaction + DB serialization, never in-memory map                 |
-| Deadlocks                          | Inconsistent lock order between booking and rescue  | Always lock truck IDs in sorted order across operations; bounded retries only for safe transient conflicts                                    |
+| Idempotency duplicates             | Concurrent same-key retries                         | Unique `IdempotencyRecord(scope, key)` + canonical hash + stored response in same transaction + DB serialization, never in-memory map; handles bookings and emergency/IoT alerts |
+| Deadlocks                          | Inconsistent lock order between booking and rescue  | Always lock truck IDs in sorted order across operations; bounded retry helper (`src/shared/retry.ts`, max 3, jitter) only for known transient conflicts; business errors never retried |
 | Duplicate rescue dispatch          | Two approvals race or retry duplicates              | Conditional status+version transition, one-row update check, revalidate/re-reserve atomically, retry-safe design, concurrent test             |
 | Double-counted pallets             | Source and rescue allocations both remain active    | `sourceAllocationId` link; transfer/release source quantity and create destination reservation atomically                                     |
 | Wrong rescue recommendations       | Score overrides eligibility or non-determinism      | Stage A hard filters before Stage B scoring; weights in one module; deterministic tie-breaks; neutral missing-data policy exposed             |
@@ -290,6 +291,7 @@ Agent instructions:
 - [ ] Atomic split booking.
 - [ ] Concurrent oversell prevention.
 - [ ] Durable idempotency.
+- [ ] Redis read-response cache with version invalidation + Redis Commander dashboard.
 - [ ] Emergency creation.
 - [ ] Local rescue planner with deterministic hard filters.
 - [ ] Concurrent dispatcher approval protection.
@@ -308,9 +310,11 @@ Agent instructions:
 - No authentication or authorization, per assignment scope.
 - No real IoT ingestion or ERP integration.
 - No live GPS, road routing, or traffic-aware ETA.
-- Rescue scoring is a deterministic heuristic, not a trained AI model.
+- Rescue scoring is a deterministic heuristic (`heuristic-v1`), not a trained AI model. The local AI-assisted triage assistant (`local-heuristic` / `local-triage-v1`) is offline, rule-based decision support; it never overrides deterministic eligibility/capacity/scoring/completeness and requires no paid API key.
 - No real dispatch-provider integration; approval records the prototype dispatch state.
+- Redis 7 caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `redis:7-alpine` + Redis Commander dashboard on port 8082); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker (BullMQ/Kafka) or live SSE/WebSocket push.
 - Single PostgreSQL database and modular monolith deployment.
+- Clean-start verification: backend healthcheck gates frontend startup; `docker compose up --build` from a fresh volume verifies migrations/seed, `/health/ready` reports `redis: up`, Adminer (`8081`) and Redis Commander (`8082`) load, repeated API GETs show `X-Cache: MISS` then `HIT`, and a mutation invalidates the cache version.
 
 ---
 
@@ -366,7 +370,7 @@ Prisma
 PostgreSQL
 ```
 
-Do not add Redis, BullMQ, microservices, or a paid AI API for this scope.
+Do not add BullMQ/message queues, microservices, or a paid AI API for this scope. Redis is used only for read-response caching with invalidation.
 
 #### 3. Repository Layout
 

@@ -264,6 +264,7 @@ describe('Bookings page', () => {
     await screen.findByText('SHIP-1001')
     await userEvent.click(screen.getByRole('button', { name: 'New Booking' }))
     expect(screen.getByRole('dialog', { name: 'New Booking' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Idempotency key')).not.toHaveAttribute('readonly')
     await userEvent.click(screen.getByRole('button', { name: 'Confirm Booking' }))
 
     expect(await screen.findByText('Shipment reference is required.')).toBeInTheDocument()

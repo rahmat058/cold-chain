@@ -213,6 +213,20 @@ const rescuePlanDetailFixture: RescuePlanDetailDto = {
       requiredMaxTemp: -18,
     },
   ],
+  assistant: {
+    provider: 'local-heuristic',
+    version: 'local-triage-v1',
+    summary: 'All 4 pallets can be covered by 1 eligible truck; dispatcher review is required.',
+    recommendation: 'READY_FOR_REVIEW',
+    riskFlags: ['Emergency severity is CRITICAL; prioritize dispatcher review.'],
+    candidateNotes: [
+      {
+        truckId: '7f8f7d0e-4a1a-4d4c-9d0e-444444444444',
+        truckNumber: 'TRUCK-003',
+        note: '4 pallets proposed at score 91.5.',
+      },
+    ],
+  },
   allocations: [
     {
       id: '5f8f7d0e-4a1a-4d4c-9d0e-555555555555',

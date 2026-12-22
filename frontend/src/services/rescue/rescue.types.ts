@@ -9,6 +9,23 @@ export interface ScoreBreakdown {
   routeCompatibility: number
 }
 
+export type TriageRecommendation = 'READY_FOR_REVIEW' | 'INCOMPLETE_RESCUE' | 'NO_AFFECTED_CARGO'
+
+export interface TriageCandidateNote {
+  truckId: string
+  truckNumber: string
+  note: string
+}
+
+export interface TriageAssistant {
+  provider: string
+  version: string
+  summary: string
+  recommendation: TriageRecommendation
+  riskFlags: string[]
+  candidateNotes: TriageCandidateNote[]
+}
+
 export interface RescueCandidate {
   truckId: string
   truckNumber: string
@@ -43,6 +60,7 @@ export interface RescuePlanGeneration {
   candidates: RescueCandidate[]
   rejectedCandidates: RejectedCandidate[]
   limitations: string[]
+  assistant: TriageAssistant | null
 }
 
 export interface RescuePlanAllocation {
@@ -73,6 +91,7 @@ export interface RescuePlanDetail {
   rejectedCandidates: RejectedCandidate[]
   limitations: string[]
   affectedShipments: AffectedShipmentSnapshot[]
+  assistant: TriageAssistant | null
   allocations: RescuePlanAllocation[]
 }
 

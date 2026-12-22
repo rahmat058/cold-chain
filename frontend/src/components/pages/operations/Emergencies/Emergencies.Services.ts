@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { CreateEmergencyPayload, Emergency, UpdateEmergencyPayload } from '@/services/emergencies'
+import { generateIdempotencyKey } from '@/utils/Idempotency.Utils'
 import type { EmergencyFormValues } from './Emergencies.Types'
 
-export const emergencyFormSchema: z.ZodType<EmergencyFormValues> = z.object({
+const emergencyFields = {
   truckId: z.string().uuid('Select a truck.'),
   type: z.enum(['COOLING_FAILURE', 'TEMPERATURE_BREACH']),
   severity: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
@@ -11,6 +12,20 @@ export const emergencyFormSchema: z.ZodType<EmergencyFormValues> = z.object({
     .string()
     .trim()
     .refine((value) => value === '' || Number.isFinite(Number(value)), 'Enter a valid number.'),
+}
+
+export const emergencyFormSchema: z.ZodType<EmergencyFormValues> = z.object({
+  ...emergencyFields,
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(1, 'Idempotency key is required.')
+    .max(200, 'Idempotency key must be 200 characters or fewer.'),
+})
+
+export const emergencyEditFormSchema: z.ZodType<EmergencyFormValues> = z.object({
+  ...emergencyFields,
+  idempotencyKey: z.string().trim().max(200, 'Idempotency key must be 200 characters or fewer.'),
 })
 
 export type EmergencyFormParseResult =
@@ -41,6 +56,7 @@ export function emergencyToFormValues(emergency: Emergency): EmergencyFormValues
     severity: emergency.severity,
     description: emergency.description,
     observedTemp: emergency.observedTemp === null ? '' : String(emergency.observedTemp),
+    idempotencyKey: '',
   }
 }
 
@@ -65,5 +81,6 @@ export function emptyEmergencyForm(): EmergencyFormValues {
     severity: 'HIGH',
     description: '',
     observedTemp: '',
+    idempotencyKey: generateIdempotencyKey(),
   }
 }

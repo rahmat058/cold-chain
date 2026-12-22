@@ -69,6 +69,9 @@ Cover at minimum:
 - Deterministic allocation distribution: route-compatible preference, remaining capacity descending, stable truck ID tie-break; split quantities sum exactly to pallet count.
 - Planner stage A eligibility filters: available, not failed truck, temperature compatible, enough capacity, route policy, committed-incompatible exclusion.
 - Planner stage B scoring: normalization 0–100, weights distance 40 / eta 30 / capacity fit 20 / route compatibility 10 centralized; deterministic ordering/tie-breaks; missing location/ETA neutral policy + limitation exposed; incomplete plan flagged.
+- Local triage assistant (`local-heuristic` / `local-triage-v1`): deterministic complete/incomplete/no-cargo recommendations, risk flags for missing data/severity/incomplete coverage, and proof that the assistant does not mutate candidates/allocations or override planner eligibility/weights.
+- Bounded retry helper: retries only known transient PostgreSQL conflicts (`P2034`, `40P01`/`40001`) up to the attempt cap with backoff; never retries `AppError` or validation/business errors.
+- Redis cache helper (`backend/src/shared/cache.ts`): JSON get/set with TTL, version key default/increment, cache-unavailable bypass, corrupt/missing entry handling, graceful failure when commands reject.
 - Request canonicalization/hash: property order-independent, normalized strings; same payload same hash, different payload different hash.
 - State transitions: plan `PENDING_APPROVAL` + version condition, rejection only pending, booking cancel release, truck status policy.
 - Shared helpers: error envelope shapes/status codes, pagination bounds (default 1/20, max 100), validation edge cases.
@@ -105,12 +108,15 @@ Required integration tests:
 | Insufficient eligible capacity | 409 conflict; zero booking/allocation rows left after rollback                                                         |
 | Idempotency replay             | same key + same normalized payload returns stored result; exactly one booking                                          |
 | Idempotency key reuse          | same key + different payload -> `409 IDEMPOTENCY_KEY_REUSED`                                                           |
+| Emergency idempotency          | `POST /api/emergencies` missing key -> 400; replay same emergency with one audit/status change; key misuse -> 409 + scoped conflict audit; concurrent same-key creates one emergency; rollback on truck-not-found leaves no idempotency row |
+| Concurrent/stress last-slot booking | 12 concurrent 1-pallet bookings on a 5-slot truck -> 5 success/7 conflicts, total active exactly 5; concurrent same-key replay -> one booking; concurrent same-key different payloads -> one winner/rest 409 |
 | Concurrent last-slot booking   | one succeeds, one fails conflict; total active allocations never exceeds truck capacity                                |
 | Emergency creation             | emergency + truck status policy + affected active cargo + audit rows atomic                                            |
-| Rescue planning                | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores; incomplete plan marked         |
-| Concurrent rescue approval     | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets |
+| Rescue planning                | incompatible/insufficient/failed trucks excluded; deterministic candidate order/scores with local triage assistant; incomplete plan marked |
+| Concurrent rescue approval     | one success, one `409 RESCUE_PLAN_ALREADY_PROCESSED`; exactly one set of rescue allocations; no double-counted pallets; stress 8 concurrent approvals / competing plans with spare capacity also covered |
 | Approval retry                 | no duplicate dispatch/allocation                                                                                       |
 | Rejection                      | only pending plan; reason/dispatcher/timestamp/audit recorded; rejected plan cannot be approved                        |
+| API caching/headers            | `/api` GET responses carry `Cache-Control: no-store`; Redis cache returns `X-Cache: HIT` on repeat, invalidates via version bump on successful mutations, never caches errors, and reports `X-Cache: BYPASS` when Redis is unavailable |
 
 Core last-slot concurrency example:
 
@@ -134,9 +140,9 @@ Core last-slot concurrency example:
 
 - Migrations apply cleanly from an empty database (`prisma migrate deploy` in container / `prisma migrate dev` locally); review generated SQL for CHECK constraints and partial unique indexes.
 - Seed is deterministic and idempotent: running `pnpm db:seed` twice must not duplicate rows.
-- Constraints tested: `totalCapacity > 0`, `palletCount > 0`, `minTemp <= maxTemp`, latitude/longitude bounds, unique `truckNumber`/shipment reference/idempotency key.
+- Constraints tested: `totalCapacity > 0`, `palletCount > 0`, `minTemp <= maxTemp`, latitude/longitude bounds, unique `truckNumber`/shipment reference, unique `(scope, key)` on `IdempotencyRecord`, partial unique active booking/plan indexes.
 - Capacity ledger query matches seeded/created allocations; cancellation releases active allocations; rescue transfer releases source allocation and reserves destination without double-counting.
-- Lock order: all transactions lock truck IDs in sorted order; deadlock/serialization retries bounded and only for safe transient conflicts.
+- Lock order: all transactions lock truck IDs in sorted order; deadlock/serialization retries bounded (max 3, jittered backoff) and only for known transient PostgreSQL conflicts; business errors never retried.
 - Inspect logs (`backend/logs/*`, Prisma error output) without printing secrets; use `docker compose logs db backend` for container runs.
 
 ## 8. Frontend/UI Testing Guide
@@ -149,10 +155,12 @@ Follow `frontend/skill-docs/09-testing.md` and `frontend/skill-docs/13-review-ch
 - Accessibility: roles/accessible names, visible focus, labels/errors, `alt`, keyboard dialogs, status label/icon not color-only.
 - Visual guardrails: Tailwind token utilities only, no `.module.css` files or arbitrary hex, 4 px spacing, responsive breakpoints, assignment status mapping.
 - Route entries under `src/app/` render page folders; no page-to-page imports.
+- Emergency create tests assert `Idempotency-Key` header and editable key; RescuePlanDetail tests assert the local triage assistant panel and deterministic guardrail.
 
 ## 9. Performance and Security Testing
 
-- Bounded pagination (max 100) and search length limits; payload limit 100 kb; helmet/CORS allowlist/x-powered-by disabled.
+- Bounded pagination (max 100) and search length limits; payload limit 100 kb; helmet/CORS allowlist/x-powered-by disabled; `/api` responses send `Cache-Control: no-store`; Redis caches read-only GET responses with TTL + version invalidation, never authoritative capacity/idempotency/rescue state; no message queue/broker.
+- Redis cache verification: unit tests for TTL/JSON/version/fallback (`tests/unit/cache.test.ts`), integration tests for `X-Cache` MISS→HIT, mutation invalidation, error non-caching and Redis-unavailable bypass (`tests/integration/cache.test.ts`), and live Docker verification plus Redis Commander at `http://localhost:8082`.
 - Verify indexes used for truck/capacity, bookings, allocations, emergencies, rescue plans, audit log; watch slow capacity aggregation queries.
 - Validate no secret/stack/SQL leakage in errors and logs; no `.env`/`.env.test` committed; `.env.example` placeholders only.
 - No authentication endpoints by scope; test endpoints allow intended demo access without trusting client-supplied capacity/totals/scores/eligibility.

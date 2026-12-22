@@ -39,6 +39,7 @@ describe('booking engine integration', () => {
 
     const truckList = await request(app).get('/api/trucks')
     expect(truckList.status).toBe(200)
+    expect(truckList.headers['cache-control']).toBe('no-store')
     expect(truckList.body.meta).toEqual({ page: 1, limit: 20, total: 2 })
     const trucks = new Map<string, { allocatedPallets: number; availablePallets: number }>(
       truckList.body.data.map((truck: { id: string; allocatedPallets: number; availablePallets: number }) => [
@@ -394,12 +395,15 @@ describe('booking engine integration', () => {
       palletCount: 4,
     })
     await createTestTruck({ truckNumber: 'TRUCK-BOOK-DEL-RESCUE', totalCapacity: 6 })
-    const emergency = await request(app).post('/api/emergencies').send({
-      truckId: affected.id,
-      type: 'COOLING_FAILURE',
-      severity: 'CRITICAL',
-      description: 'Reefer failure.',
-    })
+    const emergency = await request(app)
+      .post('/api/emergencies')
+      .set('Idempotency-Key', 'booking-delete-emergency')
+      .send({
+        truckId: affected.id,
+        type: 'COOLING_FAILURE',
+        severity: 'CRITICAL',
+        description: 'Reefer failure.',
+      })
     expect(emergency.status).toBe(201)
     const plan = await request(app)
       .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
@@ -430,5 +434,74 @@ describe('booking engine integration', () => {
     expect(missing.status).toBe(404)
     const invalid = await request(app).delete('/api/bookings/not-a-uuid')
     expect(invalid.status).toBe(400)
+  })
+
+  it('prevents overselling under many concurrent single-pallet bookings', async () => {
+    const truck = await createTestTruck({ truckNumber: 'TRUCK-STRESS-OVERSELL', totalCapacity: 5 })
+
+    const responses = await Promise.all(
+      Array.from({ length: 12 }, (_, index) =>
+        request(app)
+          .post('/api/bookings')
+          .set('Idempotency-Key', `stress-oversell-key-${index}`)
+          .send(bookingPayload(`SHIP-STRESS-OVERSELL-${index}`, 1)),
+      ),
+    )
+
+    const successes = responses.filter((res) => res.status === 201)
+    const conflicts = responses.filter((res) => res.status === 409)
+    expect(successes).toHaveLength(5)
+    expect(conflicts).toHaveLength(7)
+    expect(conflicts.every((res) => res.body.error.code === 'INSUFFICIENT_CAPACITY')).toBe(true)
+
+    const activeAllocations = await prisma.bookingAllocation.aggregate({
+      _sum: { palletCount: true },
+      where: { truckId: truck.id, status: 'ACTIVE' },
+    })
+    expect(activeAllocations._sum.palletCount).toBe(5)
+    expect(await prisma.booking.count()).toBe(5)
+    expect(await prisma.shipment.count()).toBe(5)
+    expect(await prisma.idempotencyRecord.count({ where: { scope: 'BOOKING' } })).toBe(5)
+  })
+
+  it('handles many concurrent same-key same-payload booking requests', async () => {
+    await createTestTruck({ truckNumber: 'TRUCK-STRESS-REPLAY', totalCapacity: 10 })
+    const payload = bookingPayload('SHIP-STRESS-REPLAY', 4)
+
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, () =>
+        request(app).post('/api/bookings').set('Idempotency-Key', 'stress-replay-key').send(payload),
+      ),
+    )
+    const ids = new Set(responses.map((res) => res.body.data.bookingId as string))
+
+    expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201, 201, 201, 201])
+    expect(ids.size).toBe(1)
+    expect(await prisma.booking.count()).toBe(1)
+    expect(await prisma.bookingAllocation.count()).toBe(1)
+    expect(await prisma.idempotencyRecord.count({ where: { scope: 'BOOKING', key: 'stress-replay-key' } })).toBe(1)
+  })
+
+  it('lets exactly one concurrent payload win when reusing a booking key', async () => {
+    await createTestTruck({ truckNumber: 'TRUCK-STRESS-REUSE', totalCapacity: 20 })
+    const key = 'stress-reuse-key'
+
+    const responses = await Promise.all(
+      Array.from({ length: 8 }, (_, index) =>
+        request(app)
+          .post('/api/bookings')
+          .set('Idempotency-Key', key)
+          .send(bookingPayload('SHIP-STRESS-REUSE', index + 1)),
+      ),
+    )
+
+    const successes = responses.filter((res) => res.status === 201)
+    const conflicts = responses.filter((res) => res.status === 409)
+    expect(successes).toHaveLength(1)
+    expect(conflicts).toHaveLength(7)
+    expect(conflicts.every((res) => res.body.error.code === 'IDEMPOTENCY_KEY_REUSED')).toBe(true)
+    expect(await prisma.booking.count()).toBe(1)
+    expect(await prisma.idempotencyRecord.count({ where: { scope: 'BOOKING', key } })).toBe(1)
+    expect(await prisma.auditLog.count({ where: { action: 'IDEMPOTENCY_CONFLICT', entityId: key } })).toBe(7)
   })
 })

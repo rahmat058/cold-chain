@@ -33,12 +33,15 @@ describe('global search integration', () => {
       origin: 'Dhaka',
       destination: 'Sylhet',
     })
-    const emergency = await request(app).post('/api/emergencies').send({
-      truckId: truck.id,
-      type: 'COOLING_FAILURE',
-      severity: 'CRITICAL',
-      description: 'Alpha compressor failed.',
-    })
+    const emergency = await request(app)
+      .post('/api/emergencies')
+      .set('Idempotency-Key', 'search-emergency-alpha')
+      .send({
+        truckId: truck.id,
+        type: 'COOLING_FAILURE',
+        severity: 'CRITICAL',
+        description: 'Alpha compressor failed.',
+      })
     expect(emergency.status).toBe(201)
     const plan = await request(app)
       .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)

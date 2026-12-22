@@ -2,18 +2,18 @@
 
 > Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
-> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
+> Current status: backend feature APIs are implemented and verified against PostgreSQL; frontend domain services are aligned with the API contract. All FR-08 operations console screens are wired to the real backend, including the local triage assistant panel and editable emergency/booking Idempotency-Key inputs. Read-only `/api` GET responses are cached in Redis with version invalidation and a Redis Commander dashboard; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table.
 
 ## 1. Feature Map and Dependencies
 
 | ID   | Feature                                                                                 | Priority | Est. effort | Depends on                               | Backend module                      | Frontend surface                          |
 | ---- | --------------------------------------------------------------------------------------- | -------- | ----------- | ---------------------------------------- | ----------------------------------- | ----------------------------------------- |
 | F-01 | Truck management and derived capacity                                                   | High     | 25 min      | F-02 shared primitives                   | `backend/src/features/trucks/`      | Trucks list + create/edit                 |
-| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash) | High     | 15 min      | —                                        | `backend/src/shared/`, `bootstrap/` | Error handling in services                |
+| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash, Redis cache) | High     | 15 min      | —                                        | `backend/src/shared/`, `bootstrap/` | Error handling in services, cache hit/miss behavior |
 | F-03 | Atomic split booking engine                                                             | High     | 40 min      | F-01, F-02                               | `backend/src/features/bookings/`    | Bookings list + booking form              |
-| F-04 | Durable idempotent booking requests                                                     | High     | 20 min      | F-02, F-03                               | `backend/src/features/bookings/`    | Booking form result/conflict handling     |
+| F-04 | Durable idempotent booking and emergency requests                                      | High     | 20 min      | F-02, F-03                               | `backend/src/features/bookings/`, `emergencies/`, `shared/idempotencyStore.ts` | Booking and emergency create forms/conflict handling |
 | F-05 | Emergency creation + affected cargo                                                     | High     | 25 min      | F-01, F-03                               | `backend/src/features/emergencies/` | Emergencies list + create + detail        |
-| F-06 | Deterministic rescue planner                                                            | High     | 30 min      | F-01, F-05                               | `backend/src/features/rescue/`      | Emergency detail generation + plan detail |
+| F-06 | Deterministic rescue planner + local AI-assisted triage boundary                        | High     | 30 min      | F-01, F-05                               | `backend/src/features/rescue/`      | Emergency detail generation + plan detail triage panel |
 | F-07 | Conflict-safe rescue approval/rejection                                                 | High     | 20 min      | F-04, F-06                               | `backend/src/features/rescue/`      | Plan detail approve/reject                |
 | F-08 | Append-only audit trail                                                                 | High     | 10 min      | F-02                                     | `backend/src/features/audit/`       | Audit log list                            |
 | F-09 | Dashboard overview KPIs                                                                 | Medium   | 10 min      | F-01, F-03, F-05, F-06                   | `backend/src/features/dashboard/`   | Dashboard overview                        |
@@ -58,11 +58,13 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 3. F-02 Shared backend primitives
 
-**Scope:** Shared error handling, success envelope, async wrapper, bounded pagination, idempotency canonical hash/helpers, request extraction, bootstrap env/logger/database/shutdown.
+**Scope:** Shared error handling, success envelope, async wrapper, bounded pagination, idempotency canonical hash/helpers, Redis cache helper/middleware, request extraction, bootstrap env/logger/database/Redis/shutdown.
 
-**Steps:** Keep `AppError` + `errorHandler` + `notFoundHandler` in `src/shared/error.ts`; success `{ data, meta? }` in `http.ts`; `asyncHandler`; pagination defaults 1/20 max 100; canonical request normalization/hash in `idempotency.ts` (stable key ordering, normalized strings); validation error mapping to `VALIDATION_ERROR`; never expose stack/SQL/DB errors.
+**Steps:** Keep `AppError` + `errorHandler` + `notFoundHandler` in `src/shared/error.ts`; success `{ data, meta? }` in `http.ts`; `asyncHandler`; pagination defaults 1/20 max 100; canonical request normalization/hash in `idempotency.ts` (stable key ordering, normalized strings); Redis cache helper in `src/shared/cache.ts` (TTL JSON cache, shared version key `coldchain:cache:version`, invalidation, ping/fallback) and `src/bootstrap/redis.ts` (client connect/disconnect/readiness, degrade to bypass when unavailable); validation error mapping to `VALIDATION_ERROR`; never expose stack/SQL/DB errors.
 
-**Testing checklist:** unit tests for error envelope shapes/status codes, pagination bounds, idempotency canonical hash stability (different property order -> same hash; different payload -> different hash). Existing tests under `backend/tests/unit/` cover health, idempotency, pagination — extend rather than duplicate.
+**Caching behavior:** Read-only `/api` GET responses (except `/api/health*`) are cache-aside in Redis: `X-Cache: HIT|MISS|BYPASS`, default TTL from `REDIS_CACHE_TTL_SECONDS=60`, versioned keys `coldchain:cache:v<version>:http:<url>`; successful mutations increment the version before responding; errors are never cached; `/api` responses still send `Cache-Control: no-store` so browsers don't locally cache. Redis never serves authoritative capacity/idempotency/rescue checks. Redis Commander provides a dashboard at `http://localhost:8082`.
+
+**Testing checklist:** unit tests for error envelope shapes/status codes, pagination bounds, idempotency canonical hash stability (different property order -> same hash; different payload -> different hash), cache get/set/version/TTL/fallback; integration tests for cache HIT/MISS and mutation invalidation. Existing tests under `backend/tests/unit/` cover health, idempotency, pagination and cache — extend rather than duplicate.
 
 ## 4. F-03 Atomic split booking engine
 
@@ -99,14 +101,14 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 1. Require non-empty length-limited `Idempotency-Key`; missing -> `400 IDEMPOTENCY_KEY_REQUIRED`.
 2. Validate payload and compute canonical request hash (stable normalized representation; no raw JSON property order; normalize strings).
-3. Inside the booking transaction, insert/check `IdempotencyRecord` (unique key):
+3. Inside the booking transaction, insert/check `IdempotencyRecord` (scoped `(scope, key)` unique; emergency creation uses the same store with `scope = EMERGENCY`):
    - same key + same hash: replay stored response/status, create no new booking;
    - same key + different hash: `409 IDEMPOTENCY_KEY_REUSED` and audit conflict;
    - concurrent same key: database unique constraint/serialization ensures one logical operation, never two bookings; other waits/replays or receives documented retryable conflict;
    - persist stored response in the same transaction as booking/allocation creation; never in-memory map; durable across process restart.
 4. Handle unique violation safely without leaking DB errors.
 
-**Database:** `IdempotencyRecord` (`key` unique, `requestHash`, `status`, `response` JSON). Unique constraint mandatory.
+**Database:** `IdempotencyRecord` (`scope` + `key` unique, `requestHash`, `status`, `response` JSON). Unique constraint mandatory. Booking requests use `scope = BOOKING`; emergency creation uses `scope = EMERGENCY`.
 
 **Testing checklist:**
 
@@ -116,12 +118,12 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 6. F-05 Emergency creation and affected cargo
 
-**Scope:** `POST /api/emergencies` creates a disruption record for a truck, applies documented status policy, identifies affected active cargo, writes audit events.
+**Scope:** `POST /api/emergencies` creates a disruption record for a truck, applies documented status policy, identifies affected active cargo, writes audit events, and requires `Idempotency-Key` (`scope = EMERGENCY`) so retried IoT/alert requests replay the stored response or return `409 IDEMPOTENCY_KEY_REUSED`.
 
 **Backend steps:**
 
-1. Zod validation: `truckId` UUID, `type` (`COOLING_FAILURE | TEMPERATURE_BREACH`), `severity` (`LOW | MEDIUM | HIGH | CRITICAL`), `description` non-empty length-limited, `observedTemp` optional finite Celsius; truck must exist (`404`).
-2. Transaction: persist `Emergency` (`DETECTED`); apply truck status policy — `COOLING_FAILURE` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` uses explicit documented policy (flag approval); find active allocations on truck -> affected shipments and pallet quantities; write audit events; commit.
+1. Zod validation: `truckId` UUID, `type` (`COOLING_FAILURE | TEMPERATURE_BREACH`), `severity` (`LOW | MEDIUM | HIGH | CRITICAL`), `description` non-empty length-limited, `observedTemp` optional finite Celsius; truck must exist (`404`). Missing/too-long `Idempotency-Key` -> `400`.
+2. Transaction: claim scoped `IdempotencyRecord` (`EMERGENCY`) — replay same key+hash/stored response; different hash -> `409 IDEMPOTENCY_KEY_REUSED` + conflict audit; concurrent same-key requests create one emergency. For a new claim persist `Emergency` (`DETECTED`); apply truck status policy — `COOLING_FAILURE` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` uses explicit documented policy; find active allocations on truck -> affected shipments and pallet quantities; write audit events; store response; commit.
 3. Response includes emergency and `affectedShipments` (shipmentId, reference, affectedPallets, requiredMinTemp, requiredMaxTemp).
 4. Queries: `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and rescue plans; `PATCH /api/emergencies/:emergencyId` updates editable report fields (`severity`, `description`, `observedTemp`, `null` clears reading) under a row lock with an `EMERGENCY_UPDATED` audit event — truck, type and status stay fixed.
 5. Hard rule: truck with unresolved cooling failure is never a rescue candidate.
@@ -144,7 +146,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 7. F-06 Deterministic rescue planner
 
-**Scope:** `POST /api/emergencies/:emergencyId/plan` generates a local deterministic recommendation (no LLM, no capacity reservation, no dispatch).
+**Scope:** `POST /api/emergencies/:emergencyId/plan` generates a local deterministic recommendation (`heuristic-v1`; no capacity reservation, no dispatch) plus a local offline rule-based AI-assisted triage summary (`rescue.triage.ts`, `local-heuristic` / `local-triage-v1`). The assistant is advisory only and cannot override deterministic eligibility, capacity, weights, ordering, proposed pallets or completeness; no LLM/paid API is used.
 
 **Backend steps:**
 
@@ -158,7 +160,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Database:** `RescuePlan`, `RescueAllocation`, `Emergency`, `Truck`, `Shipment`, `BookingAllocation`.
 
-**Frontend:** Emergency detail generate-plan action; rescue plan detail screen showing plan status/version/plannerVersion, completeness warning, eligible candidates (proposed pallets, score, breakdown, reasons, recommended/eligible visual state), rejected candidates with reasons, limitations; loading/empty/error states; generate pending state.
+**Frontend:** Emergency detail generate-plan action; rescue plan detail screen showing plan status/version/plannerVersion, completeness warning, local AI-assisted triage assistant panel (provider/version, recommendation badge, summary, risk flags, candidate notes, deterministic guardrail), eligible candidates (proposed pallets, score, breakdown, reasons, recommended/eligible visual state), rejected candidates with reasons, limitations; loading/empty/error states; generate pending state.
 
 **UI reference:** `frontend/skill-docs/design-system-writer/DESIGN.md` rescue planner distinction (recommended/eligible/requires approval/blocked) and plan detail layout.
 
@@ -236,9 +238,9 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 1. Dashboard overview.
 2. Trucks list + create/edit form.
 3. Bookings list + booking form.
-4. Emergencies list + create form.
+4. Emergencies list + create form (Idempotency-Key).
 5. Emergency detail with affected cargo + rescue plan generation.
-6. Rescue plan detail with candidates + approve/reject actions.
+6. Rescue plan detail with candidates, local triage assistant + approve/reject actions.
 7. Audit log list.
    No login/signup/auth screens.
 
@@ -256,18 +258,18 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Testing checklist per screen:** render loading/empty/error/filled; form validation and pending disable; mutation success refreshes data; conflict error displayed; keyboard navigation/focus; responsive breakpoints; no color-only status; review `frontend/skill-docs/13-review-checklist.md`; `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build`.
 
-**User flows:** End-to-end demo flows A–G from `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)` — exercised through the UI.
+**User flows:** End-to-end demo flows A–G from `skills/prd-writer/PRD.md` — `12. Demo Scenarios (Acceptance)` — exercised through the UI against the real APIs and backend integration/stress tests.
 
 ## 12. F-11 Health and readiness
 
-**Scope:** `GET /health`, `GET /api/health`, `GET /health/ready` remain working throughout. Ready checks PostgreSQL connectivity via bootstrap database helper; returns `503 DATABASE_UNAVAILABLE` when DB unavailable. Verify after every backend change.
+**Scope:** `GET /health`, `GET /api/health`, `GET /health/ready` remain working throughout. Ready checks PostgreSQL connectivity via bootstrap database helper and reports `redis: "up" | "down"`; returns `503 DATABASE_UNAVAILABLE` when DB unavailable. Redis unavailability does not fail readiness — reads bypass the cache to PostgreSQL. Verify after every backend change.
 
 ## 13. Cross-Feature Testing and Done Criteria
 
-- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, canonical hashing, state transitions.
-- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/emergency/planning/approvals/duplicate reservation prevention. Never SQLite or mocks for concurrency/transaction behavior.
+- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, canonical hashing, state transitions.
+- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/emergency/emergency-idempotency/planning/triage/approvals/competing plans/duplicate reservation prevention, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
 - Seed deterministic and idempotent; demo scenarios A–G demonstrable.
 - Every feature includes audit events where specified and uses documented error codes/statuses/envelopes.
 - UI mutations call real backend; refresh server state; show conflicts; no fake success.
 - Update docs/registries and status notes in the same change; run all checks; report actual commands/results.
-- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, notifications, Kafka, Redis, microservices, paid LLM APIs.
+- Out of scope features must not be added: auth, ERP/IoT, GPS, payments, notifications, Kafka/message queues/BullMQ, microservices, paid LLM APIs or authoritative Redis caches for capacity/idempotency/rescue state. Redis is allowed only as the read-response cache implemented in F-02.

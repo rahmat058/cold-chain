@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '@/test/render'
 import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail as RescuePlanDetailData } from '@/services/rescue'
@@ -61,6 +61,15 @@ const samplePlan: RescuePlanDetailData = {
       requiredMaxTemp: -18,
     },
   ],
+  assistant: {
+    provider: 'local-heuristic',
+    version: 'local-triage-v1',
+    summary:
+      'All 8 pallets can be covered by 1 eligible truck; top candidate TRUCK-003 proposes 8 pallets at score 94.5.',
+    recommendation: 'READY_FOR_REVIEW',
+    riskFlags: ['Emergency severity is CRITICAL; prioritize dispatcher review.'],
+    candidateNotes: [{ truckId: 'truck-3', truckNumber: 'TRUCK-003', note: '8 pallets proposed at score 94.5.' }],
+  },
   allocations: [
     {
       id: 'alloc-1',
@@ -85,6 +94,14 @@ const incompletePlan: RescuePlanDetailData = {
     'ETA scoring uses deterministic straight-line distance at 60 km/h.',
     'Incomplete rescue: only 0 of 4 affected pallets can be covered.',
   ],
+  assistant: {
+    provider: 'local-heuristic',
+    version: 'local-triage-v1',
+    summary: 'Only 0 of 4 affected pallets can be covered; approval is blocked until a complete plan is available.',
+    recommendation: 'INCOMPLETE_RESCUE',
+    riskFlags: ['Incomplete coverage: only 0 of 4 affected pallets can be covered.'],
+    candidateNotes: [],
+  },
   allocations: [],
 }
 
@@ -114,6 +131,10 @@ describe('Rescue plan detail page', () => {
     expect(screen.getByText('Recommended')).toBeInTheDocument()
     expect(screen.getAllByText('TRUCK-003').length).toBeGreaterThan(0)
     expect(screen.getAllByText('SHIP-1001').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'AI-assisted triage' })).toBeInTheDocument()
+    expect(screen.getByText('local-heuristic · local-triage-v1')).toBeInTheDocument()
+    expect(screen.getByText('Ready for review')).toBeInTheDocument()
+    expect(screen.getByText(/Deterministic eligibility, temperature and capacity checks/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('heading', { name: 'Rejected candidates' }))
     expect(screen.getByText('Blocked')).toBeInTheDocument()
@@ -160,6 +181,8 @@ describe('Rescue plan detail page', () => {
     await screen.findByRole('heading', { name: /Rescue Plan/ })
 
     expect(screen.getByText('This rescue plan is incomplete and cannot be approved')).toBeInTheDocument()
+    const triage = screen.getByRole('region', { name: 'AI-assisted triage' })
+    expect(within(triage).getByText('Incomplete rescue')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Approve Plan' })).toBeDisabled()
     expect(screen.getByText('Approval is blocked until every affected pallet is covered.')).toBeInTheDocument()
     expect(screen.getByText('No eligible rescue trucks were found')).toBeInTheDocument()

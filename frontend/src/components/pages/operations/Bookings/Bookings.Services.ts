@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { Booking, CreateBookingPayload } from '@/services/bookings'
+import { generateIdempotencyKey } from '@/utils/Idempotency.Utils'
 import type { BookingFormValues } from './Bookings.Types'
 
 const temperatureValue = z
@@ -90,13 +91,6 @@ export function parseBookingForm(values: BookingFormValues): BookingFormParseRes
     if (!errors[key]) errors[key] = issue.message
   }
   return { success: false, errors }
-}
-
-export function generateIdempotencyKey(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `booking-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
 export function emptyBookingForm(): BookingFormValues {

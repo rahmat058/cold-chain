@@ -10,6 +10,7 @@ import { RescueCargo } from './Parts/RescueCargo.Component'
 import { RescueDecisionPanel } from './Parts/RescueDecisionPanel.Component'
 import { RescuePlanDetailSkeleton } from './Parts/RescuePlanDetailSkeleton.Component'
 import { RescuePlanHeader } from './Parts/RescuePlanHeader.Component'
+import { RescueTriageAssistant } from './Parts/RescueTriageAssistant.Component'
 import type { RescuePlanDetailProps } from './RescuePlanDetail.Types'
 
 const INCOMPLETE_LIMITATION_PREFIX = 'Incomplete rescue:'
@@ -116,6 +117,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
           />
 
           <div className="space-y-5 xl:order-1 xl:col-span-8">
+            {plan.assistant ? <RescueTriageAssistant assistant={plan.assistant} /> : null}
             <RescueCandidates candidates={plan.candidates} />
             <RescueCargo shipments={plan.affectedShipments} allocations={plan.allocations} />
             <RejectedCandidates candidates={plan.rejectedCandidates} defaultOpen={plan.candidates.length === 0} />

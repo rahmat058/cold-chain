@@ -123,10 +123,11 @@ Rules:
 - Idempotency record, booking, allocations and stored response commit transactionally.
 - Request hash is computed from a canonical representation of the validated payload, not raw JSON property order.
 - `Idempotency-Key` is trimmed, non-empty and length-limited (maximum 200 characters) at the HTTP boundary.
+- Durable idempotency is scoped by operation (`IdempotencyRecord.scope` + `key` unique): bookings use `BOOKING`; emergency/IoT alert creation uses `EMERGENCY` so retry storms on either endpoint are safe and keys cannot collide across operations.
 
 ### FR-04: Emergency creation
 
-`POST /api/emergencies` accepts affected truck, type (`COOLING_FAILURE` | `TEMPERATURE_BREACH`), severity (`LOW` | `MEDIUM` | `HIGH` | `CRITICAL`), description and optional observed temperature.
+`POST /api/emergencies` requires an `Idempotency-Key` header (retried IoT/ERP temperature alerts must not create duplicate emergencies). Same key + same canonical payload replays the stored emergency response with no duplicate status change/audit; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED` and an `IDEMPOTENCY_CONFLICT` audit (`scope: EMERGENCY`).
 
 On creation, in one transaction:
 
@@ -169,6 +170,8 @@ Plan output includes candidate trucks with proposed pallets, eligibility/rejecti
 
 The deterministic local `heuristic-v1` planner satisfies the assignment's local AI-assisted triage requirement: it runs offline with no paid API key or external AI call and is documented as an explainable local decision-support heuristic, not a trained model.
 
+An explicit AI-assistance boundary is provided by `backend/src/features/rescue/rescue.triage.ts` (`local-heuristic` / `local-triage-v1`). It derives an advisory summary, recommendation (`READY_FOR_REVIEW | INCOMPLETE_RESCUE | NO_AFFECTED_CARGO`), risk flags and candidate notes from the deterministic planner draft, persisted under `explanation.assistant` and returned in plan generation/detail responses. It never alters eligibility, weights, ordering, proposed pallets or completeness and is replaceable by another local provider without changing those guarantees.
+
 ### FR-06: Rescue approval and rejection
 
 `POST /api/rescue-plans/:rescuePlanId/approve` must:
@@ -206,10 +209,10 @@ Required screens:
 
 1. Dashboard overview with database-derived KPIs.
 2. Trucks list and create/edit form.
-3. Bookings list and booking form.
-4. Emergency list and creation form.
+3. Bookings list and booking form (editable `Idempotency-Key` for manual retry testing).
+4. Emergency list and creation form (create-mode `Idempotency-Key`).
 5. Emergency detail with affected cargo and rescue plan generation.
-6. Rescue plan detail with candidate explanations and approve/reject actions.
+6. Rescue plan detail with candidate explanations, local AI-assisted triage summary and approve/reject actions.
 7. Audit log list.
 
 UI requirements:
@@ -226,8 +229,10 @@ UI requirements:
 | Area          | Requirement                                                                                                                                            |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Correctness   | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions.                                                        |
-| Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe. |
-| Idempotency   | Durable in the database (unique key + canonical request hash), surviving restart; never an in-memory map.                                              |
+| Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe; bounded retry only for known transient PostgreSQL conflicts. |
+| Idempotency   | Durable in the database (scoped unique key + canonical request hash), surviving restart; never an in-memory map. Bookings and emergency/IoT alert creation are both idempotent. |
+| Caching       | Redis 7 caches read-only `/api` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT`/`MISS`/`BYPASS`). Capacity/idempotency/rescue state remains authoritative inside PostgreSQL locking transactions and is never read from cache; `/api` responses still send `Cache-Control: no-store`; TanStack Query is the UI cache only. |
+| Queueing      | No BullMQ/Kafka/message queue for the synchronous transactional core; Redis is used only for read-response caching. Durable idempotency + row locks handle contention and retries. |
 | Reliability   | Multi-step operations roll back completely; bounded retries only for safe transient conflicts.                                                         |
 | Type safety   | TypeScript strict mode across frontend and backend; no `any`.                                                                                          |
 | Validation    | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination.                      |
@@ -275,7 +280,7 @@ Use one consistent transition policy; if a plan and an emergency need different 
 
 ## 9. Integrations
 
-The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, notifications, cloud storage, analytics, Kafka, Redis, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API, API -> PostgreSQL, Docker Compose networking. Details: `skills/integrations-writer/INTEGRATIONS.md`.
+The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, notifications, cloud storage, analytics, Kafka, message brokers, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API, API -> PostgreSQL, API -> Redis read-response cache, Redis Commander/Adminer dashboards, Docker Compose networking. Details: `skills/integrations-writer/INTEGRATIONS.md`.
 
 ## 10. Loading, Empty and Error States
 
@@ -297,6 +302,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Deterministic two-stage rescue planner with explanations and score breakdown.
 - Concurrent-safe rescue approval/rejection.
 - Append-only audit trail.
+- Redis-backed read-response caching with version invalidation and a Redis Commander web dashboard.
 - Functional operations console wired to the real API.
 - One-command Docker Compose startup with migrations and deterministic seed data.
 - Unit and PostgreSQL integration tests covering the seven demo scenarios.
@@ -308,7 +314,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Paid LLM APIs, autonomous dispatch agents or external AI services.
 - Live GPS tracking, route optimization APIs, live traffic/ETA.
 - Payments, invoicing, customer portals, notifications.
-- Kubernetes, microservices, Redis and message brokers.
+- Kubernetes, microservices and message brokers.
 
 ### Success criteria
 
@@ -345,8 +351,10 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - The local planner is heuristic-based and must not be described as a trained AI model.
 - **Decided prototype policies:** `COOLING_FAILURE` sets the affected truck to `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` sets it to `MAINTENANCE` until cleared. Rescue route policy requires the candidate truck's full origin/destination route to match the affected truck when both routes are present; missing route data uses a neutral score with a limitation exposed. Missing location or ETA uses neutral 50 scores with a limitation exposed.
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
+- **Decided prototype policy:** idempotency keys are scoped per operation via `IdempotencyRecord.scope`; bookings use `BOOKING`, emergency creation uses `EMERGENCY`. Both endpoints require `Idempotency-Key`; replays are stored in the same transaction as creation.
 - **Decided prototype scope:** "real-time" means capacity, emergency and rescue state is server-derived and refreshed through TanStack Query invalidation/refetch after mutations and on refetch; live WebSocket/SSE push is out of scope for this prototype.
-- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration tests. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
+- **Decided prototype scope:** Redis 7 caches read-only `/api` GET responses (TTL 60s by default, versioned key invalidation on successful mutations, Redis Commander dashboard on port 8082); no message queue/broker; the local AI-assisted triage assistant is rule-based/offline (`local-heuristic` / `local-triage-v1`), advisory only, and never overrides deterministic planner guarantees.
+- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration/stress tests, including scoped emergency idempotency, bounded transient retries, Redis read-response caching and the local triage assistant. Frontend domain services are aligned with the API contract; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, bookings, emergencies, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with triage panel and approve/reject, and audit log), and the deterministic seed populates every table including emergencies, rescue plans/allocations, audit logs and one idempotency record.
 
 ---
 
@@ -453,7 +461,7 @@ The prototype focuses on reliable core logic, not authentication or production i
 - Paid LLM APIs or external AI services.
 - Real GPS tracking, route optimization APIs, and live traffic.
 - Payment, invoicing, customer portals, and notifications.
-- Kubernetes, microservices, Redis, and message brokers.
+- Kubernetes, microservices, and message brokers; Redis 7 is used only for read-response caching with invalidation.
 
 #### 2. Users and Operating Roles
 

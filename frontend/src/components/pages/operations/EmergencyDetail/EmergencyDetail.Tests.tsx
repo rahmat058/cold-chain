@@ -74,6 +74,7 @@ describe('Emergency detail page', () => {
       candidates: [],
       rejectedCandidates: [],
       limitations: [],
+      assistant: null,
     })
   })
 

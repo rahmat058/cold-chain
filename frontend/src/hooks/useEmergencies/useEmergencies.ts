@@ -36,6 +36,7 @@ const severityLabels: Record<Severity, string> = {
 interface SaveEmergencyVariables {
   mode: EmergencyFormMode
   emergencyId?: string
+  idempotencyKey: string
   payload: EmergencyFormPayload
 }
 
@@ -74,7 +75,7 @@ export function useEmergencies() {
   const mutation = useMutation({
     mutationFn: (variables: SaveEmergencyVariables) =>
       variables.mode === 'create'
-        ? createEmergency(variables.payload as CreateEmergencyPayload)
+        ? createEmergency(variables.payload as CreateEmergencyPayload, variables.idempotencyKey)
         : updateEmergency(variables.emergencyId as string, variables.payload as UpdateEmergencyPayload),
     onSuccess: (emergency, variables) => {
       setFormMode(null)
@@ -163,12 +164,12 @@ export function useEmergencies() {
     formModal.close()
   }
 
-  const submitEmergency = (payload: EmergencyFormPayload) => {
+  const submitEmergency = (payload: EmergencyFormPayload, idempotencyKey: string) => {
     if (formMode === 'edit' && editingEmergency) {
-      mutation.mutate({ mode: 'edit', emergencyId: editingEmergency.id, payload })
+      mutation.mutate({ mode: 'edit', emergencyId: editingEmergency.id, idempotencyKey, payload })
       return
     }
-    mutation.mutate({ mode: 'create', payload })
+    mutation.mutate({ mode: 'create', idempotencyKey, payload })
   }
 
   const requestDelete = (emergency: Emergency) => {

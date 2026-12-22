@@ -8,8 +8,10 @@ import type {
   UpdateEmergencyPayload,
 } from './emergencies.types'
 
-export function createEmergency(payload: CreateEmergencyPayload): Promise<Emergency> {
-  return http.post<Emergency>('/emergencies', payload)
+export function createEmergency(payload: CreateEmergencyPayload, idempotencyKey: string): Promise<Emergency> {
+  return http.post<Emergency>('/emergencies', payload, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }
 
 export function listEmergencies(query: EmergencyQuery = {}): Promise<EmergencyListResult> {

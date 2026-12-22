@@ -36,6 +36,7 @@ const samplePlan: RescuePlanDetail = {
   rejectedCandidates: [],
   limitations: [],
   affectedShipments: [],
+  assistant: null,
   allocations: [],
 }
 

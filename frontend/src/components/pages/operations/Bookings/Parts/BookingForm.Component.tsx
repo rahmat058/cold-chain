@@ -4,12 +4,8 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button, Icon, Input, Select } from '@/components/atoms'
 import { DateTimePicker, FormField, LocationPicker } from '@/components/molecules'
-import {
-  bookingEditFormSchema,
-  bookingFormSchema,
-  generateIdempotencyKey,
-  toBookingPayload,
-} from '../Bookings.Services'
+import { generateIdempotencyKey } from '@/utils/Idempotency.Utils'
+import { bookingEditFormSchema, bookingFormSchema, toBookingPayload } from '../Bookings.Services'
 import type { BookingFormProps, BookingFormValues } from '../Bookings.Types'
 
 const urgencyOptions = [
@@ -168,7 +164,7 @@ export function BookingForm({ mode, initialValues, pending, serverError, onCance
             label="Idempotency key"
             htmlFor="booking-idempotency-key"
             error={errors.idempotencyKey?.message}
-            hint="Reuse the same key to safely retry an identical request."
+            hint="Edit or reuse the same key to safely retry an identical request."
             className="md:col-span-2">
             <div className="flex flex-wrap items-center gap-2">
               <Controller
@@ -179,7 +175,6 @@ export function BookingForm({ mode, initialValues, pending, serverError, onCance
                     id="booking-idempotency-key"
                     value={field.value}
                     onChange={field.onChange}
-                    readOnly
                     className="min-w-0 flex-1 font-mono text-xs"
                   />
                 )}

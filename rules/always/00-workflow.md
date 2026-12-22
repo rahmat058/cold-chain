@@ -15,7 +15,7 @@ These rules apply to every coding agent and every folder in this repository.
 
 ## Scope boundaries
 
-- Core logic only. Do not build authentication, signup, login, JWT, RBAC, user management, payments, notifications, real ERP/IoT, live GPS/traffic routing, cloud storage, analytics, Kafka, Redis, message brokers, microservices or paid AI APIs.
+- Core logic only. Do not build authentication, signup, login, JWT, RBAC, user management, payments, notifications, real ERP/IoT, live GPS/traffic routing, cloud storage, analytics, Kafka/message queues, microservices or paid AI APIs. Redis is used only for non-authoritative read-response caching (TTL + version invalidation) with Redis Commander for local inspection; no authoritative capacity/idempotency/rescue state may be cached.
 - Keep the prototype deterministic and local. Rescue planning is a local heuristic, not a trained model.
 - All repository content, comments, docs and commit messages stay in English.
 - Preserve the real agent logs in `git-log.md` as required by the assignment. Never rewrite them to look cleaner.

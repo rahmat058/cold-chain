@@ -68,8 +68,8 @@ frontend/
 │   │           ├── EmergencyDetail/ # gradient header, stat tiles, report details,
 │   │           │                    # affected cargo, rescue plans (+ plan delete), rescue planning panel, skeleton
 │   │           ├── RescuePlans/     # rescue operations list + delete confirmation
-│   │           ├── RescuePlanDetail/# header, candidates, cargo coverage, rejected candidates,
-│   │           │                    # planner notes, decision panel, skeleton, tests
+│   │           ├── RescuePlanDetail/# header, local triage assistant, candidates, cargo coverage,
+│   │           │                    # rejected candidates, planner notes, decision panel, skeleton, tests
 │   │           └── AuditLog/        # audit filter bar + paginated table
 │   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookings, useCommandPalette,
 │   │                                # useDebouncedValue, useDeleteRescuePlan, useEmergencies, useEmergencyDetail,
@@ -78,7 +78,7 @@ frontend/
 │   ├── services/                    # http axios boundary + domain services
 │   │   ├── http/                    # base URL, envelopes, typed ApiError
 │   │   ├── bookings/                # list/get/create/update/cancel/delete
-│   │   ├── emergencies/             # list/get/create/update/delete
+│   │   ├── emergencies/             # list/get/create (Idempotency-Key)/update/delete
 │   │   ├── rescue/                  # generatePlan, listPlans, getPlan, approvePlan, rejectPlan, deletePlan
 │   │   ├── search/                  # searchGlobal (GET /api/search)
 │   │   ├── trucks/, audit/, dashboard/
@@ -86,7 +86,7 @@ frontend/
 │   │   ├── alerts/                  # alert badge count
 │   │   └── commandPalette/          # global search palette open state
 │   ├── styles/                      # globals.css + token layers (colors, spacing, typography)
-│   ├── utils/                       # ClassNames, Format, Status, Location helpers
+│   ├── utils/                       # ClassNames, Format, Status, Location, Idempotency helpers
 │   └── test/                        # Vitest setup + renderWithProviders helpers
 ├── public/                          # brand logos, icons and images
 ├── skill-docs/                      # frontend guardrails, registries, design system, templates
@@ -101,7 +101,7 @@ frontend/
 - Layering is one direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer.
 - Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...` or `src/components/pages/marketing/...`; a page never imports another page.
 - Components and pages never call the network directly. TanStack Query hooks under `src/hooks/useX/` call domain services under `src/services/<domain>/`, and only `services/http` uses axios.
-- Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success.
+- Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success. The backend caches read-only `/api` responses in Redis and invalidates them on successful mutations; TanStack Query remains the UI cache only.
 - Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.
 - Styling uses Tailwind utilities mapped from design tokens plus `cn()` for conditional classes. Status always pairs color with a label/icon.
 
@@ -115,7 +115,7 @@ flowchart TD
     B --> C["/bookings - Create booking"]
     C -->|"POST /api/bookings with Idempotency-Key"| D["Booking CONFIRMED + ACTIVE BookingAllocation rows"]
     D --> E["/emergencies - Report emergency on a truck"]
-    E -->|"POST /api/emergencies"| F["Emergency DETECTED, affected cargo found from active allocations, truck status policy applied"]
+    E -->|"POST /api/emergencies with Idempotency-Key"| F["Emergency DETECTED, affected cargo found from active allocations, truck status policy applied"]
     F --> G["/emergencies/:emergencyId - Generate Rescue Plan"]
     G -->|"POST /api/emergencies/:emergencyId/plan"| H{"Plan complete? coveredPallets equals totalAffectedPallets"}
     H -->|"No - incomplete"| I["Approve Plan disabled with amber warning; Reject Plan available with reason"]
@@ -174,7 +174,7 @@ Response `201`: booking `CONFIRMED`, allocation of `4` pallets to `TRUCK-001` (`
 
 **3. Report the emergency (`/emergencies`)**
 
-Request: `POST /api/emergencies`
+Request: `POST /api/emergencies` with header `Idempotency-Key: emergency-1001`. The create form generates an editable key and sends it on submit; retries with the same key and payload replay the stored emergency, while a different payload returns `409 IDEMPOTENCY_KEY_REUSED`.
 
 ```json
 {
@@ -272,7 +272,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
   - `/bookings`: `deleteBooking` → `DELETE /api/bookings/:bookingId`.
   - `/emergencies`: `deleteEmergency` → `DELETE /api/emergencies/:emergencyId`.
   - `/rescue-plans` and the plan list on the emergency detail page: `useDeleteRescuePlan` → `deletePlan` → `DELETE /api/rescue-plans/:rescuePlanId`.
-- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation keeps its own confirmation step (`cancelBooking` → `POST /api/bookings/:bookingId/cancel`).
+- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation keeps its own confirmation step (`cancelBooking` → `POST /api/bookings/:bookingId/cancel`). Create forms for both bookings and emergencies keep the Idempotency-Key field editable with a "New key" action so an operator can manually retry or reuse a key in the UI.
 
 ### Frontend route to API map
 
@@ -312,7 +312,7 @@ Route: `/emergencies/[emergencyId]` → `src/app/emergencies/[emergencyId]/page.
 Route: `/rescue-plans/[rescuePlanId]` → `src/app/rescue-plans/[rescuePlanId]/page.tsx` → `RescuePlanDetail.Layout`.
 
 1. **Data loading.** `useRescuePlanDetail(rescuePlanId)` queries `['rescue-plan', rescuePlanId]` via `getPlan` → `GET /api/rescue-plans/:rescuePlanId`. The hook owns dispatcher input, reject reason, approve/reject confirmation state, pending action and decision messages.
-2. **Page content.** `RescuePlanHeader` shows status/completeness badges, coverage progress and decision summary. `RescueCandidates` ranks eligible trucks with score breakdown bars; `RescueCargo` shows per-shipment Covered/Partial/Uncovered status; `RejectedCandidates` lists filtered trucks; planner notes are displayed without duplicated incomplete-limitation text.
+2. **Page content.** `RescuePlanHeader` shows status/completeness badges, coverage progress and decision summary. `RescueTriageAssistant` shows the local `local-heuristic · local-triage-v1` summary, recommendation badge, risk flags, candidate notes and the guardrail that deterministic eligibility/capacity checks cannot be overridden by the assistant. `RescueCandidates` ranks eligible trucks with score breakdown bars; `RescueCargo` shows per-shipment Covered/Partial/Uncovered status; `RejectedCandidates` lists filtered trucks; planner notes are displayed without duplicated incomplete-limitation text.
 3. **Incomplete plans.** When `plan.complete` is false, the page shows an amber warning that only `coveredPallets / totalAffectedPallets` can be covered and links back to the emergency. The "Approve Plan" button is disabled and annotated; the hook and backend also refuse approval. Rejection with a reason remains available.
 4. **Approve a plan.**
    - The dispatcher label (default `Operations Team`) is required and recorded with the decision.
@@ -351,7 +351,7 @@ Defined in `.env.example`; never commit a real `.env`.
 
 ## Tests
 
-- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, filters, URL highlight, cancel confirmation, edit form, delete confirmation), `Emergencies.Tests.tsx` (list, create, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
+- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, filters, URL highlight, cancel confirmation, editable Idempotency-Key, edit form, delete confirmation), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
 - Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useBookings`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
 - Service tests verify HTTP paths, payloads, envelopes and typed errors for every domain service (`http`, `trucks`, `bookings`, `emergencies`, `rescue`, `search`, `audit`, `dashboard`).
 - Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.

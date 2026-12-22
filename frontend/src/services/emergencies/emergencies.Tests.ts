@@ -58,7 +58,7 @@ describe('emergencies.service', () => {
     vi.clearAllMocks()
   })
 
-  it('creates an emergency with the validated payload', async () => {
+  it('creates an emergency with the validated payload and Idempotency-Key header', async () => {
     const payload: CreateEmergencyPayload = {
       truckId: 'truck-1',
       type: 'COOLING_FAILURE',
@@ -67,8 +67,10 @@ describe('emergencies.service', () => {
       observedTemp: -5,
     }
     vi.mocked(http.post).mockResolvedValue(emergency)
-    await expect(createEmergency(payload)).resolves.toEqual(emergency)
-    expect(http.post).toHaveBeenCalledWith('/emergencies', payload)
+    await expect(createEmergency(payload, 'emergency-key-1')).resolves.toEqual(emergency)
+    expect(http.post).toHaveBeenCalledWith('/emergencies', payload, {
+      headers: { 'Idempotency-Key': 'emergency-key-1' },
+    })
   })
 
   it('lists emergencies with filters and meta', async () => {
@@ -111,7 +113,10 @@ describe('emergencies.service', () => {
   it('propagates a typed error from the http layer', async () => {
     vi.mocked(http.post).mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'Truck not found.'))
     await expect(
-      createEmergency({ truckId: 'missing', type: 'COOLING_FAILURE', severity: 'HIGH', description: 'x' }),
+      createEmergency(
+        { truckId: 'missing', type: 'COOLING_FAILURE', severity: 'HIGH', description: 'x' },
+        'emergency-key-2',
+      ),
     ).rejects.toMatchObject({
       status: 404,
       code: 'NOT_FOUND',

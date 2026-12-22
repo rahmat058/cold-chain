@@ -43,6 +43,14 @@ const generation: RescuePlanGeneration = {
     },
   ],
   limitations: [],
+  assistant: {
+    provider: 'local-heuristic',
+    version: 'local-triage-v1',
+    summary: 'All 4 affected pallets can be covered by 1 eligible truck; dispatcher review is required.',
+    recommendation: 'READY_FOR_REVIEW',
+    riskFlags: [],
+    candidateNotes: [{ truckId: 'truck-3', truckNumber: 'TRUCK-003', note: '4 pallets proposed at score 91.5.' }],
+  },
 }
 
 const detail: RescuePlanDetail = {
@@ -62,6 +70,7 @@ const detail: RescuePlanDetail = {
   rejectedCandidates: generation.rejectedCandidates,
   limitations: [],
   affectedShipments: [],
+  assistant: generation.assistant,
   allocations: [
     {
       id: 'allocation-1',

@@ -105,15 +105,28 @@ describe('useEmergencies', () => {
     expect(result.current.isFormOpen).toBe(true)
 
     act(() =>
-      result.current.submitEmergency({
-        truckId: sampleEmergency.truckId,
-        type: 'COOLING_FAILURE',
-        severity: 'CRITICAL',
-        description: 'Compressor failed',
-      }),
+      result.current.submitEmergency(
+        {
+          truckId: sampleEmergency.truckId,
+          type: 'COOLING_FAILURE',
+          severity: 'CRITICAL',
+          description: 'Compressor failed',
+        },
+        'emergency-key-1',
+      ),
     )
 
-    await waitFor(() => expect(mockedCreateEmergency).toHaveBeenCalledOnce())
+    await waitFor(() =>
+      expect(mockedCreateEmergency).toHaveBeenCalledWith(
+        {
+          truckId: sampleEmergency.truckId,
+          type: 'COOLING_FAILURE',
+          severity: 'CRITICAL',
+          description: 'Compressor failed',
+        },
+        'emergency-key-1',
+      ),
+    )
     await waitFor(() => expect(result.current.isFormOpen).toBe(false))
   })
 
@@ -127,11 +140,14 @@ describe('useEmergencies', () => {
     expect(result.current.editingEmergency?.id).toBe('emergency-1')
 
     act(() =>
-      result.current.submitEmergency({
-        severity: 'CRITICAL',
-        description: 'Updated report notes',
-        observedTemp: -8.5,
-      }),
+      result.current.submitEmergency(
+        {
+          severity: 'CRITICAL',
+          description: 'Updated report notes',
+          observedTemp: -8.5,
+        },
+        '',
+      ),
     )
 
     await waitFor(() =>

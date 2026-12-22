@@ -5,6 +5,7 @@ import type {
   RescueCandidate,
   RescuePlanAllocation,
   RescuePlanDetail,
+  TriageAssistant,
 } from '@/services/rescue'
 
 export interface RescuePlanDetailProps {
@@ -37,6 +38,10 @@ export interface RescueDecisionPanelProps {
 
 export interface RescueCandidatesProps {
   candidates: RescueCandidate[]
+}
+
+export interface RescueTriageAssistantProps {
+  assistant: TriageAssistant
 }
 
 export interface RejectedCandidatesProps {

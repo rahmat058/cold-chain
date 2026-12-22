@@ -15,6 +15,14 @@ const envSchema = z.object({
     .default('postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public'),
   CORS_ORIGIN: z.string().default('http://localhost:3000'),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).default('info'),
+  REDIS_URL: z
+    .string()
+    .min(1)
+    .refine((v) => v.startsWith('redis://') || v.startsWith('rediss://'), {
+      message: 'REDIS_URL must start with redis:// or rediss://',
+    })
+    .default('redis://localhost:6379'),
+  REDIS_CACHE_TTL_SECONDS: z.coerce.number().int().positive().max(3600).default(60),
 })
 
 const parsed = envSchema.safeParse(process.env)
@@ -32,5 +40,7 @@ export const env = {
     .map((origin) => origin.trim())
     .filter(Boolean),
   logLevel: parsed.data.LOG_LEVEL,
+  redisUrl: parsed.data.REDIS_URL,
+  redisCacheTtlSeconds: parsed.data.REDIS_CACHE_TTL_SECONDS,
   isProd: parsed.data.NODE_ENV === 'production',
 }
