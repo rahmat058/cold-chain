@@ -159,3 +159,6 @@
 
 - `8d1f55ffab849f7ef8ba9a584ce4fbd1ccd8ab20` (2026-12-22) Kazi Rahamatullah — fixed: hydration issue on booking route
 - `9c572cd80c2c6d66d0de91f3ff16587fed4f9df6` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `ad33ce40758b237c60b44ba8c82d97c30480e53c` (2026-12-22) Kazi Rahamatullah — style: updated terms and privacy page badge color
+- `f9bf7998cfd9742a25aac9d5801b0b8c8257e0cb` (2026-12-21) github-actions[bot] — chore: update git-log.md [skip ci]
