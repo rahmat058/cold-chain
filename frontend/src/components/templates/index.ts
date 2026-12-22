@@ -1,6 +1,7 @@
 export * from './ConfirmDialog'
 export * from './Dialog'
 export * from './Drawer'
+export * from './ErrorView'
 export * from './MainLayout'
 export * from './MarketingLayout'
 export * from './Modal'

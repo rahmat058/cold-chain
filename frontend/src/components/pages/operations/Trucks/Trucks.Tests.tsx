@@ -64,6 +64,7 @@ describe('Trucks page', () => {
     const row = (await screen.findByText('TRUCK-001')).closest('tr')
     expect(row).not.toBeNull()
     if (!row) return
+    expect(within(row).getByRole('link', { name: 'TRUCK-001' })).toHaveAttribute('href', '/trucks/truck-1')
     expect(within(row).getByText('Available')).toBeInTheDocument()
     expect(within(row).getByText('Dhaka → Chattogram')).toBeInTheDocument()
     expect(within(row).getByText(/8\/10/)).toBeInTheDocument()

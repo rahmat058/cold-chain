@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   Badge,
   Button,
@@ -38,7 +39,13 @@ const truckColumns: DataTableColumn<Truck>[] = [
     id: 'truck',
     accessorFn: (truck) => truck.truckNumber,
     header: 'Truck',
-    cell: ({ row }) => <span className="font-semibold text-text-primary">{row.original.truckNumber}</span>,
+    cell: ({ row }) => (
+      <Link
+        href={`/trucks/${row.original.id}`}
+        className="font-semibold text-brand-700 hover:text-brand-600 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500">
+        {row.original.truckNumber}
+      </Link>
+    ),
   },
   {
     id: 'status',

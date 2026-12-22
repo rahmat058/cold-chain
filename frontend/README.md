@@ -31,6 +31,8 @@ frontend/
 ├── src/
 │   ├── app/                         # Next.js App Router route entries
 │   │   ├── layout.tsx               # root HTML, metadata, global styles
+│   │   ├── not-found.tsx            # global 404 page (ErrorView)
+│   │   ├── error.tsx                # global route error boundary (ErrorView + retry)
 │   │   ├── providers.tsx            # TanStack Query provider + toaster + mounted GlobalSearch palette
 │   │   ├── page.tsx                 # marketing landing page
 │   │   ├── privacy/page.tsx         # privacy policy
@@ -38,6 +40,7 @@ frontend/
 │   │   ├── contact/page.tsx         # contact channels and FAQ
 │   │   ├── dashboard/page.tsx       # operations overview
 │   │   ├── trucks/page.tsx          # trucks list + create/edit/delete
+│   │   ├── trucks/[truckId]/page.tsx # truck detail
 │   │   ├── bookings/page.tsx        # bookings list + booking form/edit/cancel
 │   │   ├── bookings/[bookingId]/page.tsx # booking detail
 │   │   ├── emergencies/page.tsx     # emergencies list + create/edit/delete
@@ -54,8 +57,9 @@ frontend/
 │   │   │                            # Reveal, RouteMap, StateBlock, Tabs, Toast
 │   │   ├── organisms/               # DataTable (sorting, column visibility, row selection, pagination,
 │   │   │                            # highlighted-row scrolling), MarketingPageHero
-│   │   ├── templates/               # ConfirmDialog, Dialog, Drawer, MainLayout (collapsible sidebar, search
-│   │   │                            # trigger, alert badge), MarketingLayout, Modal, Sheet, Sidebar
+│   │   ├── templates/               # ConfirmDialog, Dialog, Drawer, ErrorView (global 404/error screen),
+│   │   │                            # MainLayout (collapsible sidebar, search trigger, alert badge),
+│   │   │                            # MarketingLayout, Modal, Sheet, Sidebar
 │   │   └── pages/
 │   │       ├── marketing/Landing/   # public landing page
 │   │       ├── marketing/Privacy/   # privacy policy
@@ -63,9 +67,10 @@ frontend/
 │   │       ├── marketing/Contact/   # contact channels and FAQ
 │   │       └── operations/
 │   │           ├── Dashboard/       # KPIs, temperature chart, shipments, fleet map
-│   │           ├── Trucks/          # fleet table + create/edit form + delete confirmation
+│   │           ├── Trucks/          # fleet table + create/edit form + delete confirmation + detail links
+│   │           ├── TruckDetail/     # truck header, capacity breakdown, temperature zones, RouteMap, skeleton
 │   │           ├── Bookings/        # booking list + form + edit + cancel confirmation modal + detail links
-│   │           ├── BookingDetail/   # booking header, shipment details, truck allocations, skeleton
+│   │           ├── BookingDetail/   # booking header, route strip, shipment details, allocation distribution, skeleton
 │   │           ├── Emergencies/     # list, report/edit form, delete confirmation, services, tests
 │   │           ├── EmergencyDetail/ # gradient header, stat tiles, report details,
 │   │           │                    # affected cargo, rescue plans (+ plan delete), rescue planning panel, skeleton
@@ -76,7 +81,7 @@ frontend/
 │   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookingDetail, useBookings, useCommandPalette,
 │   │                                # useDebouncedValue, useDeleteRescuePlan, useEmergencies, useEmergencyDetail,
 │   │                                # useFormModal, useGlobalSearch, useHighlightParam, useIsMobile,
-│   │                                # useRescuePlanDetail, useSidebarLayout, useTrucks
+│   │                                # useRescuePlanDetail, useSidebarLayout, useTruckDetail, useTrucks
 │   ├── services/                    # http axios boundary + domain services
 │   │   ├── http/                    # base URL, envelopes, typed ApiError
 │   │   ├── bookings/                # list/get/create/update/cancel (no delete)
@@ -268,7 +273,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 
 ### Shared edit, delete and global search flows
 
-- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the booking/emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
+- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the truck/booking/emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
 - **Shared delete confirmation.** Every delete action opens the same `ConfirmDialog` template with a pending spinner, an inline error alert and a destructive confirm button; success shows a toast and invalidates the affected query keys:
   - `/trucks`: `deleteTruck` → `DELETE /api/trucks/:truckId` (invalidates trucks, bookings, emergencies, emergency, rescue-plans, dashboard, alerts, audit-logs).
   - `/emergencies`: `deleteEmergency` → `DELETE /api/emergencies/:emergencyId`.
@@ -280,6 +285,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 | Screen                        | Page component            | Hook                                        | Service call                                                               |
 | ----------------------------- | ------------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
 | `/trucks`                     | `Trucks.Layout`           | `useTrucks`                                 | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck`                  |
+| `/trucks/:truckId`            | `TruckDetail.Layout`      | `useTruckDetail`                            | `getTruck`                                                                 |
 | `/bookings`                   | `Bookings.Layout`         | `useBookings`                               | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking`          |
 | `/bookings/:bookingId`        | `BookingDetail.Layout`    | `useBookingDetail`                          | `getBooking`                                                               |
 | `/emergencies`                | `Emergencies.Layout`      | `useEmergencies`                            | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency` |
@@ -353,10 +359,10 @@ Defined in `.env.example`; never commit a real `.env`.
 
 ## Tests
 
-- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, URL search + highlight, create/edit form, delete confirmation), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
-- Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useBookings`, `useBookingDetail`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
+- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, first-column detail link, URL search + highlight, create/edit form, delete confirmation), `TruckDetail.Tests.tsx` (detail rendering, capacity/zone/route map states, error retry, header highlight), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
+- Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useTruckDetail`, `useBookings`, `useBookingDetail`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
 - Service tests verify HTTP paths, payloads, envelopes and typed errors for every domain service (`http`, `trucks`, `bookings`, `emergencies`, `rescue`, `search`, `audit`, `dashboard`).
-- Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
+- Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `ErrorView` (404 and runtime error recovery), `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
 
 Full pre-finish verification:
 
