@@ -67,7 +67,19 @@ docker compose ps
 | MailHog UI           | `http://localhost:8025`                 | Local inbox for booking-confirmation emails            |
 | MailHog SMTP         | `localhost:1025`                        | SMTP endpoint used by the backend                      |
 
-pgAdmin login: Email `admin@example.com`, Password `admin` (override with `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` in root `.env`). Add a server with Server `db`, Username `coldchain`, Password `coldchain`, Database `coldchain`. After connecting, inspect tables such as `Truck` (5 seeded rows), `Shipment` (3), `Booking` (2), `BookingAllocation` (2 active), `Emergency` (2), `RescuePlan` (1 pending), `RescueAllocation` (1 proposed), `AuditLog` (13) and `IdempotencyRecord` (1) to confirm the database was seeded.
+pgAdmin login: open `http://localhost:5050` and sign in with Email `admin@example.com`, Password `admin` (override with `PGADMIN_EMAIL` / `PGADMIN_PASSWORD` in root `.env`). Then register the database with **Add New Server** (or use the Query Tool's **Let's connect to the server** form) with the Compose service values:
+
+| pgAdmin field        | Value                                                        |
+| -------------------- | ------------------------------------------------------------ |
+| Server Name          | any label, e.g. `ColdChain DB`                               |
+| Host name/address    | `db` (Compose service name — not `localhost` or `coldchain`) |
+| Port                 | `5432`                                                       |
+| Maintenance database | `coldchain`                                                  |
+| Username             | `coldchain`                                                  |
+| Password             | `coldchain`                                                  |
+| SSL mode             | `prefer` (default)                                           |
+
+The host must be `db`, because pgAdmin itself runs in Docker on the same Compose network as PostgreSQL. Using `coldchain` as the host fails with `failed to resolve host 'coldchain': [Errno -2] Name does not resolve`. Use host `localhost` and `POSTGRES_PORT` only from tools on your host machine (for example `psql -h localhost -p 5432 -U coldchain -d coldchain`). If you overrode `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_PORT` in root `.env`, use those values instead. After connecting, inspect tables such as `Truck` (5 seeded rows), `Shipment` (3), `Booking` (2), `BookingAllocation` (2 active), `Emergency` (2), `RescuePlan` (1 pending), `RescueAllocation` (1 proposed), `AuditLog` (13) and `IdempotencyRecord` (1) to confirm the database was seeded.
 
 RedisInsight opens at `http://localhost:8001`; connect it to host `redis`, port `6379` (no password) to browse keys such as `coldchain:cache:version` and cached `/api` GET responses (`X-Cache: HIT/MISS/BYPASS`). Trigger a read endpoint twice, then mutate data to see the cache version increment and entries disappear on TTL/invalidation.
 
