@@ -177,3 +177,6 @@
 
 - `0478388504adc0af0f232caf63dc13dc1d0d76aa` (2026-12-23) Kazi Rahamatullah — updated: env and readme file
 - `171053d2dc20217129f388df0263d39c3f52a22c` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `ed0d9853d04887cffdcf261967b3cf218ee50798` (2026-12-23) Kazi Rahamatullah — refactor: all md files style format prettier
+- `aa9159cd9f76b94a48f7246996641aefcc0ea3ba` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
