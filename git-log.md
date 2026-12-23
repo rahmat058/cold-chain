@@ -282,3 +282,6 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `59ccd9bb55d0869193ee3a91cb237d7954ce76cc` (2026-12-24) Kazi Rahamatullah — update: formatTemperatureRange function
 - `2409528517d79563a3e888de0e06b76aee6b2298` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `c4bba7203cabf558fe4d4bc871fd50b8ad690bbb` (2026-12-24) Kazi Rahamatullah — update: workflow-frontend
+- `0401a91884b0ca5425a2fff09e9260ad69e25dc5` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
