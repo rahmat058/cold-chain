@@ -323,6 +323,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 
 | Screen                        | Page component            | Hook                                                   | Service call                                                                                   |
 | ----------------------------- | ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `/dashboard`                  | `Dashboard.Layout`        | inline `useQuery`                                      | `getOverview` + `listTrucks`, `listBookings`, `listEmergencies` (v1)                           |
 | `/trucks`                     | `Trucks.Layout`           | `useTrucks`                                            | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck` (v1)                                 |
 | `/trucks/:truckId`            | `TruckDetail.Layout`      | `useTruckDetail`, `useTruckSlots`, `useTruckTelemetry` | `getTruck`, `getTruckSlots`, `submitTelemetry` (v1; telemetry requires `Idempotency-Key`)      |
 | `/bookings`                   | `Bookings.Layout`         | `useBookings`                                          | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking` (v1; `spoilageDeadline`)     |

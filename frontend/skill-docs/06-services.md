@@ -16,7 +16,7 @@ Pages and components never call `http` or `axios` directly. They call their page
 
 ## Service boundary rules
 
-- `services/http` is the only module that calls the network (axios). It sets the base URL from `config/env.ts` (`${NEXT_PUBLIC_API_URL}/api`), timeout, JSON headers and unwraps the success envelope `{ data, meta? }`.
+- `services/http` is the only module that calls the network (axios). It sets the base URL from `config/env.ts` (`${NEXT_PUBLIC_API_URL}/api/v1`), timeout, JSON headers and unwraps the success envelope `{ data, meta? }`.
 - `services/http/http.service.ts` throws typed `ApiError` with `{ code, message, details }` from the standard error envelope. Never return raw axios/DB errors to components.
 - Domain services use `http.get/getWithMeta/post/patch/delete` (endpoint path without `/api/v1`; `getWithMeta` returns `{ data, meta }` for paginated lists; `delete` unwraps `{ data: { id } }` as the shared `DeleteResult` type), map API types to app types only when needed (`<domain>.mapper.ts`), and return typed promises — no `any`.
 - Request/response types must stay aligned with `skills/api-spec-writer/API.md` and the `/api/v1` contract. Types live beside the service (`<domain>.types.ts`), not in a catch-all folder.
