@@ -43,7 +43,7 @@ export function DashboardCharts({ bookings }: DashboardChartsProps) {
                   nameKey="label"
                   cx={80}
                   cy={80}
-                  innerRadius={51}
+                  innerRadius={54}
                   outerRadius={72}
                   startAngle={90}
                   endAngle={-270}
@@ -58,7 +58,9 @@ export function DashboardCharts({ bookings }: DashboardChartsProps) {
                 <span className="text-2xl leading-none font-bold text-text-primary">
                   {totalPallets.toLocaleString()}
                 </span>
-                <span className="mt-1 text-xs font-medium text-slate-400">Capacity (pallets)</span>
+                <span className="mt-1 block max-w-[90px] text-xs leading-tight font-medium text-slate-400">
+                  Capacity (pallets)
+                </span>
               </div>
             </div>
           </div>
