@@ -729,6 +729,7 @@ const seedRescuePlan = async (input: {
 
 const main = async () => {
   const count = parseSeedCount()
+  console.log(`🌱 Starting seed with count=${count}...`)
 
   const hubIdByCode = new Map<string, string>()
   for (const hub of HUBS) {
@@ -1420,7 +1421,7 @@ const main = async () => {
   ])
 
   console.log(
-    `Seed complete for count=${count}: ${truckCount} trucks, ${hubCount} hubs, ${shipmentCount} shipments, ${bookingCount} bookings, ${allocationCount} booking allocations, ${emergencyCount} emergencies, ${planCount} rescue plans, ${rescueAllocationCount} rescue allocations, ${telemetryCount} telemetry readings, ${auditCount} audit logs, ${idempotencyCount} idempotency records.`,
+    `🌱 Seed complete for count=${count}: ${truckCount} trucks, ${hubCount} hubs, ${shipmentCount} shipments, ${bookingCount} bookings, ${allocationCount} booking allocations, ${emergencyCount} emergencies, ${planCount} rescue plans, ${rescueAllocationCount} rescue allocations, ${telemetryCount} telemetry readings, ${auditCount} audit logs, ${idempotencyCount} idempotency records.`,
   )
 }
 
