@@ -117,6 +117,24 @@ Seed scale is controlled by a positional number, `--count=<n>` / `--count <n>`, 
 
 If Redis is not running locally, the API still starts and serves reads directly from PostgreSQL with cache bypass (`X-Cache: BYPASS`). Full stack from the repo root: `docker compose up --build` (the backend entrypoint runs `prisma migrate deploy` including `0004_v1_prd_alignment` and the idempotent seed before serving).
 
+## Docker Hub image
+
+Create a **Public** repository named `cold-chain` on Docker Hub, then build and push the production backend image from the repository root:
+
+```bash
+docker login
+docker build -f backend/Dockerfile --target runtime -t "<docker_hub_username>/cold-chain:backend-v1" ./backend
+docker push "<docker_hub_username>/cold-chain:backend-v1"
+```
+
+- Use a distinct tag for this image under the shared `cold-chain` repository (for example `backend-v1` or `backend-latest`), or create a separate Docker Hub repository for the backend.
+- Supply runtime environment variables (`DATABASE_URL`, `REDIS_URL`, `CORS_ORIGIN`, SMTP/mail variables and optional `SEED_COUNT`) when running the container; the entrypoint applies Prisma migrations and the idempotent seed before starting the API.
+- Optional multi-architecture build (AMD64 + ARM64):
+  ```bash
+  docker buildx build --platform linux/amd64,linux/arm64 --push -f backend/Dockerfile --target runtime -t "<docker_hub_username>/cold-chain:backend-v1" ./backend
+  ```
+- Verify the published tag at `https://hub.docker.com/r/<docker_hub_username>/cold-chain/tags` after pushing.
+
 ## Tests
 
 - `pnpm test` runs all suites; `pnpm test:unit` runs `tests/unit` without external services; `pnpm test:integration` runs `tests/integration` against a running PostgreSQL instance with `NODE_ENV=test` (loads the ignored `backend/.env.test`, falling back to validated defaults when absent).

@@ -421,6 +421,24 @@ Defined in `.env.example` and parsed once with Zod in `src/config/env.ts`; never
 | `NEXT_PUBLIC_API_URL` | Backend base URL used by `services/http` (default `http://localhost:4000`) |
 | `NEXT_PUBLIC_APP_ENV` | Runtime label exposed to the browser (`development`, `test`, `production`) |
 
+## Docker Hub image
+
+Create a **Public** repository named `cold-chain` on Docker Hub, then build and push the production frontend image from the repository root:
+
+```bash
+docker login
+docker build -f frontend/Dockerfile --target runtime --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000 -t "<docker_hub_username>/cold-chain:frontend-v1" ./frontend
+docker push "<docker_hub_username>/cold-chain:frontend-v1"
+```
+
+- Use a distinct tag for this image under the shared `cold-chain` repository (for example `frontend-v1` or `frontend-latest`; the backend uses its own tag such as `backend-v1`).
+- `NEXT_PUBLIC_API_URL` is baked into the production build, so pass the public backend URL with `--build-arg` when it is not `http://localhost:4000`.
+- Optional multi-architecture build (AMD64 + ARM64):
+  ```bash
+  docker buildx build --platform linux/amd64,linux/arm64 --push -f frontend/Dockerfile --target runtime --build-arg NEXT_PUBLIC_API_URL=http://localhost:4000 -t "<docker_hub_username>/cold-chain:frontend-v1" ./frontend
+  ```
+- Verify the published tag at `https://hub.docker.com/r/<docker_hub_username>/cold-chain/tags` after pushing.
+
 ## Tests
 
 - Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, first-column detail link, URL search + highlight, create/edit form, delete confirmation), `TruckDetail.Tests.tsx` (detail rendering, derived slots totals/OCCUPIED/RESERVED/AVAILABLE badges, slot loading/empty/error retry, telemetry form validation, editable idempotency key submission, non-breach result, breach result with severity/truck status/"View disruption" link, pending disable/reset, error retaining inputs, capacity/zone/route map states, header highlight), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation, `BREAKDOWN`/`DELAY` types), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approve confirmation with `expectedRevision`, execute approved plan with confirmation and toast-only-after-success, rejection reason validation, conflict message + refetch, incomplete-plan blocking, local triage panel rendering, header highlight), `Simulations.Tests.tsx` (bounded defaults/headings, validation, flash-surge and retry-storm run/result summaries, pending disable, API error preserving inputs), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters). Marketing page tests cover `Landing.Tests.tsx` (content and demo, with `Parts/LandingWatchDemo.Tests.tsx` and `Parts/LandingDemo.Utils.Tests.ts`), `Privacy.Tests.tsx`, `Terms.Tests.tsx` and `Contact.Tests.tsx`.
