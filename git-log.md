@@ -4,6 +4,71 @@
 
 <!-- Append raw agent logs below this line. -->
 
+## Project rules, skills, subagents and how this app was built with AI
+
+- **AI coding agent:** Command Code. The same rules, skills and subagents are mirrored as generated adapters for Claude Code, Cursor, OpenAI Codex, Windsurf, Gemini CLI and GitHub Copilot by `scripts/sync-agent-rules.mjs`.
+- **Approach:** spec-driven and verification-first; every change was guided by the repository rules and the matching skill for its folder.
+- **Sources of truth:** `skills/` (requirement/design output docs), `rules/` (shared + scoped guardrails), `.commandcode/skills/` (skills), `.commandcode/agents/` (subagents), `frontend/skill-docs/` (frontend conventions + design system) and `backend/skill-docs/` (backend templates + checklist).
+
+### Project rules
+
+| Rule file                         | What it enforces                                                                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rules/always/00-workflow.md`     | Read the requirement/convention docs first, follow `skills/plan-writer/PLAN.md` phase order, stay inside the prototype scope, verify before done, and keep secrets out of git.                                   |
+| `rules/always/10-code-quality.md` | TypeScript strict with no `any`, Zod validation at HTTP boundaries, `{ data, meta? }` / `{ error: { code, message, details } }` envelopes, thin controllers/services, folder templates and agent-adapter rules. |
+| `rules/always/20-security-and-data.md` | Env-only secrets, transactional capacity/allocation/rescue writes with sorted row locks, durable idempotency, read-only Redis cache boundary, append-only audit, and best-effort local MailHog emails.        |
+| `rules/always/30-subagents.md`    | Subagent scopes, write boundaries, handoff rules and when to use each subagent.                                                                                                                                  |
+| `rules/scoped/frontend.md`        | Next.js latest App Router + React 19 layers/imports, naming, Tailwind design-token utilities, shared component registries, accessibility, loading/empty/error states and folder verification commands.            |
+| `rules/scoped/backend.md`         | Express + Prisma feature-module pattern, capacity/idempotency/locking invariants, rescue planner/approval rules, Redis caching boundary, MailHog emails and real PostgreSQL tests.                               |
+
+`AGENTS.md` (root + `frontend/AGENTS.md` and `backend/AGENTS.md`), `CLAUDE.md`, `GEMINI.md`, `.claude/`, `.cursor/`, `.codex/`, `.gemini/`, `.windsurf/` and `.github/` are generated from `rules/`, `.commandcode/skills/` and `.commandcode/agents/`; they are never edited by hand.
+
+### Skills
+
+All skill sources live in `.commandcode/skills/<name>/SKILL.md`; `skills/README.md` maps them to their outputs.
+
+| Skill                  | Purpose                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `prd-writer`           | Product requirements → `skills/prd-writer/PRD.md`                                                             |
+| `design-system-writer` | Visual design system → `frontend/skill-docs/design-system-writer/DESIGN.md` + assets                         |
+| `architecture-writer`  | Architecture overview → `skills/architecture-writer/ARCHITECTURE.md`                                          |
+| `backend-writer`       | Database and backend blueprint → `skills/backend-writer/DATABASE.md`                                          |
+| `api-spec-writer`      | REST API contract → `skills/api-spec-writer/API.md`                                                           |
+| `agents-writer`        | Coding-agent system design → `skills/agents-writer/AGENTS.md`                                                 |
+| `readme-writer`        | Project README → `skills/readme-writer/README.md`                                                             |
+| `plan-writer`          | Phased implementation plan → `skills/plan-writer/PLAN.md`                                                     |
+| `setup-guide-writer`   | Local setup guide → `skills/setup-guide-writer/SETUP.md`                                                      |
+| `features-writer`      | Feature-by-feature build guide → `skills/features-writer/FEATURES.md`                                         |
+| `integrations-writer`  | Integration boundary → `skills/integrations-writer/INTEGRATIONS.md`                                           |
+| `testing-writer`       | Test strategy → `skills/testing-writer/TESTING.md`                                                            |
+| `debugging-writer`     | Troubleshooting playbook → `skills/debugging-writer/DEBUGGING.md`                                             |
+| `agent-refactor-skill` | Reference bundle of the original documentation-writer prompt blocks                                          |
+| `frontend-feature`     | Frontend feature workflow: layering, naming, design tokens, services, registries and tests                    |
+| `backend-feature`      | Backend feature workflow: module pattern, Zod validation, service invariants, Prisma transactions and real PostgreSQL tests |
+
+### Subagents
+
+Project subagents live in `.commandcode/agents/*.md` and are mirrored into each tool adapter.
+
+| Subagent            | Role                                                                                                       |
+| ------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `frontend-developer` | Implements UI, components, pages, layouts, services, hooks, forms and tests under `frontend/` only        |
+| `backend-developer`  | Implements API routes, services, models, validation, Prisma changes and tests under `backend/` only       |
+| `tester`             | Runs/adds tests, reproduces failures and verifies acceptance criteria against real PostgreSQL             |
+| `debugger`           | Diagnoses failing tests/builds, Docker, Prisma/PostgreSQL and runtime errors; applies the minimal fix    |
+| `docs-writer`        | Creates/updates requirement, design and project docs (writer outputs and READMEs)                        |
+| `skills-maintainer`  | Audits/edits/syncs rules, skills, subagents and generated adapters                                       |
+| `code-reviewer`      | Read-only review of diffs with prioritized findings (`critical`, `high`, `medium`, `low`), impact and fixes |
+
+### Build workflow used with the AI agent
+
+1. **Requirements and design first.** Writer skills converted the brief into self-contained docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/features-writer/FEATURES.md`, `skills/testing-writer/TESTING.md`, `skills/debugging-writer/DEBUGGING.md`, plus the design guardrail `frontend/skill-docs/design-system-writer/DESIGN.md` and `frontend/skill-docs/01..14`.
+2. **Stack scaffolding.** Next.js latest (App Router) + React 19 + TypeScript + Tailwind CSS v4 in `frontend/`; Express 5 + Prisma 6 + PostgreSQL 16 + Zod + Redis Stack cache + MailHog + Swagger in `backend/`; one-command `docker compose up --build` from the repo root.
+3. **Backend through the `backend-feature` skill and `backend-developer` subagent.** Feature modules (`router`/`controller`/`validation`/`service`/`model`/`types`) for trucks, bookings, emergencies, rescue planning/approval, search, audit and dashboard; sorted `SELECT ... FOR UPDATE` row locks, derived capacity, durable `(scope, key)` idempotency, deterministic two-stage planner with local advisory triage, best-effort MailHog booking/rescue emails, Redis read-response cache with version invalidation, append-only audit and real PostgreSQL integration/concurrency/stress tests.
+4. **Frontend through the `frontend-feature` skill and `frontend-developer` subagent.** Token-driven design system (`atoms → molecules → organisms → templates → pages`), marketing pages and the operations console (dashboard, trucks + detail, bookings + detail, emergencies + detail, rescue plans + detail, audit logs), TanStack Query hooks over real domain services, `react-hook-form` + Zod forms, Zustand for shared UI state, global search palette, shared `ConfirmDialog` flows and branded 404/error views.
+5. **Quality loop.** Used `tester`, `debugger` and the read-only `code-reviewer` subagent after changes; ran `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test` and `pnpm build` per folder, real PostgreSQL suites for concurrency/idempotency/rescue approval, and the full Docker Compose stack for end-to-end checks.
+6. **Docs and agent setup kept in sync.** Used `docs-writer` and `skills-maintainer` to keep READMEs, requirement docs, registries and generated adapters aligned, then verified with `node scripts/sync-agent-rules.mjs --check`.
+
 ## Commit Log
 
 - `192a44a29578c43b94f6334392d894540854417a` (2026-12-17) Kazi Rahamatullah — initialize: cold-chain project
