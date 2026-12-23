@@ -276,3 +276,6 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `e18ac500843c518ff621c852655a579285639fa7` (2026-12-24) Kazi Rahamatullah — refactor: docs file
 - `a1c1296966e1f00d8774fb78d48e68a92c60b6c0` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `3c5412fcb8a1a8b78935752ee0d070305daea18e` (2026-12-24) Kazi Rahamatullah — refactor: workflow md file
+- `2e0542cfb78facc86b0282d69f40e088e1f86e7c` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
