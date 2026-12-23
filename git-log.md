@@ -251,3 +251,6 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `8cc6f8d24b555ac65877b15cf66b961d3ac7f477` (2026-12-23) Kazi Rahamatullah — added: link to details in data table first column
 - `de707cc9e510e72e8cf0f22ad3c6d19961478b8a` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `8db60a413c49d334fedf0e4f42f8ad2dc96dc1c5` (2026-12-23) Kazi Rahamatullah — added: 404 page and truck and booking details page
+- `f9f28ad0c07f222d0b2961c1a3bef1397446a684` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
