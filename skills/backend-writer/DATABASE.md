@@ -381,7 +381,7 @@ Decimal caution: convert Prisma `Decimal` values to validated numbers at service
 
 ## 9. Seed Data
 
-`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table.
+`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table. `SEED_COUNT` or CLI `--count=<n>` / `--count <n>` controls the scale; the default is `20` and the supported range is `5`–`10000`. Curated `TRUCK-001`–`TRUCK-005` and the curated operational scenario stay fixed, while generated rows are derived deterministically from the same count.
 
 Hubs (`code` unique, region, coordinates; upserted by code):
 
@@ -392,7 +392,7 @@ Hubs (`code` unique, region, coordinates; upserted by code):
 | HUB-ZYL | Sylhet     | Sylhet Division     | 24.8949, 91.8687 |
 | HUB-KHL | Khulna     | Khulna Division     | 22.8456, 89.5403 |
 
-Fleet (all with coordinates and hub links resolved by origin/destination name; `version = 1`):
+Curated fleet (always seeded with `version = 1`, hub links resolved by origin/destination name and planner/map coordinates; `TRUCK-003` also carries the 4-pallet generated booking `SHIP-SEED-1004`, leaving 8 free slots for the curated rescue plan):
 
 | Truck     | Capacity | Temperature zone | Status         | Route               |
 | --------- | -------: | ---------------- | -------------- | ------------------- |
@@ -402,18 +402,21 @@ Fleet (all with coordinates and hub links resolved by origin/destination name; `
 | TRUCK-004 |       10 | 2 to 8°C         | AVAILABLE      | Dhaka -> Sylhet     |
 | TRUCK-005 |        8 | -22 to -18°C     | MAINTENANCE    | Dhaka -> Khulna     |
 
+Generated fleet (`TRUCK-006`–`TRUCK-<count>`): deterministic rows with rotating routes (`Dhaka -> Chattogram`, `Dhaka -> Sylhet`, `Chattogram -> Dhaka`, `Dhaka -> Khulna`), temperature zones (`-25..-15`, `2..8`, `-22..-18`, `15..25`), capacities (`12`, `16`, `10`, `20`, `8`), emergency-driven statuses and destination-hub coordinates with deterministic offsets.
+
 Shipments and operational data:
 
 - `SHIP-SEED-1001`: frozen, 8 pallets, -22..-18°C, BOOKED, active allocation 8 on TRUCK-001 (2 free slots remain for concurrency demo), HIGH urgency, deliveryBy 2026-12-26T12:00:00Z, origin/destination hubs HUB-DAC/HUB-CGP.
 - `SHIP-SEED-1002`: chilled, 4 pallets, 2..8°C, BOOKED, active allocation 4 on TRUCK-002, MEDIUM urgency, deliveryBy 2026-12-24T16:30:00Z.
 - `SHIP-SEED-1003`: frozen, 6 pallets, -22..-18°C, DRAFT, Dhaka -> Khulna, HIGH urgency, deliveryBy 2026-12-27T09:00:00Z (split-booking demo).
-- Emergencies: `COOLING_FAILURE` CRITICAL PENDING_APPROVAL on TRUCK-001 (fixed ID `a1111111-1111-4111-8111-111111111111`) and `TEMPERATURE_BREACH` HIGH DETECTED on TRUCK-002 (fixed ID `a2222222-2222-4222-8222-222222222222`).
-- Rescue plan: one deterministic `RescuePlan` for the TRUCK-001 emergency built with `buildRescuePlanDraft` (PENDING_APPROVAL, `revision = 1`, heuristic-v1, complete) with one PROPOSED `RescueAllocation` on TRUCK-003 linked to the source booking allocation.
-- Telemetry: one seeded `TelemetryReading` on TRUCK-002 (`observedTemp 10.4`, breaching, `source = seed-sensor`, linked to the seeded temperature-breach emergency, fixed ID `c1111111-1111-4111-8111-111111111111`).
-- Audit + idempotency: 13 deterministic `AuditLog` events (truck created, booking/allocation created, emergency created, truck status changed, rescue plan generated) and one COMPLETED `IdempotencyRecord` for the seeded booking with `statusCode = 201` and `expiresAt = 2026-12-17T07:10:00.000Z`.
+- Generated booked shipments `SHIP-SEED-1004`..`SHIP-SEED-<1002+count>`: each BOOKED with one active allocation on `TRUCK-<index>` (`SHIP-SEED-1004` on TRUCK-003, `SHIP-SEED-1005` on TRUCK-004, and so on); total bookings = `count`, total shipments = `count + 1` including the DRAFT `SHIP-SEED-1003`.
+- Emergencies: curated `COOLING_FAILURE` CRITICAL PENDING_APPROVAL on TRUCK-001 (fixed ID `a1111111-1111-4111-8111-111111111111`) and `TEMPERATURE_BREACH` HIGH PENDING_APPROVAL on TRUCK-002 (fixed ID `a2222222-2222-4222-8222-222222222222`, matching its seeded rescue plan), plus one generated PENDING_APPROVAL emergency per generated truck (types cycling through `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `DELAY`, `BREAKDOWN`, `DELAY`; truck status follows emergency policy).
+- Rescue plans: one per emergency (`count` total) — curated complete plan for the TRUCK-001 emergency built with `buildRescuePlanDraft` (fixed ID, PENDING_APPROVAL, `revision = 1`, heuristic-v1, one PROPOSED `RescueAllocation` of 8 pallets on TRUCK-003 linked to the source allocation), a plan on the TRUCK-002 breach emergency, and one pending plan per generated emergency. Generated plans use `buildRescuePlanDraft` and the local triage assistant over a bounded snapshot of the first 24 seeded trucks when the fleet is larger (recorded in `limitations`); allocations stay PROPOSED and never change derived capacity.
+- Telemetry: one seeded `TelemetryReading` per truck — TRUCK-002 keeps the fixed breaching reading (`observedTemp 10.4`, `source = seed-sensor`, linked to the breach emergency, fixed ID `c1111111-1111-4111-8111-111111111111`); every other truck gets a benign `seed-sensor` reading.
+- Audit + idempotency: 13 legacy deterministic `AuditLog` events for the curated scenario (truck created, booking/allocation created, emergency created, truck status changed, rescue plan generated) plus deterministic keyed audit rows for generated trucks, bookings, allocations, emergencies, status changes and plans; one COMPLETED `IdempotencyRecord` (`scope = BOOKING`, key `seed-booking-<reference>`, `statusCode = 201`, `expiresAt` 24h after the run) per seeded booking.
 - TRUCK-001 leaves exactly 2 free slots for the concurrent last-slot scenario.
 - TRUCK-005 (MAINTENANCE, frozen-compatible) and TRUCK-004 (chilled, different temperature range and route) support exclusion/route-policy demonstrations.
-- Seed runs with `pnpm db:seed`; safe to run repeatedly (upsert/fixed-ID style; resets seeded emergency/plan/telemetry state and truck versions to 1). Print summary reports counts: 5 trucks, 4 hubs, 3 shipments, 2 bookings, 2 booking allocations, 2 emergencies, 1 rescue plan, 1 rescue allocation, 1 telemetry reading, 13 audit logs, 1 idempotency record.
+- Seed runs with `pnpm db:seed`; pass any count `5`–`10000` dynamically with `pnpm db:seed 1000`, `pnpm db:seed --count 1000`, `pnpm db:seed:count 1000`, or `SEED_COUNT=1000 pnpm db:seed`. Safe to run repeatedly (upsert/fixed-ID style; resets seeded emergency/plan/telemetry state and truck versions to 1; keeps non-seed rows). Default `count = 20` summary: 20 trucks, 4 hubs, 21 shipments, 20 bookings, 20 booking allocations, 20 emergencies, 20 rescue plans, 9 rescue allocations, 20 telemetry readings, 111 audit logs, 20 idempotency records; `count = 1000` seeds 1000 trucks, 1001 shipments, 1000 bookings/allocations/emergencies/rescue plans/telemetry/idempotency records (rescue allocations depend on planner results). Print summary reports actual table counts.
 
 ## 10. Backend Stack and Setup
 
@@ -429,7 +432,7 @@ Shipments and operational data:
 | Build      | tsup (ESM, bundles server and seed)             |
 | Containers | `backend/Dockerfile`, root `docker-compose.yml` |
 
-Scripts (`backend/package.json`): `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format`, `pnpm format:check`, `pnpm format:root-md` (repo markdown, excludes `git-log.md`), `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm prisma:seed`, `pnpm check`.
+Scripts (`backend/package.json`): `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format`, `pnpm format:check`, `pnpm format:root-md` (repo markdown, excludes `git-log.md`), `pnpm test`, `pnpm test:unit`, `pnpm test:integration`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm db:seed:count <n>`, `pnpm prisma:seed`, `pnpm check`.
 
 ## 11. Backend Folder Structure and Module Responsibilities
 
@@ -641,6 +644,7 @@ SMTP_PORT=1025
 MAIL_FROM=no-reply@coldchain.local
 BOOKING_CONFIRMATION_TO=ops@coldchain.local
 RESCUE_DISPATCH_TO=ops@coldchain.local
+SEED_COUNT=20
 ```
 
 Run locally (PostgreSQL, Redis Stack and MailHog via `docker compose up -d db redis mailhog` from repo root or local Postgres 16 + Redis Stack + MailHog):

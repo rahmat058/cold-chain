@@ -61,7 +61,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 - Integration: create/update truck, capacity reduction below allocated rejected, status change preserves allocations, audit rows written.
 - UI: loading/empty/error/form validation/pending states; keyboard focus; accessible labels.
 
-**User flow:** Open Trucks -> list shows seeded fleet with TRUCK-001 at 8/10 allocated -> create TRUCK-006 -> edit status/route -> capacity remains derived from actual allocations.
+**User flow:** Open Trucks -> list shows seeded fleet with TRUCK-001 at 8/10 allocated -> create TRUCK-021 -> edit status/route -> capacity remains derived from actual allocations.
 
 ## 3. F-02 Shared backend primitives
 

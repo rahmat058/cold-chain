@@ -269,7 +269,7 @@ cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && 
 
 Root `.env.example` can override Compose defaults (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `API_PORT`, `WEB_PORT`, `PGADMIN_EMAIL`, `PGADMIN_PASSWORD`, `PGADMIN_PORT`, `REDIS_PORT`, `REDIS_UI_PORT`, `MAILHOG_SMTP_PORT`, `MAILHOG_UI_PORT`).
 
-Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`, `REDIS_URL`, `REDIS_CACHE_TTL_SECONDS`, `MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `BOOKING_CONFIRMATION_TO`, `RESCUE_DISPATCH_TO`. PostgreSQL is the local Docker Compose `db` service using image `postgres:16-alpine`; Redis is the `redis` service using `redis/redis-stack:latest`; MailHog is the `mailhog` service (`mailhog:1025` inside Compose, `localhost:1025` for host-run development). Host-run backend connects with `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, `REDIS_URL=redis://localhost:6379`, `SMTP_HOST=localhost` and `SMTP_PORT=1025`, while Compose loads `backend/.env` and `frontend/.env` via `env_file` (optional when the files are absent) and overrides only the container-network values (`db:5432`, `redis:6379`, `mailhog:1025`, CORS origin from `WEB_PORT`).
+Backend (`backend/.env.example`): `NODE_ENV`, `PORT`, `DATABASE_URL`, `CORS_ORIGIN`, `LOG_LEVEL`, `REDIS_URL`, `REDIS_CACHE_TTL_SECONDS`, `MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `BOOKING_CONFIRMATION_TO`, `RESCUE_DISPATCH_TO`, `SEED_COUNT`. PostgreSQL is the local Docker Compose `db` service using image `postgres:16-alpine`; Redis is the `redis` service using `redis/redis-stack:latest`; MailHog is the `mailhog` service (`mailhog:1025` inside Compose, `localhost:1025` for host-run development). Host-run backend connects with `DATABASE_URL=postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public`, `REDIS_URL=redis://localhost:6379`, `SMTP_HOST=localhost` and `SMTP_PORT=1025`, while Compose loads `backend/.env` and `frontend/.env` via `env_file` (optional when the files are absent) and overrides only the container-network values (`db:5432`, `redis:6379`, `mailhog:1025`, CORS origin from `WEB_PORT`).
 
 Frontend (`frontend/.env.example`): `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`.
 
@@ -293,16 +293,15 @@ Versioned API (`/api/v1`):
 
 ## Seed data
 
-`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table:
+`backend/src/seed/seed.ts` is deterministic and idempotent and populates every table. Default scale is 20 trucks and 20 bookings; pass any count `5`–`10000` in one command: `pnpm db:seed 1000` (or `pnpm db:seed --count 1000`, `pnpm db:seed:count 1000`, `SEED_COUNT=1000 pnpm db:seed`):
 
 - Hubs: `HUB-DAC` (Dhaka, Dhaka Division), `HUB-CGP` (Chattogram, Chattogram Division), `HUB-ZYL` (Sylhet, Sylhet Division), `HUB-KHL` (Khulna, Khulna Division) with coordinates; trucks/shipments link origin/destination by name.
-- Fleet (version 1): TRUCK-001 (10 slots, frozen, OUT_OF_SERVICE), TRUCK-002 (8, chilled, MAINTENANCE), TRUCK-003 (12, frozen, AVAILABLE), TRUCK-004 (10, chilled, AVAILABLE), TRUCK-005 (8, frozen, MAINTENANCE). All trucks include origin/destination coordinates for the planner and map.
-- Shipments: SHIP-SEED-1001 (frozen, 8 pallets, active booking on TRUCK-001), SHIP-SEED-1002 (chilled, 4 pallets, active booking on TRUCK-002), SHIP-SEED-1003 (frozen, 6 pallets, DRAFT for split booking).
-- Emergencies: cooling failure on TRUCK-001 (CRITICAL, PENDING_APPROVAL) with a generated pending rescue plan (`revision = 1`) proposing 8 pallets on TRUCK-003, plus a temperature breach on TRUCK-002 (HIGH, DETECTED).
-- Telemetry: one `TelemetryReading` on TRUCK-002 (10.4°C, breach, source `seed-sensor`, linked to the seeded temperature-breach emergency).
-- Rescue data: one `RescuePlan` (heuristic-v1, complete, revision 1) with one proposed `RescueAllocation` linked to the source booking allocation.
-- Audit + idempotency: 13 append-only audit events across trucks, bookings, allocations, emergencies and the rescue plan, plus one completed `IdempotencyRecord` for the seeded booking (`statusCode: 201`, `expiresAt` set 24h after creation).
-- Re-running `pnpm db:seed` resets the demo emergency/plan/telemetry state and keeps every row deterministic.
+- Curated fleet (version 1): TRUCK-001 (10 slots, frozen, OUT_OF_SERVICE), TRUCK-002 (8, chilled, MAINTENANCE), TRUCK-003 (12, frozen, AVAILABLE), TRUCK-004 (10, chilled, AVAILABLE), TRUCK-005 (8, frozen, MAINTENANCE). Generated fleet TRUCK-006+ rotates routes, temperature zones, capacities and emergency-driven statuses with planner/map coordinates.
+- Shipments and bookings: curated `SHIP-SEED-1001` (8 pallets booked on TRUCK-001), `SHIP-SEED-1002` (4 pallets booked on TRUCK-002), `SHIP-SEED-1003` (6 pallets, DRAFT) plus generated `SHIP-SEED-1004`.. each BOOKED with one active allocation on `TRUCK-<index>` (4 pallets on TRUCK-003, leaving 8 free for the rescue demo). Default: 21 shipments, 20 bookings, 20 active allocations.
+- Emergencies and rescue plans (20 each by default): cooling failure on TRUCK-001 (CRITICAL, PENDING_APPROVAL) with a complete pending rescue plan (`revision = 1`) proposing 8 pallets on TRUCK-003; temperature breach on TRUCK-002 (HIGH, PENDING_APPROVAL) with its pending plan; one generated pending emergency and plan per generated truck. Generated plans use a bounded snapshot of the first 24 trucks when the fleet is larger and keep PROPOSED allocations (capacity-neutral).
+- Telemetry: one `TelemetryReading` per truck — TRUCK-002 keeps the 10.4°C breach linked to the breach emergency; all other trucks get benign `seed-sensor` readings.
+- Audit + idempotency: 13 curated append-only audit events plus deterministic keyed audit rows for generated trucks, bookings, allocations, emergencies, status changes and plans; one completed `IdempotencyRecord` per seeded booking (`statusCode: 201`, `expiresAt` 24h after the run). Default: 111 audit logs, 20 idempotency records.
+- Re-running `pnpm db:seed` resets the seeded emergency/plan/telemetry state and keeps every row deterministic without duplicating seed rows (custom non-seed rows are left intact).
 
 ## Demo scenarios (target acceptance)
 

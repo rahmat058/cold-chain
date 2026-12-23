@@ -20,6 +20,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "tsx src/seed/seed.ts",
     "db:seed": "tsx src/seed/seed.ts",
+    "db:seed:count": "tsx src/seed/seed.ts",
     "check": "pnpm typecheck && pnpm format:check && pnpm test"
   },
   "dependencies": {

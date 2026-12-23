@@ -188,6 +188,7 @@ SMTP_HOST=localhost
 SMTP_PORT=1025
 MAIL_FROM=no-reply@coldchain.local
 BOOKING_CONFIRMATION_TO=ops@coldchain.local
+SEED_COUNT=20
 ```
 
 Frontend (`frontend/.env.example`):
@@ -211,18 +212,14 @@ pnpm prisma:deploy      # apply migrations in containers/deploy
 pnpm db:seed            # deterministic, idempotent seed
 ```
 
-Seed data (from `backend/src/seed/seed.ts`, deterministic and idempotent):
+Seed data (from `backend/src/seed/seed.ts`, deterministic and idempotent; default 20 trucks and 20 bookings, pass any count 5–10000 with `pnpm db:seed 1000`, `pnpm db:seed:count 1000`, `pnpm db:seed --count 1000`, or `SEED_COUNT=1000 pnpm db:seed`):
 
 - Hubs: `HUB-DAC` (Dhaka), `HUB-CGP` (Chattogram), `HUB-ZYL` (Sylhet), `HUB-KHL` (Khulna) with regions/coordinates; trucks and shipments link hubs by origin/destination name.
-- `TRUCK-001`: 10 slots, -25..-15°C, OUT_OF_SERVICE, Dhaka -> Chattogram; 8 active pallets allocated; version 1.
-- `TRUCK-002`: 8 slots, 2..8°C, MAINTENANCE, Dhaka -> Chattogram; 4 active pallets allocated.
-- `TRUCK-003`: 12 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram.
-- `TRUCK-004`: 10 slots, 2..8°C, AVAILABLE, Dhaka -> Sylhet.
-- `TRUCK-005`: 8 slots, -22..-18°C, MAINTENANCE, Dhaka -> Khulna.
-- `SHIP-SEED-1001` (frozen, 8 pallets, BOOKED), `SHIP-SEED-1002` (chilled, 4 pallets, BOOKED), `SHIP-SEED-1003` (frozen, 6 pallets, DRAFT, Dhaka -> Khulna).
-- Emergencies: a cooling failure on `TRUCK-001` (CRITICAL, `PENDING_APPROVAL`) with one pending `RescuePlan` (`heuristic-v1`, complete, revision 1) proposing 8 pallets on `TRUCK-003`, plus a temperature breach on `TRUCK-002` (HIGH, `DETECTED`).
-- Telemetry: one `TelemetryReading` on `TRUCK-002` (10.4°C, breach, source `seed-sensor`, linked to the breach emergency).
-- Audit and idempotency: 13 append-only audit events plus one completed `IdempotencyRecord` for the seeded booking (`statusCode: 201`, `expiresAt` 24h after creation). Re-running `pnpm db:seed` resets the demo emergency/plan/telemetry state and keeps every row deterministic.
+- Curated fleet (`version = 1`): `TRUCK-001` (10 slots, -25..-15°C, OUT_OF_SERVICE, Dhaka -> Chattogram, 8 active pallets), `TRUCK-002` (8 slots, 2..8°C, MAINTENANCE, Dhaka -> Chattogram, 4 active pallets), `TRUCK-003` (12 slots, -25..-15°C, AVAILABLE, Dhaka -> Chattogram, 4 active pallets on `SHIP-SEED-1004`), `TRUCK-004` (10 slots, 2..8°C, AVAILABLE, Dhaka -> Sylhet), `TRUCK-005` (8 slots, -22..-18°C, MAINTENANCE, Dhaka -> Khulna). Generated `TRUCK-006`+ rotate routes, temperature zones, capacities and emergency-driven statuses.
+- Shipments and bookings: `SHIP-SEED-1001` (frozen, 8 pallets, BOOKED on TRUCK-001), `SHIP-SEED-1002` (chilled, 4 pallets, BOOKED on TRUCK-002), `SHIP-SEED-1003` (frozen, 6 pallets, DRAFT, Dhaka -> Khulna), plus generated `SHIP-SEED-1004`.. each BOOKED with one active allocation on `TRUCK-<index>`. Default: 21 shipments, 20 bookings, 20 allocations.
+- Emergencies and rescue plans (20 each by default): cooling failure on `TRUCK-001` (CRITICAL, `PENDING_APPROVAL`) with a complete pending `RescuePlan` (`heuristic-v1`, revision 1) proposing 8 pallets on `TRUCK-003`; temperature breach on `TRUCK-002` (HIGH, `PENDING_APPROVAL`) with its pending plan; one generated pending emergency and plan per generated truck. Generated plans use a bounded snapshot of the first 24 trucks when the fleet is larger and keep PROPOSED allocations.
+- Telemetry: one `TelemetryReading` per truck — `TRUCK-002` keeps the 10.4°C breach linked to the breach emergency; other trucks get benign `seed-sensor` readings.
+- Audit and idempotency: 13 curated append-only audit events plus deterministic keyed audit rows for generated trucks/bookings/allocations/emergencies/status changes/plans; one completed `IdempotencyRecord` per seeded booking (`statusCode: 201`, `expiresAt` 24h after creation). Default: 111 audit logs, 20 idempotency records. Re-running `pnpm db:seed` resets seeded emergency/plan/telemetry state and keeps every row deterministic without duplicating seed rows.
 
 ## API summary
 

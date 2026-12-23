@@ -134,12 +134,12 @@ cd backend
 pnpm install
 pnpm prisma:generate
 pnpm prisma:migrate        # create/apply migrations locally (dev)
-pnpm db:seed               # deterministic, idempotent demo data
+pnpm db:seed               # deterministic, idempotent seed (default 20 trucks/bookings)
 ```
 
 - In deployment/container startup, use `pnpm prisma:deploy` to apply committed migrations without creating new ones (`docker-entrypoint.sh` runs it).
 - `pnpm db:seed` is safe to run repeatedly; it must not duplicate seed rows.
-- Seed: 5 trucks, 3 shipments, active allocations from `skills/backend-writer/DATABASE.md`. `TRUCK-001` has exactly 2 free slots for the concurrent last-slot demo.
+- Seed (from `skills/backend-writer/DATABASE.md` — `9. Seed Data`): the default `20` seeds 20 trucks, 21 shipments, 20 bookings, 20 active allocations, 20 emergencies, 20 rescue plans, 20 telemetry readings and 20 completed idempotency records plus deterministic audit logs; `TRUCK-001` has exactly 2 free slots for the concurrent last-slot demo. Pass any count 5–10000 dynamically with `pnpm db:seed 1000`, `pnpm db:seed --count 1000`, `pnpm db:seed:count 1000`, or `SEED_COUNT=1000 pnpm db:seed`.
 
 ## 6. Backend Setup and Run
 
@@ -153,7 +153,7 @@ pnpm db:seed
 pnpm dev                 # http://localhost:4000
 ```
 
-Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check` (`pnpm check` does not run `pnpm build`).
+Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm db:seed:count <n>`, `pnpm check` (`pnpm check` does not run `pnpm build`).
 
 Current implementation status: health endpoints (`GET /health`, `GET /health/ready`) and all feature routes/services are implemented. `pnpm prisma:deploy` applies migrations `0001_init`, `0002_emergency_affected_shipments` and `0003_idempotency_scope`; no feature service returns `501 NOT_IMPLEMENTED`.
 

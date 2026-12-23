@@ -155,7 +155,7 @@ flowchart TD
 
 ### Stage-by-stage data example
 
-The example below mirrors the seed scenario: a frozen shipment on `TRUCK-001` breaks down, and `TRUCK-003` is the only compatible rescue truck.
+The example below mirrors the seed scenario: a frozen shipment on `TRUCK-001` breaks down, and `TRUCK-003` is the top-ranked compatible rescue truck.
 
 **1. Add trucks (`/trucks`)**
 

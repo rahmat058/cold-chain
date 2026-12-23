@@ -109,9 +109,11 @@ Start PostgreSQL, Redis Stack and MailHog from the Docker images `postgres:16-al
 
 ```bash
 pnpm prisma:migrate        # create/apply migrations locally (0001..0004)
-pnpm db:seed               # idempotent demo data (hubs, fleet, cargo, emergency/plan, telemetry)
+pnpm db:seed               # idempotent seed (default: 20 trucks, 20 bookings, all tables)
 pnpm dev                   # http://localhost:4000
 ```
+
+Seed scale is controlled by a positional number, `--count=<n>` / `--count <n>`, or `SEED_COUNT` (default `20`, range `5`–`10000`). For example: `pnpm db:seed 1000`, `pnpm db:seed:count 1000`, `pnpm db:seed --count 1000`, or `SEED_COUNT=1000 pnpm db:seed`. The seed is deterministic/idempotent and keeps the curated 5-truck scenario; see [`../skills/backend-writer/DATABASE.md` §9](../skills/backend-writer/DATABASE.md#9-seed-data).
 
 If Redis is not running locally, the API still starts and serves reads directly from PostgreSQL with cache bypass (`X-Cache: BYPASS`). Full stack from the repo root: `docker compose up --build` (the backend entrypoint runs `prisma migrate deploy` including `0004_v1_prd_alignment` and the idempotent seed before serving).
 
@@ -123,24 +125,25 @@ If Redis is not running locally, the API still starts and serves reads directly 
 
 ## Scripts
 
-| Command                 | Purpose                                                         |
-| ----------------------- | --------------------------------------------------------------- |
-| `pnpm dev`              | tsx watch server                                                |
-| `pnpm build`            | bundle `server` and `seed` to `dist/`                           |
-| `pnpm start`            | run compiled server                                             |
-| `pnpm typecheck`        | `tsc --noEmit`                                                  |
-| `pnpm format`           | Prettier write                                                  |
-| `pnpm format:check`     | Prettier check                                                  |
-| `pnpm format:root-md`   | format repo markdown (`../**/*.md`, excludes `git-log.md`)      |
-| `pnpm test`             | Vitest run (all suites)                                         |
-| `pnpm test:unit`        | Vitest unit tests (`tests/unit`)                                |
-| `pnpm test:integration` | Vitest integration tests (`tests/integration`, real PostgreSQL) |
-| `pnpm prisma:generate`  | generate Prisma client                                          |
-| `pnpm prisma:migrate`   | `prisma migrate dev`                                            |
-| `pnpm prisma:deploy`    | `prisma migrate deploy`                                         |
-| `pnpm db:seed`          | run idempotent seed                                             |
-| `pnpm prisma:seed`      | alias of `db:seed`                                              |
-| `pnpm check`            | typecheck + format:check + test (not build)                     |
+| Command                  | Purpose                                                         |
+| ------------------------ | --------------------------------------------------------------- |
+| `pnpm dev`               | tsx watch server                                                |
+| `pnpm build`             | bundle `server` and `seed` to `dist/`                           |
+| `pnpm start`             | run compiled server                                             |
+| `pnpm typecheck`         | `tsc --noEmit`                                                  |
+| `pnpm format`            | Prettier write                                                  |
+| `pnpm format:check`      | Prettier check                                                  |
+| `pnpm format:root-md`    | format repo markdown (`../**/*.md`, excludes `git-log.md`)      |
+| `pnpm test`              | Vitest run (all suites)                                         |
+| `pnpm test:unit`         | Vitest unit tests (`tests/unit`)                                |
+| `pnpm test:integration`  | Vitest integration tests (`tests/integration`, real PostgreSQL) |
+| `pnpm prisma:generate`   | generate Prisma client                                          |
+| `pnpm prisma:migrate`    | `prisma migrate dev`                                            |
+| `pnpm prisma:deploy`     | `prisma migrate deploy`                                         |
+| `pnpm db:seed`           | run idempotent seed (default 20)                                |
+| `pnpm db:seed:count <n>` | run idempotent seed for a dynamic count (e.g. `500` or `1000`)  |
+| `pnpm prisma:seed`       | alias of `db:seed`                                              |
+| `pnpm check`             | typecheck + format:check + test (not build)                     |
 
 ## Environment variables
 
@@ -159,6 +162,7 @@ If Redis is not running locally, the API still starts and serves reads directly 
 | `MAIL_FROM`               | `no-reply@coldchain.local`    | confirmation and dispatch email sender                                                                                       |
 | `BOOKING_CONFIRMATION_TO` | `ops@coldchain.local`         | configured inbox for booking confirmation emails                                                                             |
 | `RESCUE_DISPATCH_TO`      | `ops@coldchain.local`         | configured inbox for rescue dispatch emails                                                                                  |
+| `SEED_COUNT`              | `20`                          | seed-only target for trucks/bookings and derived tables (5–10000); `--count` overrides it                                    |
 
 ## Redis response caching
 
