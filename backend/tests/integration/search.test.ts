@@ -34,7 +34,7 @@ describe('global search integration', () => {
       destination: 'Sylhet',
     })
     const emergency = await request(app)
-      .post('/api/emergencies')
+      .post('/api/v1/disruptions')
       .set('Idempotency-Key', 'search-emergency-alpha')
       .send({
         truckId: truck.id,
@@ -44,11 +44,11 @@ describe('global search integration', () => {
       })
     expect(emergency.status).toBe(201)
     const plan = await request(app)
-      .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
+      .post(`/api/v1/disruptions/${emergency.body.data.id as string}/rescue-plans/generate`)
       .send({})
     expect(plan.status).toBe(201)
 
-    const caseInsensitive = await request(app).get('/api/search').query({ q: 'trUcK-alPhA' })
+    const caseInsensitive = await request(app).get('/api/v1/search').query({ q: 'trUcK-alPhA' })
     expect(caseInsensitive.status).toBe(200)
     expect(caseInsensitive.body.data.query).toBe('trUcK-alPhA')
     const entityTypes = caseInsensitive.body.data.results.map((entry: { entityType: string }) => entry.entityType)
@@ -62,7 +62,7 @@ describe('global search integration', () => {
       }),
     )
 
-    const bookingSearch = await request(app).get('/api/search').query({ q: 'ship-frozen-alpha' })
+    const bookingSearch = await request(app).get('/api/v1/search').query({ q: 'ship-frozen-alpha' })
     expect(bookingSearch.status).toBe(200)
     expect(bookingSearch.body.data.results).toContainEqual(
       expect.objectContaining({
@@ -72,7 +72,7 @@ describe('global search integration', () => {
       }),
     )
 
-    const locationSearch = await request(app).get('/api/search').query({ q: 'dhaka' })
+    const locationSearch = await request(app).get('/api/v1/search').query({ q: 'dhaka' })
     expect(locationSearch.status).toBe(200)
     const locationResults = locationSearch.body.data.results.filter(
       (entry: { entityType: string }) => entry.entityType === 'LOCATION',
@@ -91,23 +91,23 @@ describe('global search integration', () => {
   it('returns an empty result for no matches and validates the query', async () => {
     await createTestTruck({ truckNumber: 'TRUCK-ONLY' })
 
-    const empty = await request(app).get('/api/search').query({ q: 'nothing-matches-this' })
+    const empty = await request(app).get('/api/v1/search').query({ q: 'nothing-matches-this' })
     expect(empty.status).toBe(200)
     expect(empty.body.data).toEqual({ query: 'nothing-matches-this', results: [] })
 
-    const missing = await request(app).get('/api/search')
+    const missing = await request(app).get('/api/v1/search')
     expect(missing.status).toBe(400)
     expect(missing.body.error.code).toBe('VALIDATION_ERROR')
 
-    const blank = await request(app).get('/api/search').query({ q: '   ' })
+    const blank = await request(app).get('/api/v1/search').query({ q: '   ' })
     expect(blank.status).toBe(400)
 
     const tooLong = await request(app)
-      .get('/api/search')
+      .get('/api/v1/search')
       .query({ q: 'a'.repeat(101) })
     expect(tooLong.status).toBe(400)
 
-    const unknown = await request(app).get('/api/search').query({ q: 'TRUCK', limit: 10 })
+    const unknown = await request(app).get('/api/v1/search').query({ q: 'TRUCK', limit: 10 })
     expect(unknown.status).toBe(400)
   })
 
@@ -120,7 +120,7 @@ describe('global search integration', () => {
       })
     }
 
-    const response = await request(app).get('/api/search').query({ q: 'TRUCK-CAP' })
+    const response = await request(app).get('/api/v1/search').query({ q: 'TRUCK-CAP' })
     expect(response.status).toBe(200)
     const trucks = response.body.data.results.filter((entry: { entityType: string }) => entry.entityType === 'TRUCK')
     expect(trucks).toHaveLength(5)

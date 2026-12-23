@@ -8,14 +8,11 @@ import { auditRouter } from './features/audit/audit.router.js'
 import { bookingsRouter } from './features/bookings/bookings.router.js'
 import { dashboardRouter } from './features/dashboard/dashboard.router.js'
 import { disruptionsV1Router } from './features/disruptions/disruptions.router.js'
-import { emergenciesRouter } from './features/emergencies/emergencies.router.js'
 import { healthRouter } from './features/health/health.router.js'
-import { rescueRouter } from './features/rescue/rescue.router.js'
 import { searchRouter } from './features/search/search.router.js'
 import { simulationsRouter } from './features/simulations/simulations.router.js'
 import { telemetryRouter } from './features/telemetry/telemetry.router.js'
 import { trucksV1Router } from './features/trucks/trucks.v1.router.js'
-import { trucksRouter } from './features/trucks/trucks.router.js'
 import { asyncHandler } from './shared/async.js'
 import { buildCacheKey, getCachedJson, getCacheVersion, invalidateCache, setCachedJson } from './shared/cache.js'
 import { errorHandler, notFoundHandler } from './shared/error.js'
@@ -106,25 +103,16 @@ export const buildApp = () => {
   )
 
   app.use('/health', healthRouter)
-  app.use('/api/health', healthRouter)
-
-  const api = express.Router()
-  api.use('/trucks', trucksRouter)
-  api.use('/bookings', bookingsRouter)
-  api.use('/emergencies', emergenciesRouter)
-  api.use('/audit-logs', auditRouter)
-  api.use('/dashboard', dashboardRouter)
-  api.use('/search', searchRouter)
-  api.use('/', rescueRouter)
-  app.use('/api', api)
 
   const apiV1 = express.Router()
   apiV1.use('/trucks', trucksV1Router)
   apiV1.use('/trucks', telemetryRouter)
   apiV1.use('/bookings', bookingsRouter)
-  apiV1.use('/audit-logs', auditRouter)
-  apiV1.use('/simulations', simulationsRouter)
   apiV1.use('/', disruptionsV1Router)
+  apiV1.use('/audit-logs', auditRouter)
+  apiV1.use('/dashboard', dashboardRouter)
+  apiV1.use('/search', searchRouter)
+  apiV1.use('/simulations', simulationsRouter)
   app.use('/api/v1', apiV1)
 
   app.use(notFoundHandler)

@@ -20,7 +20,7 @@ describe('booking engine integration', () => {
     const truckB = await createTestTruck({ truckNumber: 'TRUCK-B', totalCapacity: 3 })
 
     const res = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'split-key-1')
       .send(bookingPayload('SHIP-SPLIT-1', 6))
 
@@ -37,7 +37,7 @@ describe('booking engine integration', () => {
     expect(byTruck.get(truckA.id)).toBe(4)
     expect(byTruck.get(truckB.id)).toBe(2)
 
-    const truckList = await request(app).get('/api/trucks')
+    const truckList = await request(app).get('/api/v1/trucks')
     expect(truckList.status).toBe(200)
     expect(truckList.headers['cache-control']).toBe('no-store')
     expect(truckList.body.meta).toEqual({ page: 1, limit: 20, total: 2 })
@@ -51,20 +51,20 @@ describe('booking engine integration', () => {
     expect(trucks.get(truckB.id)).toMatchObject({ allocatedPallets: 2, availablePallets: 1 })
 
     const bookingId = res.body.data.bookingId as string
-    const detail = await request(app).get(`/api/bookings/${bookingId}`)
+    const detail = await request(app).get(`/api/v1/bookings/${bookingId}`)
     expect(detail.status).toBe(200)
     expect(detail.body.data.shipment.reference).toBe('SHIP-SPLIT-1')
     expect(detail.body.data.allocations).toHaveLength(2)
 
-    const filtered = await request(app).get('/api/bookings').query({ shipmentReference: 'SHIP-SPLIT' })
+    const filtered = await request(app).get('/api/v1/bookings').query({ shipmentReference: 'SHIP-SPLIT' })
     expect(filtered.status).toBe(200)
     expect(filtered.body.meta.total).toBe(1)
 
-    const audit = await request(app).get('/api/audit-logs').query({ entityType: 'BOOKING' })
+    const audit = await request(app).get('/api/v1/audit-logs').query({ entityType: 'BOOKING' })
     expect(audit.status).toBe(200)
     expect(audit.body.data.some((entry: { action: string }) => entry.action === 'BOOKING_CREATED')).toBe(true)
 
-    const overview = await request(app).get('/api/dashboard/overview')
+    const overview = await request(app).get('/api/v1/dashboard/overview')
     expect(overview.status).toBe(200)
     expect(overview.body.data).toMatchObject({
       totalTrucks: 2,
@@ -75,20 +75,20 @@ describe('booking engine integration', () => {
       availablePallets: 1,
     })
 
-    const cancel = await request(app).post(`/api/bookings/${bookingId}/cancel`)
+    const cancel = await request(app).post(`/api/v1/bookings/${bookingId}/cancel`)
     expect(cancel.status).toBe(200)
     expect(cancel.body.data.status).toBe('CANCELLED')
     expect(
       cancel.body.data.allocations.every((allocation: { status: string }) => allocation.status === 'RELEASED'),
     ).toBe(true)
 
-    const cancelAgain = await request(app).post(`/api/bookings/${bookingId}/cancel`)
+    const cancelAgain = await request(app).post(`/api/v1/bookings/${bookingId}/cancel`)
     expect(cancelAgain.status).toBe(200)
     expect(cancelAgain.body.data.status).toBe('CANCELLED')
 
-    const truckAfterCancel = await request(app).get(`/api/trucks/${truckA.id}`)
+    const truckAfterCancel = await request(app).get(`/api/v1/trucks/${truckA.id}`)
     expect(truckAfterCancel.body.data).toMatchObject({ allocatedPallets: 0, availablePallets: 4 })
-    const releaseAudit = await request(app).get('/api/audit-logs').query({ action: 'ALLOCATION_RELEASED' })
+    const releaseAudit = await request(app).get('/api/v1/audit-logs').query({ action: 'ALLOCATION_RELEASED' })
     expect(releaseAudit.body.data).toHaveLength(2)
   })
 
@@ -96,7 +96,7 @@ describe('booking engine integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-SMALL', totalCapacity: 2 })
 
     const res = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'insufficient-key')
       .send(bookingPayload('SHIP-TOO-BIG', 3))
 
@@ -131,7 +131,7 @@ describe('booking engine integration', () => {
 
     try {
       const res = await request(app)
-        .post('/api/bookings')
+        .post('/api/v1/bookings')
         .set('Idempotency-Key', 'forced-rollback-key')
         .send(bookingPayload('SHIP-FORCED-ROLLBACK', 6))
 
@@ -152,7 +152,7 @@ describe('booking engine integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-KEY-LIMIT', totalCapacity: 4 })
 
     const tooLong = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'k'.repeat(201))
       .send(bookingPayload('SHIP-KEY-TOO-LONG', 2))
     expect(tooLong.status).toBe(400)
@@ -160,7 +160,7 @@ describe('booking engine integration', () => {
     expect(await prisma.booking.count()).toBe(0)
 
     const boundary = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'k'.repeat(200))
       .send(bookingPayload('SHIP-KEY-BOUNDARY', 2))
     expect(boundary.status).toBe(201)
@@ -174,7 +174,7 @@ describe('booking engine integration', () => {
     })
 
     const res = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'no-temp-key')
       .send(bookingPayload('SHIP-FROZEN', 2))
 
@@ -188,7 +188,7 @@ describe('booking engine integration', () => {
     await createBookedCargo({ truckId: truck.id, reference: 'SHIP-DUP', palletCount: 2 })
 
     const res = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'dup-shipment-key')
       .send(bookingPayload('SHIP-DUP', 2))
 
@@ -201,8 +201,8 @@ describe('booking engine integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-IDEM', totalCapacity: 10 })
     const payload = bookingPayload('SHIP-IDEM-1', 4)
 
-    const first = await request(app).post('/api/bookings').set('Idempotency-Key', 'idem-key-1').send(payload)
-    const second = await request(app).post('/api/bookings').set('Idempotency-Key', 'idem-key-1').send(payload)
+    const first = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'idem-key-1').send(payload)
+    const second = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'idem-key-1').send(payload)
     expect(first.status).toBe(201)
     expect(second.status).toBe(201)
     expect(second.body.data.bookingId).toBe(first.body.data.bookingId)
@@ -211,7 +211,7 @@ describe('booking engine integration', () => {
     expect(await prisma.bookingAllocation.count()).toBe(1)
 
     const misuse = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'idem-key-1')
       .send(bookingPayload('SHIP-IDEM-1', 5))
     expect(misuse.status).toBe(409)
@@ -227,8 +227,8 @@ describe('booking engine integration', () => {
     const payload = bookingPayload('SHIP-CONCURRENT-KEY', 4)
 
     const [first, second] = await Promise.all([
-      request(app).post('/api/bookings').set('Idempotency-Key', 'same-key-race').send(payload),
-      request(app).post('/api/bookings').set('Idempotency-Key', 'same-key-race').send(payload),
+      request(app).post('/api/v1/bookings').set('Idempotency-Key', 'same-key-race').send(payload),
+      request(app).post('/api/v1/bookings').set('Idempotency-Key', 'same-key-race').send(payload),
     ])
 
     expect([first.status, second.status]).toEqual([201, 201])
@@ -242,8 +242,14 @@ describe('booking engine integration', () => {
     await createBookedCargo({ truckId: truck.id, reference: 'SHIP-SEED-ACTIVE', palletCount: 8 })
 
     const [first, second] = await Promise.all([
-      request(app).post('/api/bookings').set('Idempotency-Key', 'last-slot-a').send(bookingPayload('SHIP-LAST-A', 2)),
-      request(app).post('/api/bookings').set('Idempotency-Key', 'last-slot-b').send(bookingPayload('SHIP-LAST-B', 2)),
+      request(app)
+        .post('/api/v1/bookings')
+        .set('Idempotency-Key', 'last-slot-a')
+        .send(bookingPayload('SHIP-LAST-A', 2)),
+      request(app)
+        .post('/api/v1/bookings')
+        .set('Idempotency-Key', 'last-slot-b')
+        .send(bookingPayload('SHIP-LAST-B', 2)),
     ])
 
     const statuses = [first.status, second.status].sort((a, b) => a - b)
@@ -264,14 +270,14 @@ describe('booking engine integration', () => {
     const truckB = await createTestTruck({ truckNumber: 'TRUCK-EDIT-B', totalCapacity: 5 })
 
     const created = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'edit-booking-key')
       .send(bookingPayload('SHIP-EDIT-1', 6))
     expect(created.status).toBe(201)
     const bookingId = created.body.data.bookingId as string
 
     const updated = await request(app)
-      .patch(`/api/bookings/${bookingId}`)
+      .patch(`/api/v1/bookings/${bookingId}`)
       .send({
         shipment: {
           reference: 'SHIP-EDIT-1',
@@ -304,8 +310,8 @@ describe('booking engine integration', () => {
       status: 'ACTIVE',
     })
 
-    const truckAAfter = await request(app).get(`/api/trucks/${truckA.id}`)
-    const truckBAfter = await request(app).get(`/api/trucks/${truckB.id}`)
+    const truckAAfter = await request(app).get(`/api/v1/trucks/${truckA.id}`)
+    const truckBAfter = await request(app).get(`/api/v1/trucks/${truckB.id}`)
     expect(truckAAfter.body.data).toMatchObject({ allocatedPallets: 0, availablePallets: 4 })
     expect(truckBAfter.body.data).toMatchObject({ allocatedPallets: 3, availablePallets: 2 })
 
@@ -320,7 +326,7 @@ describe('booking engine integration', () => {
   it('rolls back an edit when reallocation does not have enough capacity', async () => {
     const truck = await createTestTruck({ truckNumber: 'TRUCK-EDIT-SMALL', totalCapacity: 4 })
     const created = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'edit-rollback-key')
       .send(bookingPayload('SHIP-EDIT-ROLLBACK', 2))
     expect(created.status).toBe(201)
@@ -328,7 +334,9 @@ describe('booking engine integration', () => {
 
     const before = await prisma.bookingAllocation.findMany({ where: { bookingId } })
 
-    const failed = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-ROLLBACK', 5))
+    const failed = await request(app)
+      .patch(`/api/v1/bookings/${bookingId}`)
+      .send(bookingPayload('SHIP-EDIT-ROLLBACK', 5))
     expect(failed.status).toBe(409)
     expect(failed.body.error.code).toBe('INSUFFICIENT_CAPACITY')
 
@@ -342,46 +350,46 @@ describe('booking engine integration', () => {
     const shipment = await prisma.shipment.findUniqueOrThrow({ where: { id: booking.shipmentId } })
     expect(shipment.palletCount).toBe(2)
 
-    const truckAfter = await request(app).get(`/api/trucks/${truck.id}`)
+    const truckAfter = await request(app).get(`/api/v1/trucks/${truck.id}`)
     expect(truckAfter.body.data).toMatchObject({ allocatedPallets: 2, availablePallets: 2 })
   })
 
   it('validates booking edit conflicts, eligibility, status and ids', async () => {
     const frozenTruck = await createTestTruck({ truckNumber: 'TRUCK-EDIT-FROZEN', totalCapacity: 8 })
     const first = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'edit-conflict-a')
       .send(bookingPayload('SHIP-EDIT-A', 2))
     expect(first.status).toBe(201)
     const bookingId = first.body.data.bookingId as string
     await createTestTruck({ truckNumber: 'TRUCK-EDIT-FROZEN-2', totalCapacity: 5 })
     const second = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'edit-conflict-b')
       .send(bookingPayload('SHIP-EDIT-B', 2))
     expect(second.status).toBe(201)
 
-    const conflict = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-B', 2))
+    const conflict = await request(app).patch(`/api/v1/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-B', 2))
     expect(conflict.status).toBe(409)
     expect(conflict.body.error.code).toBe('SHIPMENT_ALREADY_BOOKED')
 
     const incompatible = await request(app)
-      .patch(`/api/bookings/${bookingId}`)
+      .patch(`/api/v1/bookings/${bookingId}`)
       .send(bookingPayload('SHIP-EDIT-A', 2, { requiredMinTemp: 2, requiredMaxTemp: 8 }))
     expect(incompatible.status).toBe(422)
     expect(incompatible.body.error.code).toBe('NO_TEMPERATURE_COMPATIBLE_TRUCK')
 
-    await request(app).post(`/api/bookings/${bookingId}/cancel`).send()
-    const cancelled = await request(app).patch(`/api/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-A', 2))
+    await request(app).post(`/api/v1/bookings/${bookingId}/cancel`).send()
+    const cancelled = await request(app).patch(`/api/v1/bookings/${bookingId}`).send(bookingPayload('SHIP-EDIT-A', 2))
     expect(cancelled.status).toBe(409)
     expect(cancelled.body.error.code).toBe('BOOKING_NOT_EDITABLE')
 
     const missing = await request(app)
-      .patch('/api/bookings/00000000-0000-4000-8000-000000000000')
+      .patch('/api/v1/bookings/00000000-0000-4000-8000-000000000000')
       .send(bookingPayload('SHIP-MISSING', 2))
     expect(missing.status).toBe(404)
 
-    const invalid = await request(app).patch('/api/bookings/not-a-uuid').send(bookingPayload('SHIP-BAD', 2))
+    const invalid = await request(app).patch('/api/v1/bookings/not-a-uuid').send(bookingPayload('SHIP-BAD', 2))
     expect(invalid.status).toBe(400)
     expect(invalid.body.error.code).toBe('VALIDATION_ERROR')
     expect(frozenTruck.id).toBeTruthy()
@@ -391,7 +399,7 @@ describe('booking engine integration', () => {
     const truck = await createTestTruck({ truckNumber: 'TRUCK-NO-DELETE', totalCapacity: 4 })
     const cargo = await createBookedCargo({ truckId: truck.id, reference: 'SHIP-NO-DELETE', palletCount: 2 })
 
-    const res = await request(app).delete(`/api/bookings/${cargo.booking.id}`)
+    const res = await request(app).delete(`/api/v1/bookings/${cargo.booking.id}`)
 
     expect(res.status).toBe(404)
     expect(res.body.error.code).toBe('NOT_FOUND')
@@ -404,7 +412,7 @@ describe('booking engine integration', () => {
     const responses = await Promise.all(
       Array.from({ length: 12 }, (_, index) =>
         request(app)
-          .post('/api/bookings')
+          .post('/api/v1/bookings')
           .set('Idempotency-Key', `stress-oversell-key-${index}`)
           .send(bookingPayload(`SHIP-STRESS-OVERSELL-${index}`, 1)),
       ),
@@ -432,7 +440,7 @@ describe('booking engine integration', () => {
 
     const responses = await Promise.all(
       Array.from({ length: 8 }, () =>
-        request(app).post('/api/bookings').set('Idempotency-Key', 'stress-replay-key').send(payload),
+        request(app).post('/api/v1/bookings').set('Idempotency-Key', 'stress-replay-key').send(payload),
       ),
     )
     const ids = new Set(responses.map((res) => res.body.data.bookingId as string))
@@ -451,7 +459,7 @@ describe('booking engine integration', () => {
     const responses = await Promise.all(
       Array.from({ length: 8 }, (_, index) =>
         request(app)
-          .post('/api/bookings')
+          .post('/api/v1/bookings')
           .set('Idempotency-Key', key)
           .send(bookingPayload('SHIP-STRESS-REUSE', index + 1)),
       ),

@@ -66,21 +66,8 @@ export interface RescuePlanSummaryDto {
   createdAt: string
 }
 
-export interface LegacyRescuePlanSummaryDto {
-  rescuePlanId: string
-  status: RescuePlanStatus
-  version: number
-  plannerVersion: string
-  complete: boolean
-  createdAt: string
-}
-
 export interface EmergencyDetailDto extends EmergencyDto {
   rescuePlans: RescuePlanSummaryDto[]
-}
-
-export interface LegacyEmergencyDetailDto extends EmergencyDto {
-  rescuePlans: LegacyRescuePlanSummaryDto[]
 }
 
 export interface EmergencyListResult {

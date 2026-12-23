@@ -101,7 +101,7 @@ RESCUE_DISPATCH_TO=ops@coldchain.local
 ```
 
 - `DATABASE_URL` must point to the Docker PostgreSQL service (`postgres:16-alpine`): use `postgresql://coldchain:coldchain@localhost:5432/coldchain?schema=public` for host-run backend against `docker compose up -d db redis mailhog`; Compose injects `postgresql://coldchain:coldchain@db:5432/coldchain?schema=public` internally.
-- `REDIS_URL` points to the local Redis Stack service (`redis://localhost:6379` for host-run backend, `redis://redis:6379` inside Compose); `REDIS_CACHE_TTL_SECONDS` defaults to 60 seconds for cached read-only `/api` GET responses. If Redis is unavailable the API still starts and reads bypass the cache.
+- `REDIS_URL` points to the local Redis Stack service (`redis://localhost:6379` for host-run backend, `redis://redis:6379` inside Compose); `REDIS_CACHE_TTL_SECONDS` defaults to 60 seconds for cached read-only `/api/v1` GET responses. If Redis is unavailable the API still starts and reads bypass the cache.
 - `MAIL_ENABLED=true` enables best-effort booking-confirmation and rescue-dispatch emails through MailHog (`SMTP_HOST=localhost`, `SMTP_PORT=1025` for host-run backend; Compose overrides `SMTP_HOST=mailhog`). `MAIL_FROM`, `BOOKING_CONFIRMATION_TO` and `RESCUE_DISPATCH_TO` configure the sender and inboxes; delivery failures are logged, never retried, and never fail the booking or approval.
 - Keep database credentials only in ignored `backend/.env` or root `.env` Compose overrides; never commit or send credentials in chat.
 - `CORS_ORIGIN` is a comma-separated allowlist; include the frontend origin you use.
@@ -155,7 +155,7 @@ pnpm dev                 # http://localhost:4000
 
 Useful backend scripts: `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm typecheck`, `pnpm format:check`, `pnpm test`, `pnpm prisma:generate`, `pnpm prisma:migrate`, `pnpm prisma:deploy`, `pnpm db:seed`, `pnpm check` (`pnpm check` does not run `pnpm build`).
 
-Current implementation status: health endpoints (`GET /health`, `GET /api/health`, `GET /health/ready`) and all feature routes/services are implemented. `pnpm prisma:deploy` applies migrations `0001_init`, `0002_emergency_affected_shipments` and `0003_idempotency_scope`; no feature service returns `501 NOT_IMPLEMENTED`.
+Current implementation status: health endpoints (`GET /health`, `GET /health/ready`) and all feature routes/services are implemented. `pnpm prisma:deploy` applies migrations `0001_init`, `0002_emergency_affected_shipments` and `0003_idempotency_scope`; no feature service returns `501 NOT_IMPLEMENTED`.
 
 ## 7. Frontend Setup and Run
 
@@ -228,7 +228,7 @@ curl http://localhost:4000/health/ready
 
 Expected: `{ "data": { "status": "ok", "service": "rajtech-api" } }` and `{ "data": { "status": "ready", "database": "up", "redis": "up" } }`. Open `http://localhost:4000/api-docs` for Swagger UI, `http://localhost:5050` for pgAdmin, `http://localhost:8001` for RedisInsight and `http://localhost:8025` for MailHog.
 
-3. Open `http://localhost:3000` and confirm the console loads, dashboard requests the backend, and no network errors occur. Confirm booking/emergency create forms send `Idempotency-Key`, rescue plan detail shows the local triage assistant, `/api` responses include `Cache-Control: no-store` with `X-Cache: MISS` then `HIT` on repeat, and RedisInsight at `http://localhost:8001` shows `coldchain:cache:*` keys (a successful mutation increments `coldchain:cache:version`). Create one new booking and confirm exactly one confirmation email appears in MailHog at `http://localhost:8025`; replaying the same `Idempotency-Key` does not add another. Approve a complete rescue plan and confirm exactly one rescue-dispatch email appears in MailHog.
+3. Open `http://localhost:3000` and confirm the console loads, dashboard requests the backend, and no network errors occur. Confirm booking/emergency create forms send `Idempotency-Key`, rescue plan detail shows the local triage assistant, `/api/v1` responses include `Cache-Control: no-store` with `X-Cache: MISS` then `HIT` on repeat, and RedisInsight at `http://localhost:8001` shows `coldchain:cache:*` keys (a successful mutation increments `coldchain:cache:version`). Create one new booking and confirm exactly one confirmation email appears in MailHog at `http://localhost:8025`; replaying the same `Idempotency-Key` does not add another. Approve, then execute a complete rescue plan and confirm exactly one rescue-dispatch email appears in MailHog.
 4. Database has seed data (counts from `skills/backend-writer/DATABASE.md` — `9. Seed Data`); `pnpm db:seed` can run twice without duplicates. `curl http://localhost:4000/health/ready` should show `redis: "up"`.
 5. Run checks (note `pnpm check` does not run `pnpm build`, so run both or the explicit set below):
 

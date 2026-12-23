@@ -38,7 +38,7 @@ export const create = asyncHandler(async (req, res) => {
 
 - Use `asyncHandler` for every async handler so errors reach the single error middleware.
 - Parse `req.params`, `req.query`, `req.body` with the feature's Zod schemas (`.strict()`, UUID, bounded pagination).
-- For `POST /api/bookings` (and any idempotent route), require the `Idempotency-Key` header and pass it to the service; missing header error is `400 IDEMPOTENCY_KEY_REQUIRED`.
+- For `POST /api/v1/bookings` (and any idempotent route), require the `Idempotency-Key` header and pass it to the service; missing header error is `400 IDEMPOTENCY_KEY_REQUIRED`.
 - Use `sendSuccess(res, data, meta?, status?)`: default 200, `201` for creates, pagination meta for list endpoints.
 - Never send raw `data` without envelope; never expose stack traces, SQL or database errors.
 - Use documented error codes/statuses from `skills/api-spec-writer/API.md` — `1. Conventions` (Error code catalogue); throw `appError(...)`; do not duplicate error response code in controllers.

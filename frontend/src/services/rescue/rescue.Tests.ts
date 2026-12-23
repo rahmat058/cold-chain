@@ -94,7 +94,7 @@ describe('rescue.service', () => {
   it('generates a plan on the v1 disruption rescue-plans endpoint', async () => {
     vi.mocked(http.post).mockResolvedValue(generation)
     await expect(generatePlan('emergency-1')).resolves.toEqual(generation)
-    expect(http.post).toHaveBeenCalledWith('/v1/disruptions/emergency-1/rescue-plans/generate', {
+    expect(http.post).toHaveBeenCalledWith('/disruptions/emergency-1/rescue-plans/generate', {
       strategy: 'BALANCED',
     })
   })
@@ -103,10 +103,10 @@ describe('rescue.service', () => {
     vi.mocked(http.get).mockResolvedValueOnce([detail]).mockResolvedValueOnce(detail)
 
     await expect(listPlans('emergency-1')).resolves.toEqual([detail])
-    expect(http.get).toHaveBeenCalledWith('/v1/disruptions/emergency-1/rescue-plans')
+    expect(http.get).toHaveBeenCalledWith('/disruptions/emergency-1/rescue-plans')
 
     await expect(getPlan('plan-1')).resolves.toEqual(detail)
-    expect(http.get).toHaveBeenCalledWith('/v1/rescue-plans/plan-1')
+    expect(http.get).toHaveBeenCalledWith('/rescue-plans/plan-1')
   })
 
   it('approves a rescue plan into APPROVED with reserved allocations', async () => {
@@ -124,7 +124,7 @@ describe('rescue.service', () => {
     await expect(approvePlan('plan-1', { expectedRevision: 1, dispatcher: 'dispatcher-1' })).resolves.toEqual(
       approveResult,
     )
-    expect(http.post).toHaveBeenCalledWith('/v1/rescue-plans/plan-1/approve', {
+    expect(http.post).toHaveBeenCalledWith('/rescue-plans/plan-1/approve', {
       expectedRevision: 1,
       dispatcher: 'dispatcher-1',
     })
@@ -151,7 +151,7 @@ describe('rescue.service', () => {
     await expect(executePlan('plan-1', { expectedRevision: 2, dispatcher: 'dispatcher-1' })).resolves.toEqual(
       executeResult,
     )
-    expect(http.post).toHaveBeenCalledWith('/v1/rescue-plans/plan-1/execute', {
+    expect(http.post).toHaveBeenCalledWith('/rescue-plans/plan-1/execute', {
       expectedRevision: 2,
       dispatcher: 'dispatcher-1',
     })
@@ -174,7 +174,7 @@ describe('rescue.service', () => {
         reason: 'Alternative transport arranged.',
       }),
     ).resolves.toMatchObject({ status: 'REJECTED', revision: 2 })
-    expect(http.post).toHaveBeenCalledWith('/v1/rescue-plans/plan-1/reject', {
+    expect(http.post).toHaveBeenCalledWith('/rescue-plans/plan-1/reject', {
       expectedRevision: 1,
       dispatcher: 'dispatcher-2',
       reason: 'Alternative transport arranged.',
@@ -184,7 +184,7 @@ describe('rescue.service', () => {
   it('deletes a rescue plan through the documented endpoint', async () => {
     vi.mocked(http.delete).mockResolvedValue({ id: 'plan-1' })
     await expect(deletePlan('plan-1')).resolves.toEqual({ id: 'plan-1' })
-    expect(http.delete).toHaveBeenCalledWith('/v1/rescue-plans/plan-1')
+    expect(http.delete).toHaveBeenCalledWith('/rescue-plans/plan-1')
   })
 
   it('propagates a typed approval conflict', async () => {

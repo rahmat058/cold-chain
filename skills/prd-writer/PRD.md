@@ -2,7 +2,7 @@
 
 > Product source of truth for the ColdChain Pro prototype.
 > Source documents: `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/plan-writer/PLAN.md`, and `frontend/skill-docs/design-system-writer/DESIGN.md`.
-> PRD v1 contract: canonical `/api/v1` routes and database model mapping below; legacy `/api` remains a compatibility surface.
+> PRD v1 contract: canonical `/api/v1` routes and database model mapping below.
 
 ## 1. Product Overview
 
@@ -10,7 +10,7 @@ ColdChain Pro is a B2B cold-chain cargo capacity and emergency re-allocation pla
 
 The prototype is an operations console backed by a real API and PostgreSQL database. It focuses on core allocation correctness, concurrency safety, durable idempotency and deterministic rescue planning, not authentication or production integrations.
 
-PRD v1 alignment is implemented as an additive `/api/v1` surface (Hub references, `Truck.version`, derived `TruckSlot` maps, `Shipment.spoilageDeadline`, telemetry ingestion, `DisruptionEvent`/disruptions, `RescuePlan.revision`, two-step rescue approve/execute and bounded concurrency simulations) while the original `/api` routes, one-step legacy rescue approval and existing screens stay available as a compatibility surface.
+PRD v1 alignment is implemented under `/api/v1` (Hub references, `Truck.version`, derived `TruckSlot` maps, `Shipment.spoilageDeadline`, telemetry ingestion, `DisruptionEvent`/disruptions, `RescuePlan.revision`, two-step rescue approve/execute and bounded concurrency simulations).
 
 ### Problem, value proposition and target users
 
@@ -40,8 +40,8 @@ Authentication, signup, login, JWT, RBAC and user management are explicitly out 
 - **Booking:** a request to transport a shipment; may contain multiple truck allocations.
 - **Allocation:** a quantity of shipment pallets reserved on one truck. In the v1 mapping, `Allocation` corresponds to existing `BookingAllocation` rows, with `RescueAllocation` rows covering rescue legs.
 - **TruckSlot:** read-only derived slot projection (`AVAILABLE`, `OCCUPIED`, `RESERVED`) computed from active booking allocations and active rescue allocations. It is never persisted and never used for capacity math.
-- **Emergency / Disruption (DisruptionEvent):** a disruption affecting a truck or shipment, exposed as `Emergency` under legacy `/api` and as a disruption under `/api/v1/disruptions`. Types: `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`.
-- **Rescue plan:** a proposed transfer of affected cargo to one or more compatible trucks; the optimistic counter is `revision` in v1 (legacy `/api` returns it as `version`).
+- **Emergency / Disruption (DisruptionEvent):** a disruption affecting a truck or shipment, exposed as a disruption under `/api/v1/disruptions`. Types: `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`.
+- **Rescue plan:** a proposed transfer of affected cargo to one or more compatible trucks; the optimistic counter is `revision` and the compounding entity is `disruptionId`.
 - **Telemetry reading:** persisted truck temperature observation with `observedTemp`, `recordedAt`, `source`, `breach` flag and optional linked `emergencyId`; evaluated against active affected shipment ranges and truck zones.
 - **Idempotency key:** caller-provided key identifying one logical request, scoped by operation (`BOOKING`, `EMERGENCY`, `TELEMETRY`) in `IdempotencyRecord` with canonical request hash, `statusCode`, stored response and 24-hour `expiresAt`.
 - **Audit event:** append-only record of a significant business action.
@@ -103,7 +103,7 @@ Acceptance criteria:
 
 ### FR-02: Shipment booking (atomic split allocation)
 
-`POST /api/bookings` (and the v1 alias `POST /api/v1/bookings`) accepts a shipment (external reference, pallet count, required min/max temperature, origin, destination, optional urgency/deadline). The booking engine:
+`POST /api/v1/bookings` accepts a shipment (external reference, pallet count, required min/max temperature, origin, destination, optional urgency/deadline). The booking engine:
 
 1. Validates the request.
 2. Finds eligible trucks for route and temperature.
@@ -137,7 +137,7 @@ Booking confirmation email:
 
 ### FR-03: Idempotent booking requests
 
-`POST /api/bookings` (and `POST /api/v1/bookings`) requires the `Idempotency-Key` header.
+`POST /api/v1/bookings` requires the `Idempotency-Key` header.
 
 Rules:
 
@@ -154,7 +154,7 @@ Rules:
 
 ### FR-04: Emergency and disruption creation
 
-`POST /api/emergencies` (legacy) and `POST /api/v1/disruptions` (v1 mapping of `Emergency`/`DisruptionEvent`) require an `Idempotency-Key` header (retried IoT/ERP temperature alerts must not create duplicate emergencies). Same key + same canonical payload replays the stored emergency/disruption response with no duplicate status change/audit; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED` and an `IDEMPOTENCY_CONFLICT` audit (`scope: EMERGENCY`).
+`POST /api/v1/disruptions` requires an `Idempotency-Key` header (retried IoT/ERP temperature alerts must not create duplicate emergencies). Same key + same canonical payload replays the stored emergency/disruption response with no duplicate status change/audit; same key + different payload returns `409 IDEMPOTENCY_KEY_REUSED` and an `IDEMPOTENCY_CONFLICT` audit (`scope: EMERGENCY`).
 
 On creation, in one transaction (shared in-transaction helper used by both `/api/v1/disruptions` and telemetry breach creation):
 
@@ -164,7 +164,7 @@ On creation, in one transaction (shared in-transaction helper used by both `/api
 - Write audit events.
 - Make the emergency/disruption available for rescue planning.
 
-Trucks are not eligible as rescue candidates while out of service. Legacy `/api/emergencies` detail responses keep `version` in rescue-plan summaries; v1 `/api/v1/disruptions` returns `revision` and `disruptionId`.
+Trucks are not eligible as rescue candidates while out of service. Disruption detail responses return rescue-plan summaries with `revision` and `disruptionId`.
 
 ### FR-04A: Telemetry ingestion and breach handling
 
@@ -185,7 +185,7 @@ Acceptance criteria:
 
 ### FR-05: Rescue planning
 
-`POST /api/emergencies/:emergencyId/plan` (legacy) and `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` (v1) run a local deterministic two-stage planner.
+`POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` runs a local deterministic two-stage planner.
 
 Stage A — eligibility filters (hard, deterministic):
 
@@ -206,7 +206,7 @@ Stage B — scoring (only on eligible candidates):
 - Missing location/ETA uses a documented neutral policy and exposes the limitation in the response.
 - No invented road ETAs or external routing.
 
-Plan output includes candidate trucks with proposed pallets, eligibility/rejection explanations, score and breakdown, planner version (`heuristic-v1`), creation timestamp, and whether the full affected cargo can be covered. Incomplete rescue is clearly marked and cannot be approved as complete. The planner recommends only; it does not reserve or dispatch capacity. v1 plan generation/detail responses identify the disruption as `disruptionId` and expose the optimistic counter as `revision` (starting at 1); legacy `/api` responses keep `version`/`emergencyId` through adapters.
+Plan output includes candidate trucks with proposed pallets, eligibility/rejection explanations, score and breakdown, planner version (`heuristic-v1`), creation timestamp, and whether the full affected cargo can be covered. Incomplete rescue is clearly marked and cannot be approved as complete. The planner recommends only; it does not reserve or dispatch capacity. v1 plan generation/detail responses identify the disruption as `disruptionId` and expose the optimistic counter as `revision` (starting at 1).
 
 The deterministic local `heuristic-v1` planner satisfies the assignment's local AI-assisted triage requirement: it runs offline with no paid API key or external AI call and is documented as an explainable local decision-support heuristic, not a trained model.
 
@@ -214,7 +214,7 @@ An explicit AI-assistance boundary is provided by `backend/src/features/rescue/r
 
 ### FR-06: Rescue approval, execution and rejection
 
-The v1 dispatcher decision is two-step (`expectedRevision` + `dispatcher` on each call); legacy `POST /api/rescue-plans/:rescuePlanId/approve` remains a one-step compatibility route.
+The dispatcher decision is two-step (`expectedRevision` + `dispatcher` on each call).
 
 v1 step 1 — `POST /api/v1/rescue-plans/:rescuePlanId/approve`:
 
@@ -237,11 +237,6 @@ v1 step 2 — `POST /api/v1/rescue-plans/:rescuePlanId/execute`:
 6. After commit, send one best-effort dispatch email for the dispatched plan; duplicate execute requests send no email.
 7. Respond `200` with `{ rescuePlanId, disruptionId, revision, status: "DISPATCHED", approvedBy, allocations: [{ truckId, truckNumber, shipmentId, palletCount, status: "DISPATCHED" }] }`.
 
-Legacy compatibility:
-
-- `POST /api/rescue-plans/:rescuePlanId/approve` with `{ expectedVersion, dispatcher }` keeps one-step `PENDING_APPROVAL -> DISPATCHED`, approved allocations `DISPATCHED`, and sends the dispatch email after commit.
-- Legacy plan responses expose `version` and `emergencyId` instead of `revision` and `disruptionId`.
-
 Conflicts:
 
 - Another decision won, stale revision/version or already processed: `409 RESCUE_PLAN_ALREADY_PROCESSED`.
@@ -249,16 +244,16 @@ Conflicts:
 - Stale/competing decisions record a best-effort `RESCUE_PLAN_CONFLICT` audit event outside the rolled-back transaction.
 - Approval/execution retries must never create duplicate reservations, duplicate dispatch or duplicate email.
 
-Rejection (`POST /api/v1/rescue-plans/:rescuePlanId/reject` and legacy `/api`):
+Rejection (`POST /api/v1/rescue-plans/:rescuePlanId/reject`):
 
-- Only pending plans can be rejected; request requires `{ expectedRevision, dispatcher, reason }` (legacy `expectedVersion`), conditional status/revision transition setting `REJECTED`, revision +1, dispatcher, reason and timestamp.
+- Only pending plans can be rejected; request requires `{ expectedRevision, dispatcher, reason }`, conditional status/revision transition setting `REJECTED`, revision +1, dispatcher, reason and timestamp.
 - When no other active plan (`PENDING_APPROVAL`, `APPROVED` or `DISPATCHED`) remains and the emergency/disruption is in `DETECTED`, `PLANNING` or `PENDING_APPROVAL`, it is marked `REJECTED`; rejecting a competing pending plan never downgrades an `APPROVED` disruption.
 - Rejected plans cannot be approved later; audit `RESCUE_PLAN_REJECTED`.
 - Approved/dispatched plans and disruptions with active `RESERVED`/`DISPATCHED` rescue allocations cannot be deleted (`409 RESCUE_PLAN_ALREADY_PROCESSED`).
 
 Rescue dispatch email:
 
-- After a complete plan transitions to `DISPATCHED` and commits (v1 execute or legacy one-step approve), send a plain-text dispatch email through local MailHog SMTP to `RESCUE_DISPATCH_TO` from `MAIL_FROM`.
+- After a complete plan transitions to `DISPATCHED` and commits (execute), send a plain-text dispatch email through local MailHog SMTP to `RESCUE_DISPATCH_TO` from `MAIL_FROM`.
 - Delivery is best-effort: SMTP failures are logged and never fail or retry the decision; rejected, incomplete, failed, duplicate and concurrent-losing requests send no email.
 
 ### FR-07: Audit trail
@@ -295,22 +290,22 @@ UI requirements:
 
 ## 6. Non-Functional Requirements
 
-| Area          | Requirement                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Correctness   | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions.                                                                                                                                                                                                                                                                                                                    |
-| Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe; bounded retry only for known transient PostgreSQL conflicts.                                                                                                                                                                                                |
-| Idempotency   | Durable in the database (scoped unique key + canonical request hash + 24-hour expiry), surviving restart; never an in-memory map. Bookings (`BOOKING`), emergency/disruption creation (`EMERGENCY`) and telemetry ingestion (`TELEMETRY`) are all idempotent; stored `statusCode` and `expiresAt` are persisted.                                                                                                   |
-| Versioning    | Additive `/api/v1` surface for the PRD v1 contract; legacy `/api` routes stay mounted as a compatibility surface. `Truck.version` and `RescuePlan.revision` use conditional optimistic updates returning `409 TRUCK_VERSION_CONFLICT` / `409 RESCUE_PLAN_ALREADY_PROCESSED`.                                                                                                                                       |
-| Caching       | Redis Stack (`redis/redis-stack`) caches read-only `/api` and `/api/v1` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT`/`MISS`/`BYPASS`). Capacity/idempotency/rescue state remains authoritative inside PostgreSQL locking transactions and is never read from cache; API responses still send `Cache-Control: no-store`; TanStack Query is the UI cache only. |
-| Queueing      | No BullMQ/Kafka/message queue for the synchronous transactional core; Redis is used only for read-response caching. The only external side effects are the best-effort local MailHog booking-confirmation and rescue-dispatch emails, which are never retried. Durable idempotency + row locks handle contention and retries.                                                                                      |
-| Reliability   | Multi-step operations roll back completely; bounded retries only for safe transient conflicts.                                                                                                                                                                                                                                                                                                                     |
-| Type safety   | TypeScript strict mode across frontend and backend; no `any`.                                                                                                                                                                                                                                                                                                                                                      |
-| Validation    | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination.                                                                                                                                                                                                                                                                                  |
-| Observability | Structured logs, request duration logging, stable error envelope, append-only audit trail.                                                                                                                                                                                                                                                                                                                         |
-| Testability   | Unit tests plus real PostgreSQL integration tests for concurrency/transactions.                                                                                                                                                                                                                                                                                                                                    |
-| Deployment    | One command from a clean checkout: `docker compose up --build` from repo root.                                                                                                                                                                                                                                                                                                                                     |
-| Portability   | No paid API keys, no manual DB setup, no external SaaS dependencies.                                                                                                                                                                                                                                                                                                                                               |
-| Accessibility | WCAG 2.1 AA contrast, keyboard focus, semantic markup, labeled controls, status text/icon pairing.                                                                                                                                                                                                                                                                                                                 |
+| Area          | Requirement                                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Correctness   | Capacity, temperature and state invariants enforced server-side and in PostgreSQL transactions.                                                                                                                                                                                                                                                                                                         |
+| Concurrency   | Critical writes use PostgreSQL transactions with sorted `SELECT ... FOR UPDATE` locks; concurrent last-slot booking and concurrent approvals are safe; bounded retry only for known transient PostgreSQL conflicts.                                                                                                                                                                                     |
+| Idempotency   | Durable in the database (scoped unique key + canonical request hash + 24-hour expiry), surviving restart; never an in-memory map. Bookings (`BOOKING`), emergency/disruption creation (`EMERGENCY`) and telemetry ingestion (`TELEMETRY`) are all idempotent; stored `statusCode` and `expiresAt` are persisted.                                                                                        |
+| Versioning    | `/api/v1` is the single versioned surface for the PRD v1 contract; no unversioned `/api` routes are mounted. `Truck.version` and `RescuePlan.revision` use conditional optimistic updates returning `409 TRUCK_VERSION_CONFLICT` / `409 RESCUE_PLAN_ALREADY_PROCESSED`.                                                                                                                                 |
+| Caching       | Redis Stack (`redis/redis-stack`) caches read-only `/api/v1` GET responses (default TTL 60s, versioned keys invalidated on successful mutations, `X-Cache: HIT`/`MISS`/`BYPASS`). Capacity/idempotency/rescue state remains authoritative inside PostgreSQL locking transactions and is never read from cache; API responses still send `Cache-Control: no-store`; TanStack Query is the UI cache only. |
+| Queueing      | No BullMQ/Kafka/message queue for the synchronous transactional core; Redis is used only for read-response caching. The only external side effects are the best-effort local MailHog booking-confirmation and rescue-dispatch emails, which are never retried. Durable idempotency + row locks handle contention and retries.                                                                           |
+| Reliability   | Multi-step operations roll back completely; bounded retries only for safe transient conflicts.                                                                                                                                                                                                                                                                                                          |
+| Type safety   | TypeScript strict mode across frontend and backend; no `any`.                                                                                                                                                                                                                                                                                                                                           |
+| Validation    | Zod at HTTP boundaries; reject unknown fields where practical; UUIDs, positive integers, finite temperatures, bounded pagination.                                                                                                                                                                                                                                                                       |
+| Observability | Structured logs, request duration logging, stable error envelope, append-only audit trail.                                                                                                                                                                                                                                                                                                              |
+| Testability   | Unit tests plus real PostgreSQL integration tests for concurrency/transactions.                                                                                                                                                                                                                                                                                                                         |
+| Deployment    | One command from a clean checkout: `docker compose up --build` from repo root.                                                                                                                                                                                                                                                                                                                          |
+| Portability   | No paid API keys, no manual DB setup, no external SaaS dependencies.                                                                                                                                                                                                                                                                                                                                    |
+| Accessibility | WCAG 2.1 AA contrast, keyboard focus, semantic markup, labeled controls, status text/icon pairing.                                                                                                                                                                                                                                                                                                      |
 
 ## 7. Pages and Screens
 
@@ -341,7 +336,7 @@ PRD v1 mapping decisions:
 - `Shipment.spoilageDeadline` -> v1 alias for existing `Shipment.deliveryBy` (normalized on input, emitted equal on output).
 - `IdempotencyKey` -> durable `IdempotencyRecord` extended with `statusCode`, `expiresAt` (24h TTL) and `TELEMETRY` scope.
 - `DisruptionEvent` -> existing `Emergency` model exposed through `/api/v1/disruptions`; `EmergencyType` extended with `BREAKDOWN` and `DELAY`.
-- `RescuePlan.revision` -> renamed existing optimistic counter from `version` to `revision`; legacy `/api` responses expose `version` through an adapter.
+- `RescuePlan.revision` -> renamed existing optimistic counter from `version` to `revision`; API responses expose `revision` and `disruptionId`.
 - `AuditLog` -> existing append-only model.
 
 ### Versioned API Routes
@@ -374,7 +369,7 @@ PRD v1 mapping decisions:
 - `POST /api/v1/simulations/flash-surge`
 - `POST /api/v1/simulations/retry-storm`
 
-All required routes above are implemented in the backend and exercised by the frontend services/pages. The implementation also exposes additive CRUD/reject routes used by the console (`GET/PATCH/DELETE /api/v1/trucks/:id`, `GET/PATCH /api/v1/bookings/:id`, `GET/PATCH/DELETE /api/v1/disruptions/:id`, `GET/DELETE /api/v1/rescue-plans/:id`, `POST /api/v1/rescue-plans/:id/reject`) plus the legacy `/api` compatibility surface.
+All required routes above are implemented in the backend and exercised by the frontend services/pages. The implementation also exposes additive CRUD/reject routes used by the console (`GET/PATCH/DELETE /api/v1/trucks/:id`, `GET/PATCH /api/v1/bookings/:id`, `GET/PATCH/DELETE /api/v1/disruptions/:id`, `GET/DELETE /api/v1/rescue-plans/:id`, `POST /api/v1/rescue-plans/:id/reject`).
 
 ### Database Models
 
@@ -421,11 +416,11 @@ The prototype uses the following state enums, aligned with `backend/prisma/schem
 | Idempotency status | `PROCESSING`, `COMPLETED`, `FAILED`                                                                                  |
 | Derived truck slot | `AVAILABLE`, `OCCUPIED`, `RESERVED`                                                                                  |
 
-Use one consistent transition policy; if a plan and an emergency need different lifecycles, keep their statuses separate rather than overloading one enum. Truck status policy: `COOLING_FAILURE`/`BREAKDOWN` set `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` (manual or telemetry-detected) sets `MAINTENANCE`; `DELAY` leaves truck status unchanged. A truck with unresolved cooling failure or breakdown is never a rescue candidate. In the v1 lifecycle, `APPROVED` reserves allocations (`RESERVED`) and `DISPATCHED` follows a separate execute call; legacy one-step approve goes directly to `DISPATCHED`.
+Use one consistent transition policy; if a plan and an emergency need different lifecycles, keep their statuses separate rather than overloading one enum. Truck status policy: `COOLING_FAILURE`/`BREAKDOWN` set `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` (manual or telemetry-detected) sets `MAINTENANCE`; `DELAY` leaves truck status unchanged. A truck with unresolved cooling failure or breakdown is never a rescue candidate. In the v1 lifecycle, `APPROVED` reserves allocations (`RESERVED`) and `DISPATCHED` follows a separate execute call.
 
 ## 9. Integrations
 
-The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, external notification providers, cloud storage, analytics, Kafka, message brokers, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API (`/api/v1` canonical, `/api` compatibility), API -> PostgreSQL, API -> Redis Stack read-response cache, MailHog booking-confirmation and rescue-dispatch emails, RedisInsight/pgAdmin dashboards, Docker Compose networking. Telemetry is ingested through an HTTP endpoint (manual/sensor payload) rather than a real IoT broker; simulations run in-process against PostgreSQL with no external load generator. Details: `skills/integrations-writer/INTEGRATIONS.md`.
+The prototype has **no external integrations**. No authentication, JWT, real ERP, IoT, GPS/live traffic, payments, external notification providers, cloud storage, analytics, Kafka, message brokers, microservices or paid LLM APIs. All visible integrations are local: browser -> HTTP API (`/api/v1`), API -> PostgreSQL, API -> Redis Stack read-response cache, MailHog booking-confirmation and rescue-dispatch emails, RedisInsight/pgAdmin dashboards, Docker Compose networking. Telemetry is ingested through an HTTP endpoint (manual/sensor payload) rather than a real IoT broker; simulations run in-process against PostgreSQL with no external load generator. Details: `skills/integrations-writer/INTEGRATIONS.md`.
 
 ## 10. Loading, Empty and Error States
 
@@ -448,7 +443,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 - Emergency/disruption creation with expanded types (`COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`), affected-cargo discovery and truck status policy.
 - Telemetry ingestion with breach detection, deterministic severity, open-breach reuse, reading persistence and audit.
 - Deterministic two-stage rescue planner with explanations and score breakdown, exposed through `/api/v1/disruptions/:id/rescue-plans` with `revision`/`disruptionId`.
-- Concurrent-safe two-step rescue approval (reserve) and execution (dispatch + one email) plus pending-only rejection; legacy one-step approval retained.
+- Concurrent-safe two-step rescue approval (reserve) and execution (dispatch + one email) plus pending-only rejection.
 - Bounded Flash Surge and Retry Storm simulation endpoints.
 - Append-only audit trail.
 - Redis Stack-backed read-response caching with version invalidation and a RedisInsight web dashboard.
@@ -469,7 +464,7 @@ The prototype has **no external integrations**. No authentication, JWT, real ERP
 ### Success criteria
 
 - All seven demo scenarios are demonstrable or automated: split booking, atomic rollback, concurrent last-slot booking, idempotency replay, idempotency key misuse, cooling failure rescue, conflicting approvals.
-- The PRD v1 alignment is demonstrable or automated: stale truck version `409 TRUCK_VERSION_CONFLICT`, derived slots, telemetry breach/replay/expiry, disruption types/policy, two-step approve→execute with one dispatch email, legacy compatibility, and Flash Surge/Retry Storm simulations reporting verified `oversold: false` / `idempotencyHeld: true`.
+- The PRD v1 alignment is demonstrable or automated: stale truck version `409 TRUCK_VERSION_CONFLICT`, derived slots, telemetry breach/replay/expiry, disruption types/policy, two-step approve→execute with one dispatch email, and Flash Surge/Retry Storm simulations reporting verified `oversold: false` / `idempotencyHeld: true`.
 - Frontend exercises the real backend (`/api/v1` domain services) with no fake success states, including truck detail slots/telemetry, rescue execute and Load Tests.
 - Backend enforces all capacity/temperature/state/idempotency/version invariants against PostgreSQL.
 - Clean checkout starts with `docker compose up --build`.
@@ -502,7 +497,7 @@ PRD v1 verification scenarios:
 | I: Telemetry breach and replay | Truck with active cargo and `-22..-18°C` shipment | Post breach reading with key, replay same key, then reuse key  | Breach returns severity/truck `MAINTENANCE`/disruption + affected cargo; replay returns identical body with one reading/disruption; reuse returns `409 IDEMPOTENCY_KEY_REUSED`. |
 | J: Two-step rescue decision    | Complete pending plan                             | Approve, then execute, then duplicate execute                  | Approve → `APPROVED`/allocations `RESERVED`, no email; execute → `DISPATCHED`/allocations `DISPATCHED`, one email; duplicate execute → `409` and no extra email.                |
 | K: Bounded simulations         | Empty/synthetic fleet state                       | Run Flash Surge with demand > capacity and Retry Storm         | Flash Surge reports `oversold: false` and cleans up synthetic truck; Retry Storm reports `idempotencyHeld: true`, one booking id and no confirmation emails.                    |
-| L: Legacy compatibility check  | Pending rescue plan generated via v1              | Call legacy `/api/rescue-plans/:id` and legacy approve         | Legacy detail returns `version`/`emergencyId`; legacy approve transitions `PENDING_APPROVAL -> DISPATCHED` in one step and sends one dispatch email.                            |
+| L: Versioned API check         | Pending rescue plan generated via `/api/v1`       | Call `/api/v1/rescue-plans/:id` and approve                    | Detail returns `revision`/`disruptionId`; approve transitions to `APPROVED` with `RESERVED` allocations and no email.                                                           |
 
 ## 13. Assumptions and Open Decisions
 
@@ -512,15 +507,15 @@ PRD v1 verification scenarios:
 - The local planner is heuristic-based and must not be described as a trained AI model.
 - **Decided prototype policies:** `COOLING_FAILURE` and `BREAKDOWN` set the affected truck to `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` (manual or telemetry-detected) sets it to `MAINTENANCE` until cleared; `DELAY` leaves truck status unchanged. Rescue route policy requires the candidate truck's full origin/destination route to match the affected truck when both routes are present; missing route data uses a neutral score with a limitation exposed. Missing location or ETA uses neutral 50 scores with a limitation exposed.
 - **Decided prototype policy:** a shipment has at most one active booking; the database enforces this with a partial unique index (`Booking_one_active_per_shipment_idx`).
-- **Decided prototype policy:** idempotency keys are scoped per operation via `IdempotencyRecord.scope`; bookings use `BOOKING`, emergency/disruption creation uses `EMERGENCY` and telemetry uses `TELEMETRY`. All three require `Idempotency-Key`; replays are stored in the same transaction as creation, records store `statusCode` and a 24-hour `expiresAt`, and expired locked records are reset for the new request. Legacy `/api` and v1 `/api/v1` create routes share the same scopes.
+- **Decided prototype policy:** idempotency keys are scoped per operation via `IdempotencyRecord.scope`; bookings use `BOOKING`, emergency/disruption creation uses `EMERGENCY` and telemetry uses `TELEMETRY`. All three require `Idempotency-Key`; replays are stored in the same transaction as creation, records store `statusCode` and a 24-hour `expiresAt`, and expired locked records are reset for the new request. All create routes use the same scopes.
 - **Decided prototype policy:** telemetry breach severity thresholds use absolute deviation outside allowed ranges: `>= 5°C` `CRITICAL`, `>= 3°C` `HIGH`, `>= 1°C` `MEDIUM`, `> 0°C` `LOW`. A breach reuses an existing open `TEMPERATURE_BREACH` disruption (`DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`) for the truck or creates one through the shared emergency-creation helper; repeated breach readings never create duplicate open events.
 - **Decided prototype policy:** `TruckSlot` is a derived read projection built from active booking allocations (`OCCUPIED`) and active rescue allocations (`RESERVED`), ordered by allocation `createdAt` then stable IDs and filled with `AVAILABLE` up to `totalCapacity`; slots are never persisted and never used for capacity math. Allocation mapping uses existing `BookingAllocation` and `RescueAllocation` rows.
 - **Decided prototype policy:** `Hub` links are resolved from truck/shipment origin/destination strings against hub `code` or `name` case-insensitively on create/update; unmatched values leave hub links null and no hub CRUD endpoint is exposed.
-- **Decided prototype policy:** PRD v1 routes live under `/api/v1`; legacy `/api` routes remain a compatibility surface. Legacy truck/booking/audit routes share handlers and additive DTO fields, while legacy emergency/rescue adapters keep `version`/`emergencyId` and the one-step approve behavior (dispatch email after commit). v1 approve reserves allocations with no email; v1 execute dispatches allocations and sends one best-effort email.
+- **Decided prototype policy:** every feature route lives under `/api/v1`; there is no unversioned `/api` surface. Approve reserves allocations with no email; execute dispatches allocations and sends one best-effort email.
 - **Decided prototype policy:** Flash Surge and Retry Storm are bounded in-process simulations (`attempts` 2–20, `palletCount` 1–20, optional flash-surge capacity 1–100 smaller than demand). Each run creates an isolated synthetic truck with a unique temperature range outside the seeded fleet, uses the real booking/idempotency services with confirmation email disabled, reports outcomes derived from PostgreSQL state, cleans up the synthetic truck in `finally` and writes a `SIMULATION_*_COMPLETED` audit event.
 - **Decided prototype scope:** "real-time" means capacity, emergency, telemetry and rescue state is server-derived and refreshed through TanStack Query invalidation/refetch after mutations and on refetch; live WebSocket/SSE push is out of scope for this prototype.
-- **Decided prototype scope:** Redis Stack caches read-only `/api` and `/api/v1` GET responses (TTL 60s by default, versioned key invalidation on successful mutations, RedisInsight dashboard on port 8001); no message queue/broker; MailHog captures best-effort booking-confirmation and rescue-dispatch emails locally (SMTP 1025, UI 8025) with no retry and no resend on idempotent replay or failed/duplicate/losing decision retries; the local AI-assisted triage assistant is rule-based/offline (`local-heuristic` / `local-triage-v1`), advisory only, and never overrides deterministic planner guarantees.
-- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration/stress tests, including scoped booking/emergency/telemetry idempotency with 24-hour expiry, bounded transient retries, Redis Stack read-response caching, best-effort local MailHog booking-confirmation and rescue-dispatch emails, the local triage assistant, the additive `/api/v1` PRD alignment surface (hubs, `Truck.version`, derived slots, telemetry, disruptions with `BREAKDOWN`/`DELAY`, `RescuePlan.revision`, two-step approve/execute, bounded simulations, audit alias) and legacy `/api` compatibility adapters. Frontend domain services target `/api/v1` (with search and dashboard overview still on `/api`); all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, truck detail with derived slots and telemetry form, bookings, disruptions/emergencies with `BREAKDOWN`/`DELAY`, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with triage panel and approve/execute/reject, Load Tests screen and audit log), and the deterministic seed populates every table including 4 hubs, emergencies, rescue plans/allocations, 1 telemetry reading, 13 audit logs and one idempotency record.
+- **Decided prototype scope:** Redis Stack caches read-only `/api/v1` GET responses (TTL 60s by default, versioned key invalidation on successful mutations, RedisInsight dashboard on port 8001); no message queue/broker; MailHog captures best-effort booking-confirmation and rescue-dispatch emails locally (SMTP 1025, UI 8025) with no retry and no resend on idempotent replay or failed/duplicate/losing decision retries; the local AI-assisted triage assistant is rule-based/offline (`local-heuristic` / `local-triage-v1`), advisory only, and never overrides deterministic planner guarantees.
+- **Documentation status note:** Backend API features FR-01 through FR-07 and the dashboard overview are implemented against PostgreSQL with unit and integration/stress tests, including scoped booking/emergency/telemetry idempotency with 24-hour expiry, bounded transient retries, Redis Stack read-response caching, best-effort local MailHog booking-confirmation and rescue-dispatch emails, the local triage assistant, the versioned `/api/v1` surface (hubs, `Truck.version`, derived slots, telemetry, disruptions with `BREAKDOWN`/`DELAY`, `RescuePlan.revision`, two-step approve/execute, bounded simulations, audit logs, dashboard and search). Frontend domain services target `/api/v1`; all FR-08 operations screens are wired to the real backend (dashboard with Recharts temperature chart, trucks, truck detail with derived slots and telemetry form, bookings, disruptions/emergencies with `BREAKDOWN`/`DELAY`, emergency detail with rescue-plan generation, rescue operations list, rescue plan detail with triage panel and approve/execute/reject, Load Tests screen and audit log), and the deterministic seed populates every table including 4 hubs, emergencies, rescue plans/allocations, 1 telemetry reading, 13 audit logs and one idempotency record.
 
 ---
 
@@ -711,7 +706,7 @@ The algorithm and tie-break rules must be deterministic.
 
 ##### FR-03: Idempotent booking requests
 
-`POST /api/bookings` requires an `Idempotency-Key` header.
+`POST /api/v1/bookings` requires an `Idempotency-Key` header.
 
 Rules:
 

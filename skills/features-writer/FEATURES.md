@@ -2,30 +2,30 @@
 
 > Step-by-step feature guide derived from `skills/prd-writer/PRD.md`, `frontend/skill-docs/design-system-writer/DESIGN.md`, `skills/architecture-writer/ARCHITECTURE.md`, `skills/backend-writer/DATABASE.md`, `skills/api-spec-writer/API.md`, `skills/agents-writer/AGENTS.md`, `skills/plan-writer/PLAN.md`, and `skills/setup-guide-writer/SETUP.md`.
 > No full implementation code here — only scope, structure, steps and checklists.
-> Current status: backend feature APIs are implemented and verified against PostgreSQL, including the additive PRD v1 `/api/v1` surface (hubs, `Truck.version`, derived truck slots, telemetry ingestion, disruptions with `BREAKDOWN`/`DELAY`, `RescuePlan.revision`, two-step rescue approve/execute, bounded simulations and audit alias) while legacy `/api` remains a compatibility surface; frontend domain services target `/api/v1` and all FR-08 operations console screens are wired to the real backend, including the local triage assistant panel, editable emergency/booking/telemetry Idempotency-Key inputs, truck detail slots/telemetry, rescue execute and the Load Tests screen. Read-only GET responses on both surfaces are cached in Redis Stack with version invalidation and a RedisInsight dashboard; newly created bookings send a best-effort local MailHog confirmation email and executed/legacy-approved complete rescue plans send a best-effort local MailHog dispatch email; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table (4 hubs, 5 trucks, 3 shipments, 2 bookings, 2 emergencies, 1 rescue plan, 1 telemetry reading, 13 audit logs, 1 idempotency record).
+> Current status: backend feature APIs are implemented and verified against PostgreSQL on the versioned `/api/v1` surface (hubs, `Truck.version`, derived truck slots, telemetry ingestion, disruptions with `BREAKDOWN`/`DELAY`, `RescuePlan.revision`, two-step rescue approve/execute, bounded simulations, audit logs, dashboard and search); frontend domain services target `/api/v1` and all FR-08 operations console screens are wired to the real backend, including the local triage assistant panel, editable emergency/booking/telemetry Idempotency-Key inputs, truck detail slots/telemetry, rescue execute and the Load Tests screen. Read-only GET responses are cached in Redis Stack with version invalidation and a RedisInsight dashboard; newly created bookings send a best-effort local MailHog confirmation email and executed complete rescue plans send a best-effort local MailHog dispatch email; the landing page and dashboard follow the root HTML mockups `landing.html` and `dashboard.html`, the dashboard chart uses Recharts, and the deterministic seed populates every table (4 hubs, 5 trucks, 3 shipments, 2 bookings, 2 emergencies, 1 rescue plan, 1 telemetry reading, 13 audit logs, 1 idempotency record).
 
 ## 1. Feature Map and Dependencies
 
-| ID   | Feature                                                                                              | Priority | Est. effort | Depends on                               | Backend module                                                                           | Frontend surface                                       |
-| ---- | ---------------------------------------------------------------------------------------------------- | -------- | ----------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| F-01 | Truck management and derived capacity                                                                | High     | 25 min      | F-02 shared primitives                   | `backend/src/features/trucks/`                                                           | Trucks list + create/edit                              |
-| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash, Redis cache) | High     | 15 min      | —                                        | `backend/src/shared/`, `bootstrap/`                                                      | Error handling in services, cache hit/miss behavior    |
-| F-03 | Atomic split booking engine                                                                          | High     | 40 min      | F-01, F-02                               | `backend/src/features/bookings/`                                                         | Bookings list + booking form                           |
-| F-04 | Durable idempotent booking and emergency requests                                                    | High     | 20 min      | F-02, F-03                               | `backend/src/features/bookings/`, `emergencies/`, `shared/idempotencyStore.ts`           | Booking and emergency create forms/conflict handling   |
-| F-05 | Emergency creation + affected cargo                                                                  | High     | 25 min      | F-01, F-03                               | `backend/src/features/emergencies/`                                                      | Emergencies list + create + detail                     |
-| F-06 | Deterministic rescue planner + local AI-assisted triage boundary                                     | High     | 30 min      | F-01, F-05                               | `backend/src/features/rescue/`                                                           | Emergency detail generation + plan detail triage panel |
-| F-07 | Conflict-safe rescue approval/rejection                                                              | High     | 20 min      | F-04, F-06                               | `backend/src/features/rescue/`                                                           | Plan detail approve/reject                             |
-| F-08 | Append-only audit trail                                                                              | High     | 10 min      | F-02                                     | `backend/src/features/audit/`                                                            | Audit log list                                         |
-| F-09 | Dashboard overview KPIs                                                                              | Medium   | 10 min      | F-01, F-03, F-05, F-06                   | `backend/src/features/dashboard/`                                                        | Dashboard overview                                     |
-| F-10 | Operations console screens (all screens)                                                             | High     | 65 min      | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | —                                                                                        | All operations pages/shell                             |
-| F-11 | Health and readiness                                                                                 | High     | 10 min      | F-02                                     | `backend/src/features/health/`                                                           | Service monitoring                                     |
-| F-12 | PRD v1 API surface + legacy compatibility adapters                                                   | High     | 20 min      | F-02                                     | `backend/src/app.ts`, `emergencies.adapters.ts`, `rescue.adapters.ts`, `docs/openapi.ts` | Services target `/api/v1`                              |
-| F-13 | Hubs, `Truck.version` and derived `TruckSlot` projection                                             | High     | 25 min      | F-01                                     | `backend/src/features/hubs/`, `trucks/`                                                  | Truck detail slots, truck version fields               |
-| F-14 | Telemetry ingestion, breach detection and audit                                                      | High     | 30 min      | F-04, F-05                               | `backend/src/features/telemetry/`                                                        | Truck detail telemetry form                            |
-| F-15 | Disruptions v1 + expanded truck-status policy                                                        | High     | 15 min      | F-05                                     | `backend/src/features/disruptions/`, `emergencies/`                                      | Emergencies list/detail types                          |
-| F-16 | Two-step rescue approve/execute + pending-only reject                                                | High     | 25 min      | F-06, F-07                               | `backend/src/features/rescue/`                                                           | RescuePlanDetail approve/execute/reject                |
-| F-17 | Bounded concurrency simulations (Flash Surge / Retry Storm)                                          | Medium   | 20 min      | F-03, F-04                               | `backend/src/features/simulations/`                                                      | Load Tests screen                                      |
-| F-18 | Frontend v1 additions (slots, telemetry, execute, Load Tests, nav)                                   | High     | 30 min      | F-10, F-13–F-17                          | —                                                                                        | TruckDetail, RescuePlanDetail, Simulations, MainLayout |
+| ID   | Feature                                                                                              | Priority | Est. effort | Depends on                               | Backend module                                                                 | Frontend surface                                       |
+| ---- | ---------------------------------------------------------------------------------------------------- | -------- | ----------- | ---------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| F-01 | Truck management and derived capacity                                                                | High     | 25 min      | F-02 shared primitives                   | `backend/src/features/trucks/`                                                 | Trucks list + create/edit                              |
+| F-02 | Shared backend primitives (envelopes, errors, validation, pagination, idempotency hash, Redis cache) | High     | 15 min      | —                                        | `backend/src/shared/`, `bootstrap/`                                            | Error handling in services, cache hit/miss behavior    |
+| F-03 | Atomic split booking engine                                                                          | High     | 40 min      | F-01, F-02                               | `backend/src/features/bookings/`                                               | Bookings list + booking form                           |
+| F-04 | Durable idempotent booking and emergency requests                                                    | High     | 20 min      | F-02, F-03                               | `backend/src/features/bookings/`, `emergencies/`, `shared/idempotencyStore.ts` | Booking and emergency create forms/conflict handling   |
+| F-05 | Emergency creation + affected cargo                                                                  | High     | 25 min      | F-01, F-03                               | `backend/src/features/emergencies/`                                            | Emergencies list + create + detail                     |
+| F-06 | Deterministic rescue planner + local AI-assisted triage boundary                                     | High     | 30 min      | F-01, F-05                               | `backend/src/features/rescue/`                                                 | Emergency detail generation + plan detail triage panel |
+| F-07 | Conflict-safe rescue approval/rejection                                                              | High     | 20 min      | F-04, F-06                               | `backend/src/features/rescue/`                                                 | Plan detail approve/reject                             |
+| F-08 | Append-only audit trail                                                                              | High     | 10 min      | F-02                                     | `backend/src/features/audit/`                                                  | Audit log list                                         |
+| F-09 | Dashboard overview KPIs                                                                              | Medium   | 10 min      | F-01, F-03, F-05, F-06                   | `backend/src/features/dashboard/`                                              | Dashboard overview                                     |
+| F-10 | Operations console screens (all screens)                                                             | High     | 65 min      | F-01, F-03, F-05, F-06, F-07, F-08, F-09 | —                                                                              | All operations pages/shell                             |
+| F-11 | Health and readiness                                                                                 | High     | 10 min      | F-02                                     | `backend/src/features/health/`                                                 | Service monitoring                                     |
+| F-12 | Versioned `/api/v1` API surface                                                                      | High     | 20 min      | F-02                                     | `backend/src/app.ts`, `docs/openapi.ts`                                        | All services target `/api/v1`                          |
+| F-13 | Hubs, `Truck.version` and derived `TruckSlot` projection                                             | High     | 25 min      | F-01                                     | `backend/src/features/hubs/`, `trucks/`                                        | Truck detail slots, truck version fields               |
+| F-14 | Telemetry ingestion, breach detection and audit                                                      | High     | 30 min      | F-04, F-05                               | `backend/src/features/telemetry/`                                              | Truck detail telemetry form                            |
+| F-15 | Disruptions v1 + expanded truck-status policy                                                        | High     | 15 min      | F-05                                     | `backend/src/features/disruptions/`, `emergencies/`                            | Emergencies list/detail types                          |
+| F-16 | Two-step rescue approve/execute + pending-only reject                                                | High     | 25 min      | F-06, F-07                               | `backend/src/features/rescue/`                                                 | RescuePlanDetail approve/execute/reject                |
+| F-17 | Bounded concurrency simulations (Flash Surge / Retry Storm)                                          | Medium   | 20 min      | F-03, F-04                               | `backend/src/features/simulations/`                                            | Load Tests screen                                      |
+| F-18 | Frontend v1 additions (slots, telemetry, execute, Load Tests, nav)                                   | High     | 30 min      | F-10, F-13–F-17                          | —                                                                              | TruckDetail, RescuePlanDetail, Simulations, MainLayout |
 
 Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -> F-09; F-10 wires screens as contracts stabilize; F-11 already scaffolded and must remain green. F-12–F-17 are additive PRD v1 alignment work on top of F-01–F-11; F-18 wires the new UI surfaces.
 
@@ -44,7 +44,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
    - consistent business-rule errors (`TRUCK_NOT_ELIGIBLE` etc.).
 4. Controller/router: thin handlers calling service; bounded pagination (`page`, `limit`) and filters (`status`, `search`, `page`, `limit`); standard envelopes.
 
-**API endpoints (from `skills/api-spec-writer/API.md`):** `GET /api/trucks`, `GET /api/trucks/:truckId`, `POST /api/trucks`, `PATCH /api/trucks/:truckId`, plus v1 `/api/v1/trucks` and `/api/v1/trucks/:truckId/slots`.
+**API endpoints (from `skills/api-spec-writer/API.md`):** `GET /api/v1/trucks`, `GET /api/v1/trucks/:truckId`, `POST /api/v1/trucks`, `PATCH /api/v1/trucks/:truckId`, `DELETE /api/v1/trucks/:truckId`, and `/api/v1/trucks/:truckId/slots`.
 
 **Database:** `Truck`, `TruckTemperatureZone`, active `BookingAllocation`/rescue reservations; indexes on `Truck.status`, `TruckTemperatureZone.truckId`.
 
@@ -69,26 +69,26 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Steps:** Keep `AppError` + `errorHandler` + `notFoundHandler` in `src/shared/error.ts`; success `{ data, meta? }` in `http.ts`; `asyncHandler`; pagination defaults 1/20 max 100; canonical request normalization/hash in `idempotency.ts` (stable key ordering, normalized strings); Redis cache helper in `src/shared/cache.ts` (TTL JSON cache, shared version key `coldchain:cache:version`, invalidation, ping/fallback) and `src/bootstrap/redis.ts` (client connect/disconnect/readiness, degrade to bypass when unavailable); mail client seam in `src/shared/mail.ts` and nodemailer transport in `src/bootstrap/mail.ts` (`MAIL_ENABLED`, `SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `BOOKING_CONFIRMATION_TO`; errors logged and never thrown/retried); validation error mapping to `VALIDATION_ERROR`; never expose stack/SQL/DB errors.
 
-**Caching behavior:** Read-only `/api` GET responses (except `/api/health*`) are cache-aside in Redis Stack: `X-Cache: HIT|MISS|BYPASS`, default TTL from `REDIS_CACHE_TTL_SECONDS=60`, versioned keys `coldchain:cache:v<version>:http:<url>`; successful mutations increment the version before responding; errors are never cached; `/api` responses still send `Cache-Control: no-store` so browsers don't locally cache. Redis never serves authoritative capacity/idempotency/rescue checks. RedisInsight provides a dashboard at `http://localhost:8001`.
+**Caching behavior:** Read-only `/api/v1` GET responses are cache-aside in Redis Stack: `X-Cache: HIT|MISS|BYPASS`, default TTL from `REDIS_CACHE_TTL_SECONDS=60`, versioned keys `coldchain:cache:v<version>:http:<url>`; successful mutations increment the version before responding; errors are never cached; `/api/v1` responses still send `Cache-Control: no-store` so browsers don't locally cache. Redis never serves authoritative capacity/idempotency/rescue checks. RedisInsight provides a dashboard at `http://localhost:8001`.
 
 **Testing checklist:** unit tests for error envelope shapes/status codes, pagination bounds, idempotency canonical hash stability (different property order -> same hash; different payload -> different hash), cache get/set/version/TTL/fallback; integration tests for cache HIT/MISS and mutation invalidation. Existing tests under `backend/tests/unit/` cover health, idempotency, pagination and cache — extend rather than duplicate.
 
 ## 4. F-03 Atomic split booking engine
 
-**Scope:** `POST /api/bookings` validates shipment, selects eligible trucks, locks rows in stable sorted ID order, recomputes capacity, allocates all pallets deterministically across one or more trucks, persists booking + allocations in one transaction, or rejects with zero changes. After a newly created `CONFIRMED` booking commits, send a best-effort plain-text confirmation email through local MailHog (`bookings.mail.ts`); failures are logged, never retried, and replays never resend.
+**Scope:** `POST /api/v1/bookings` validates shipment, selects eligible trucks, locks rows in stable sorted ID order, recomputes capacity, allocates all pallets deterministically across one or more trucks, persists booking + allocations in one transaction, or rejects with zero changes. After a newly created `CONFIRMED` booking commits, send a best-effort plain-text confirmation email through local MailHog (`bookings.mail.ts`); failures are logged, never retried, and replays never resend.
 
 **Backend steps:**
 
 1. Validation: `shipment.reference` non-empty length-limited, `palletCount` positive integer, finite temperatures `min <= max`, origin/destination non-empty, urgency enum, optional ISO delivery deadline; reject unknown fields.
 2. Eligibility/candidate selection: trucks `AVAILABLE`, temperature zone fully contains shipment required range, route preference (route-compatible first; deterministic tie-break by remaining capacity descending then stable truck ID). Route policy must be documented and consistent.
 3. Transaction service: begin transaction; lock candidate truck rows in sorted ID order (`SELECT ... FOR UPDATE`); re-read status/temperature/capacity; compute deterministic split; ensure total covered exactly equals `palletCount`; create Shipment/Booking/BookingAllocation (status ACTIVE) rows; update shipment status; write audit event; commit. On insufficiency: rollback with no booking/allocation rows; error `409 INSUFFICIENT_CAPACITY` (and `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` when no compatible truck exists; `409 SHIPMENT_ALREADY_BOOKED` if active booking exists).
-4. Query endpoints: `GET /api/bookings` (filters `status`, `shipmentReference`, page/limit), `GET /api/bookings/:bookingId` (shipment + allocations), `POST /api/bookings/:bookingId/cancel` (one transaction releases active allocations; idempotent/clear already-cancelled; audit event).
+4. Query endpoints: `GET /api/v1/bookings` (filters `status`, `shipmentReference`, page/limit), `GET /api/v1/bookings/:bookingId` (shipment + allocations), `POST /api/v1/bookings/:bookingId/cancel` (one transaction releases active allocations; idempotent/clear already-cancelled; audit event).
 5. Confirmation email hook: return `{ response, created }` from the booking transaction (`executeBookingCreation`); only when `created` is true after commit (and `skipConfirmationEmail` is not set), call `sendBookingConfirmationEmail(input, response)` (best-effort, ignored failure, no retry, response envelope unchanged). Idempotent replays, conflicts, rollbacks, `PATCH`, cancel, simulations and seed paths never send mail.
 6. PRD v1 additions: accept `spoilageDeadline` as an alias for `deliveryBy` (reject both; normalize before canonical hashing so aliases share a hash), resolve shipment hub links, write best-effort `BOOKING_ROLLED_BACK` audit outside the rolled-back transaction for business failures, and reject cancel with `409 BOOKING_NOT_EDITABLE` while linked rescue allocations are `RESERVED`/`DISPATCHED`.
 
 **Database:** `Shipment`, `Booking`, `BookingAllocation` (active capacity ledger), `IdempotencyRecord`, `AuditLog`. No `availableCapacity` field. Indexes per `skills/backend-writer/DATABASE.md`.
 
-**API endpoints:** `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`, plus v1 aliases under `/api/v1/bookings`.
+**API endpoints:** `POST /api/v1/bookings`, `GET /api/v1/bookings`, `GET/PATCH /api/v1/bookings/:bookingId`, `POST /api/v1/bookings/:bookingId/cancel`.
 
 **Frontend:** Bookings list/filter, booking form with shipment fields + idempotency key, submit pending state, display allocations (truck numbers and pallet counts, `totalAllocated`), conflict alerts in plain language, cancel confirmation; refresh booking/truck capacity queries after mutation.
 
@@ -104,7 +104,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 5. F-04 Durable idempotent booking requests
 
-**Scope:** `POST /api/bookings` requires `Idempotency-Key`; durable DB idempotency protects retries and concurrent duplicate requests.
+**Scope:** `POST /api/v1/bookings` requires `Idempotency-Key`; durable DB idempotency protects retries and concurrent duplicate requests.
 
 **Steps:**
 
@@ -128,19 +128,19 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 6. F-05 Emergency creation and affected cargo
 
-**Scope:** `POST /api/emergencies` (legacy) and `POST /api/v1/disruptions` (v1) create a disruption record for a truck, apply documented status policy, identify affected active cargo, write audit events, and require `Idempotency-Key` (`scope = EMERGENCY`) so retried IoT/alert requests replay the stored response or return `409 IDEMPOTENCY_KEY_REUSED`. Types include `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN` and `DELAY`; the shared in-transaction helper is also used by telemetry breach creation (F-14).
+**Scope:** `POST /api/v1/disruptions` creates a disruption record for a truck, apply documented status policy, identify affected active cargo, write audit events, and require `Idempotency-Key` (`scope = EMERGENCY`) so retried IoT/alert requests replay the stored response or return `409 IDEMPOTENCY_KEY_REUSED`. Types include `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN` and `DELAY`; the shared in-transaction helper is also used by telemetry breach creation (F-14).
 
 **Backend steps:**
 
 1. Zod validation: `truckId` UUID, `type` (`COOLING_FAILURE | TEMPERATURE_BREACH | BREAKDOWN | DELAY`), `severity` (`LOW | MEDIUM | HIGH | CRITICAL`), `description` non-empty length-limited, `observedTemp` optional finite Celsius; truck must exist (`404`). Missing/too-long `Idempotency-Key` -> `400`.
 2. Transaction: claim scoped `IdempotencyRecord` (`EMERGENCY`) — replay same key+hash/stored response; different hash -> `409 IDEMPOTENCY_KEY_REUSED` + conflict audit; concurrent same-key requests create one disruption. For a new claim persist `Emergency` (`DETECTED`); apply truck status policy — `COOLING_FAILURE`/`BREAKDOWN` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` -> `MAINTENANCE`; `DELAY` leaves status unchanged (increment `Truck.version` and audit `TRUCK_STATUS_CHANGED` only when status changes); find active allocations on truck -> affected shipments and pallet quantities; write audit events; store response; commit.
 3. Response includes emergency and `affectedShipments` (shipmentId, reference, affectedPallets, requiredMinTemp, requiredMaxTemp).
-4. Queries: `GET /api/emergencies` filters status/severity/type + pagination; `GET /api/emergencies/:emergencyId` returns emergency, affected cargo and rescue plans; `PATCH /api/emergencies/:emergencyId` updates editable report fields (`severity`, `description`, `observedTemp`, `null` clears reading) under a row lock with an `EMERGENCY_UPDATED` audit event — truck, type and status stay fixed.
+4. Queries: `GET /api/v1/disruptions` filters status/severity/type + pagination; `GET /api/v1/disruptions/:disruptionId` returns emergency, affected cargo and rescue plans; `PATCH /api/v1/disruptions/:disruptionId` updates editable report fields (`severity`, `description`, `observedTemp`, `null` clears reading) under a row lock with an `EMERGENCY_UPDATED` audit event — truck, type and status stay fixed.
 5. Hard rule: truck with unresolved cooling failure is never a rescue candidate.
 
 **Database:** `Emergency`, `Truck`, `BookingAllocation`, `Shipment`, `AuditLog`.
 
-**API endpoints:** `POST /api/emergencies`, `GET /api/emergencies`, `GET /api/emergencies/:emergencyId`, `PATCH /api/emergencies/:emergencyId`, plus v1 `/api/v1/disruptions` and `/api/v1/disruptions/:disruptionId` (F-15).
+**API endpoints:** `POST /api/v1/disruptions`, `GET /api/v1/disruptions`, `GET/PATCH/DELETE /api/v1/disruptions/:disruptionId`.
 
 **Frontend:** Emergencies list with filters; create form (truck selector, type, severity, description, observedTemp) and edit form (editable severity, observed temperature, description with truck/type read-only); pending state; success shows affected cargo; emergency detail shows report details, affected shipments, rescue planning panel and plan history; loading/empty/error states.
 
@@ -156,7 +156,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 7. F-06 Deterministic rescue planner
 
-**Scope:** `POST /api/emergencies/:emergencyId/plan` generates a local deterministic recommendation (`heuristic-v1`; no capacity reservation, no dispatch) plus a local offline rule-based AI-assisted triage summary (`rescue.triage.ts`, `local-heuristic` / `local-triage-v1`). The assistant is advisory only and cannot override deterministic eligibility, capacity, weights, ordering, proposed pallets or completeness; no LLM/paid API is used.
+**Scope:** `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` generates a local deterministic recommendation (`heuristic-v1`; no capacity reservation, no dispatch) plus a local offline rule-based AI-assisted triage summary (`rescue.triage.ts`, `local-heuristic` / `local-triage-v1`). The assistant is advisory only and cannot override deterministic eligibility, capacity, weights, ordering, proposed pallets or completeness; no LLM/paid API is used.
 
 **Backend steps:**
 
@@ -165,7 +165,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 3. Stage B scoring only on eligible candidates: normalize distance/eta/capacityFit/routeCompatibility factors to 0–100; weighted sum; deterministic tie-breaks; missing location/ETA uses documented neutral policy and exposes limitation in response.
 4. Allocate proposed pallets per affected shipment; compute completeness (`complete` flag); if full cargo cannot be covered mark incomplete and block approval as complete.
 5. Persist `RescuePlan` (`PENDING_APPROVAL`, version, `plannerVersion`, explanation JSON with candidates/rejected/score breakdowns/limitations/completeness) and `RescueAllocation` rows (`PROPOSED`, linked `shipmentId`, optional `sourceAllocationId`); no capacity reserved at planning.
-6. Endpoints: `POST /api/emergencies/:emergencyId/plan`, `GET /api/emergencies/:emergencyId/plans`, `GET /api/rescue-plans/:rescuePlanId`. Strategy input defaults to `BALANCED`; do not accept arbitrary weights from caller.
+6. Endpoints: `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate`, `GET /api/v1/disruptions/:disruptionId/rescue-plans`, `GET /api/v1/rescue-plans/:rescuePlanId`. Strategy input defaults to `BALANCED`; do not accept arbitrary weights from caller.
 7. Audit event for plan generation; deterministic same input -> same ordering/scores.
 
 **Database:** `RescuePlan`, `RescueAllocation`, `Emergency`, `Truck`, `Shipment`, `BookingAllocation`.
@@ -184,7 +184,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 8. F-07 Conflict-safe rescue approval and rejection
 
-**Scope:** Dispatcher decides on a pending plan with one concurrent winner and no duplicate dispatch/double-counted pallets. PRD v1 splits this into two steps (`approve` reserves allocations with `revision`/`expectedRevision` and no email; `execute` dispatches allocations and sends one best-effort dispatch email after commit; F-16). Legacy `/api` approve remains one-step `PENDING_APPROVAL -> DISPATCHED` with the best-effort email via `rescue.mail.ts`.
+**Scope:** Dispatcher decides on a pending plan with one concurrent winner and no duplicate dispatch/double-counted pallets. PRD v1 splits this into two steps (`approve` reserves allocations with `revision`/`expectedRevision` and no email; `execute` dispatches allocations and sends one best-effort dispatch email after commit; F-16).
 
 **Backend steps:**
 
@@ -204,7 +204,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Database:** `RescuePlan` (`revision` renamed from `version`, `approvedBy`, `decisionReason`), `RescueAllocation` (`sourceAllocationId`, status), `BookingAllocation` transfer/release, `Emergency` state, `AuditLog`; consistent lock order shared with booking.
 
-**API endpoints:** `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject` (legacy one-step), plus v1 `POST /api/v1/rescue-plans/:rescuePlanId/approve`, `/execute` and `/reject` (F-16).
+**API endpoints:** `POST /api/v1/rescue-plans/:rescuePlanId/approve`, `POST /api/v1/rescue-plans/:rescuePlanId/execute`, `POST /api/v1/rescue-plans/:rescuePlanId/reject`.
 
 **Frontend:** Rescue plan detail approve/reject actions with confirmation, pending disable state, required reject reason, plain-language conflict alerts, refresh plan/emergency/trucks queries after decision; reserve does not fake success.
 
@@ -224,7 +224,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Backend steps:** `audit.model.ts` insert/list queries; `audit.service.ts` append-only write helper; `audit.controller.ts`/`audit.validation.ts` filters (`entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit`) and response; ensure no update/delete endpoint; application code only appends. Actor label `system` or dispatcher input.
 
-**API:** `GET /api/audit-logs`.
+**API:** `GET /api/v1/audit-logs`.
 
 **Frontend:** Audit log list with filter bar and paginated table (actor, action, entityType/entityId, metadata summary, createdAt); loading/empty/error/filled states.
 
@@ -232,7 +232,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 10. F-09 Dashboard overview
 
-**Scope:** `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
+**Scope:** `GET /api/v1/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
 
 **Backend steps:** `dashboard.model.ts` aggregate queries; `dashboard.service.ts` compose metrics using capacity helper; controller/router thin. Ensure numbers match truck capacity endpoint ledger.
 
@@ -275,12 +275,12 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 12. F-11 Health and readiness
 
-**Scope:** `GET /health`, `GET /api/health`, `GET /health/ready` remain working throughout. Ready checks PostgreSQL connectivity via bootstrap database helper and reports `redis: "up" | "down"`; returns `503 DATABASE_UNAVAILABLE` when DB unavailable. Redis unavailability does not fail readiness — reads bypass the cache to PostgreSQL. Verify after every backend change.
+**Scope:** `GET /health`, `GET /health/ready` remain working throughout. Ready checks PostgreSQL connectivity via bootstrap database helper and reports `redis: "up" | "down"`; returns `503 DATABASE_UNAVAILABLE` when DB unavailable. Redis unavailability does not fail readiness — reads bypass the cache to PostgreSQL. Verify after every backend change.
 
 ## 13. Cross-Feature Testing and Done Criteria
 
-- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, booking and rescue dispatch mail formatting/send/fallback, canonical hashing, state transitions, derived slot ordering, telemetry breach/severity thresholds, simulation validation and v1 alias/revision legacy adapter mappings.
-- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/booking confirmation email delivery and failure isolation/emergency/emergency-idempotency/planning/triage/approvals/rescue dispatch email delivery and failure isolation/competing plans/duplicate reservation prevention, v1 trucks/version/hubs/slots, v1 bookings alias/rollback/cancel, telemetry ingestion/replay/reuse/expiry/concurrency, v1 disruptions/rescue two-step approve/execute (email dedup, stale/duplicate conflicts, cancel guard, legacy compatibility), Flash Surge/Retry Storm simulations, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
+- Unit tests for temperature compatibility, capacity calculation, allocation distribution, planner eligibility/scoring/tie-breaks, local triage assistant, Redis cache helper, bounded retry helper, booking and rescue dispatch mail formatting/send/fallback, canonical hashing, state transitions, derived slot ordering, telemetry breach/severity thresholds, simulation validation and the OpenAPI v1 contract.
+- Integration tests against real PostgreSQL for booking/split/rollback/idempotency/concurrency/booking confirmation email delivery and failure isolation/emergency/emergency-idempotency/planning/triage/approvals/rescue dispatch email delivery and failure isolation/competing plans/duplicate reservation prevention, v1 trucks/version/hubs/slots, v1 bookings alias/rollback/cancel, telemetry ingestion/replay/reuse/expiry/concurrency, v1 disruptions/rescue two-step approve/execute (email dedup, stale/duplicate conflicts, cancel guard), Flash Surge/Retry Storm simulations, high-contention stress cases, and cache middleware HIT/MISS + mutation invalidation + Redis-unavailable bypass. Never SQLite or mocks for concurrency/transaction behavior.
 - Seed deterministic and idempotent (including hubs, telemetry reading, revision, idempotency `statusCode`/`expiresAt`); demo scenarios A–G plus v1 scenarios demonstrable.
 - Every feature includes audit events where specified and uses documented error codes/statuses/envelopes (`TRUCK_VERSION_CONFLICT`, `RESCUE_PLAN_ALREADY_PROCESSED`, `RESCUE_CAPACITY_CHANGED`, `IDEMPOTENCY_KEY_REUSED`, `BOOKING_NOT_EDITABLE`).
 - UI mutations call real `/api/v1` backend services; refresh server state; show conflicts; no fake success.
@@ -289,25 +289,25 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 ## 14. PRD v1 Alignment Feature Flows (F-12–F-18)
 
-### F-12 v1 API surface and compatibility adapters
+### F-12 Versioned `/api/v1` API surface
 
-**Scope:** Additive `/api/v1` router mounting the PRD v1 contract while keeping legacy `/api` routes, DTO names and one-step approval working. Shared handlers/DTO mappers avoid duplication; adapters translate `revision`/`disruptionId` back to `version`/`emergencyId` for legacy emergency/rescue responses.
+**Scope:** Every feature router is mounted under `/api/v1`; no unversioned `/api` routes exist. Shared handlers/DTO mappers avoid duplication, and all responses use the canonical `revision`/`disruptionId` naming.
 
 **Backend steps:**
 
-1. Mount legacy routers unchanged under `/api` and a v1 router under `/api/v1` (`trucks`, telemetry, bookings, audit alias, simulations, disruptions/rescue) in `backend/src/app.ts`; the existing cache middleware and `Cache-Control: no-store` apply to both surfaces.
-2. Extract `emergencies.adapters.ts` (`toLegacyEmergencyDetail`, `toLegacyRescuePlanSummary`) and `rescue.adapters.ts` (`toLegacyRescuePlanGeneration`, `toLegacyRescuePlanDetail`) used by legacy controllers only; v1 controllers return canonical DTOs.
+1. Mount feature routers under `/api/v1` (`trucks`, telemetry, bookings, disruptions/rescue, audit logs, dashboard, search, simulations) in `backend/src/app.ts`; keep `/health` and `/health/ready` at root; cache middleware and `Cache-Control: no-store` apply to `/api/v1`.
+2. Keep controllers on the canonical DTOs (`revision`, `disruptionId`, `expectedVersion`, `spoilageDeadline`).
 3. Add `TRUCK_VERSION_CONFLICT` to `ErrorCode`/`STATUS_BY_CODE` (409) and extend `IdempotencyRecord` handling with `TELEMETRY` scope, `statusCode`, `expiresAt` and 24-hour TTL reset for expired rows (`idempotencyStore.ts`).
-4. Update `backend/src/docs/openapi.ts` with all v1 paths/schemas/error responses alongside legacy paths; `tests/unit/docs.test.ts` asserts v1 paths and schema/fixture alignment.
+4. Update `backend/src/docs/openapi.ts` with all `/api/v1` paths/schemas/error responses and health; `tests/unit/docs.test.ts` asserts every documented path is `/api/v1/...` (plus health) and schema/fixture alignment.
 5. Keep controller/service validation strict (Zod) with shared request/response shapes.
 
-**API endpoints:** all `/api/v1/*` routes in `skills/api-spec-writer/API.md` section 16; legacy `/api/*` in sections 2–9.
+**API endpoints:** all `/api/v1/*` routes in `skills/api-spec-writer/API.md` sections 3–12.
 
 **Database:** no dedicated table; `IdempotencyRecord` gains `statusCode`/`expiresAt` (migration `0004_v1_prd_alignment`).
 
-**Testing checklist:** unit tests for legacy revision/disruption mappings (`revisionMappings.test.ts`) and alias hash equivalence; integration legacy compatibility test (`disruptionsRescueV1.test.ts` asserts legacy detail `version`/`emergencyId` and one-step approve); OpenAPI docs contract tests.
+**Testing checklist:** unit tests for booking alias validation (`revisionMappings.test.ts`); OpenAPI docs contract tests; integration suite `disruptionsRescueV1.test.ts` covering v1 disruptions and two-step rescue decisions.
 
-**User flow:** existing `/api` client keeps working; new client calls `/api/v1` and receives `revision`/`disruptionId`/slots/telemetry/simulations.
+**User flow:** the console and any partner client call `/api/v1` and receive `revision`/`disruptionId`/slots/telemetry/simulations.
 
 ### F-13 Hubs, `Truck.version` and derived `TruckSlot` projection
 
@@ -359,9 +359,9 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 **Backend steps:**
 
 1. Extend `EmergencyType` enum with `BREAKDOWN`, `DELAY` (migration `0004`) and validation enums; policy map: `COOLING_FAILURE`/`BREAKDOWN -> OUT_OF_SERVICE`, `TEMPERATURE_BREACH -> MAINTENANCE`, `DELAY -> null` (unchanged, no status audit/version bump).
-2. Refactor emergency creation into shared in-transaction helper `createEmergencyInTransaction` returning emergency, affected shipments, previous/current truck status and whether status changed (used by legacy, v1 disruptions and telemetry).
+2. Refactor emergency creation into shared in-transaction helper `createEmergencyInTransaction` returning emergency, affected shipments, previous/current truck status and whether status changed (used by disruptions and telemetry).
 3. `disruptions/` router/controller/validation/service/types: `GET/POST /disruptions`, `GET/PATCH/DELETE /disruptions/:disruptionId`, `POST /disruptions/:disruptionId/rescue-plans/generate`, `GET /disruptions/:disruptionId/rescue-plans`, and v1 rescue decision routes; validation reuses emergency/rescue schemas; create requires `Idempotency-Key` (`EMERGENCY` scope).
-4. Detail includes `rescuePlans` summaries `{ rescuePlanId, disruptionId, revision, plannerVersion, complete, createdAt }`; legacy controllers adapt summaries back to `version`.
+4. Detail includes `rescuePlans` summaries `{ rescuePlanId, disruptionId, revision, plannerVersion, complete, createdAt }`.
 
 **API endpoints:** section 16.5 of `skills/api-spec-writer/API.md`.
 
@@ -369,13 +369,13 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Frontend:** `services/emergencies` targets `/v1/disruptions`; types include `BREAKDOWN`/`DELAY`; `Status.Utils` labels/icons cover new types and `APPROVED` plan status; emergency create/edit/detail/plans UI handle types and `revision` summaries.
 
-**Testing checklist:** integration expanded policy (`BREAKDOWN` -> `OUT_OF_SERVICE` version +1; `DELAY` unchanged version unchanged; `TEMPERATURE_BREACH` -> `MAINTENANCE`), list/detail/patch/delete, plan summary `revision`/`disruptionId`, legacy adapter `version`; UI type rendering.
+**Testing checklist:** integration expanded policy (`BREAKDOWN` -> `OUT_OF_SERVICE` version +1; `DELAY` unchanged version unchanged; `TEMPERATURE_BREACH` -> `MAINTENANCE`), list/detail/patch/delete, plan summary `revision`/`disruptionId`; UI type rendering.
 
 **User flow:** create a `BREAKDOWN` disruption on TRUCK-004 -> truck `OUT_OF_SERVICE`, version incremented, affected cargo snapshotted; creating `DELAY` on an available truck leaves status and version unchanged.
 
 ### F-16 Two-step rescue approve/execute and pending-only reject
 
-**Scope:** v1 lifecycle `PENDING_APPROVAL -> APPROVED (RESERVED allocations, no email) -> DISPATCHED (DISPATCHED allocations, one email)` with `expectedRevision` and legacy one-step compatibility.
+**Scope:** `PENDING_APPROVAL -> APPROVED (RESERVED allocations, no email) -> DISPATCHED (DISPATCHED allocations, one email)` with `expectedRevision`.
 
 **Backend steps:**
 
@@ -384,18 +384,17 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
    - lock emergency row -> conditional `status` + `revision` transition (else `409 RESCUE_PLAN_ALREADY_PROCESSED`) -> completeness check (`422 TRUCK_NOT_ELIGIBLE`) -> lock involved trucks sorted -> candidate not affected truck, `AVAILABLE`, temperature-compatible (`409 RESCUE_CAPACITY_CHANGED`) -> capacity revalidation for `APPROVE`/`LEGACY_APPROVE` only -> source allocation validation/transfer for `APPROVE`/`LEGACY_APPROVE` -> allocation status transitions -> emergency/disruption status transitions -> audits -> return `{ response, mail }`.
    - `APPROVE`: allocations `PROPOSED -> RESERVED`, emergency `APPROVED`, response `status: APPROVED` + revision +1, no mail.
    - `EXECUTE`: allocations `RESERVED -> DISPATCHED`, emergency `DISPATCHED`, response `status: DISPATCHED` + revision +1, mail payload after commit; duplicate/stale -> `409`, no mail.
-   - `LEGACY_APPROVE`: `PENDING_APPROVAL -> DISPATCHED`, allocations `DISPATCHED`, legacy response shape, mail payload after commit.
 3. `runDecision` wraps the transaction: after commit calls `sendRescueDispatchEmail` only when mail payload exists (best-effort); maps P2002 to `409 RESCUE_PLAN_ALREADY_PROCESSED`; writes best-effort `RESCUE_PLAN_CONFLICT` audit outside the rolled-back transaction for `RESCUE_PLAN_ALREADY_PROCESSED`/`RESCUE_CAPACITY_CHANGED` with `{ reason, mode, dispatcher, expectedRevision }`.
 4. Reject shared logic (`rejectPlan`/`rejectLegacyPlan`): conditional `PENDING_APPROVAL` + `revision`, `REJECTED`, `revision + 1`, emergency `REJECTED` when no pending plans remain and status in `DETECTED`/`PLANNING`/`PENDING_APPROVAL`/`APPROVED`; audit `RESCUE_PLAN_REJECTED`; stale -> 409 + conflict audit.
 5. Cancel guard: `countActiveRescueAllocationsForBooking` blocks cancelling a booking while its shipment/source allocations have `RESERVED`/`DISPATCHED` rescue allocations (`409 BOOKING_NOT_EDITABLE`).
 
-**API endpoints:** section 16.7 of `skills/api-spec-writer/API.md` (`/api/v1/rescue-plans/:rescuePlanId/approve|execute|reject`).
+**API endpoints:** section 9 of `skills/api-spec-writer/API.md` (`/api/v1/rescue-plans/:rescuePlanId/approve|execute|reject`).
 
 **Database:** `RescuePlan.revision`, `RescueAllocation.status` (`PROPOSED`/`RESERVED`/`DISPATCHED`), `BookingAllocation` transfer/release/decrement, `Emergency.status`; migration `0004`.
 
 **Frontend:** `RescueDecisionPanel` shows approve confirmation for pending plans (`expectedRevision`, dispatcher; allocations reserved, execution is a separate step), "Execute rescue" + confirmation for approved plans (allocations dispatched + dispatch email), pending-only reject with required reason (500 max). `useRescuePlanDetail` sends `expectedRevision: plan.revision` for each action, disables controls while pending, shows toasts only after success (`Rescue plan approved.`, `Rescue plan executed and dispatched.`, `Rescue plan rejected.`), shows plain-language conflict errors and invalidates plan/emergency/trucks/bookings/dashboard/audit/alerts queries on success/error. `RescuePlanHeader`/`Status.Utils` show `APPROVED` tone/label and record `approvedBy`/`decisionReason`.
 
-**Testing checklist:** integration approve -> `APPROVED`/`RESERVED` no email / source transferred; execute -> `DISPATCHED`/`DISPATCHED` one email; stale/duplicate approve/execute 409 + conflict audits; 5 concurrent approve -> 1 winner and 5 concurrent execute -> 1 winner with one email; capacity change at approve; availability/temperature change at execute; incomplete plan 422; cancel blocked while `RESERVED`/`DISPATCHED`; legacy `/api` detail `version`/`emergencyId` + one-step approve email. UI tests for confirmation steps, pending state, conflict refetch, incomplete block, toast timing.
+**Testing checklist:** integration approve -> `APPROVED`/`RESERVED` no email / source transferred; execute -> `DISPATCHED`/`DISPATCHED` one email; stale/duplicate approve/execute 409 + conflict audits; 5 concurrent approve -> 1 winner and 5 concurrent execute -> 1 winner with one email; capacity change at approve; availability/temperature change at execute; incomplete plan 422; cancel blocked while `RESERVED`/`DISPATCHED`; UI tests for confirmation steps, pending state, conflict refetch, incomplete block, toast timing.
 
 **User flow:** pending plan -> Approve Plan -> Confirm approve -> plan `APPROVED`, revision 2, allocations reserved, no email -> Execute rescue -> Confirm execute -> plan `DISPATCHED`, revision 3, allocations dispatched, one MailHog email -> duplicate execute returns 409 and no extra email.
 
@@ -410,7 +409,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 3. Service `runRetryStorm`: create synthetic truck (`SIM-RS-{id}`), fire `attempts` concurrent calls with one key/payload, derive `created`, `replayed`, `conflicted`, `failed`, `distinctBookingIds`, `allocatedPallets`, `idempotencyHeld`, cleanup in `finally`, audit `SIMULATION_RETRY_STORM_COMPLETED`.
 4. Simulation model checks overlapping temperature zones and sums allocated pallets for the synthetic truck.
 
-**API endpoints:** `POST /api/v1/simulations/flash-surge`, `POST /api/v1/simulations/retry-storm` (section 16.9 of `skills/api-spec-writer/API.md`).
+**API endpoints:** `POST /api/v1/simulations/flash-surge`, `POST /api/v1/simulations/retry-storm` (section 11 of `skills/api-spec-writer/API.md`).
 
 **Database:** uses existing `Truck`, `Booking`, `BookingAllocation`, `Shipment`, `IdempotencyRecord`, `AuditLog`; synthetic rows cleaned up by cascade delete.
 
@@ -426,7 +425,7 @@ Dependency order: F-02 -> F-01 -> F-03 -> F-04 -> F-05 -> F-06 -> F-07 -> F-08 -
 
 **Steps:**
 
-1. Services: `services/trucks` (v1 base, `version`/hubs/`temperatureBounds`, `getTruckSlots`, `submitTelemetry` with `Idempotency-Key`), `services/bookings` (v1, `spoilageDeadline`), `services/emergencies` (v1 `/disruptions`, `BREAKDOWN`/`DELAY`, `disruptionId`/`revision` summaries), `services/rescue` (v1 generation/list/detail/approve/execute/reject with `expectedRevision`/`revision`), `services/audit` (v1), new `services/simulations` exported from `services/index.ts`. `services/search` and `services/dashboard` stay on `/api/search` and `/api/dashboard/overview`.
+1. Services: `services/trucks` (v1 base, `version`/hubs/`temperatureBounds`, `getTruckSlots`, `submitTelemetry` with `Idempotency-Key`), `services/bookings` (v1, `spoilageDeadline`), `services/emergencies` (v1 `/disruptions`, `BREAKDOWN`/`DELAY`, `disruptionId`/`revision` summaries), `services/rescue` (v1 generation/list/detail/approve/execute/reject with `expectedRevision`/`revision`), `services/audit` (v1), new `services/simulations` exported from `services/index.ts`. `services/search` and `services/dashboard` stay on `/api/v1/search` and `/api/v1/dashboard/overview`.
 2. Hooks (folder-per-hook with tests): `useTruckSlots`, `useTruckTelemetry` (invalidate truck, trucks, emergencies, emergency, rescue-plans, dashboard, audit, alerts; warn on breach), `useSimulations` (invalidate trucks, bookings, audit, dashboard), updated `useRescuePlanDetail` (approve/execute/reject with `expectedRevision`, separate confirmations, conflict refetch) and existing list/detail hooks.
 3. Components/pages: `TruckDetail` adds `TruckSlots` + `TruckTelemetryForm`; `RescueDecisionPanel` adds approved-awaiting-execute state and execute confirmation; new `Simulations` page (`Layout`, `Types`, `Services`, `Parts/FlashSurgeCard`, `Parts/RetryStormCard`, tests, barrel); `Status.Utils` labels/tones for slot statuses, allocation types, `APPROVED`, `BREAKDOWN`/`DELAY`; `MainLayout`/`MainLayout.Types` nav item `Load Tests` (`simulations` section) and updated `ErrorView`/`GlobalSearch` tests if touched.
 4. Follow frontend conventions (no direct HTTP in components, Tailwind tokens, accessible states, loading/empty/error/pending/result states, no fake success). Update `frontend/skill-docs/04-components.md`, `06-services.md`, `08-routing.md`, `11-roadmap.md` in the same change.

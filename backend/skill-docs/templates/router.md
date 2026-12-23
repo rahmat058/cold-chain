@@ -18,7 +18,7 @@ export const <feature>Router = Router();
 
 ## Rules
 
-- Paths must match `skills/api-spec-writer/API.md` exactly; mount under `/api` in `backend/src/app.ts` (unless health).
+- Paths must match `skills/api-spec-writer/API.md` exactly; mount under `/api/v1` in `backend/src/app.ts` (unless health).
 - Put static paths before `/:id` param routes; validate param UUIDs in controller/validation.
 - Export one router per feature and import it in `app.ts`.
 - Use controller functions only; never write inline handlers in the router.

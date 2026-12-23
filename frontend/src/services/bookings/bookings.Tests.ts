@@ -78,7 +78,7 @@ describe('bookings.service', () => {
   it('creates a booking with the Idempotency-Key header', async () => {
     vi.mocked(http.post).mockResolvedValue(creation)
     await expect(createBooking(payload, 'partner-key-1')).resolves.toEqual(creation)
-    expect(http.post).toHaveBeenCalledWith('/v1/bookings', payload, {
+    expect(http.post).toHaveBeenCalledWith('/bookings', payload, {
       headers: { 'Idempotency-Key': 'partner-key-1' },
     })
   })
@@ -92,7 +92,7 @@ describe('bookings.service', () => {
       },
     }
     await createBooking(aliasPayload, 'partner-key-2')
-    expect(http.post).toHaveBeenCalledWith('/v1/bookings', aliasPayload, {
+    expect(http.post).toHaveBeenCalledWith('/bookings', aliasPayload, {
       headers: { 'Idempotency-Key': 'partner-key-2' },
     })
   })
@@ -104,7 +104,7 @@ describe('bookings.service', () => {
     })
     const query = { status: 'CONFIRMED' as const, shipmentReference: 'SHIP', page: 1, limit: 20 }
     const result = await listBookings(query)
-    expect(http.getWithMeta).toHaveBeenCalledWith('/v1/bookings', { params: query })
+    expect(http.getWithMeta).toHaveBeenCalledWith('/bookings', { params: query })
     expect(result.meta.total).toBe(1)
   })
 
@@ -113,10 +113,10 @@ describe('bookings.service', () => {
     vi.mocked(http.post).mockResolvedValue({ ...booking, status: 'CANCELLED' })
 
     await expect(getBooking('booking-1')).resolves.toEqual(booking)
-    expect(http.get).toHaveBeenCalledWith('/v1/bookings/booking-1')
+    expect(http.get).toHaveBeenCalledWith('/bookings/booking-1')
 
     await expect(cancelBooking('booking-1')).resolves.toMatchObject({ status: 'CANCELLED' })
-    expect(http.post).toHaveBeenCalledWith('/v1/bookings/booking-1/cancel')
+    expect(http.post).toHaveBeenCalledWith('/bookings/booking-1/cancel')
   })
 
   it('updates a booking through the documented endpoints', async () => {
@@ -129,7 +129,7 @@ describe('bookings.service', () => {
     vi.mocked(http.patch).mockResolvedValue({ ...booking, totalAllocated: 4 })
 
     await expect(updateBooking('booking-1', updatePayload)).resolves.toMatchObject({ totalAllocated: 4 })
-    expect(http.patch).toHaveBeenCalledWith('/v1/bookings/booking-1', updatePayload)
+    expect(http.patch).toHaveBeenCalledWith('/bookings/booking-1', updatePayload)
   })
 
   it('propagates a typed conflict error', async () => {

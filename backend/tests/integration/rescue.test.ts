@@ -50,7 +50,7 @@ const setupRescueScenario = async (options: { cargoPallets?: number; rescueCapac
 
 const createEmergency = async (truckId: string, type: 'COOLING_FAILURE' | 'TEMPERATURE_BREACH' = 'COOLING_FAILURE') => {
   const res = await request(app)
-    .post('/api/emergencies')
+    .post('/api/v1/disruptions')
     .set('Idempotency-Key', `rescue-emergency-${randomUUID()}`)
     .send({
       truckId,
@@ -64,7 +64,7 @@ const createEmergency = async (truckId: string, type: 'COOLING_FAILURE' | 'TEMPE
 }
 
 const generatePlan = async (emergencyId: string) => {
-  const res = await request(app).post(`/api/emergencies/${emergencyId}/plan`).send({})
+  const res = await request(app).post(`/api/v1/disruptions/${emergencyId}/rescue-plans/generate`).send({})
   expect(res.status).toBe(201)
   return res
 }
@@ -98,17 +98,17 @@ describe('emergency and rescue integration', () => {
       },
     ])
 
-    const truck = await request(app).get(`/api/trucks/${affected.id}`)
+    const truck = await request(app).get(`/api/v1/trucks/${affected.id}`)
     expect(truck.body.data.status).toBe('OUT_OF_SERVICE')
 
     const emergencyId = res.body.data.id as string
-    const detail = await request(app).get(`/api/emergencies/${emergencyId}`)
+    const detail = await request(app).get(`/api/v1/disruptions/${emergencyId}`)
     expect(detail.status).toBe(200)
     expect(detail.body.data.affectedShipments).toHaveLength(1)
     expect(detail.body.data.rescuePlans).toEqual([])
 
     const filteredList = await request(app)
-      .get('/api/emergencies')
+      .get('/api/v1/disruptions')
       .query({ status: 'DETECTED', type: 'COOLING_FAILURE' })
     expect(filteredList.status).toBe(200)
     expect(filteredList.body.meta.total).toBe(1)
@@ -131,7 +131,7 @@ describe('emergency and rescue integration', () => {
     const created = await createEmergency(affected.id)
     const emergencyId = created.body.data.id as string
 
-    const update = await request(app).patch(`/api/emergencies/${emergencyId}`).send({
+    const update = await request(app).patch(`/api/v1/disruptions/${emergencyId}`).send({
       severity: 'LOW',
       description: 'Cooling restored temporarily; monitoring closely.',
       observedTemp: null,
@@ -156,16 +156,16 @@ describe('emergency and rescue integration', () => {
       to: { severity: 'LOW', observedTemp: null },
     })
 
-    const empty = await request(app).patch(`/api/emergencies/${emergencyId}`).send({})
+    const empty = await request(app).patch(`/api/v1/disruptions/${emergencyId}`).send({})
     expect(empty.status).toBe(400)
     expect(empty.body.error.code).toBe('VALIDATION_ERROR')
 
-    const unknownField = await request(app).patch(`/api/emergencies/${emergencyId}`).send({ status: 'COMPLETED' })
+    const unknownField = await request(app).patch(`/api/v1/disruptions/${emergencyId}`).send({ status: 'COMPLETED' })
     expect(unknownField.status).toBe(400)
     expect(unknownField.body.error.code).toBe('VALIDATION_ERROR')
 
     const missing = await request(app)
-      .patch('/api/emergencies/00000000-0000-4000-8000-000000000000')
+      .patch('/api/v1/disruptions/00000000-0000-4000-8000-000000000000')
       .send({ severity: 'HIGH' })
     expect(missing.status).toBe(404)
     expect(missing.body.error.code).toBe('NOT_FOUND')
@@ -180,7 +180,7 @@ describe('emergency and rescue integration', () => {
     const planRes = await generatePlan(emergencyId)
     const plan = planRes.body.data
     expect(plan).toMatchObject({
-      version: 1,
+      revision: 1,
       status: 'PENDING_APPROVAL',
       plannerVersion: 'heuristic-v1',
       complete: true,
@@ -220,10 +220,10 @@ describe('emergency and rescue integration', () => {
     expect(rejected.get(full.id)).toContain('No remaining pallet capacity is available.')
     expect(rejected.get(affected.id)?.length).toBeGreaterThan(0)
 
-    const rescueTruckAfterPlan = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruckAfterPlan = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruckAfterPlan.body.data).toMatchObject({ allocatedPallets: 0, availablePallets: 6 })
 
-    const planIds = await request(app).get(`/api/rescue-plans/${plan.rescuePlanId}`)
+    const planIds = await request(app).get(`/api/v1/rescue-plans/${plan.rescuePlanId}`)
     expect(planIds.status).toBe(200)
     expect(planIds.body.data.allocations).toHaveLength(1)
     expect(planIds.body.data.allocations[0]).toMatchObject({
@@ -239,7 +239,7 @@ describe('emergency and rescue integration', () => {
       recommendation: 'READY_FOR_REVIEW',
     })
 
-    const listPlans = await request(app).get(`/api/emergencies/${emergencyId}/plans`)
+    const listPlans = await request(app).get(`/api/v1/disruptions/${emergencyId}/rescue-plans`)
     expect(listPlans.status).toBe(200)
     expect(listPlans.body.data).toHaveLength(1)
 
@@ -260,7 +260,7 @@ describe('emergency and rescue integration', () => {
     )
   })
 
-  it('approves a pending plan atomically and blocks retries', async () => {
+  it('approves and executes a pending plan atomically and blocks retries', async () => {
     const { affected, cargo, rescue } = await setupRescueScenario()
     const emergency = await createEmergency(affected.id)
     const emergencyId = emergency.body.data.id as string
@@ -268,12 +268,14 @@ describe('emergency and rescue integration', () => {
     const planId = plan.rescuePlanId as string
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${planId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(200)
-    expect(approve.body.data).toEqual({
+    expect(approve.body.data).toMatchObject({
       rescuePlanId: planId,
-      status: 'DISPATCHED',
+      disruptionId: emergencyId,
+      revision: 2,
+      status: 'APPROVED',
       approvedBy: 'dispatcher-1',
       allocations: [
         {
@@ -281,13 +283,34 @@ describe('emergency and rescue integration', () => {
           truckNumber: 'TRUCK-RESCUE',
           shipmentId: cargo.shipment.id,
           palletCount: 4,
+          status: 'RESERVED',
         },
       ],
     })
 
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    const execute = await request(app)
+      .post(`/api/v1/rescue-plans/${planId}/execute`)
+      .send({ expectedRevision: 2, dispatcher: 'dispatcher-1' })
+    expect(execute.status).toBe(200)
+    expect(execute.body.data).toMatchObject({
+      rescuePlanId: planId,
+      disruptionId: emergencyId,
+      revision: 3,
+      status: 'DISPATCHED',
+      allocations: [
+        {
+          truckId: rescue.id,
+          truckNumber: 'TRUCK-RESCUE',
+          shipmentId: cargo.shipment.id,
+          palletCount: 4,
+          status: 'DISPATCHED',
+        },
+      ],
+    })
+
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data).toMatchObject({ allocatedPallets: 4, availablePallets: 2 })
-    const affectedTruck = await request(app).get(`/api/trucks/${affected.id}`)
+    const affectedTruck = await request(app).get(`/api/v1/trucks/${affected.id}`)
     expect(affectedTruck.body.data.allocatedPallets).toBe(0)
 
     const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
@@ -300,18 +323,18 @@ describe('emergency and rescue integration', () => {
 
     const storedPlan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
     expect(storedPlan.status).toBe('DISPATCHED')
-    expect(storedPlan.revision).toBe(2)
+    expect(storedPlan.revision).toBe(3)
     const storedEmergency = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } })
     expect(storedEmergency.status).toBe('DISPATCHED')
 
-    const detail = await request(app).get(`/api/rescue-plans/${planId}`)
+    const detail = await request(app).get(`/api/v1/rescue-plans/${planId}`)
     expect(detail.body.data).toMatchObject({
       status: 'DISPATCHED',
       approvedBy: 'dispatcher-1',
       complete: true,
     })
 
-    const emergencyList = await request(app).get('/api/emergencies')
+    const emergencyList = await request(app).get('/api/v1/disruptions')
     expect(emergencyList.status).toBe(200)
     const listedEmergency = emergencyList.body.data.find((entry: { id: string }) => entry.id === emergencyId)
     expect(listedEmergency.affectedShipments).toEqual([
@@ -331,18 +354,18 @@ describe('emergency and rescue integration', () => {
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_ALLOCATION_DISPATCHED' } })).toBe(1)
 
     const retry = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${planId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(retry.status).toBe(409)
     expect(retry.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
     const retryLatestVersion = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 2, dispatcher: 'dispatcher-2' })
+      .post(`/api/v1/rescue-plans/${planId}/approve`)
+      .send({ expectedRevision: 2, dispatcher: 'dispatcher-2' })
     expect(retryLatestVersion.status).toBe(409)
     expect(retryLatestVersion.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
 
     expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId } })).toBe(1)
-    const rescueTruckAfterRetry = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruckAfterRetry = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruckAfterRetry.body.data.allocatedPallets).toBe(4)
   })
 
@@ -352,8 +375,12 @@ describe('emergency and rescue integration', () => {
     const planId = (await generatePlan(emergency.body.data.id as string)).body.data.rescuePlanId as string
 
     const [first, second] = await Promise.all([
-      request(app).post(`/api/rescue-plans/${planId}/approve`).send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
-      request(app).post(`/api/rescue-plans/${planId}/approve`).send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+      request(app)
+        .post(`/api/v1/rescue-plans/${planId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-a' }),
+      request(app)
+        .post(`/api/v1/rescue-plans/${planId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-b' }),
     ])
 
     expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
@@ -361,10 +388,10 @@ describe('emergency and rescue integration', () => {
     expect(conflict.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
 
     const plan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
-    expect(plan.status).toBe('DISPATCHED')
-    expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId, status: 'DISPATCHED' } })).toBe(1)
+    expect(plan.status).toBe('APPROVED')
+    expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId, status: 'RESERVED' } })).toBe(1)
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_APPROVED' } })).toBe(1)
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
   })
 
@@ -375,8 +402,8 @@ describe('emergency and rescue integration', () => {
     await createBookedCargo({ truckId: rescue.id, reference: 'SHIP-FILL-RACE', palletCount: 5 })
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${planId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(409)
     expect(approve.body.error.code).toBe('RESCUE_CAPACITY_CHANGED')
 
@@ -399,8 +426,8 @@ describe('emergency and rescue integration', () => {
     expect(plan.assistant.recommendation).toBe('INCOMPLETE_RESCUE')
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${plan.rescuePlanId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(422)
     expect(approve.body.error.code).toBe('TRUCK_NOT_ELIGIBLE')
 
@@ -416,8 +443,8 @@ describe('emergency and rescue integration', () => {
     const planId = (await generatePlan(emergency.body.data.id as string)).body.data.rescuePlanId as string
 
     const reject = await request(app)
-      .post(`/api/rescue-plans/${planId}/reject`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-2', reason: 'Alternative transport arranged.' })
+      .post(`/api/v1/rescue-plans/${planId}/reject`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-2', reason: 'Alternative transport arranged.' })
     expect(reject.status).toBe(200)
     expect(reject.body.data).toMatchObject({
       rescuePlanId: planId,
@@ -427,7 +454,7 @@ describe('emergency and rescue integration', () => {
     })
     expect(typeof reject.body.data.rejectedAt).toBe('string')
 
-    const detail = await request(app).get(`/api/rescue-plans/${planId}`)
+    const detail = await request(app).get(`/api/v1/rescue-plans/${planId}`)
     expect(detail.body.data.status).toBe('REJECTED')
     expect(detail.body.data.decisionReason).toBe('Alternative transport arranged.')
 
@@ -437,14 +464,14 @@ describe('emergency and rescue integration', () => {
     expect(storedEmergency.status).toBe('REJECTED')
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${planId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(409)
     expect(approve.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
 
     const rejectAgain = await request(app)
-      .post(`/api/rescue-plans/${planId}/reject`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-2', reason: 'Retry.' })
+      .post(`/api/v1/rescue-plans/${planId}/reject`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-2', reason: 'Retry.' })
     expect(rejectAgain.status).toBe(409)
     expect(rejectAgain.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_REJECTED' } })).toBe(1)
@@ -457,14 +484,18 @@ describe('emergency and rescue integration', () => {
     const plan = (await generatePlan(emergencyId)).body.data
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${plan.rescuePlanId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(200)
+    const execute = await request(app)
+      .post(`/api/v1/rescue-plans/${plan.rescuePlanId}/execute`)
+      .send({ expectedRevision: 2, dispatcher: 'dispatcher-1' })
+    expect(execute.status).toBe(200)
     expect(await prisma.rescuePlan.count({ where: { emergencyId } })).toBe(1)
     const dispatched = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } })
     expect(dispatched.status).toBe('DISPATCHED')
 
-    const regenerate = await request(app).post(`/api/emergencies/${emergencyId}/plan`).send({})
+    const regenerate = await request(app).post(`/api/v1/disruptions/${emergencyId}/rescue-plans/generate`).send({})
     expect(regenerate.status).toBe(409)
     expect(regenerate.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
     expect(await prisma.rescuePlan.count({ where: { emergencyId } })).toBe(1)
@@ -486,27 +517,27 @@ describe('emergency and rescue integration', () => {
       },
     ]
 
-    const cancel = await request(app).post(`/api/bookings/${cargo.booking.id}/cancel`)
+    const cancel = await request(app).post(`/api/v1/bookings/${cargo.booking.id}/cancel`)
     expect(cancel.status).toBe(200)
 
-    const detailAfterCancel = await request(app).get(`/api/emergencies/${emergencyId}`)
+    const detailAfterCancel = await request(app).get(`/api/v1/disruptions/${emergencyId}`)
     expect(detailAfterCancel.status).toBe(200)
     expect(detailAfterCancel.body.data.affectedShipments).toEqual(expectedSnapshot)
-    const listAfterCancel = await request(app).get('/api/emergencies')
+    const listAfterCancel = await request(app).get('/api/v1/disruptions')
     const listedAfterCancel = listAfterCancel.body.data.find((entry: { id: string }) => entry.id === emergencyId)
     expect(listedAfterCancel.affectedShipments).toEqual(expectedSnapshot)
 
     const plan = (await generatePlan(emergencyId)).body.data
-    const planDetail = await request(app).get(`/api/rescue-plans/${plan.rescuePlanId}`)
+    const planDetail = await request(app).get(`/api/v1/rescue-plans/${plan.rescuePlanId}`)
     expect(planDetail.status).toBe(200)
     expect(planDetail.body.data.affectedShipments).toEqual([])
     expect(planDetail.body.data.totalAffectedPallets).toBe(0)
     expect(planDetail.body.data.complete).toBe(true)
 
-    const detailAfterPlan = await request(app).get(`/api/emergencies/${emergencyId}`)
+    const detailAfterPlan = await request(app).get(`/api/v1/disruptions/${emergencyId}`)
     expect(detailAfterPlan.status).toBe(200)
     expect(detailAfterPlan.body.data.affectedShipments).toEqual(expectedSnapshot)
-    const listAfterPlan = await request(app).get('/api/emergencies')
+    const listAfterPlan = await request(app).get('/api/v1/disruptions')
     const listedAfterPlan = listAfterPlan.body.data.find((entry: { id: string }) => entry.id === emergencyId)
     expect(listedAfterPlan.affectedShipments).toEqual(expectedSnapshot)
   })
@@ -522,19 +553,19 @@ describe('emergency and rescue integration', () => {
 
     const [first, second] = await Promise.all([
       request(app)
-        .post(`/api/rescue-plans/${firstPlan.rescuePlanId}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+        .post(`/api/v1/rescue-plans/${firstPlan.rescuePlanId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-a' }),
       request(app)
-        .post(`/api/rescue-plans/${secondPlan.rescuePlanId}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+        .post(`/api/v1/rescue-plans/${secondPlan.rescuePlanId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-b' }),
     ])
     expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
     const conflict = first.status === 409 ? first : second
     expect(conflict.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
 
-    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'DISPATCHED' } })).toBe(1)
-    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'APPROVED' } })).toBe(1)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'RESERVED' } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
     const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
     expect(sourceAllocation.status).toBe('TRANSFERRED')
@@ -556,11 +587,11 @@ describe('emergency and rescue integration', () => {
 
     const [first, second] = await Promise.all([
       request(app)
-        .post(`/api/rescue-plans/${firstPlan.rescuePlanId}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+        .post(`/api/v1/rescue-plans/${firstPlan.rescuePlanId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-a' }),
       request(app)
-        .post(`/api/rescue-plans/${secondPlan.rescuePlanId}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+        .post(`/api/v1/rescue-plans/${secondPlan.rescuePlanId}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-b' }),
     ])
     expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
     const conflict = first.status === 409 ? first : second
@@ -568,8 +599,8 @@ describe('emergency and rescue integration', () => {
 
     const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
     expect(sourceAllocation.status).toBe('TRANSFERRED')
-    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'RESERVED' } })).toBe(1)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
     expect(await prisma.auditLog.count({ where: { action: 'ALLOCATION_TRANSFERRED' } })).toBe(1)
   })
@@ -583,15 +614,15 @@ describe('emergency and rescue integration', () => {
     await prisma.bookingAllocation.update({ where: { id: cargo.allocation.id }, data: { palletCount: 6 } })
 
     const approve = await request(app)
-      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+      .post(`/api/v1/rescue-plans/${plan.rescuePlanId}/approve`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1' })
     expect(approve.status).toBe(200)
 
     const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
     expect(sourceAllocation.status).toBe('ACTIVE')
     expect(sourceAllocation.palletCount).toBe(2)
     expect(sourceAllocation.releasedAt).toBeNull()
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
 
     const transferAudits = await prisma.auditLog.findMany({ where: { action: 'ALLOCATION_TRANSFERRED' } })
@@ -607,8 +638,8 @@ describe('emergency and rescue integration', () => {
     const responses = await Promise.all(
       Array.from({ length: 8 }, (_, index) =>
         request(app)
-          .post(`/api/rescue-plans/${planId}/approve`)
-          .send({ expectedVersion: 1, dispatcher: `dispatcher-${index}` }),
+          .post(`/api/v1/rescue-plans/${planId}/approve`)
+          .send({ expectedRevision: 1, dispatcher: `dispatcher-${index}` }),
       ),
     )
 
@@ -619,10 +650,10 @@ describe('emergency and rescue integration', () => {
     expect(conflicts.every((res) => res.body.error.code === 'RESCUE_PLAN_ALREADY_PROCESSED')).toBe(true)
 
     const storedPlan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
-    expect(storedPlan.status).toBe('DISPATCHED')
-    expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId, status: 'DISPATCHED' } })).toBe(1)
+    expect(storedPlan.status).toBe('APPROVED')
+    expect(await prisma.rescueAllocation.count({ where: { rescuePlanId: planId, status: 'RESERVED' } })).toBe(1)
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_APPROVED', entityId: planId } })).toBe(1)
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
   })
 
@@ -635,21 +666,21 @@ describe('emergency and rescue integration', () => {
 
     const [first, second] = await Promise.all([
       request(app)
-        .post(`/api/rescue-plans/${firstPlan.rescuePlanId as string}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
+        .post(`/api/v1/rescue-plans/${firstPlan.rescuePlanId as string}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-a' }),
       request(app)
-        .post(`/api/rescue-plans/${secondPlan.rescuePlanId as string}/approve`)
-        .send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+        .post(`/api/v1/rescue-plans/${secondPlan.rescuePlanId as string}/approve`)
+        .send({ expectedRevision: 1, dispatcher: 'dispatcher-b' }),
     ])
 
     expect([first.status, second.status].sort((a, b) => a - b)).toEqual([200, 409])
     const conflict = first.status === 409 ? first : second
     expect(conflict.body.error.code).toBe('RESCUE_PLAN_ALREADY_PROCESSED')
-    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'APPROVED' } })).toBe(1)
     expect(await prisma.rescuePlan.count({ where: { emergencyId, status: 'PENDING_APPROVAL' } })).toBe(1)
-    expect(await prisma.rescueAllocation.count({ where: { status: 'DISPATCHED' } })).toBe(1)
+    expect(await prisma.rescueAllocation.count({ where: { status: 'RESERVED' } })).toBe(1)
     expect(await prisma.rescueAllocation.count({ where: { status: 'PROPOSED' } })).toBe(1)
-    const rescueTruck = await request(app).get(`/api/trucks/${rescue.id}`)
+    const rescueTruck = await request(app).get(`/api/v1/trucks/${rescue.id}`)
     expect(rescueTruck.body.data.allocatedPallets).toBe(4)
   })
 })

@@ -22,7 +22,7 @@ Ask: does another unrelated screen need this value? If it is server list/detail 
 - Stores live in `src/store/<domain>/` with `<domain>.store.ts`, `<domain>.types.ts`, `index.ts` and tests; export through `src/store/index.ts`.
 - Keep the store small and serializable: only shared UI values and explicit actions, never server lists/details.
 - Read the store through a focused hook (`src/hooks/useX/useX.ts`); components import the hook, not `create`.
-- Server-derived counts (for example active emergencies from `GET /api/dashboard/overview`) are synchronized by a query hook (`useAlertCountSync`, mounted once in `src/app/providers.tsx`) which writes the summary into the store. Mutations that can change the count invalidate `['alerts']` so the query refetches.
+- Server-derived counts (for example active emergencies from `GET /api/v1/dashboard/overview`) are synchronized by a query hook (`useAlertCountSync`, mounted once in `src/app/providers.tsx`) which writes the summary into the store. Mutations that can change the count invalidate `['alerts']` so the query refetches.
 - Never use Zustand for capacity, totals, eligibility or allocation data; those remain in TanStack Query and the backend.
 
 ```ts

@@ -115,19 +115,6 @@ export interface RescuePlanGenerationDto {
   assistant: TriageAssistantResult | null
 }
 
-export interface LegacyRescuePlanGenerationDto {
-  rescuePlanId: string
-  version: number
-  status: RescuePlanStatus
-  plannerVersion: string
-  createdAt: string
-  complete: boolean
-  candidates: RescueCandidate[]
-  rejectedCandidates: RejectedCandidate[]
-  limitations: string[]
-  assistant: TriageAssistantResult | null
-}
-
 export interface RescuePlanAllocationDto {
   id: string
   truckId: string
@@ -160,32 +147,6 @@ export interface RescuePlanDetailDto {
   allocations: RescuePlanAllocationDto[]
 }
 
-export interface LegacyRescuePlanDetailDto {
-  rescuePlanId: string
-  emergencyId: string
-  version: number
-  status: RescuePlanStatus
-  plannerVersion: string
-  createdAt: string
-  updatedAt: string
-  approvedBy: string | null
-  decisionReason: string | null
-  complete: boolean
-  totalAffectedPallets: number
-  coveredPallets: number
-  candidates: RescueCandidate[]
-  rejectedCandidates: RejectedCandidate[]
-  limitations: string[]
-  affectedShipments: AffectedShipmentSnapshot[]
-  assistant: TriageAssistantResult | null
-  allocations: RescuePlanAllocationDto[]
-}
-
-export interface ApprovePlanInput {
-  expectedVersion: number
-  dispatcher: string
-}
-
 export interface ApproveRescuePlanInput {
   expectedRevision: number
   dispatcher: string
@@ -201,13 +162,6 @@ export interface ApprovePlanAllocationDto {
   truckNumber: string
   shipmentId: string
   palletCount: number
-}
-
-export interface ApprovePlanDto {
-  rescuePlanId: string
-  status: 'DISPATCHED'
-  approvedBy: string
-  allocations: ApprovePlanAllocationDto[]
 }
 
 export interface RescueDecisionAllocationDto extends ApprovePlanAllocationDto {
@@ -232,24 +186,10 @@ export interface ExecuteRescuePlanV1Dto {
   allocations: RescueDecisionAllocationDto[]
 }
 
-export interface RejectPlanInput {
-  expectedVersion: number
-  dispatcher: string
-  reason: string
-}
-
 export interface RejectRescuePlanInput {
   expectedRevision: number
   dispatcher: string
   reason: string
-}
-
-export interface RejectPlanDto {
-  rescuePlanId: string
-  status: 'REJECTED'
-  dispatcher: string
-  reason: string
-  rejectedAt: string
 }
 
 export interface RejectRescuePlanV1Dto {

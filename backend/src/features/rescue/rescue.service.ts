@@ -16,15 +16,11 @@ import { TRIAGE_ASSISTANT_VERSION, localTriageAssistant } from './rescue.triage.
 import type {
   AffectedCargoUnit,
   AffectedShipmentSnapshot,
-  ApprovePlanDto,
-  ApprovePlanInput,
   ApproveRescuePlanInput,
   ApproveRescuePlanV1Dto,
   ExecuteRescuePlanInput,
   ExecuteRescuePlanV1Dto,
   PlanningTruck,
-  RejectPlanDto,
-  RejectPlanInput,
   RejectRescuePlanInput,
   RejectRescuePlanV1Dto,
   RejectedCandidate,
@@ -416,7 +412,7 @@ export const getPlan = async (rescuePlanId: string): Promise<RescuePlanDetailDto
   return mapPlanDetail(plan)
 }
 
-type DecisionMode = 'APPROVE' | 'EXECUTE' | 'LEGACY_APPROVE'
+type DecisionMode = 'APPROVE' | 'EXECUTE'
 
 interface DecisionInput {
   expectedRevision: number
@@ -424,7 +420,7 @@ interface DecisionInput {
 }
 
 interface DecisionOutcome {
-  response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto | ApprovePlanDto
+  response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto
   mail: RescueDispatchMailInput | null
 }
 
@@ -448,9 +444,7 @@ const runDecisionTransaction = async (
         const transitionData: Prisma.RescuePlanUpdateManyMutationInput =
           mode === 'APPROVE'
             ? { status: 'APPROVED', revision: { increment: 1 }, approvedBy: input.dispatcher, updatedAt: decidedAt }
-            : mode === 'LEGACY_APPROVE'
-              ? { status: 'DISPATCHED', revision: { increment: 1 }, approvedBy: input.dispatcher, updatedAt: decidedAt }
-              : { status: 'DISPATCHED', revision: { increment: 1 }, updatedAt: decidedAt }
+            : { status: 'DISPATCHED', revision: { increment: 1 }, updatedAt: decidedAt }
 
         const transition = await model.transitionPlanIfCurrent(
           tx,
@@ -677,23 +671,6 @@ const runDecisionTransaction = async (
               tx,
             )
           }
-          if (mode === 'LEGACY_APPROVE') {
-            await recordAudit(
-              {
-                actor: input.dispatcher,
-                action: 'RESCUE_PLAN_APPROVED',
-                entityType: 'RESCUE_PLAN',
-                entityId: rescuePlanId,
-                metadata: {
-                  emergencyId: lockedPlan.emergencyId,
-                  dispatcher: input.dispatcher,
-                  allocationCount: lockedPlan.allocations.length,
-                  revision: lockedPlan.revision,
-                },
-              },
-              tx,
-            )
-          }
           await recordAudit(
             {
               actor: input.dispatcher,
@@ -714,7 +691,7 @@ const runDecisionTransaction = async (
             emergencyId: lockedPlan.emergencyId,
             emergencyType: lockedPlan.emergency.type,
             affectedTruckNumber: affectedTruck?.truckNumber ?? lockedPlan.emergency.truckId,
-            dispatcher: mode === 'EXECUTE' ? (lockedPlan.approvedBy ?? input.dispatcher) : input.dispatcher,
+            dispatcher: lockedPlan.approvedBy ?? input.dispatcher,
             allocations: lockedPlan.allocations.map((allocation) => ({
               truckNumber: allocation.truck.truckNumber,
               shipmentReference: allocation.shipment.reference,
@@ -723,17 +700,14 @@ const runDecisionTransaction = async (
           }
         }
 
-        const legacyAllocations = lockedPlan.allocations.map((allocation) => ({
+        const decisionAllocations: RescueDecisionAllocationDto[] = lockedPlan.allocations.map((allocation) => ({
           truckId: allocation.truckId,
           truckNumber: allocation.truck.truckNumber,
           shipmentId: allocation.shipmentId,
           palletCount: allocation.palletCount,
-        }))
-        const decisionAllocations: RescueDecisionAllocationDto[] = legacyAllocations.map((allocation) => ({
-          ...allocation,
           status: targetAllocationStatus,
         }))
-        const response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto | ApprovePlanDto =
+        const response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto =
           mode === 'APPROVE'
             ? {
                 rescuePlanId,
@@ -743,21 +717,14 @@ const runDecisionTransaction = async (
                 approvedBy: lockedPlan.approvedBy ?? input.dispatcher,
                 allocations: decisionAllocations,
               }
-            : mode === 'LEGACY_APPROVE'
-              ? {
-                  rescuePlanId,
-                  status: 'DISPATCHED',
-                  approvedBy: input.dispatcher,
-                  allocations: legacyAllocations,
-                }
-              : {
-                  rescuePlanId,
-                  disruptionId: lockedPlan.emergencyId,
-                  revision: lockedPlan.revision,
-                  status: 'DISPATCHED',
-                  approvedBy: lockedPlan.approvedBy ?? input.dispatcher,
-                  allocations: decisionAllocations,
-                }
+            : {
+                rescuePlanId,
+                disruptionId: lockedPlan.emergencyId,
+                revision: lockedPlan.revision,
+                status: 'DISPATCHED',
+                approvedBy: lockedPlan.approvedBy ?? input.dispatcher,
+                allocations: decisionAllocations,
+              }
         return { response, mail }
       },
       { timeout: 15000, maxWait: 5000 },
@@ -805,19 +772,7 @@ export const executePlan = async (
   input: ExecuteRescuePlanInput,
 ): Promise<ExecuteRescuePlanV1Dto> => runDecision<ExecuteRescuePlanV1Dto>(rescuePlanId, 'EXECUTE', input)
 
-export const approveLegacyPlan = async (rescuePlanId: string, input: ApprovePlanInput): Promise<ApprovePlanDto> =>
-  runDecision<ApprovePlanDto>(rescuePlanId, 'LEGACY_APPROVE', {
-    expectedRevision: input.expectedVersion,
-    dispatcher: input.dispatcher,
-  })
-
-type RejectMode = 'REJECT' | 'LEGACY_REJECT'
-
-const runReject = async (
-  rescuePlanId: string,
-  input: RejectRescuePlanInput,
-  mode: RejectMode,
-): Promise<RejectRescuePlanV1Dto> => {
+const runReject = async (rescuePlanId: string, input: RejectRescuePlanInput): Promise<RejectRescuePlanV1Dto> => {
   try {
     return await withTransactionRetry(() =>
       prisma.$transaction(
@@ -904,7 +859,7 @@ const runReject = async (
         entityId: rescuePlanId,
         metadata: {
           reason: error.code,
-          mode,
+          mode: 'REJECT',
           dispatcher: input.dispatcher,
           expectedRevision: input.expectedRevision,
         },
@@ -915,22 +870,7 @@ const runReject = async (
 }
 
 export const rejectPlan = async (rescuePlanId: string, input: RejectRescuePlanInput): Promise<RejectRescuePlanV1Dto> =>
-  runReject(rescuePlanId, input, 'REJECT')
-
-export const rejectLegacyPlan = async (rescuePlanId: string, input: RejectPlanInput): Promise<RejectPlanDto> => {
-  const result = await runReject(
-    rescuePlanId,
-    { expectedRevision: input.expectedVersion, dispatcher: input.dispatcher, reason: input.reason },
-    'LEGACY_REJECT',
-  )
-  return {
-    rescuePlanId: result.rescuePlanId,
-    status: 'REJECTED',
-    dispatcher: result.dispatcher,
-    reason: result.reason,
-    rejectedAt: result.rejectedAt,
-  }
-}
+  runReject(rescuePlanId, input)
 
 export const deletePlan = async (rescuePlanId: string): Promise<{ id: string }> => {
   return withTransactionRetry(() =>

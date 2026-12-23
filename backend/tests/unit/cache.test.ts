@@ -46,7 +46,7 @@ describe('Redis cache helper', () => {
   })
 
   it('builds versioned request cache keys', () => {
-    expect(buildCacheKey('4', '/api/trucks?page=1')).toBe('coldchain:cache:v4:http:/api/trucks?page=1')
+    expect(buildCacheKey('4', '/api/v1/trucks?page=1')).toBe('coldchain:cache:v4:http:/api/v1/trucks?page=1')
   })
 
   it('stores JSON with the configured TTL and reads it back', async () => {

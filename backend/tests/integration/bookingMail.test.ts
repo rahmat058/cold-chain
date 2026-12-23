@@ -41,7 +41,7 @@ describe('booking confirmation mail integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-MAIL', totalCapacity: 10 })
     const payload = bookingPayload('SHIP-MAIL-INT-1', 4)
 
-    const created = await request(app).post('/api/bookings').set('Idempotency-Key', 'mail-create-key').send(payload)
+    const created = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-create-key').send(payload)
     expect(created.status).toBe(201)
     expect(mailClient.attempts).toBe(1)
     expect(mailClient.messages).toHaveLength(1)
@@ -53,21 +53,21 @@ describe('booking confirmation mail integration', () => {
     expect(mailClient.messages[0]?.text).toContain(`Booking ID: ${created.body.data.bookingId}`)
     expect(mailClient.messages[0]?.text).toContain('- TRUCK-MAIL: 4 pallets')
 
-    const replay = await request(app).post('/api/bookings').set('Idempotency-Key', 'mail-create-key').send(payload)
+    const replay = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-create-key').send(payload)
     expect(replay.status).toBe(201)
     expect(replay.body.data.bookingId).toBe(created.body.data.bookingId)
     expect(mailClient.attempts).toBe(1)
     expect(mailClient.messages).toHaveLength(1)
 
     const conflict = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'mail-create-key')
       .send(bookingPayload('SHIP-MAIL-INT-1', 5))
     expect(conflict.status).toBe(409)
     expect(mailClient.attempts).toBe(1)
 
     const second = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'mail-create-key-2')
       .send(bookingPayload('SHIP-MAIL-INT-2', 2))
     expect(second.status).toBe(201)
@@ -80,7 +80,7 @@ describe('booking confirmation mail integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-MAIL-SMALL', totalCapacity: 2 })
 
     const failed = await request(app)
-      .post('/api/bookings')
+      .post('/api/v1/bookings')
       .set('Idempotency-Key', 'mail-rollback-key')
       .send(bookingPayload('SHIP-MAIL-ROLLBACK', 3))
 
@@ -96,12 +96,12 @@ describe('booking confirmation mail integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-MAIL-FAIL', totalCapacity: 10 })
     const payload = bookingPayload('SHIP-MAIL-FAIL', 3)
 
-    const created = await request(app).post('/api/bookings').set('Idempotency-Key', 'mail-fail-key').send(payload)
+    const created = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-fail-key').send(payload)
     expect(created.status).toBe(201)
     expect(mailClient.attempts).toBe(1)
     expect(await prisma.booking.count()).toBe(1)
 
-    const replay = await request(app).post('/api/bookings').set('Idempotency-Key', 'mail-fail-key').send(payload)
+    const replay = await request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-fail-key').send(payload)
     expect(replay.status).toBe(201)
     expect(replay.body.data.bookingId).toBe(created.body.data.bookingId)
     expect(mailClient.attempts).toBe(1)
@@ -112,8 +112,8 @@ describe('booking confirmation mail integration', () => {
     const payload = bookingPayload('SHIP-MAIL-RACE', 4)
 
     const [first, second] = await Promise.all([
-      request(app).post('/api/bookings').set('Idempotency-Key', 'mail-race-key').send(payload),
-      request(app).post('/api/bookings').set('Idempotency-Key', 'mail-race-key').send(payload),
+      request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-race-key').send(payload),
+      request(app).post('/api/v1/bookings').set('Idempotency-Key', 'mail-race-key').send(payload),
     ])
 
     expect([first.status, second.status]).toEqual([201, 201])

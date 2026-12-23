@@ -28,7 +28,7 @@ export const create = async (input: CreateInput) => {
 - Reductions below allocated capacity rejected; truck status changes preserve allocation records; cooling-failed truck never becomes a rescue candidate.
 - Audit writes for truck create/update/status changes.
 
-### Booking (`POST /api/bookings`)
+### Booking (`POST /api/v1/bookings`)
 
 - Require `Idempotency-Key`; durable `IdempotencyRecord` with unique key + canonical request hash (use `hashRequest` from `shared/idempotency.ts`) + stored response.
 - Same key + same normalized payload -> replay stored result without creating another booking.

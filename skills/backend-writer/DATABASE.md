@@ -44,7 +44,7 @@
 - One emergency/disruption affects one truck and may relate to multiple affected shipments derived from active allocations; it may have zero or more telemetry readings linked via `emergencyId`.
 - One telemetry reading belongs to one truck and optionally links to one emergency/disruption.
 - One emergency/disruption may have multiple rescue plans, but only one plan may be actively approved/dispatched at a time.
-- One rescue plan has multiple proposed rescue allocations; the optimistic counter is `revision` (legacy API adapters expose it as `version`).
+- One rescue plan has multiple proposed rescue allocations; the optimistic counter is `revision` (exposed as `revision` with `disruptionId`).
 - `RescueAllocation.sourceAllocationId` optionally identifies the exact source `BookingAllocation` quantity being transferred.
 - `IdempotencyRecord.(scope, key)` is unique; `scope` is `BOOKING`, `EMERGENCY` or `TELEMETRY`; stores request hash, status, `statusCode`, response and `expiresAt` (24-hour TTL).
 - `AuditLog` references entities polymorphically (`entityType`, `entityId`); do not pretend the polymorphic ID is a relational foreign key.
@@ -237,7 +237,7 @@ Indexes: `[truckId, recordedAt]`, `[emergencyId]`.
 | `decisionReason`         | String?          | rejection/decision reason                                                                                                                     |
 | `createdAt`, `updatedAt` | timestamptz      | timestamps                                                                                                                                    |
 
-Relations: `emergency`, `allocations`. Index: `[emergencyId, status]`. Legacy `/api` adapters expose `revision` as `version`.
+Relations: `emergency`, `allocations`. Index: `[emergencyId, status]`.
 
 ### RescueAllocation
 
@@ -437,20 +437,20 @@ Scripts (`backend/package.json`): `pnpm dev`, `pnpm build`, `pnpm start`, `pnpm 
 backend/
 ├── prisma/schema.prisma + migrations/ (0001_init .. 0004_v1_prd_alignment)
 ├── src/
-│   ├── server.ts, app.ts (mounts legacy /api and additive /api/v1)
-│   ├── docs/       openapi.ts (both surfaces) + swagger.ts
+│   ├── server.ts, app.ts (mounts /api/v1 and health)
+│   ├── docs/       openapi.ts (`/api/v1` + health) + swagger.ts
 │   ├── bootstrap/  env, database, redis, mail, logger, shutdown, index
 │   ├── shared/     error.ts, http.ts, async.ts, pagination.ts, idempotency.ts, idempotencyStore.ts,
 │   │               cache.ts, locks.ts, retry.ts, request.ts, capacity.ts, temperature.ts, routing.ts, mail.ts
 │   ├── features/
 │   │   ├── health/
 │   │   ├── hubs/           hub lookup/resolution + DTO mapper (no router)
-│   │   ├── trucks/         legacy + v1 router, slots projection, version/hub logic
+│   │   ├── trucks/         v1 router, controller, slots projection, version/hub logic
 │   │   ├── telemetry/      telemetry router/controller/validation/service/model/rules/types
 │   │   ├── bookings/       shared handlers, spoilageDeadline alias, rollback audit, cancel guard
-│   │   ├── emergencies/    emergency model/service + legacy adapters + shared creation helper
+│   │   ├── emergencies/    emergency model/service + shared creation helper
 │   │   ├── disruptions/    v1 disruption router/controller/validation/service/types mapped to emergencies + rescue
-│   │   ├── rescue/         planner, triage, two-step decision service, adapters, mail
+│   │   ├── rescue/         planner, triage, two-step decision service, mail
 │   │   ├── simulations/    bounded flash-surge/retry-storm router/controller/validation/service/model/types
 │   │   ├── audit/
 │   │   └── dashboard/
@@ -508,7 +508,7 @@ Bootstrap:
 - System status changes through `emergencies.model.updateTruckStatus` (used by disruption creation and telemetry) also increment `Truck.version`; capacity-only allocation rows never increment it.
 - `trucks.slots.ts` exports `buildTruckSlotProjection`; `getTruckSlots` loads active booking allocations (`ACTIVE`, booking `CONFIRMED`/`DISRUPTED`) and active rescue allocations (`RESERVED`/`DISPATCHED`) for the truck and returns `{ truckId, totalCapacity, allocatedPallets, availablePallets, slots }`. Controller exports `listTruckSlots` mounted at `GET /api/v1/trucks/:truckId/slots`.
 - Delete runs the full transactional cascade (zones, telemetry readings, allocations, affected bookings/shipments, emergencies, rescue plans/allocations), preserves audit/idempotency rows and records `TRUCK_DELETED`.
-- Legacy `GET /api/trucks` and v1 `GET /api/v1/trucks` share the same handlers; `trucks.v1.router.ts` additionally exposes `/:truckId/slots`.
+- `GET /api/v1/trucks` is served by `trucks.v1.router.ts`, which also exposes `/:truckId/slots`.
 
 ### Telemetry (`telemetry/`)
 
@@ -525,7 +525,7 @@ Bootstrap:
 
 ### Bookings (`bookings/`)
 
-`POST /api/bookings` and `POST /api/v1/bookings` share `create` -> `executeBookingCreation(input, key, options)`:
+`POST /api/v1/bookings` uses `create` -> `executeBookingCreation(input, key, options)`:
 
 1. Require `Idempotency-Key` (400 `IDEMPOTENCY_KEY_REQUIRED` if missing).
 2. Zod-validate the shipment payload (strict); accept `deliveryBy` or `spoilageDeadline` but not both; `.transform` normalizes `spoilageDeadline` to `deliveryBy` before hashing, so both aliases produce the same canonical hash and replay the same stored response.
@@ -537,8 +537,8 @@ Bootstrap:
 8. After commit, send best-effort booking confirmation email only when `created === true` and `!options.skipConfirmationEmail` (simulations disable email).
 9. Outer catch normalizes unique-violation P2002 to `409 SHIPMENT_ALREADY_BOOKED`; writes `IDEMPOTENCY_CONFLICT` audit for key reuse; writes best-effort `BOOKING_ROLLED_BACK` audit outside the rolled-back transaction for `INSUFFICIENT_CAPACITY`, `NO_TEMPERATURE_COMPATIBLE_TRUCK` or `CAPACITY_CHANGED_RETRY` (entityId = idempotency key, metadata includes reason/scope/idempotencyKey/shipmentReference/palletCount).
 10. List/get return `BookingDto` with shipment `deliveryBy` + `spoilageDeadline` (equal), `originHub`/`destinationHub`, allocations and derived `totalAllocated`.
-11. Edit (`PATCH /api/bookings/:bookingId` and v1): only active bookings (`CONFIRMED`/`DISRUPTED`) are editable; reject with `409 BOOKING_NOT_EDITABLE` when linked rescue allocations are `RESERVED`/`DISPATCHED` (the same guard as cancel) before touching allocations; lock booking and trucks in sorted order, remove existing allocations in the transaction, recompute capacity and deterministically reallocate, update shipment fields/hub links, insert fresh ACTIVE allocations, audit `BOOKING_UPDATED`; insufficient capacity rolls back and restores original allocations.
-12. Cancel (`POST /api/bookings/:bookingId/cancel` and v1): lock booking then active-allocation trucks in sorted order; already `CANCELLED` returns current booking; if `countActiveRescueAllocationsForBooking` > 0 (`RESERVED`/`DISPATCHED` rescue allocations whose `sourceAllocationId` references an allocation of this booking) -> `409 BOOKING_NOT_EDITABLE`; otherwise release ACTIVE allocations (`status RELEASED`, `releasedAt`), set booking/shipment `CANCELLED`, write `BOOKING_CANCELLED` + `ALLOCATION_RELEASED` audits; response is full booking record.
+11. Edit (`PATCH /api/v1/bookings/:bookingId`): only active bookings (`CONFIRMED`/`DISRUPTED`) are editable; reject with `409 BOOKING_NOT_EDITABLE` when linked rescue allocations are `RESERVED`/`DISPATCHED` (the same guard as cancel) before touching allocations; lock booking and trucks in sorted order, remove existing allocations in the transaction, recompute capacity and deterministically reallocate, update shipment fields/hub links, insert fresh ACTIVE allocations, audit `BOOKING_UPDATED`; insufficient capacity rolls back and restores original allocations.
+12. Cancel (`POST /api/v1/bookings/:bookingId/cancel`): lock booking then active-allocation trucks in sorted order; already `CANCELLED` returns current booking; if `countActiveRescueAllocationsForBooking` > 0 (`RESERVED`/`DISPATCHED` rescue allocations whose `sourceAllocationId` references an allocation of this booking) -> `409 BOOKING_NOT_EDITABLE`; otherwise release ACTIVE allocations (`status RELEASED`, `releasedAt`), set booking/shipment `CANCELLED`, write `BOOKING_CANCELLED` + `ALLOCATION_RELEASED` audits; response is full booking record.
 
 ### Idempotency
 
@@ -547,16 +547,16 @@ Bootstrap:
 - Normalize strings before hashing; hash stable canonical payload representation (not raw JSON order). Alias normalization (e.g. `spoilageDeadline` -> `deliveryBy`) happens before hashing.
 - Never use in-memory Map; handle concurrent same-key requests safely (unique constraint/row lock) without creating a second booking/emergency/reading.
 - Same key + same hash replays stored original `statusCode`/response; same key + different hash returns `409 IDEMPOTENCY_KEY_REUSED`; audit conflict with `scope`.
-- Critical write transactions use bounded retries (`src/shared/retry.ts`) only for known transient PostgreSQL conflicts; `AppError`/business errors are never retried. Read-only GET responses under `/api` and `/api/v1` are cached in Redis (`src/shared/cache.ts`, version key `coldchain:cache:version`, default TTL 60s) and invalidated on successful mutations; responses send `Cache-Control: no-store`. Capacity/idempotency/rescue state is never served from Redis; no message queue.
+- Critical write transactions use bounded retries (`src/shared/retry.ts`) only for known transient PostgreSQL conflicts; `AppError`/business errors are never retried. Read-only GET responses under `/api/v1` are cached in Redis (`src/shared/cache.ts`, version key `coldchain:cache:version`, default TTL 60s) and invalidated on successful mutations; responses send `Cache-Control: no-store`. Capacity/idempotency/rescue state is never served from Redis; no message queue.
 
 ### Emergencies and disruptions (`emergencies/`, `disruptions/`)
 
-- `POST /api/emergencies` and `POST /api/v1/disruptions` both require `Idempotency-Key` and claim an `EMERGENCY` scope record in the transaction: replay returns stored response; different payload -> `409 IDEMPOTENCY_KEY_REUSED` + `IDEMPOTENCY_CONFLICT` audit; concurrent same-key retries create one disruption.
+- `POST /api/v1/disruptions` requires `Idempotency-Key` and claim an `EMERGENCY` scope record in the transaction: replay returns stored response; different payload -> `409 IDEMPOTENCY_KEY_REUSED` + `IDEMPOTENCY_CONFLICT` audit; concurrent same-key retries create one disruption.
 - Shared in-transaction helper `createEmergencyInTransaction(tx, input)` (callers lock the truck row first) applies `EMERGENCY_TRUCK_STATUS_POLICY`: `COOLING_FAILURE`/`BREAKDOWN` -> `OUT_OF_SERVICE`, `TEMPERATURE_BREACH` -> `MAINTENANCE` unless the truck is already `OUT_OF_SERVICE` (never downgrade), `DELAY` -> `null` (unchanged). Only when the effective target differs from current status does it call `updateTruckStatus` (which increments `Truck.version`) and write `TRUCK_STATUS_CHANGED`; affected active allocations are snapshotted into `Emergency.affectedShipments`; `EMERGENCY_CREATED` is audited. Telemetry breach creation reuses this helper.
-- `GET /api/v1/disruptions` filters status/severity/type + pagination; `GET /api/v1/disruptions/:disruptionId` returns the disruption, stored affected cargo snapshot and rescue-plan summaries using `revision`/`disruptionId`. Legacy `/api/emergencies` detail/update use `toLegacyEmergencyDetail` adapters exposing `version` (no `disruptionId`).
+- `GET /api/v1/disruptions` filters status/severity/type + pagination; `GET /api/v1/disruptions/:disruptionId` returns the disruption, stored affected cargo snapshot and rescue-plan summaries using `revision`/`disruptionId`.
 - `PATCH` validates at least one of `severity`, `description`, `observedTemp` (`null` clears), locks the emergency row, updates changed fields and audits `EMERGENCY_UPDATED` with `changedFields`/`from`/`to`.
 - `DELETE` removes the disruption's rescue plans/allocations and the disruption in one locked transaction; audit `EMERGENCY_DELETED`; linked telemetry readings have `emergencyId` set null. Rejects with `409 RESCUE_PLAN_ALREADY_PROCESSED` while any plan is `APPROVED`/`DISPATCHED` or any rescue allocation is `RESERVED`/`DISPATCHED`.
-- Global search (`GET /api/search?q=`) searches trucks, bookings/shipments, emergencies, rescue plans and locations case-insensitively with capped, deterministic groups.
+- Global search (`GET /api/v1/search?q=`) searches trucks, bookings/shipments, emergencies, rescue plans and locations case-insensitively with capped, deterministic groups.
 - Out-of-service trucks (cooling failure/breakdown or maintenance) are never eligible as rescue candidates.
 
 ### Rescue planner and decisions (`rescue/`)
@@ -566,19 +566,19 @@ Bootstrap:
 - Stage B scoring only eligible candidates; normalize factors 0–100; deterministic tie-breaks; missing location/ETA -> documented neutral policy + limitation in response explanation.
 - Output includes proposed pallet quantities, eligibility/reject reasons, score + breakdown, planner version, creation timestamp, completeness flag; incomplete plan cannot be approved/executed as complete. Same input -> same ordering/scores.
 - Local AI-assisted triage boundary (`rescue.triage.ts`, `local-heuristic` / `local-triage-v1`) persists an advisory `assistant` summary/recommendation/riskFlags/candidateNotes under the explanation JSON and returns it in generation/detail responses; it never overrides deterministic eligibility, capacity, scoring, ordering, proposals or completeness and requires no paid API/external model.
-- `POST /api/emergencies/:emergencyId/plan` and `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` create `RescuePlan` (`PENDING_APPROVAL`, `revision = 1`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch. Generation is only allowed for emergency/disruption statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; any other status returns `409 RESCUE_PLAN_ALREADY_PROCESSED` before a plan is created. The emergency moves to `PENDING_APPROVAL` only when needed and `RESCUE_PLAN_GENERATED` is audited (plus `EMERGENCY_STATUS_CHANGED` when it transitions).
-- `GET /api/v1/disruptions/:disruptionId/rescue-plans`, `GET /api/v1/rescue-plans/:rescuePlanId`, `DELETE /api/v1/rescue-plans/:rescuePlanId` (cascades allocations and audits `RESCUE_PLAN_DELETED`); legacy list/get adapters expose `version` and (detail) `emergencyId`.
-- Decision service `runDecisionTransaction(rescuePlanId, mode, { expectedRevision, dispatcher })` supports modes `APPROVE`, `EXECUTE`, `LEGACY_APPROVE`:
+- `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` creates `RescuePlan` (`PENDING_APPROVAL`, `revision = 1`, explanation JSON) + `RescueAllocation` proposals (`PROPOSED`); does not reserve capacity or dispatch. Generation is only allowed for emergency/disruption statuses `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; any other status returns `409 RESCUE_PLAN_ALREADY_PROCESSED` before a plan is created. The emergency moves to `PENDING_APPROVAL` only when needed and `RESCUE_PLAN_GENERATED` is audited (plus `EMERGENCY_STATUS_CHANGED` when it transitions).
+- `GET /api/v1/disruptions/:disruptionId/rescue-plans`, `GET /api/v1/rescue-plans/:rescuePlanId`, `DELETE /api/v1/rescue-plans/:rescuePlanId` (cascades allocations and audits `RESCUE_PLAN_DELETED`).
+- Decision service `runDecisionTransaction(rescuePlanId, mode, { expectedRevision, dispatcher })` supports modes `APPROVE`, `EXECUTE`:
   - Locks the emergency row (`lockEmergencyRow`), performs conditional `transitionPlanIfCurrent` on `{ status, revision }`; non-1 row count -> `409 RESCUE_PLAN_ALREADY_PROCESSED`.
-  - `APPROVE`: `PENDING_APPROVAL -> APPROVED`, `revision + 1`, `approvedBy = dispatcher`; `EXECUTE`: `APPROVED -> DISPATCHED`, `revision + 1` (preserves existing `approvedBy`); `LEGACY_APPROVE`: `PENDING_APPROVAL -> DISPATCHED`, `revision + 1`, `approvedBy = dispatcher`.
+  - `APPROVE`: `PENDING_APPROVAL -> APPROVED`, `revision + 1`, `approvedBy = dispatcher`; `EXECUTE`: `APPROVED -> DISPATCHED`, `revision + 1` (preserves existing `approvedBy`);
   - Rejects incomplete plans with `422 TRUCK_NOT_ELIGIBLE` (transaction rolls back); no conflict audit for incomplete plans.
-  - Locks involved trucks in sorted ID order; rejects candidate equal to affected truck; revalidates candidate `AVAILABLE` status and temperature compatibility (`409 RESCUE_CAPACITY_CHANGED`); for `APPROVE`/`LEGACY_APPROVE` revalidates derived capacity; `EXECUTE` skips capacity check because `RESERVED` allocations already hold it.
+  - Locks involved trucks in sorted ID order; rejects candidate equal to affected truck; revalidates candidate `AVAILABLE` status and temperature compatibility (`409 RESCUE_CAPACITY_CHANGED`); for `APPROVE` revalidates derived capacity; `EXECUTE` skips capacity check because `RESERVED` allocations already hold it.
   - For `APPROVE`/`LEGACY_APPROVE`: validates source allocations (belong to affected truck, `ACTIVE`, booking `CONFIRMED`/`DISRUPTED`, matching shipment, transferred <= source pallets), moves rescue allocations `PROPOSED -> RESERVED` (`APPROVE`) or `DISPATCHED` (`LEGACY_APPROVE`), transfers/releases source allocations (`TRANSFERRED` + `releasedAt` or partial decrement) and audits `ALLOCATION_TRANSFERRED` + `RESCUE_ALLOCATION_RESERVED`/`RESCUE_ALLOCATION_DISPATCHED`.
   - For `EXECUTE`: moves rescue allocations `RESERVED -> DISPATCHED` (row count mismatch -> `409 RESCUE_PLAN_ALREADY_PROCESSED`) and audits `RESCUE_ALLOCATION_DISPATCHED`.
   - Emergency/disruption status: `APPROVE` sets `APPROVED` unless already `APPROVED`/`DISPATCHED` and audits `EMERGENCY_STATUS_CHANGED`; `EXECUTE`/`LEGACY_APPROVE` sets `DISPATCHED` and audits `EMERGENCY_STATUS_CHANGED`. Audits `RESCUE_PLAN_APPROVED` for `APPROVE`/`LEGACY_APPROVE` and `RESCUE_PLAN_DISPATCHED` for `EXECUTE`/`LEGACY_APPROVE`.
   - Returns `{ response, mail: RescueDispatchMailInput | null }`; only `EXECUTE`/`LEGACY_APPROVE` produce a mail payload. `runDecision` sends `sendRescueDispatchEmail` after commit (best-effort). Unique violations (P2002) map to `409 RESCUE_PLAN_ALREADY_PROCESSED`.
   - Outer catch writes best-effort `RESCUE_PLAN_CONFLICT` audit (metadata reason/mode/dispatcher/expectedRevision) for `RESCUE_PLAN_ALREADY_PROCESSED` or `RESCUE_CAPACITY_CHANGED`.
-  - Responses: v1 approve/execute `{ rescuePlanId, disruptionId, revision, status, approvedBy, allocations: [{ truckId, truckNumber, shipmentId, palletCount, status }] }`; legacy approve `{ rescuePlanId, status: DISPATCHED, approvedBy, allocations }` without allocation status; reject v1 `{ rescuePlanId, disruptionId, revision, status: REJECTED, dispatcher, reason, rejectedAt }` (legacy reject drops disruptionId/revision).
+  - Responses: v1 approve/execute `{ rescuePlanId, disruptionId, revision, status, approvedBy, allocations: [{ truckId, truckNumber, shipmentId, palletCount, status }] }`; reject `{ rescuePlanId, disruptionId, revision, status: REJECTED, dispatcher, reason, rejectedAt }`.
 - Reject (`rejectPlan` / `rejectLegacyPlan`): locks emergency row, conditional `PENDING_APPROVAL` + `revision = expectedRevision` -> `REJECTED`, `revision + 1`, `approvedBy = dispatcher`, `decisionReason = reason`; only when no other active plans (`PENDING_APPROVAL`/`APPROVED`/`DISPATCHED`) remain and emergency status is `DETECTED`/`PLANNING`/`PENDING_APPROVAL` does it mark emergency `REJECTED` and audit status change (never downgrades an `APPROVED` disruption); audits `RESCUE_PLAN_REJECTED`; stale/already-processed -> `409 RESCUE_PLAN_ALREADY_PROCESSED` + `RESCUE_PLAN_CONFLICT` audit.
 - Delete plan (`deletePlan`): locks emergency row; rejects `409 RESCUE_PLAN_ALREADY_PROCESSED` for `APPROVED`/`DISPATCHED` plans or any `RESERVED`/`DISPATCHED` allocation; otherwise deletes plan/allocations and audits `RESCUE_PLAN_DELETED`.
 
@@ -592,24 +592,23 @@ Bootstrap:
 
 ### Audit (`audit/`)
 
-- `GET /api/audit-logs` and `GET /api/v1/audit-logs` (same handler) filter `entityType`, `entityId`, `action`, `from`, `to`, page/limit.
+- `GET /api/v1/audit-logs` filters `entityType`, `entityId`, `action`, `from`, `to`, page/limit.
 - Append-only writes for truck changes/deletes, booking create/edit/cancel/rollback, allocation changes, emergency/disruption changes/deletes, telemetry recordings, rescue plan generate/approve/reserve/reject/execute/dispatch/delete/conflict and simulation completions. Metadata structured, no secrets/personal data. Audit entries are never deleted by any cascade operation.
 - Actor label from `system` or dispatcher input.
 
 ### Dashboard (`dashboard/`)
 
-- `GET /api/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
+- `GET /api/v1/dashboard/overview` returns `totalTrucks`, `availableTrucks`, `activeBookings`, `activeEmergencies`, `pendingRescuePlans`, `totalPalletCapacity`, `allocatedPallets`, `availablePallets`; all derived from database state, never hardcoded.
 
 ### Health (`health/`)
 
-- `GET /health` and `GET /api/health` return `{ data: { status: "ok", service: "rajtech-api" } }`.
+- `GET /health` returns `{ data: { status: "ok", service: "rajtech-api" } }`.
 - `GET /health/ready` checks PostgreSQL; on failure returns 503 `DATABASE_UNAVAILABLE`; on success includes `redis: "up" | "down"` without failing when Redis is unavailable (cache bypass).
 
 ### Router wiring and caching (`app.ts`)
 
-- Legacy routers mount under `/api` (`/trucks`, `/bookings`, `/emergencies`, `/audit-logs`, `/dashboard`, `/search`, rescue routes at `/`).
-- v1 router mounts under `/api/v1` (`/trucks`, telemetry at `/trucks/:truckId/telemetry`, `/bookings`, `/audit-logs`, `/simulations`, disruptions/rescue at `/`).
-- The existing cache middleware matches `^/api/` so both surfaces' GET responses are cached in Redis with `X-Cache`, and successful mutations on either surface invalidate the cache version; `/api` and `/api/v1` responses send `Cache-Control: no-store`.
+- The `/api/v1` router mounts trucks, telemetry at `/trucks/:truckId/telemetry`, `/bookings`, `/audit-logs`, `/dashboard`, `/search`, `/simulations`, and disruptions/rescue at `/`.
+- The cache middleware matches `/api/v1/` GET responses and caches them in Redis with `X-Cache`, and successful mutations invalidate the cache version; `/api/v1` responses send `Cache-Control: no-store`.
 
 ## 13. Error Handling, Logging, Validation, Security
 
@@ -622,7 +621,7 @@ Bootstrap:
 
 ## 14. Scalability and Performance Considerations
 
-MVP keeps one PostgreSQL service plus Redis Stack for non-authoritative read-response caching; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue/telemetry writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). The slots endpoint reads one truck and its active booking/rescue allocations (indexed by `truckId, status`) and projects in memory without persistence. Telemetry ingestion is bounded to one reading per request and reuses an open breach disruption instead of creating duplicates. Simulations are intentionally bounded (`attempts` 2–20) and use one synthetic truck per run cleaned up via the existing cascade delete path. Redis Stack caches `/api` and `/api/v1` GET responses with TTL + version invalidation and is inspectable via RedisInsight (`http://localhost:8001`); do not add a message queue for the synchronous transactional core and never read authoritative capacity/rescue/idempotency state from cache. The only external side effects are the best-effort local MailHog booking-confirmation and rescue-dispatch emails (never retried, never fail the operation, never resent on replay, failed/duplicate requests or losing concurrent decisions; v1 approve sends no email, v1 execute sends one after commit). Future: partial indexes, read replicas, async dispatch outbox with idempotent external side effects (out of scope).
+MVP keeps one PostgreSQL service plus Redis Stack for non-authoritative read-response caching; use indexed lookups, grouped capacity aggregation, bounded pagination, select only required fields and avoid N+1 queries. Use transactions around capacity/rescue/telemetry writes; lock ordered truck rows. Keep allocation selection efficient (eligible fleet is small in prototype). The slots endpoint reads one truck and its active booking/rescue allocations (indexed by `truckId, status`) and projects in memory without persistence. Telemetry ingestion is bounded to one reading per request and reuses an open breach disruption instead of creating duplicates. Simulations are intentionally bounded (`attempts` 2–20) and use one synthetic truck per run cleaned up via the existing cascade delete path. Redis Stack caches `/api/v1` GET responses with TTL + version invalidation and is inspectable via RedisInsight (`http://localhost:8001`); do not add a message queue for the synchronous transactional core and never read authoritative capacity/rescue/idempotency state from cache. The only external side effects are the best-effort local MailHog booking-confirmation and rescue-dispatch emails (never retried, never fail the operation, never resent on replay, failed/duplicate requests or losing concurrent decisions; v1 approve sends no email, v1 execute sends one after commit). Future: partial indexes, read replicas, async dispatch outbox with idempotent external side effects (out of scope).
 
 ## 15. Environment Variables and Local Backend Commands
 

@@ -35,7 +35,7 @@ Core goals (from `skills/prd-writer/PRD.md`):
 - Keep truck/shipment capacity and hub links accurate with optimistic `Truck.version` (`409 TRUCK_VERSION_CONFLICT`) and a derived slot map from active allocations.
 - Detect telemetry breaches deterministically, persist readings and reuse or create a single open `TEMPERATURE_BREACH` disruption.
 - Find temperature-compatible rescue trucks with deterministic eligibility filters and scoring (distance 40, ETA 30, capacity fit 20, route compatibility 10), assisted by an offline local triage summary that cannot override deterministic guarantees.
-- Separate approve (reserve allocations, no email) and execute (dispatch allocations + one email) in the v1 rescue lifecycle using `RescuePlan.revision`, preventing duplicate dispatches and double-committed capacity while keeping legacy one-step approval.
+- Separate approve (reserve allocations, no email) and execute (dispatch allocations + one email) in the v1 rescue lifecycle using `RescuePlan.revision`, preventing duplicate dispatches and double-committed capacity .
 - Run bounded Flash Surge and Retry Storm simulations proving no oversell and idempotency safety.
 - Expose an operations console and an append-only audit trail.
 - Start everything with one Docker Compose command.
@@ -47,31 +47,31 @@ Out of scope: authentication, signup, login, JWT, RBAC, payments, external notif
 - Truck management with derived allocated/available pallet capacity, Hub references, `Truck.version` optimistic concurrency, derived `TruckSlot` projection and a transactional delete cascade.
 - Atomic split-shipment booking with deterministic allocation and all-or-nothing rollback, `spoilageDeadline` alias, hub resolution, rollback audits, booking detail view, edit and rescue-aware cancel confirmation.
 - Durable scoped idempotent booking/emergency/telemetry endpoints with request hash replay protection, `statusCode`/`expiresAt` metadata and 24-hour TTL reset (`IdempotencyRecord(scope, key)`).
-- Emergency/disruption creation (`COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`) with affected cargo discovery and truck status policy, report editing, deletion and legacy/`/api/v1` disruption surfaces.
+- Emergency/disruption creation (`COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`) with affected cargo discovery and truck status policy, report editing, deletion and the versioned `/api/v1` disruption surface.
 - Telemetry ingestion (`POST /api/v1/trucks/:truckId/telemetry`) with deterministic breach/severity, reading persistence, open-breach reuse, truck `MAINTENANCE` update and audit.
 - Two-stage deterministic rescue planner with reasons, score breakdown, planner version, incomplete-plan marking, `revision`/`disruptionId` v1 DTOs and a local offline AI-assisted triage summary boundary (`local-heuristic` / `local-triage-v1`).
-- Conflict-safe two-step v1 rescue approve (`APPROVED`, reservations, no email) → execute (`DISPATCHED`, one email) and pending-only reject with `expectedRevision`, plus legacy one-step approval compatibility and rescue-plan deletion.
+- Conflict-safe two-step v1 rescue approve (`APPROVED`, reservations, no email) → execute (`DISPATCHED`, one email) and pending-only reject with `expectedRevision`, and rescue-plan deletion.
 - Bounded Flash Surge and Retry Storm simulation endpoints and Load Tests screen proving no oversell / idempotency held against real PostgreSQL.
-- Grouped global search across trucks, bookings, emergencies, rescue plans and locations (`GET /api/search`).
-- Append-only audit log and database-derived dashboard overview; bounded transient PostgreSQL retries; Redis Stack read-response caching for `/api` and `/api/v1` with version invalidation (`X-Cache: HIT/MISS/BYPASS`) and RedisInsight dashboard; `Cache-Control: no-store` on API responses.
-- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/seed/simulations), plus a best-effort local MailHog rescue-dispatch email after v1 execute or legacy one-step approval dispatches a complete plan (v1 approve sends none; no retry, no email on rejection/incomplete/failed/duplicate decisions).
+- Grouped global search across trucks, bookings, emergencies, rescue plans and locations (`GET /api/v1/search`).
+- Append-only audit log and database-derived dashboard overview; bounded transient PostgreSQL retries; Redis Stack read-response caching for `/api/v1` with version invalidation (`X-Cache: HIT/MISS/BYPASS`) and RedisInsight dashboard; `Cache-Control: no-store` on API responses.
+- Best-effort local MailHog booking-confirmation email after a newly created `CONFIRMED` booking commits (no retry, no resend on idempotent replay, no email on rollback/PATCH/cancel/seed/simulations), plus a best-effort local MailHog rescue-dispatch email after execute dispatches a complete plan (approve sends none; no retry, no email on rejection/incomplete/failed/duplicate decisions).
 - Operations console screens: marketing pages, Dashboard overview, Trucks list/create/edit/delete with detail links, Truck detail with derived slots, capacity breakdown, temperature zones, route map and telemetry form, Bookings list/form/edit/cancel (editable Idempotency-Key) with detail links and confirmation modal, Booking detail, Emergencies list/create/edit/delete (Idempotency-Key, `BREAKDOWN`/`DELAY`), Emergency detail + rescue plan generation, Rescue operations list, Rescue plan detail approve/execute/reject + local triage assistant, Load Tests (`/simulations`) with Flash Surge and Retry Storm cards, Audit log list — inside a collapsible sidebar shell with a global search command palette (`Ctrl+K` / `Cmd+K`).
-- Health/readiness endpoints (PostgreSQL + Redis status), Swagger/OpenAPI documentation for both `/api` and `/api/v1`, deterministic idempotent seed data (4 hubs, fleet, shipments, emergency/plan, 1 telemetry reading), and unit + real PostgreSQL integration/stress suites covering trucks, v1 trucks/slots, bookings, v1 bookings, booking/rescue mail, emergencies, rescue, v1 disruptions/two-step decisions, telemetry, simulations, search, retries, triage and Redis cache middleware.
+- Health/readiness endpoints (PostgreSQL + Redis status), Swagger/OpenAPI documentation for `/api/v1` and health, deterministic idempotent seed data (4 hubs, fleet, shipments, emergency/plan, 1 telemetry reading), and unit + real PostgreSQL integration/stress suites covering trucks, v1 trucks/slots, bookings, v1 bookings, booking/rescue mail, emergencies, rescue, v1 disruptions/two-step decisions, telemetry, simulations, search, retries, triage and Redis cache middleware.
 
 Detailed behavior lives in `skills/prd-writer/PRD.md`; build guide in `skills/features-writer/FEATURES.md`; API contract in `skills/api-spec-writer/API.md`; DB/backend guide in `skills/backend-writer/DATABASE.md`. The merged PRD v1 route list and database-model mapping live in `skills/prd-writer/PRD.md` §8.
 
 ## Tech stack
 
-| Layer    | Choice                                                                                                                                             |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Axios, Tailwind CSS v4 with design tokens  |
-| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                             |
-| Database | PostgreSQL 16                                                                                                                                      |
-| Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api` and `/api/v1` response caching + RedisInsight web dashboard |
-| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation and rescue-dispatch emails                       |
-| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                                                  |
-| Runtime  | Docker Compose (db + redis-stack + backend + frontend + pgadmin + mailhog), backend health gating frontend startup                                 |
-| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                                            |
+| Layer    | Choice                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend | Next.js 16.5.2 (latest, App Router) + React 19 + TypeScript, TanStack Query, Zustand (shared UI state), Axios, Tailwind CSS v4 with design tokens |
+| Backend  | Express 5 + TypeScript strict, Zod, Prisma 6, Redis client (`redis` v6), Winston, tsup                                                            |
+| Database | PostgreSQL 16                                                                                                                                     |
+| Cache    | Redis Stack (`redis/redis-stack:latest`, append-only persistence) for read-only `/api/v1` response caching + RedisInsight web dashboard           |
+| Mail     | MailHog (`mailhog/mailhog:latest`, SMTP 1025, UI 8025) for best-effort local booking-confirmation and rescue-dispatch emails                      |
+| Tests    | Vitest + Supertest (backend), Vitest + Testing Library (frontend)                                                                                 |
+| Runtime  | Docker Compose (db + redis-stack + backend + frontend + pgadmin + mailhog), backend health gating frontend startup                                |
+| Tooling  | pnpm, Node 20.9+, TypeScript 5.8 strict                                                                                                           |
 
 ## Folder structure
 
@@ -145,7 +145,7 @@ pnpm install
 pnpm dev            # http://localhost:3000
 ```
 
-Full stack (from repo root): `docker compose up --build` -> web at `http://localhost:3000`, API at `http://localhost:4000`, Swagger UI at `http://localhost:4000/api-docs`, pgAdmin at `http://localhost:5050`, RedisInsight at `http://localhost:8001`, MailHog at `http://localhost:8025` (SMTP `localhost:1025`). The backend container runs `prisma migrate deploy` (migrations 0001–0004, including `0004_v1_prd_alignment`) and idempotent seed before serving; Redis Stack caches read-only `/api` and `/api/v1` GET responses and new bookings send a best-effort MailHog confirmation email.
+Full stack (from repo root): `docker compose up --build` -> web at `http://localhost:3000`, API at `http://localhost:4000`, Swagger UI at `http://localhost:4000/api-docs`, pgAdmin at `http://localhost:5050`, RedisInsight at `http://localhost:8001`, MailHog at `http://localhost:8025` (SMTP `localhost:1025`). The backend container runs `prisma migrate deploy` (migrations 0001–0004, including `0004_v1_prd_alignment`) and idempotent seed before serving; Redis Stack caches read-only `/api/v1` GET responses and new bookings send a best-effort MailHog confirmation email.
 
 ## How to run the project
 
@@ -226,10 +226,10 @@ Seed data (from `backend/src/seed/seed.ts`, deterministic and idempotent):
 
 ## API summary
 
-Canonical v1 base path `/api/v1`; legacy `/api` remains a compatibility surface. JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract and examples: `skills/api-spec-writer/API.md`; merged PRD route list and database-model mapping: `skills/prd-writer/PRD.md` §8.
+All feature routes use base path `/api/v1`; health stays at `/health` and `/health/ready`. JSON envelopes `{ data, meta? }` and `{ error: { code, message, details } }`. Full contract and examples: `skills/api-spec-writer/API.md`; merged PRD route list and database-model mapping: `skills/prd-writer/PRD.md` §8.
 
-- `GET /health`, `GET /api/health`, `GET /health/ready`
-- `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 JSON for `/api` and `/api/v1`)
+- `GET /health`, `GET /health/ready`
+- `GET /api-docs` (Swagger UI), `GET /api-docs.json` (OpenAPI 3.0.3 JSON for `/api/v1` and health)
 - V1: `GET/POST /api/v1/trucks`, `GET/PATCH/DELETE /api/v1/trucks/:truckId` (optional `expectedVersion`; `409 TRUCK_VERSION_CONFLICT`), `GET /api/v1/trucks/:truckId/slots`
 - V1: `POST /api/v1/trucks/:truckId/telemetry` (requires `Idempotency-Key`, scope `TELEMETRY`)
 - V1: `POST/GET /api/v1/bookings` (requires `Idempotency-Key`; accepts `spoilageDeadline` alias), `GET/PATCH /api/v1/bookings/:bookingId`, `POST /api/v1/bookings/:bookingId/cancel`
@@ -237,7 +237,6 @@ Canonical v1 base path `/api/v1`; legacy `/api` remains a compatibility surface.
 - V1: `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate`, `GET /api/v1/disruptions/:disruptionId/rescue-plans` (plan responses include `revision`, `disruptionId` and local triage `assistant`)
 - V1: `GET/DELETE /api/v1/rescue-plans/:rescuePlanId`, `POST /api/v1/rescue-plans/:rescuePlanId/approve` (`expectedRevision` → `APPROVED`, allocations `RESERVED`, no email), `POST /api/v1/rescue-plans/:rescuePlanId/execute` (`expectedRevision` → `DISPATCHED`, one dispatch email), `POST /api/v1/rescue-plans/:rescuePlanId/reject`
 - V1: `GET /api/v1/audit-logs`, `POST /api/v1/simulations/flash-surge`, `POST /api/v1/simulations/retry-storm`
-- Legacy: `/api/trucks`, `/api/bookings`, `/api/emergencies` (+ `/plan`, `/plans`), `/api/rescue-plans/:rescuePlanId` (`approve` one-step + `reject` with `version`), `GET /api/search?q=<term>`, `/api/audit-logs`, `/api/dashboard/overview`
 
 No authentication is implemented; the API is a prototype.
 
@@ -292,9 +291,9 @@ Integration tests must run against real PostgreSQL, never SQLite/mocks. Do not c
 - No authentication/authorization, per assignment scope.
 - No real ERP/IoT connectivity; telemetry is HTTP payload ingestion (no device broker); no live GPS, road routing or traffic-aware ETA.
 - Rescue scoring is a deterministic heuristic (`heuristic-v1`), not a trained AI model. The local AI-assisted triage assistant (`local-heuristic` / `local-triage-v1`) is offline, rule-based decision support and never overrides deterministic eligibility/capacity/scoring/completeness.
-- No real dispatch-provider integration; approve records reservations and execute/legacy approval records the prototype dispatch state.
-- Legacy `/api` compatibility surface is intentionally retained (legacy rescue DTOs use `version`/`emergencyId` and one-step approval); global search and dashboard overview remain `/api`-only; there is no Hub CRUD endpoint; `TruckSlot` is derived and never persisted.
-- Redis Stack caches read-only GET responses on `/api` and `/api/v1` (TTL 60s, versioned key invalidation on successful mutations, RedisInsight at `http://localhost:8001`); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker.
+- No real dispatch-provider integration; approve records reservations and execute records the prototype dispatch state.
+- There is no unversioned `/api` surface; every feature route (including dashboard and global search) is under `/api/v1`; there is no Hub CRUD endpoint; `TruckSlot` is derived and never persisted.
+- Redis Stack caches read-only GET responses on `/api/v1` (TTL 60s, versioned key invalidation on successful mutations, RedisInsight at `http://localhost:8001`); PostgreSQL remains authoritative for capacity/idempotency/rescue state and Redis outage degrades to cache bypass. No message queue/broker.
 - Booking-confirmation and rescue-dispatch emails are delivered only to local MailHog (SMTP `1025`, UI `http://localhost:8025`); there is no real external email provider and delivery is best-effort with no retries, no resend on replay, no email on v1 approval, rejected/incomplete/failed/duplicate decisions, and no email from simulations.
 - Bounded simulations (`attempts` 2–20, `palletCount` 1–20, optional capacity 1–100 smaller than demand) run in-process against synthetic trucks cleaned up via cascade delete; they are verification tools, not external load tests.
 - Single PostgreSQL database and modular monolith deployment.

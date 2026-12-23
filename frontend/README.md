@@ -90,14 +90,14 @@ frontend/
 │   │                                # useRescuePlanDetail, useSidebarLayout, useSimulations, useTruckDetail,
 │   │                                # useTruckSlots, useTruckTelemetry, useTrucks
 │   ├── services/                    # http axios boundary + domain services (v1 paths by default)
-│   │   ├── http/                    # base URL (`${apiUrl}/api`), envelopes, typed ApiError
+│   │   ├── http/                    # base URL (`${apiUrl}/api/v1`), envelopes, typed ApiError
 │   │   ├── bookings/                # v1 list/get/create/update/cancel (no delete; spoilageDeadline)
 │   │   ├── emergencies/             # v1 disruptions list/get/create (Idempotency-Key)/update/delete
 │   │   ├── rescue/                  # v1 generatePlan, listPlans, getPlan, approvePlan, executePlan, rejectPlan, deletePlan
 │   │   ├── simulations/             # v1 runFlashSurge, runRetryStorm
-│   │   ├── search/                  # searchGlobal (GET /api/search)
+│   │   ├── search/                  # searchGlobal (GET /api/v1/search)
 │   │   ├── trucks/                  # v1 list/get/slots/create/update/telemetry/delete
-│   │   ├── audit/, dashboard/       # v1 audit list; /api/dashboard/overview
+│   │   ├── audit/, dashboard/       # v1 audit list; /api/v1/dashboard/overview
 │   ├── store/                       # Zustand stores
 │   │   ├── alerts/                  # alert badge count
 │   │   └── commandPalette/          # global search palette open state
@@ -121,9 +121,9 @@ frontend/
 - Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...` or `src/components/pages/marketing/...`; a page never imports another page.
 - Fallback screens: unknown routes render the branded `ErrorView variant="not-found"` (`src/app/not-found.tsx`), and route-level runtime errors are caught by the client `src/app/error.tsx` boundary, which renders `ErrorView variant="error"` with a retry action.
 - Components and pages never call the network directly. TanStack Query hooks under `src/hooks/useX/` call domain services under `src/services/<domain>/`, and only `services/http` uses axios.
-- `services/http` uses base URL `${NEXT_PUBLIC_API_URL}/api`; v1 domain services prefix paths with `/v1/...` (resolving to `/api/v1/...`), while `services/search` (`/search`) and `services/dashboard` (`/dashboard/overview`) remain on the legacy `/api` routes.
+- `services/http` uses base URL `${NEXT_PUBLIC_API_URL}/api/v1`; every domain service uses version-relative paths (`/trucks`, `/bookings`, `/disruptions`, `/rescue-plans`, `/dashboard/overview`, `/search`, `/audit-logs`, `/simulations`).
 - All required PRD v1 routes are wired through these services: trucks + slots + telemetry, bookings + detail + cancel, disruptions + rescue-plan generation/list, rescue approve/execute/reject, audit logs and Flash Surge/Retry Storm simulations. `skills/prd-writer/PRD.md` §8 is the merged route/model reference.
-- Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success. The backend caches read-only GET responses on both `/api` and `/api/v1` in Redis and invalidates them on successful mutations; TanStack Query remains the UI cache only.
+- Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success. The backend caches read-only GET responses on `/api/v1` in Redis and invalidates them on successful mutations; TanStack Query remains the UI cache only.
 - Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.
 - Styling uses Tailwind utilities mapped from design tokens plus `cn()` for conditional classes. Status always pairs color with a label/icon.
 
@@ -312,7 +312,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 
 ### Shared edit, delete and global search flows
 
-- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/search?q=<term>` (search remains on the legacy `/api` route). Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the truck/booking/emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
+- **Global search (`Ctrl+K` / `Cmd+K`).** The `MainLayout` header shows a search trigger that opens the command palette; `useGlobalSearch` also binds `Ctrl+K` / `Cmd+K` to toggle it and stores the open state in `src/store/commandPalette`. `GlobalSearch` (mounted once from `src/app/providers.tsx`, built on the `Command` cmdk primitives) debounces typing for 250 ms and calls `searchGlobal(q)` → `GET /api/v1/search?q=<term>`. Results are grouped as Trucks, Bookings, Emergencies, Rescue plans and Locations; selecting a result navigates and adds a `highlight` query parameter (trucks also get `search`, bookings `shipmentReference`). `useHighlightParam` reads that parameter, `DataTable` scrolls to and highlights the matching row, and the truck/booking/emergency/rescue-plan detail headers switch to their highlighted state. With an empty query the palette lists quick navigation links, and loading, empty and error (with a retry action) states render inside the palette.
 - **Shared delete confirmation.** Every delete action opens the same `ConfirmDialog` template with a pending spinner, an inline error alert and a destructive confirm button; success shows a toast and invalidates the affected query keys:
   - `/trucks`: `deleteTruck` → `DELETE /api/v1/trucks/:truckId` (invalidates trucks, bookings, emergencies, emergency, rescue-plans, dashboard, alerts, audit-logs).
   - `/emergencies`: `deleteEmergency` → `DELETE /api/v1/disruptions/:disruptionId`.
@@ -333,15 +333,15 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 | `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail`                                  | `getPlan`, `approvePlan`, `executePlan`, `rejectPlan` (v1; `expectedRevision`)                 |
 | `/simulations`                | `Simulations.Layout`      | `useSimulations`                                       | `runFlashSurge`, `runRetryStorm` (v1)                                                          |
 | `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`                                      | `listAuditLogs` (v1)                                                                           |
-| global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`                 | `searchGlobal` → `GET /api/search?q=<term>` (legacy `/api`)                                    |
+| global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`                 | `searchGlobal` → `GET /api/v1/search?q=<term>`                                                 |
 
-Marketing routes (`/`, `/privacy`, `/terms`, `/contact`) are static/local pages and make no backend calls. The dashboard overview still calls `GET /api/dashboard/overview` (plus v1 list services) by design.
+Marketing routes (`/`, `/privacy`, `/terms`, `/contact`) are static/local pages and make no backend calls. The dashboard overview calls `GET /api/v1/dashboard/overview` plus the list services.
 
 ## How the emergency detail page works
 
 Route: `/emergencies/[emergencyId]` → `src/app/emergencies/[emergencyId]/page.tsx` → `EmergencyDetail.Layout`.
 
-1. **Data loading.** `useEmergencyDetail(emergencyId)` runs a TanStack Query with key `['emergency', emergencyId]`, calling `getEmergency` → `GET /api/v1/disruptions/:emergencyId` through `services/emergencies` (legacy `/api/emergencies` remains available on the backend). The response contains the disruption, affected shipments and its rescue-plan summaries using `revision` and `disruptionId`.
+1. **Data loading.** `useEmergencyDetail(emergencyId)` runs a TanStack Query with key `['emergency', emergencyId]`, calling `getEmergency` → `GET /api/v1/disruptions/:emergencyId` through `services/emergencies`. The response contains the disruption, affected shipments and its rescue-plan summaries using `revision` and `disruptionId`.
 2. **States.** While pending, `EmergencyDetailSkeleton` mirrors the final layout. A load failure renders `StateBlock` with a retry action. Filled data renders the page inside `MainLayout active="emergencies"`.
 3. **Header and summary.** `EmergencyDetailHeader` shows a gradient header with:
    - a styled "Back to emergencies" link to `/emergencies`;
@@ -376,7 +376,7 @@ Route: `/rescue-plans/[rescuePlanId]` → `src/app/rescue-plans/[rescuePlanId]/p
    - Success shows `Rescue plan executed and dispatched.` only after the backend confirms; the plan becomes `DISPATCHED` (`revision` incremented), allocations are `DISPATCHED` and the backend sends one best-effort local MailHog dispatch email after commit. Query invalidation matches approval.
 6. **Reject a plan.** Available only for `PENDING_APPROVAL` plans. "Reject Plan" opens an inline form requiring a rejection reason (max 500 characters). "Confirm reject" calls `reject()` → `rejectPlan(rescuePlanId, { expectedRevision: plan.revision, dispatcher, reason })` → `POST /api/v1/rescue-plans/:rescuePlanId/reject`. Success shows `Rescue plan rejected.`; recorded outcome shows the reason. Rejected plans cannot be approved later.
 7. **Conflicts.** On error (for example `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` or `422 TRUCK_NOT_ELIGIBLE`), the plain-language API message is shown as an alert and the plan/emergency queries are invalidated so the latest server state appears; no toast is shown on failure.
-8. **Backend guarantee.** The frontend sends `expectedRevision`; the backend performs the conditional `status` + `revision` transition, completeness check, candidate revalidation and atomic allocation transfer/reserve/dispatch under PostgreSQL locks. Concurrent decisions yield one winner and the rest `409 RESCUE_PLAN_ALREADY_PROCESSED`. Legacy `/api/rescue-plans/:rescuePlanId/approve` remains one-step `PENDING_APPROVAL -> DISPATCHED` for compatibility. Full transaction details are in the [backend README](../backend/README.md).
+8. **Backend guarantee.** The frontend sends `expectedRevision`; the backend performs the conditional `status` + `revision` transition, completeness check, candidate revalidation and atomic allocation transfer/reserve/dispatch under PostgreSQL locks. Concurrent decisions yield one winner and the rest `409 RESCUE_PLAN_ALREADY_PROCESSED`. Full transaction details are in the [backend README](../backend/README.md).
 
 ## How the truck and booking detail pages work
 

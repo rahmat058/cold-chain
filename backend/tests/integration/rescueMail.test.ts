@@ -37,9 +37,9 @@ const setupRescueScenario = async (
     latitude: 23.82,
     longitude: 90.42,
   })
-  const emergency = await request(app)
-    .post('/api/emergencies')
-    .set('Idempotency-Key', `rescue-mail-emergency-${randomUUID()}`)
+  const disruption = await request(app)
+    .post('/api/v1/disruptions')
+    .set('Idempotency-Key', `rescue-mail-disruption-${randomUUID()}`)
     .send({
       truckId: affected.id,
       type: 'COOLING_FAILURE',
@@ -47,15 +47,21 @@ const setupRescueScenario = async (
       description: 'Cooling unit stopped responding.',
       observedTemp: -5,
     })
-  expect(emergency.status).toBe(201)
-  return { emergencyId: emergency.body.data.id as string, rescue }
+  expect(disruption.status).toBe(201)
+  return { disruptionId: disruption.body.data.id as string, rescue }
 }
 
-const generatePlan = async (emergencyId: string) => {
-  const res = await request(app).post(`/api/emergencies/${emergencyId}/plan`).send({})
+const generatePlan = async (disruptionId: string) => {
+  const res = await request(app).post(`/api/v1/disruptions/${disruptionId}/rescue-plans/generate`).send({})
   expect(res.status).toBe(201)
   return res.body.data.rescuePlanId as string
 }
+
+const approvePlan = (planId: string, dispatcher: string) =>
+  request(app).post(`/api/v1/rescue-plans/${planId}/approve`).send({ expectedRevision: 1, dispatcher })
+
+const executePlan = (planId: string, dispatcher: string, expectedRevision = 2) =>
+  request(app).post(`/api/v1/rescue-plans/${planId}/execute`).send({ expectedRevision, dispatcher })
 
 describe('rescue dispatch mail integration', () => {
   let mailClient: FakeMailClient
@@ -74,15 +80,17 @@ describe('rescue dispatch mail integration', () => {
     await prisma.$disconnect()
   })
 
-  it('sends one dispatch email when a plan is approved and none on retry', async () => {
-    const { emergencyId } = await setupRescueScenario()
-    const planId = await generatePlan(emergencyId)
+  it('sends one dispatch email when a plan is executed and none on retry', async () => {
+    const { disruptionId } = await setupRescueScenario()
+    const planId = await generatePlan(disruptionId)
     expect(mailClient.attempts).toBe(0)
 
-    const approved = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+    const approved = await approvePlan(planId, 'dispatcher-1')
     expect(approved.status).toBe(200)
+    expect(mailClient.attempts).toBe(0)
+
+    const executed = await executePlan(planId, 'dispatcher-1')
+    expect(executed.status).toBe(200)
     expect(mailClient.attempts).toBe(1)
     expect(mailClient.messages).toHaveLength(1)
     expect(mailClient.messages[0]).toMatchObject({
@@ -92,65 +100,61 @@ describe('rescue dispatch mail integration', () => {
     })
     expect(mailClient.messages[0]?.text).toContain(`Rescue plan ID: ${planId}`)
     expect(mailClient.messages[0]?.text).toContain('Status: DISPATCHED')
-    expect(mailClient.messages[0]?.text).toContain(`Emergency ID: ${emergencyId}`)
+    expect(mailClient.messages[0]?.text).toContain(`Emergency ID: ${disruptionId}`)
     expect(mailClient.messages[0]?.text).toContain('Affected truck: TRUCK-AFFECTED')
     expect(mailClient.messages[0]?.text).toContain('Approved by: dispatcher-1')
     expect(mailClient.messages[0]?.text).toContain('Pallets dispatched: 4')
     expect(mailClient.messages[0]?.text).toContain('- TRUCK-RESCUE: 4 pallets (SHIP-AFFECTED)')
 
-    const retry = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 2, dispatcher: 'dispatcher-2' })
+    const retry = await executePlan(planId, 'dispatcher-2', 3)
     expect(retry.status).toBe(409)
     expect(mailClient.attempts).toBe(1)
   })
 
   it('sends no email for failed approvals or rejected plans', async () => {
     const incomplete = await setupRescueScenario({ cargoPallets: 6, rescueCapacity: 4 })
-    const incompletePlanId = await generatePlan(incomplete.emergencyId)
+    const incompletePlanId = await generatePlan(incomplete.disruptionId)
 
-    const refused = await request(app)
-      .post(`/api/rescue-plans/${incompletePlanId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
+    const refused = await approvePlan(incompletePlanId, 'dispatcher-1')
     expect(refused.status).toBe(422)
     expect(mailClient.attempts).toBe(0)
 
     const rejected = await request(app)
-      .post(`/api/rescue-plans/${incompletePlanId}/reject`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1', reason: 'Insufficient capacity.' })
+      .post(`/api/v1/rescue-plans/${incompletePlanId}/reject`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1', reason: 'Insufficient capacity.' })
     expect(rejected.status).toBe(200)
     expect(mailClient.attempts).toBe(0)
 
     const complete = await setupRescueScenario({ suffix: '-2' })
-    const completePlanId = await generatePlan(complete.emergencyId)
+    const completePlanId = await generatePlan(complete.disruptionId)
     const rejectedComplete = await request(app)
-      .post(`/api/rescue-plans/${completePlanId}/reject`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1', reason: 'Alternative transport arranged.' })
+      .post(`/api/v1/rescue-plans/${completePlanId}/reject`)
+      .send({ expectedRevision: 1, dispatcher: 'dispatcher-1', reason: 'Alternative transport arranged.' })
     expect(rejectedComplete.status).toBe(200)
     expect(mailClient.attempts).toBe(0)
   })
 
-  it('keeps the approval successful when mail delivery fails', async () => {
+  it('keeps the execution successful when mail delivery fails', async () => {
     mailClient.fail = true
-    const { emergencyId } = await setupRescueScenario()
-    const planId = await generatePlan(emergencyId)
+    const { disruptionId } = await setupRescueScenario()
+    const planId = await generatePlan(disruptionId)
+    expect((await approvePlan(planId, 'dispatcher-1')).status).toBe(200)
 
-    const approved = await request(app)
-      .post(`/api/rescue-plans/${planId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'dispatcher-1' })
-    expect(approved.status).toBe(200)
-    expect(approved.body.data.status).toBe('DISPATCHED')
+    const executed = await executePlan(planId, 'dispatcher-1')
+    expect(executed.status).toBe(200)
+    expect(executed.body.data.status).toBe('DISPATCHED')
     expect(mailClient.attempts).toBe(1)
     expect(mailClient.messages).toHaveLength(0)
   })
 
-  it('sends exactly one email when concurrent approvals race', async () => {
-    const { emergencyId } = await setupRescueScenario()
-    const planId = await generatePlan(emergencyId)
+  it('sends exactly one email when concurrent executions race', async () => {
+    const { disruptionId } = await setupRescueScenario()
+    const planId = await generatePlan(disruptionId)
+    expect((await approvePlan(planId, 'dispatcher-1')).status).toBe(200)
 
     const [first, second] = await Promise.all([
-      request(app).post(`/api/rescue-plans/${planId}/approve`).send({ expectedVersion: 1, dispatcher: 'dispatcher-a' }),
-      request(app).post(`/api/rescue-plans/${planId}/approve`).send({ expectedVersion: 1, dispatcher: 'dispatcher-b' }),
+      executePlan(planId, 'dispatcher-a', 2),
+      executePlan(planId, 'dispatcher-b', 2),
     ])
 
     expect([first.status, second.status].sort()).toEqual([200, 409])

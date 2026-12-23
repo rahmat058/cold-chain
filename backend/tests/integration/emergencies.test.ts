@@ -23,7 +23,7 @@ const emergencyPayload = (truckId: string, overrides: EmergencyPayloadOverrides 
 })
 
 const postEmergency = (truckId: string, key = `emergency-${randomUUID()}`, overrides: EmergencyPayloadOverrides = {}) =>
-  request(app).post('/api/emergencies').set('Idempotency-Key', key).send(emergencyPayload(truckId, overrides))
+  request(app).post('/api/v1/disruptions').set('Idempotency-Key', key).send(emergencyPayload(truckId, overrides))
 
 const setupEmergencyWithPlan = async () => {
   const affected = await createTestTruck({ truckNumber: 'TRUCK-EMERGENCY-A', totalCapacity: 10 })
@@ -36,7 +36,7 @@ const setupEmergencyWithPlan = async () => {
   const emergency = await postEmergency(affected.id)
   expect(emergency.status).toBe(201)
   const emergencyId = emergency.body.data.id as string
-  const plan = await request(app).post(`/api/emergencies/${emergencyId}/plan`).send({})
+  const plan = await request(app).post(`/api/v1/disruptions/${emergencyId}/rescue-plans/generate`).send({})
   expect(plan.status).toBe(201)
   return { affected, cargo, emergencyId, planId: plan.body.data.rescuePlanId as string }
 }
@@ -56,7 +56,7 @@ describe('emergency and rescue deletion cascades', () => {
     expect(await prisma.rescueAllocation.count()).toBe(1)
 
     const auditBefore = await prisma.auditLog.count()
-    const deleted = await request(app).delete(`/api/emergencies/${emergencyId}`)
+    const deleted = await request(app).delete(`/api/v1/disruptions/${emergencyId}`)
     expect(deleted.status).toBe(200)
     expect(deleted.body.data).toEqual({ id: emergencyId })
 
@@ -66,16 +66,16 @@ describe('emergency and rescue deletion cascades', () => {
     expect(await prisma.auditLog.count()).toBeGreaterThanOrEqual(auditBefore)
     expect(await prisma.auditLog.count({ where: { action: 'EMERGENCY_DELETED', entityId: emergencyId } })).toBe(1)
 
-    const missing = await request(app).delete('/api/emergencies/00000000-0000-4000-8000-000000000000')
+    const missing = await request(app).delete('/api/v1/disruptions/00000000-0000-4000-8000-000000000000')
     expect(missing.status).toBe(404)
-    const invalid = await request(app).delete('/api/emergencies/not-a-uuid')
+    const invalid = await request(app).delete('/api/v1/disruptions/not-a-uuid')
     expect(invalid.status).toBe(400)
   })
 
   it('deletes a rescue plan with its allocations while leaving the emergency intact', async () => {
     const { emergencyId, planId } = await setupEmergencyWithPlan()
 
-    const deleted = await request(app).delete(`/api/rescue-plans/${planId}`)
+    const deleted = await request(app).delete(`/api/v1/rescue-plans/${planId}`)
     expect(deleted.status).toBe(200)
     expect(deleted.body.data).toEqual({ id: planId })
 
@@ -84,9 +84,9 @@ describe('emergency and rescue deletion cascades', () => {
     expect(await prisma.emergency.findUnique({ where: { id: emergencyId } })).not.toBeNull()
     expect(await prisma.auditLog.count({ where: { action: 'RESCUE_PLAN_DELETED', entityId: planId } })).toBe(1)
 
-    const missing = await request(app).delete('/api/rescue-plans/00000000-0000-4000-8000-000000000000')
+    const missing = await request(app).delete('/api/v1/rescue-plans/00000000-0000-4000-8000-000000000000')
     expect(missing.status).toBe(404)
-    const invalid = await request(app).delete('/api/rescue-plans/not-a-uuid')
+    const invalid = await request(app).delete('/api/v1/rescue-plans/not-a-uuid')
     expect(invalid.status).toBe(400)
   })
 })
@@ -103,7 +103,7 @@ describe('emergency creation idempotency', () => {
   it('requires an Idempotency-Key header', async () => {
     const truck = await createTestTruck({ truckNumber: 'TRUCK-EMERGENCY-KEY-REQ' })
 
-    const res = await request(app).post('/api/emergencies').send(emergencyPayload(truck.id))
+    const res = await request(app).post('/api/v1/disruptions').send(emergencyPayload(truck.id))
 
     expect(res.status).toBe(400)
     expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REQUIRED')

@@ -106,8 +106,8 @@ heuristic assisted by an offline rule-based triage summary, never a trained mode
 or external LLM. All repository content stays in English.
 
 Preserve invariants: capacity derived from active allocation rows (plus active
-rescue reservations), never a mutable availableCapacity field; POST /api/bookings
-and POST /api/emergencies require Idempotency-Key with durable scoped DB
+rescue reservations), never a mutable availableCapacity field; POST /api/v1/bookings
+and POST /api/v1/disruptions require Idempotency-Key with durable scoped DB
 idempotency ((scope, key) unique + canonical hash); transactions lock truck IDs in
 sorted order and recompute capacity inside the transaction; rescue planner
 filters before scoring and incomplete plans cannot be approved; local triage
@@ -182,7 +182,7 @@ Generated adapters are regenerated after rule/skill edits so every tool receives
 - **Business audit:** append-only `AuditLog` rows for truck changes, booking create/cancel, allocation changes, emergency changes, rescue plan generate/approve/reject/dispatch and idempotency conflicts.
 - **Agent observability:** `git-log.md` captures original agent logs; `scripts/sync-agent-rules.sh --check` verifies generated adapter consistency; verification commands provide evidence in handoff notes.
 - **Health:** `GET /health` and `GET /health/ready` (DB check + `redis: up|down`; Redis down degrades to cache bypass).
-- **Cache observability:** `/api` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; RedisInsight at `http://localhost:8001` shows keys/TTLs.
+- **Cache observability:** `/api/v1` GET responses expose `X-Cache: HIT|MISS|BYPASS`; successful mutations increment `coldchain:cache:version`; RedisInsight at `http://localhost:8001` shows keys/TTLs.
 - **Mail observability:** backend logs a warning if best-effort MailHog delivery fails (`Mail delivery failed`); MailHog UI/API at `http://localhost:8025` / `GET /api/v2/messages` shows captured booking-confirmation and rescue-dispatch emails; idempotent replays, rejected/incomplete/failed/duplicate approvals intentionally produce no new message.
 
 ## 13. Human-in-the-Loop Points

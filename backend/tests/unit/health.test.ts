@@ -18,7 +18,7 @@ describe('error envelope', () => {
   })
 
   it('returns IDEMPOTENCY_KEY_REQUIRED when booking without the header', async () => {
-    const res = await request(buildApp()).post('/api/bookings').send({})
+    const res = await request(buildApp()).post('/api/v1/bookings').send({})
     expect(res.status).toBe(400)
     expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REQUIRED')
   })

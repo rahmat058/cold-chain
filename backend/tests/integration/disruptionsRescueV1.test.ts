@@ -543,38 +543,4 @@ describe('v1 disruptions and two-step rescue lifecycle', () => {
     expect(await prisma.rescueAllocation.count({ where: { status: 'RESERVED' } })).toBe(1)
     expect(mailClient.attempts).toBe(0)
   })
-
-  it('keeps legacy /api rescue responses on version and one-step approve', async () => {
-    const { affected } = await setupScenario({ suffix: '-LEGACY' })
-    const disruptionId = await createDisruptionV1(affected.id)
-    const plan = await generatePlanV1(disruptionId)
-    const legacyDetail = await request(app).get(`/api/rescue-plans/${plan.rescuePlanId}`)
-    expect(legacyDetail.status).toBe(200)
-    expect(legacyDetail.body.data).toMatchObject({
-      rescuePlanId: plan.rescuePlanId,
-      emergencyId: disruptionId,
-      version: 1,
-    })
-    expect(legacyDetail.body.data).not.toHaveProperty('revision')
-    expect(legacyDetail.body.data).not.toHaveProperty('disruptionId')
-
-    const legacyApprove = await request(app)
-      .post(`/api/rescue-plans/${plan.rescuePlanId}/approve`)
-      .send({ expectedVersion: 1, dispatcher: 'legacy-approver' })
-    expect(legacyApprove.status).toBe(200)
-    expect(legacyApprove.body.data).toEqual({
-      rescuePlanId: plan.rescuePlanId,
-      status: 'DISPATCHED',
-      approvedBy: 'legacy-approver',
-      allocations: [
-        {
-          truckId: expect.any(String),
-          truckNumber: 'TRUCK-V1-RESCUE-LEGACY',
-          shipmentId: expect.any(String),
-          palletCount: 4,
-        },
-      ],
-    })
-    expect(mailClient.attempts).toBe(1)
-  })
 })

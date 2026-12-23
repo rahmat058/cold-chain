@@ -54,20 +54,20 @@ describe('simulations.service', () => {
     vi.mocked(http.post).mockResolvedValue(flashSurgeResult)
     const payload = { attempts: 8, palletCount: 1, capacity: 2 }
     await expect(runFlashSurge(payload)).resolves.toEqual(flashSurgeResult)
-    expect(http.post).toHaveBeenCalledWith('/v1/simulations/flash-surge', payload)
+    expect(http.post).toHaveBeenCalledWith('/simulations/flash-surge', payload)
   })
 
   it('runs a flash surge simulation with defaults when no payload is given', async () => {
     vi.mocked(http.post).mockResolvedValue(flashSurgeResult)
     await runFlashSurge()
-    expect(http.post).toHaveBeenCalledWith('/v1/simulations/flash-surge', {})
+    expect(http.post).toHaveBeenCalledWith('/simulations/flash-surge', {})
   })
 
   it('runs a retry storm simulation with the documented payload', async () => {
     vi.mocked(http.post).mockResolvedValue(retryStormResult)
     const payload = { attempts: 10, palletCount: 1 }
     await expect(runRetryStorm(payload)).resolves.toEqual(retryStormResult)
-    expect(http.post).toHaveBeenCalledWith('/v1/simulations/retry-storm', payload)
+    expect(http.post).toHaveBeenCalledWith('/simulations/retry-storm', payload)
   })
 
   it('propagates typed validation errors from the http layer', async () => {

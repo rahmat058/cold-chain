@@ -17,7 +17,7 @@ describe('truck and dashboard integration', () => {
 
   it('creates, lists, updates and audits trucks with derived capacity', async () => {
     const create = await request(app)
-      .post('/api/trucks')
+      .post('/api/v1/trucks')
       .send({
         truckNumber: 'TRUCK-006',
         totalCapacity: 10,
@@ -38,7 +38,7 @@ describe('truck and dashboard integration', () => {
     const truckId = create.body.data.id as string
 
     const duplicate = await request(app)
-      .post('/api/trucks')
+      .post('/api/v1/trucks')
       .send({
         truckNumber: 'TRUCK-006',
         totalCapacity: 4,
@@ -48,7 +48,7 @@ describe('truck and dashboard integration', () => {
     expect(duplicate.body.error.code).toBe('TRUCK_NOT_ELIGIBLE')
 
     const invalidTemp = await request(app)
-      .post('/api/trucks')
+      .post('/api/v1/trucks')
       .send({
         truckNumber: 'TRUCK-BAD',
         totalCapacity: 4,
@@ -58,11 +58,11 @@ describe('truck and dashboard integration', () => {
     expect(invalidTemp.body.error.code).toBe('VALIDATION_ERROR')
 
     await createBookedCargo({ truckId, reference: 'SHIP-TRUCK-UPDATE', palletCount: 6 })
-    const tooSmall = await request(app).patch(`/api/trucks/${truckId}`).send({ totalCapacity: 5 })
+    const tooSmall = await request(app).patch(`/api/v1/trucks/${truckId}`).send({ totalCapacity: 5 })
     expect(tooSmall.status).toBe(422)
     expect(tooSmall.body.error.code).toBe('TRUCK_NOT_ELIGIBLE')
 
-    const statusChange = await request(app).patch(`/api/trucks/${truckId}`).send({ status: 'IN_TRANSIT' })
+    const statusChange = await request(app).patch(`/api/v1/trucks/${truckId}`).send({ status: 'IN_TRANSIT' })
     expect(statusChange.status).toBe(200)
     expect(statusChange.body.data).toMatchObject({
       status: 'IN_TRANSIT',
@@ -72,11 +72,11 @@ describe('truck and dashboard integration', () => {
     })
     expect(await prisma.bookingAllocation.count({ where: { truckId, status: 'ACTIVE' } })).toBe(1)
 
-    const list = await request(app).get('/api/trucks').query({ status: 'IN_TRANSIT', search: '006' })
+    const list = await request(app).get('/api/v1/trucks').query({ status: 'IN_TRANSIT', search: '006' })
     expect(list.status).toBe(200)
     expect(list.body.meta.total).toBe(1)
 
-    const filteredAudit = await request(app).get('/api/audit-logs').query({ entityType: 'TRUCK', entityId: truckId })
+    const filteredAudit = await request(app).get('/api/v1/audit-logs').query({ entityType: 'TRUCK', entityId: truckId })
     expect(filteredAudit.status).toBe(200)
     const actions = filteredAudit.body.data.map((entry: { action: string }) => entry.action)
     expect(actions).toContain('TRUCK_CREATED')
@@ -94,7 +94,7 @@ describe('truck and dashboard integration', () => {
     })
 
     const cleared = await request(app)
-      .patch(`/api/trucks/${truck.id}`)
+      .patch(`/api/v1/trucks/${truck.id}`)
       .send({ origin: null, destination: null, latitude: null, longitude: null })
     expect(cleared.status).toBe(200)
     expect(cleared.body.data).toMatchObject({
@@ -110,11 +110,11 @@ describe('truck and dashboard integration', () => {
     expect(stored.latitude).toBeNull()
     expect(stored.longitude).toBeNull()
 
-    const invalidLatitude = await request(app).patch(`/api/trucks/${truck.id}`).send({ latitude: 91 })
+    const invalidLatitude = await request(app).patch(`/api/v1/trucks/${truck.id}`).send({ latitude: 91 })
     expect(invalidLatitude.status).toBe(400)
     expect(invalidLatitude.body.error.code).toBe('VALIDATION_ERROR')
 
-    const invalidLongitude = await request(app).patch(`/api/trucks/${truck.id}`).send({ longitude: -181 })
+    const invalidLongitude = await request(app).patch(`/api/v1/trucks/${truck.id}`).send({ longitude: -181 })
     expect(invalidLongitude.status).toBe(400)
     expect(invalidLongitude.body.error.code).toBe('VALIDATION_ERROR')
   })
@@ -131,7 +131,7 @@ describe('truck and dashboard integration', () => {
       data: { createdAt: new Date('2026-01-02T00:00:00.000Z') },
     })
 
-    const list = await request(app).get('/api/trucks')
+    const list = await request(app).get('/api/v1/trucks')
     expect(list.status).toBe(200)
     expect(list.body.data.map((truck: { truckNumber: string }) => truck.truckNumber)).toEqual([
       'TRUCK-NEW',
@@ -141,14 +141,14 @@ describe('truck and dashboard integration', () => {
 
   it('returns filtered and paginated audit logs', async () => {
     const truck = await createTestTruck({ truckNumber: 'TRUCK-AUDIT' })
-    const auditResponse = await request(app).get('/api/audit-logs').query({ limit: 1 })
+    const auditResponse = await request(app).get('/api/v1/audit-logs').query({ limit: 1 })
     expect(auditResponse.status).toBe(200)
     expect(auditResponse.body.meta.limit).toBe(1)
     expect(auditResponse.body.data).toHaveLength(0)
 
-    await request(app).patch(`/api/trucks/${truck.id}`).send({ status: 'MAINTENANCE' })
+    await request(app).patch(`/api/v1/trucks/${truck.id}`).send({ status: 'MAINTENANCE' })
     const after = await request(app)
-      .get('/api/audit-logs')
+      .get('/api/v1/audit-logs')
       .query({ action: 'TRUCK_STATUS_CHANGED', entityId: truck.id })
     expect(after.status).toBe(200)
     expect(after.body.data).toHaveLength(1)
@@ -161,7 +161,7 @@ describe('truck and dashboard integration', () => {
     await createTestTruck({ truckNumber: 'TRUCK-D2', totalCapacity: 6, status: 'MAINTENANCE' })
     await createBookedCargo({ truckId: truckA.id, reference: 'SHIP-DASH', palletCount: 4 })
 
-    const overview = await request(app).get('/api/dashboard/overview')
+    const overview = await request(app).get('/api/v1/dashboard/overview')
     expect(overview.status).toBe(200)
     expect(overview.body.data).toEqual({
       totalTrucks: 2,
@@ -187,7 +187,7 @@ describe('truck and dashboard integration', () => {
     await createBookedCargo({ truckId: unrelatedTruck.id, reference: 'SHIP-KEEP', palletCount: 2 })
 
     const emergency = await request(app)
-      .post('/api/emergencies')
+      .post('/api/v1/disruptions')
       .set('Idempotency-Key', 'truck-delete-emergency')
       .send({
         truckId: affected.id,
@@ -197,14 +197,14 @@ describe('truck and dashboard integration', () => {
       })
     expect(emergency.status).toBe(201)
     const plan = await request(app)
-      .post(`/api/emergencies/${emergency.body.data.id as string}/plan`)
+      .post(`/api/v1/disruptions/${emergency.body.data.id as string}/rescue-plans/generate`)
       .send({})
     expect(plan.status).toBe(201)
     expect(await prisma.rescuePlan.count()).toBe(1)
     expect(await prisma.rescueAllocation.count()).toBe(1)
 
     const auditBefore = await prisma.auditLog.count()
-    const deleted = await request(app).delete(`/api/trucks/${affected.id}`)
+    const deleted = await request(app).delete(`/api/v1/trucks/${affected.id}`)
     expect(deleted.status).toBe(200)
     expect(deleted.body.data).toEqual({ id: affected.id })
 
@@ -225,9 +225,9 @@ describe('truck and dashboard integration', () => {
     expect(await prisma.auditLog.count({ where: { action: 'TRUCK_DELETED', entityId: affected.id } })).toBe(1)
     expect(await prisma.auditLog.count({ where: { action: 'EMERGENCY_CREATED' } })).toBe(1)
 
-    const missing = await request(app).delete('/api/trucks/00000000-0000-4000-8000-000000000000')
+    const missing = await request(app).delete('/api/v1/trucks/00000000-0000-4000-8000-000000000000')
     expect(missing.status).toBe(404)
-    const invalid = await request(app).delete('/api/trucks/not-a-uuid')
+    const invalid = await request(app).delete('/api/v1/trucks/not-a-uuid')
     expect(invalid.status).toBe(400)
   })
 })

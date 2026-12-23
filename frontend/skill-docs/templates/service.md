@@ -45,7 +45,7 @@ export function createX(payload: Omit<XItem, 'id'>): Promise<XItem> {
 }
 ```
 
-The `http` wrapper already prepends `/api`, unwraps `{ data, meta? }` and throws typed `ApiError` for `{ error: { code, message, details } }`. Never return raw axios errors.
+The `http` wrapper already prepends `/api/v1`, unwraps `{ data, meta? }` and throws typed `ApiError` for `{ error: { code, message, details } }`. Never return raw axios errors.
 
 ## <domain>.mapper.ts (only when API/app shapes differ)
 

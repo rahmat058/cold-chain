@@ -4,7 +4,7 @@ Use this before considering any API feature done. Read `backend/skill-docs/READM
 
 ## API contract
 
-- [ ] Endpoint paths/methods match `skills/api-spec-writer/API.md` and router mounted under `/api` (health at root too).
+- [ ] Endpoint paths/methods match `skills/api-spec-writer/API.md` and router mounted under `/api/v1` (health at root).
 - [ ] Success response uses `{ data, meta? }` via `sendSuccess`; errors use `{ error: { code, message, details } }` via one error middleware.
 - [ ] Correct HTTP status (200 read/action, 201 create, 400 validation, 404 not found, 409 conflict, 422 business rule, 500 internal, 503 dependency unavailable).
 - [ ] Only documented error codes used (`VALIDATION_ERROR`, `IDEMPOTENCY_KEY_REQUIRED`, `NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED`, `INSUFFICIENT_CAPACITY`, `CAPACITY_CHANGED_RETRY`, `SHIPMENT_ALREADY_BOOKED`, `RESCUE_PLAN_ALREADY_PROCESSED`, `RESCUE_CAPACITY_CHANGED`, `TRUCK_NOT_ELIGIBLE`, `NO_TEMPERATURE_COMPATIBLE_TRUCK`, `INTERNAL_ERROR`, `DATABASE_UNAVAILABLE`; `NOT_IMPLEMENTED` scaffold-only).

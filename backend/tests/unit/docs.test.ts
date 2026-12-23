@@ -2,8 +2,8 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import type { BookingDto } from '../../src/features/bookings/bookings.types.js'
-import type { LegacyRescuePlanSummaryDto } from '../../src/features/emergencies/emergencies.types.js'
-import type { LegacyRescuePlanDetailDto, RejectPlanDto } from '../../src/features/rescue/rescue.types.js'
+import type { RescuePlanSummaryDto } from '../../src/features/emergencies/emergencies.types.js'
+import type { RejectRescuePlanV1Dto, RescuePlanDetailDto } from '../../src/features/rescue/rescue.types.js'
 import { openApiDocument } from '../../src/docs/openapi.js'
 
 const resolvePointer = (document: unknown, pointer: string): unknown => {
@@ -170,10 +170,10 @@ const bookingRecordFixture: BookingDto = {
   totalAllocated: 6,
 }
 
-const rescuePlanDetailFixture: LegacyRescuePlanDetailDto = {
+const rescuePlanDetailFixture: RescuePlanDetailDto = {
   rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
-  emergencyId: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
-  version: 1,
+  disruptionId: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
+  revision: 1,
   status: 'PENDING_APPROVAL',
   plannerVersion: 'heuristic-v1',
   createdAt: '2026-12-17T10:00:00.000Z',
@@ -244,17 +244,20 @@ const rescuePlanDetailFixture: LegacyRescuePlanDetailDto = {
   ],
 }
 
-const rescuePlanSummaryFixture: LegacyRescuePlanSummaryDto = {
+const rescuePlanSummaryFixture: RescuePlanSummaryDto = {
   rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
+  disruptionId: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
   status: 'PENDING_APPROVAL',
-  version: 1,
+  revision: 1,
   plannerVersion: 'heuristic-v1',
   complete: true,
   createdAt: '2026-12-17T10:00:00.000Z',
 }
 
-const rejectPlanFixture: RejectPlanDto = {
+const rejectPlanFixture: RejectRescuePlanV1Dto = {
   rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
+  disruptionId: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
+  revision: 2,
   status: 'REJECTED',
   dispatcher: 'dispatcher-2',
   reason: 'Alternative transport arranged.',
@@ -267,9 +270,11 @@ describe('Swagger API documentation', () => {
     expect(res.status).toBe(200)
     expect(res.body.openapi).toBe('3.0.3')
     expect(res.body.info.title).toBe('ColdChain Pro API')
-    expect(res.body.paths['/api/bookings'].post).toBeDefined()
-    expect(res.body.paths['/api/emergencies/{emergencyId}'].patch).toBeDefined()
-    expect(res.body.paths['/api/rescue-plans/{rescuePlanId}/approve'].post).toBeDefined()
+    const documentedPaths = Object.keys(res.body.paths as Record<string, unknown>)
+    const nonVersionedPaths = documentedPaths.filter((path) => path !== '/health' && path !== '/health/ready')
+    expect(nonVersionedPaths.every((path) => path.startsWith('/api/v1/'))).toBe(true)
+    expect(res.body.paths['/api/v1/dashboard/overview'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/search'].get).toBeDefined()
     expect(res.body.paths['/api/v1/trucks'].get).toBeDefined()
     expect(res.body.paths['/api/v1/trucks'].post).toBeDefined()
     expect(res.body.paths['/api/v1/trucks/{truckId}/slots'].get).toBeDefined()
@@ -329,9 +334,9 @@ describe('Swagger API documentation', () => {
   it('keeps the documented response schemas aligned with the real DTO fixtures', () => {
     const fixtures: Array<[string, unknown]> = [
       ['BookingRecord', bookingRecordFixture],
-      ['RescuePlanDetail', rescuePlanDetailFixture],
-      ['RescuePlanSummary', rescuePlanSummaryFixture],
-      ['RejectRescuePlanResponse', rejectPlanFixture],
+      ['V1RescuePlanDetail', rescuePlanDetailFixture],
+      ['V1RescuePlanSummary', rescuePlanSummaryFixture],
+      ['V1RejectRescuePlanResponse', rejectPlanFixture],
     ]
     for (const [name, fixture] of fixtures) {
       const errors = validateFixture(schemaFor(name), fixture, name, {
