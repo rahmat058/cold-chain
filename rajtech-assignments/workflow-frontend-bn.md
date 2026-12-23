@@ -37,7 +37,7 @@ flowchart LR
   end
 
   N --> R
-  X -->|"HTTP JSON — /api"| API["Express API — backend"]
+  X -->|"HTTP JSON — /api/v1"| API["Express API — backend"]
   API --> DB[("PostgreSQL — authoritative state")]
   API --> RC[("Redis Stack — read-only GET cache")]
   API --> MH[("MailHog — best-effort email")]
@@ -49,7 +49,7 @@ flowchart LR
 1. ব্যবহারকারী ব্রাউজারে একটি URL খোলেন বা কোনো বাটনে ক্লিক করেন।
 2. Next.js App Router `frontend/src/app/`-এর সঠিক route entry বেছে নেয় এবং সেটি `components/pages/`-এর page component রেন্ডার করে।
 3. page component দরকারি data-এর জন্য `hooks/useX/`-এর hook ব্যবহার করে; hook `services/<domain>/`-এর typed service ডাকে।
-4. কেবল `services/http` Axios দিয়ে `http://localhost:4000/api`-তে অনুরোধ পাঠায়। component বা page কখনো সরাসরি Axios/fetch ব্যবহার করে না।
+4. কেবল `services/http` Axios দিয়ে `http://localhost:4000/api/v1`-তে অনুরোধ পাঠায়। component বা page কখনো সরাসরি Axios/fetch ব্যবহার করে না।
 5. Express backend অনুরোধটি নিয়ে PostgreSQL, Redis read cache ও MailHog-এর সঙ্গে কাজ করে এবং JSON উত্তর ফেরত দেয়।
 6. Frontend সেই response দেখায় অথবা error হলে পরিষ্কার বার্তা দেখায়। সফল mutation-এর পর সংশ্লিষ্ট TanStack Query ডেটা আবার আনা হয়, যাতে screen-এ তাজা server state দেখা যায়।
 
@@ -134,7 +134,7 @@ flowchart TB
   end
 
   P --> HK
-  HT -->|"/api অনুরোধ"| API["Express API"]
+  HT -->|"/api/v1 অনুরোধ"| API["Express API"]
 ```
 
 **ধাপে ধাপে:**
@@ -170,7 +170,7 @@ flowchart TD
   RT --> PG["components/pages/.../X.Layout.tsx"]
   PG --> HQ["useX — useQuery / useMutation"]
   HQ --> SV["services/domain → services/http"]
-  SV --> API["Express API — /api"]
+  SV --> API["Express API — /api/v1"]
   API --> HQ
   HQ --> UI["skeleton / error / empty / filled UI"]
 ```
@@ -193,21 +193,22 @@ Next.js-এ ডিফল্ট Component server-এ রেন্ডার হয
 
 রাউটিং Next.js **App Router**-এর ফাইল-ভিত্তিক। আলাদা react-router বা হাতে লেখা route table নেই। route segment গুলো lowercase kebab-case, যেমন `rescue-plans`, `audit-logs`; dynamic segment বর্গাকার ব্র্যাকেটে, যেমন `[truckId]`, `[bookingId]`, `[emergencyId]`, `[rescuePlanId]`।
 
-| URL                              | Page component                                | প্রধান hook / loader                                          | ব্যবহৃত service ও API                                                                                                                                                           |
-| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                              | `pages/marketing/Landing`                     | none                                                         | static marketing; কোনো API নয়                                                                                                                                                 |
-| `/privacy`, `/terms`, `/contact` | `pages/marketing/Privacy`, `Terms`, `Contact` | none                                                         | static/local; কোনো API নয়                                                                                                                                                     |
-| `/dashboard`                     | `Dashboard.Layout`                            | `useQuery` + `loadDashboardData`; global `useAlertCountSync` | `getOverview`, `listTrucks`, `listBookings`, `listEmergencies` → `GET /api/dashboard/overview`, `/api/trucks`, `/api/bookings`, `/api/emergencies`                            |
-| `/trucks`                        | `Trucks.Layout`                               | `useTrucks`                                                  | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck` → `GET/POST /api/trucks`, `PATCH/DELETE /api/trucks/:truckId`                                                       |
-| `/trucks/[truckId]`              | `TruckDetail.Layout`                          | `useTruckDetail`                                             | `getTruck` → `GET /api/trucks/:truckId`                                                                                                                                       |
-| `/bookings`                      | `Bookings.Layout`                             | `useBookings`                                                | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking` → `GET/POST /api/bookings`, `PATCH /api/bookings/:bookingId`, `POST /api/bookings/:bookingId/cancel`        |
-| `/bookings/[bookingId]`          | `BookingDetail.Layout`                        | `useBookingDetail`                                           | `getBooking` → `GET /api/bookings/:bookingId`                                                                                                                                 |
-| `/emergencies`                   | `Emergencies.Layout`                          | `useEmergencies`                                             | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency` → `GET/POST /api/emergencies`, `PATCH/DELETE /api/emergencies/:emergencyId`                        |
-| `/emergencies/[emergencyId]`     | `EmergencyDetail.Layout`                      | `useEmergencyDetail`, `useDeleteRescuePlan`                  | `getEmergency`, `generatePlan`, `deletePlan` → `GET /api/emergencies/:emergencyId`, `POST /api/emergencies/:emergencyId/plan`, `DELETE /api/rescue-plans/:rescuePlanId`       |
-| `/rescue-plans`                  | `RescuePlans.Layout`                          | inline `useQuery` + `useDeleteRescuePlan`; `loadRescuePlans` | `listEmergencies` + প্রতিটি emergency-এর `getEmergency`, `deletePlan` → `GET /api/emergencies`, `GET /api/emergencies/:emergencyId`, `DELETE /api/rescue-plans/:rescuePlanId`  |
-| `/rescue-plans/[rescuePlanId]`   | `RescuePlanDetail.Layout`                     | `useRescuePlanDetail`                                        | `getPlan`, `approvePlan`, `rejectPlan` → `GET /api/rescue-plans/:rescuePlanId`, `POST /api/rescue-plans/:rescuePlanId/approve`, `POST /api/rescue-plans/:rescuePlanId/reject` |
-| `/audit-logs`                    | `AuditLog.Layout`                             | inline `useQuery`                                            | `listAuditLogs` → `GET /api/audit-logs`                                                                                                                                       |
-| global shell                     | `GlobalSearch` (providers-এ একবার)            | `useGlobalSearch`, `useCommandPalette`                       | `searchGlobal` → `GET /api/search?q=<term>`                                                                                                                                   |
+| URL                              | Page component                                | প্রধান hook / loader                                          | ব্যবহৃত service ও API                                                                                                                                                                                   |
+| -------------------------------- | --------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                              | `pages/marketing/Landing`                     | none                                                         | static marketing; কোনো API নয়                                                                                                                                                                                                                                          |
+| `/privacy`, `/terms`, `/contact` | `pages/marketing/Privacy`, `Terms`, `Contact` | none                                                         | static/local; কোনো API নয়                                                                                                                                                                                                                                              |
+| `/dashboard`                     | `Dashboard.Layout`                            | `useQuery` + `loadDashboardData`; global `useAlertCountSync` | `getOverview`, `listTrucks`, `listBookings`, `listEmergencies` → `GET /api/v1/dashboard/overview`, `/api/v1/trucks`, `/api/v1/bookings`, `/api/v1/disruptions`                                                                                                   |
+| `/trucks`                        | `Trucks.Layout`                               | `useTrucks`                                                  | `listTrucks`, `createTruck`, `updateTruck`, `deleteTruck` → `GET/POST /api/v1/trucks`, `PATCH/DELETE /api/v1/trucks/:truckId` (PATCH-এ `expectedVersion`)                                                                                                         |
+| `/trucks/[truckId]`              | `TruckDetail.Layout`                          | `useTruckDetail`, `useTruckSlots`, `useTruckTelemetry`      | `getTruck`, `getTruckSlots`, `submitTelemetry` → `GET /api/v1/trucks/:truckId`, `GET /api/v1/trucks/:truckId/slots`, `POST /api/v1/trucks/:truckId/telemetry` (Idempotency-Key)                                                                                    |
+| `/bookings`                      | `Bookings.Layout`                             | `useBookings`                                                | `listBookings`, `createBooking`, `updateBooking`, `cancelBooking` → `GET/POST /api/v1/bookings`, `PATCH /api/v1/bookings/:bookingId`, `POST /api/v1/bookings/:bookingId/cancel` (spoilageDeadline alias)                                                              |
+| `/bookings/[bookingId]`          | `BookingDetail.Layout`                        | `useBookingDetail`                                           | `getBooking` → `GET /api/v1/bookings/:bookingId`                                                                                                                                                                                                                        |
+| `/emergencies`                   | `Emergencies.Layout`                          | `useEmergencies`                                             | `listEmergencies`, `createEmergency`, `updateEmergency`, `deleteEmergency` → `GET/POST /api/v1/disruptions`, `PATCH/DELETE /api/v1/disruptions/:disruptionId`                                                                                                       |
+| `/emergencies/[emergencyId]`     | `EmergencyDetail.Layout`                      | `useEmergencyDetail`, `useDeleteRescuePlan`                  | `getEmergency`, `generatePlan`, `listPlans`, `deletePlan` → `GET /api/v1/disruptions/:disruptionId`, `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate`, `GET /api/v1/disruptions/:disruptionId/rescue-plans`, `DELETE /api/v1/rescue-plans/:rescuePlanId` |
+| `/rescue-plans`                  | `RescuePlans.Layout`                          | inline `useQuery` + `useDeleteRescuePlan`; `loadRescuePlans` | `listEmergencies` + প্রতিটি disruption-এর `getEmergency`, `deletePlan` → `GET /api/v1/disruptions`, `GET /api/v1/disruptions/:disruptionId`, `DELETE /api/v1/rescue-plans/:rescuePlanId`                                                                         |
+| `/rescue-plans/[rescuePlanId]`   | `RescuePlanDetail.Layout`                     | `useRescuePlanDetail`                                        | `getPlan`, `approvePlan`, `executePlan`, `rejectPlan` → `GET /api/v1/rescue-plans/:rescuePlanId`, `POST /api/v1/rescue-plans/:rescuePlanId/approve`, `/execute`, `/reject` (expectedRevision)                                                                       |
+| `/simulations`                   | `Simulations.Layout`                          | `useSimulations`                                             | `runFlashSurge`, `runRetryStorm` → `POST /api/v1/simulations/flash-surge`, `POST /api/v1/simulations/retry-storm`                                                                                                                                                      |
+| `/audit-logs`                    | `AuditLog.Layout`                             | inline `useQuery`                                            | `listAuditLogs` → `GET /api/v1/audit-logs`                                                                                                                                                                                                                              |
+| global shell                     | `GlobalSearch` (providers-এ একবার)            | `useGlobalSearch`, `useCommandPalette`                       | `searchGlobal` → `GET /api/v1/search?q=<term>`                                                                                                                                                                                                                          |
 
 **লক্ষণীয় বিষয়:**
 
@@ -221,7 +222,7 @@ Next.js-এ ডিফল্ট Component server-এ রেন্ডার হয
 `MainLayout`-এর header-এর search trigger অথবা `Ctrl+K` / `Cmd+K` চাপলে global search palette খোলে। `store/commandPalette` শুধু palette খোলা/বন্ধ থাকার Boolean state রাখে; `useGlobalSearch` ইনপুট ও অনুরোধ সামলায়।
 
 1. ইনপুটে কিছু টাইপ করলে `useDebouncedValue` ২৫০ মিলিসেকেন্ড অপেক্ষা করে, যাতে প্রতিটি অক্ষরে API call না হয়।
-2. active query থাকলে `searchGlobal(q)` → `GET /api/search?q=<term>` চলে।
+2. active query থাকলে `searchGlobal(q)` → `GET /api/v1/search?q=<term>` চলে।
 3. API ফলাফল `TRUCK`, `BOOKING`, `EMERGENCY`, `RESCUE_PLAN`, `LOCATION` গ্রুপে দেখায়; প্রতিটি গ্রুপে সার্ভার সর্বোচ্চ ৫টি ফলাফল দেয়।
 4. ফলাফল নির্বাচন করলে `router.push` দিয়ে deep link-এ যায়:
    - Truck → `/trucks?search=<term>&highlight=<id>`
@@ -253,7 +254,7 @@ sequenceDiagram
   P->>H: useX() hook কল
   H->>S: list/get ফাংশন কল
   S->>HX: http.get বা http.getWithMeta
-  HX->>API: GET /api/...
+  HX->>API: GET /api/v1/...
   API-->>HX: success envelope অথবা error envelope
   HX-->>S: typed data অথবা ApiError throw
   S-->>H: Promise resolve বা reject
@@ -267,7 +268,7 @@ sequenceDiagram
 2. Route entry সংশ্লিষ্ট page Layout রেন্ডার করে। Layout-এর hook TanStack Query-র `useQuery` চালায়।
 3. `useQuery` domain service ডাকে; যেমন `listTrucks(query)` বা `getEmergency(id)`।
 4. Domain service `services/http`-এর `http.get` বা `http.getWithMeta` ডাকে। `getWithMeta` এমন list-এর জন্য যেখানে পাশাপাশি `meta` (page, limit, total) দরকার।
-5. Axios `${NEXT_PUBLIC_API_URL}/api`-তে অনুরোধ পাঠায়। Backend সফল হলে `{ data, meta? }` এবং ব্যর্থ হলে `{ error: { code, message, details } }` পাঠায়।
+5. Axios `${NEXT_PUBLIC_API_URL}/api/v1`-তে অনুরোধ পাঠায়। Backend সফল হলে `{ data, meta? }` এবং ব্যর্থ হলে `{ error: { code, message, details } }` পাঠায়।
 6. `http.service.ts` সফল envelope খুলে শুধু `data` (বা paginated ক্ষেত্রে `data + meta`) ফেরত দেয়; error হলে `status`, `code`, `message`, `details` সহ `ApiError` throw করে।
 7. Hook `data`, `isPending`, `isError`, `error`, `refetch` page-কে দেয়। Page আগে skeleton দেখায়; error হলে বার্তা ও retry বাটন; খালি list হলে উপযুক্ত empty state; সফল হলে আসল ডেটা দেখায়।
 
@@ -289,12 +290,12 @@ sequenceDiagram
 
 ### ৬.৩ Network boundary, API envelope ও error
 
-- `services/http/http.config.ts`-এ একটিই Axios instance: `baseURL = `${env.apiUrl}/api``, `timeout = 15000 ms`, `Content-Type: application/json`।
+- `services/http/http.config.ts`-এ একটিই Axios instance: `baseURL = `${env.apiUrl}/api/v1``, `timeout = 15000 ms`, `Content-Type: application/json`।
 - `services/http/http.service.ts` পাঁচটি helper দেয়: `get`, `getWithMeta`, `post`, `patch`, `delete`। Component, page বা domain service কখনো সরাসরি Axios/fetch ডাকে না।
 - **সফল envelope:** `{ "data": ... }` বা paginated ক্ষেত্রে `{ "data": [...], "meta": { ... } }`। `http.service.ts` এগুলো খুলে typed মান দেয়।
 - **ব্যর্থ envelope:** `{ "error": { "code": "...", "message": "...", "details": ... } }`। Frontend সেখান থেকে `ApiError` বানায়; `ApiError`-তে `status`, `code`, `message`, `details` থাকে। নেটওয়ার্ক ভাঙলে code `NETWORK_ERROR` হয়।
 - **কোনো raw Axios error বা backend stack trace UI-তে দেখানো হয় না।** UI শুধু `ApiError.message`-এর পরিষ্কার বার্তা এবং দরকার অনুযায়ী code/conflict অনুযায়ী reload দেখায়।
-- **Idempotency:** `createBooking(payload, idempotencyKey)` ও `createEmergency(payload, idempotencyKey)` অনুরোধে `Idempotency-Key` header পাঠায়। ফর্মে এই key দেখা যায় এবং editable; “New key” দিয়ে নতুন key বানানো যায়, যাতে ব্যবহারকারী পরীক্ষামূলকভাবে একই key ও একই payload আবার পাঠিয়ে replay বা ভিন্ন payload দিয়ে conflict দেখতে পারেন।
+- **Idempotency:** `createBooking(payload, idempotencyKey)` (`POST /api/v1/bookings`), `createEmergency(payload, idempotencyKey)` (`POST /api/v1/disruptions`) ও `submitTelemetry(payload, idempotencyKey)` (`POST /api/v1/trucks/:truckId/telemetry`) অনুরোধে `Idempotency-Key` header পাঠায়। ফর্মে এই key দেখা যায় এবং editable; “New key” দিয়ে নতুন key বানানো যায়, যাতে ব্যবহারকারী পরীক্ষামূলকভাবে একই key ও একই payload আবার পাঠিয়ে replay বা ভিন্ন payload দিয়ে conflict দেখতে পারেন।
 - **Env:** `src/config/env.ts` `NEXT_PUBLIC_API_URL` ও `NEXT_PUBLIC_APP_ENV`-কে Zod দিয়ে একবার যাচাই করে। `NEXT_PUBLIC_*` মান ব্রাউজারে যায়, তাই এর মধ্যে কখনো secret রাখা যায় না।
 
 ### ৬.৪ Write path — ফর্ম থেকে API ও query refresh
@@ -348,14 +349,16 @@ sequenceDiagram
 
 | Action                       | যে query key গুলো invalidate হয়                                                                                                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Truck create/update          | `['trucks']`, `['dashboard']`                                                                                                                                                   |
+| Truck create/update          | `['trucks']`, `['dashboard']`, `['audit-logs']`                                                                                                                               |
 | Truck delete                 | `['trucks']`, `['bookings']`, `['emergencies']`, `['emergency']`, `['rescue-plans']`, `['dashboard']`, `['alerts']`, `['audit-logs']`                                           |
+| Truck telemetry submit       | `['truck', id]`, `['trucks']`, `['emergencies']`, `['emergency']`, `['rescue-plans']`, `['dashboard']`, `['audit-logs']`, `['alerts']`                                          |
 | Booking create/update/cancel | `['bookings']`, `['trucks']`, `['dashboard']`, `['rescue-plans']`, `['emergencies']`, `['emergency']`, `['audit-logs']`, `['alerts']`                                           |
-| Emergency create/update      | `['emergencies']`, `['emergency', id]`, `['rescue-plans']`, `['dashboard']`, `['trucks']`, `['alerts']`, `['audit-logs']`                                                       |
-| Emergency delete             | `['emergencies']`, `['emergency']`, `['rescue-plans']`, `['dashboard']`, `['alerts']`, `['audit-logs']`                                                                         |
-| Rescue plan generate         | `['emergency', id]`, `['emergencies']`, `['rescue-plans']`, `['dashboard']`                                                                                                     |
-| Rescue plan approve/reject   | `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']`, `['emergency', parentEmergencyId]` |
+| Disruption/Emergency create/update | `['emergencies']`, `['emergency', id]`, `['rescue-plans']`, `['dashboard']`, `['trucks']`, `['alerts']`, `['audit-logs']`                                                |
+| Disruption/Emergency delete  | `['emergencies']`, `['emergency']`, `['rescue-plans']`, `['dashboard']`, `['alerts']`, `['audit-logs']`                                                                         |
+| Rescue plan generate         | `['emergency', id]`, `['emergencies']`, `['rescue-plans']`, `['dashboard']`, `['audit-logs']`                                                                                   |
+| Rescue plan approve/execute/reject | `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']`, `['emergency', parentEmergencyId]` |
 | Rescue plan delete           | `['rescue-plans']`, `['emergencies']`, `['emergency']`, `['dashboard']`, `['alerts']`, `['audit-logs']`, `['trucks']`, `['bookings']`                                           |
+| Simulation run               | `['trucks']`, `['bookings']`, `['audit-logs']`, `['dashboard']`                                                                                                                 |
 
 ### ৬.৬ প্রতিটি ডেটা ভিউয়ের ছয়টি অবস্থা
 
@@ -454,27 +457,29 @@ Token পরিবারের সংক্ষিপ্ত পরিচয়:
 
 ### ৮.১ Dashboard overview
 
-- **Route ও data:** `/dashboard` → `Dashboard.Layout` → `loadDashboardData` একসঙ্গে `getOverview()` এবং `listTrucks`, `listBookings`, `listEmergencies` (limit 100) ডাকে। `getOverview` → `GET /api/dashboard/overview`।
+- **Route ও data:** `/dashboard` → `Dashboard.Layout` → `loadDashboardData` একসঙ্গে `getOverview()` এবং `listTrucks`, `listBookings`, `listEmergencies` (limit 100) ডাকে। `getOverview` → `GET /api/v1/dashboard/overview`।
 - **Screen-এ কী:** overview KPI কার্ড (মোট truck, available truck, active booking/emergency, pending rescue plan, মোট/allocated/available প্যালেট), booking ও shipment summary, temperature distribution donut (Recharts), fleet map।
 - **Global alert badge:** `useAlertCountSync` (providers-এ একবার) `getOverview()`-এর `activeEmergencies` নিয়ে `useAlertStore`-এ লেখে। ফলে sidebar/navbar-এর alert badge সব screen-এ একই থাকে। emergency/rescue-সংক্রান্ত mutation-এর পর `['alerts']` invalidate হলে badge আবার গণনা হয়।
 - **অবস্থা:** প্রথম লোডে skeleton; API ব্যর্থ হলে বার্তা + Retry; কোনো ডেটা না থাকলে “No fleet data yet” ধরনের empty বার্তা; ডেটা এলে filled dashboard। time range বদলালে (`24h`, `7d`, `30d`) frontend উপস্থিত booking/emergency list ফিল্টার করে chart/map আপডেট করে; ডেটার authority বা মালিকানা backend-এই থাকে।
 
-### ৮.২ Trucks — তালিকা, তৈরি/সম্পাদনা, ডিটেইল ও ডিলিট
+### ৮.২ Trucks — তালিকা, তৈরি/সম্পাদনা, ডিটেইল, slots, telemetry ও ডিলিট
 
-- **তালিকা:** `/trucks`-এ `useTrucks` `['trucks', query]` key-এ `listTrucks` (`GET /api/trucks`, সঙ্গে status, search, page ও limit) চালায়। status filter ও search URL query param-এর সঙ্গে sync থাকে; search debounce করা হয়।
-- **তৈরি/সম্পাদনা:** `TruckForm` react-hook-form + Zod দিয়ে `truckNumber`, `totalCapacity`, `status`, route (`origin`, `destination`), optional coordinates (`latitude`, `longitude`) ও `temperatureZones` নেয়। তৈরি `POST /api/trucks`; সম্পাদনা `PATCH /api/trucks/:truckId`। সফল হলে `['trucks']` ও `['dashboard']` invalidate হয় এবং success toast আসে। API থেকে আসা line-level/validation error form-এর ভেতরেই দেখানো হয়।
-- **Detail:** `/trucks/:truckId` `useTruckDetail` → `getTruck` → `GET /api/trucks/:truckId`। এখানে capacity breakdown, তাপমাত্রা জোন, route/location map ও `availablePallets` দেখানো হয়। `allocatedPallets` ও `availablePallets` backend হিসাব করে দেয়; UI নিজে capacity কমায় না। Capacity breakdown-এ active booking allocation ও active rescue hold আলাদাভাবে বোঝানো হয়।
-- **ডিলিট:** shared `ConfirmDialog` খুলে নিশ্চিত করার পর `deleteTruck` → `DELETE /api/trucks/:truckId`। সফল হলে related booking, emergency, rescue plan, dashboard, alerts ও audit-log query invalidate হয়; ব্যর্থ হলে dialog-এর ভেতরে plain-language error দেখানো হয়। Truck delete করলে backend নির্দিষ্ট cascade নিয়মে সংশ্লিষ্ট ডেটা মুছতে পারে, জানার জন্য backend ডকুমেন্টে “Cascade delete” দেখুন।
+- **তালিকা:** `/trucks`-এ `useTrucks` `['trucks', query]` key-এ `listTrucks` (`GET /api/v1/trucks`, সঙ্গে status, search, page ও limit) চালায়। status filter ও search URL query param-এর সঙ্গে sync থাকে; search debounce করা হয়। DTO-তে `version`, `temperatureBounds`, resolved `originHub`/`destinationHub` ও derived capacity থাকে।
+- **তৈরি/সম্পাদনা:** `TruckForm` react-hook-form + Zod দিয়ে `truckNumber`, `totalCapacity`, `status`, route (`origin`, `destination`), optional coordinates (`latitude`, `longitude`) ও `temperatureZones` নেয়। তৈরি `POST /api/v1/trucks`; সম্পাদনা `PATCH /api/v1/trucks/:truckId` এ loaded truck-এর `expectedVersion` পাঠায়, যাতে stale edit `409 TRUCK_VERSION_CONFLICT` দেখায়। `null` coordinate route clear করে। সফল হলে `['trucks']` ও `['dashboard']` invalidate হয় এবং success toast আসে।
+- **Detail:** `/trucks/:truckId` → `useTruckDetail` → `getTruck` → `GET /api/v1/trucks/:truckId`। এখানে version/status summary, capacity breakdown, তাপমাত্রা জোন, hubs/route/location map ও `availablePallets` দেখানো হয়। `allocatedPallets` ও `availablePallets` backend হিসাব করে দেয়; UI নিজে capacity কমায় না। Capacity breakdown-এ active booking allocation ও active rescue hold (`RESERVED`/`DISPATCHED`) আলাদাভাবে বোঝানো হয়।
+- **Derived slots:** `useTruckSlots` `GET /api/v1/trucks/:truckId/slots` থেকে `TruckSlots`-এর `AVAILABLE`/`OCCUPIED`/`RESERVED` projection আনে; প্রতিটি slot-এ shipment reference ও allocation type (`BOOKING`/`RESCUE`) দেখা যায়। Slots persisted নয়—read-only projection।
+- **Telemetry:** `useTruckTelemetry` `submitTelemetry` → `POST /api/v1/trucks/:truckId/telemetry` (editable `Idempotency-Key`, `observedTemp`, optional `source`)। `TruckTelemetryForm` (“Record telemetry” কার্ড) valid/invalid ফল অনুযায়ী breach/non-breach panel দেখায়; breach হলে severity, truck status, affected pallets ও সৃষ্টি/reuse হওয়া disruption-এর লিংক দেখানো হয়; দুটো ফলেই truck, trucks, emergencies/emergency, rescue-plans, dashboard, audit ও alerts queries invalidate হয়।
+- **ডিলিট:** shared `ConfirmDialog` খুলে নিশ্চিত করার পর `deleteTruck` → `DELETE /api/v1/trucks/:truckId`। সফল হলে related booking, emergency/disruption, rescue plan, dashboard, alerts ও audit-log query invalidate হয়; ব্যর্থ হলে dialog-এর ভেতরে plain-language error দেখানো হয়। Truck delete করলে backend নির্দিষ্ট cascade নিয়মে সংশ্লিষ্ট ডেটা মুছতে পারে, জানার জন্য backend ডকুমেন্টে “Cascade delete” দেখুন।
 
 ### ৮.৩ Bookings — idempotent তৈরি, edit, cancel ও detail
 
 **নতুন বুকিংয়ের ধাপ:**
 
 1. `/bookings`-এ “Create booking” খুললে modal form আসে। Form-এ shipment reference, pallet count, required min/max temperature, origin, destination, urgency ও optional delivery deadline নেওয়া হয়; সঙ্গে `Idempotency-Key` field থাকে এবং “New key” বাটন আছে।
-2. Submit-এ Zod যাচাই হয়। সঠিক হলে `createBooking(payload, idempotencyKey)` → `POST /api/bookings` চলে; header-এ `Idempotency-Key: <key>` থাকে।
+2. Submit-এ Zod যাচাই হয়। সঠিক হলে `createBooking(payload, idempotencyKey)` → `POST /api/v1/bookings` চলে; header-এ `Idempotency-Key: <key>` থাকে। ফর্ম deadline-কে `deliveryBy` অথবা `spoilageDeadline` alias হিসেবে পাঠাতে পারে (দুটো একসঙ্গে নয়); response-এ দুটো সমান মান হিসেবে আসে।
 
    ```http
-   POST /api/bookings
+   POST /api/v1/bookings
    Content-Type: application/json
    Idempotency-Key: booking-demo-1001
 
@@ -487,16 +492,16 @@ Token পরিবারের সংক্ষিপ্ত পরিচয়:
 
 **Edit, cancel, detail:**
 
-- **Edit:** সক্রিয় booking-এর shipment field বদলাতে `PATCH /api/bookings/:bookingId` (body-তে `{ shipment: ... }`, কোনো `Idempotency-Key` লাগে না)। শুধু `CONFIRMED` বা `DISRUPTED` booking editable; না হলে `409 BOOKING_NOT_EDITABLE`। Backend পুরোনো allocation মুছে নতুন করে deterministic reallocation করে; capacity না হলে পুরো transaction rollback হয়, UI তাজা booking দেখায়।
-- **Cancel:** shared `ConfirmDialog`-এ “Cancel booking?” নিশ্চিত করার পর `cancelBooking` → `POST /api/bookings/:bookingId/cancel`। সফল হলে booking ও shipment `CANCELLED` হয় এবং active allocation release হয়; allocations-এর capacity ফেরত আসে। Booking-এর জন্য delete action নেই।
-- **Detail:** `/bookings/:bookingId` → `useBookingDetail` → `getBooking` → `GET /api/bookings/:bookingId`; shipment তথ্য, route ও প্রতিটি truck-এ pallet বিতরণ দেখানো হয়। Truck-এর নাম থেকে `/trucks/:truckId`-এ যাওয়া যায়।
+- **Edit:** সক্রিয় booking-এর shipment field বদলাতে `PATCH /api/v1/bookings/:bookingId` (body-তে `{ shipment: ... }`, কোনো `Idempotency-Key` লাগে না)। শুধু `CONFIRMED` বা `DISRUPTED` booking editable; না হলে `409 BOOKING_NOT_EDITABLE`। Backend পুরোনো allocation মুছে নতুন করে deterministic reallocation করে; capacity না হলে পুরো transaction rollback হয়, UI তাজা booking দেখায়।
+- **Cancel:** shared `ConfirmDialog`-এ “Cancel booking?” নিশ্চিত করার পর `cancelBooking` → `POST /api/v1/bookings/:bookingId/cancel`। সফল হলে booking ও shipment `CANCELLED` হয় এবং active allocation release হয়; allocations-এর capacity ফেরত আসে। Linked rescue allocation `RESERVED`/`DISPATCHED` থাকলে backend `409 BOOKING_NOT_EDITABLE` দেয়। Booking-এর জন্য delete action নেই।
+- **Detail:** `/bookings/:bookingId` → `useBookingDetail` → `getBooking` → `GET /api/v1/bookings/:bookingId`; shipment তথ্য, route ও প্রতিটি truck-এ pallet বিতরণ দেখানো হয়। Truck-এর নাম থেকে `/trucks/:truckId`-এ যাওয়া যায়।
 
 ### ৮.৪ Emergencies — রিপোর্ট, affected cargo ও plan তৈরি
 
 **তৈরি করার ধাপ:**
 
-1. `/emergencies`-এ form খুললে truck dropdown (truck list থেকে), `type` (`COOLING_FAILURE` বা `TEMPERATURE_BREACH`), `severity` (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), description ও optional `observedTemp` নেওয়া হয়। এখানেও editable `Idempotency-Key` field ও “New key” থাকে।
-2. Submit → `createEmergency(payload, idempotencyKey)` → `POST /api/emergencies`, header `Idempotency-Key`, body উদাহরণ:
+1. `/emergencies`-এ form খুললে truck dropdown (truck list থেকে), `type` (`COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN` বা `DELAY`), `severity` (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), description ও optional `observedTemp` নেওয়া হয়। এখানেও editable `Idempotency-Key` field ও “New key” থাকে। API-তে এই resource-এর নাম `/api/v1/disruptions`।
+2. Submit → `createEmergency(payload, idempotencyKey)` → `POST /api/v1/disruptions`, header `Idempotency-Key`, body উদাহরণ:
 
    ```json
    {
@@ -509,47 +514,61 @@ Token পরিবারের সংক্ষিপ্ত পরিচয়:
    ```
 
 3. Backend নতুন emergency সৃষ্টি করলে response-এ truck, type, severity, `status: "DETECTED"` এবং `affectedShipments` snapshot আসে। একই key + একই payload replay হলে নতুন emergency, truck status change বা audit তৈরি হয় না; ভিন্ন payload হলে `409 IDEMPOTENCY_KEY_REUSED`। UI সফল হলে warning/success toast ও affected shipment summary দেখায় এবং related queries invalidate করে।
-4. List-এ `GET /api/emergencies` status, severity, type filter ও pagination সহ আসে। Row-এর edit action দিয়ে শুধু `severity`, `description`, `observedTemp` বদলানো যায় (`PATCH /api/emergencies/:emergencyId`); truck, type বা status fixed থাকে। Delete action shared confirmation dialog দিয়ে `DELETE /api/emergencies/:emergencyId` ডাকে।
-5. **Detail:** `/emergencies/:emergencyId` → `useEmergencyDetail` → `getEmergency` → `GET /api/emergencies/:emergencyId`। Screen-এ severity/status badge, affected pallet ও shipment সংখ্যা, observed temperature, report description, **affected cargo snapshot** ও rescue plan-এর তালিকা দেখা যায়। Snapshotটি emergency তৈরির সময় ধরা হয়; পরে booking cancel বা allocation transfer হলেও snapshot নিজে বদলায় না, ফলে ইতিহাস একই থাকে।
+4. List-এ `GET /api/v1/disruptions` status, severity, type filter ও pagination সহ আসে। Row-এর edit action দিয়ে শুধু `severity`, `description`, `observedTemp` বদলানো যায় (`PATCH /api/v1/disruptions/:disruptionId`); truck, type বা status fixed থাকে। Delete action shared confirmation dialog দিয়ে `DELETE /api/v1/disruptions/:disruptionId` ডাকে; active rescue plan/allocation থাকলে backend `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয়।
+5. **Detail:** `/emergencies/:emergencyId` → `useEmergencyDetail` → `getEmergency` → `GET /api/v1/disruptions/:disruptionId`। Screen-এ severity/status badge, affected pallet ও shipment সংখ্যা, observed temperature, report description, **affected cargo snapshot** ও rescue plan-এর তালিকা দেখা যায়। Snapshotটি emergency তৈরির সময় ধরা হয়; পরে booking cancel বা allocation transfer হলেও snapshot নিজে বদলায় না, ফলে ইতিহাস একই থাকে।
 
 **Rescue plan তৈরি:**
 
-- Detail page-এর `EmergencyRescuePanel` “Generate rescue plan” বাটনে `generatePlan(emergencyId, 'BALANCED')` → `POST /api/emergencies/:emergencyId/plan` ডাকে (body `{ "strategy": "BALANCED" }`)।
+- Detail page-এর `EmergencyRescuePanel` “Generate rescue plan” বাটনে `generatePlan(disruptionId, 'BALANCED')` → `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` ডাকে (body `{ "strategy": "BALANCED" }`)। Response-এ `rescuePlanId`, `disruptionId`, `revision: 1`, `status: "PENDING_APPROVAL"`, `complete`, candidates, rejected candidates, limitations ও local triage `assistant` থাকে।
 - Request চলাকালে বাটন disabled ও spinner দেখায়। Emergency status `DETECTED`, `PLANNING`, `PENDING_APPROVAL` বা `REJECTED` না হলে বাটন disabled; backend-ও `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয়।
 - সফল হলে response-এ `rescuePlanId`, `status: "PENDING_APPROVAL"`, `complete`, candidates, rejected candidates, limitations ও local triage `assistant` থাকে। UI “Rescue plan generated” ব্যানার ও “Open rescue plan” লিংক দেখায় এবং `['emergency', id]`, `['emergencies']`, `['rescue-plans']`, `['dashboard']` invalidate করে।
 - ব্যর্থ হলে `ApiError.message` লাল alert-এ দেখানো হয়; query invalidate করে তাজা emergency/plan অবস্থা আনা হয়। Plan generation শুধু প্রস্তাব তৈরি করে; capacity reserve বা dispatch করে না।
 
-### ৮.৫ Rescue plan detail — পর্যালোচনা, approve ও reject
+### ৮.৫ Rescue plan detail — পর্যালোচনা, approve, execute ও reject
 
-**Page load:** `/rescue-plans/:rescuePlanId` → `useRescuePlanDetail` → `getPlan` → `GET /api/rescue-plans/:rescuePlanId`। Screen-এ থাকে:
+**Page load:** `/rescue-plans/:rescuePlanId` → `useRescuePlanDetail` → `getPlan` → `GET /api/v1/rescue-plans/:rescuePlanId`। Screen-এ থাকে:
 
-- plan header: status ও completeness badge, coverage progress, decision summary;
+- plan header: status ও completeness badge, coverage progress, revision/decision summary;
 - local triage assistant panel: `local-heuristic · local-triage-v1`-এর summary, recommendation badge, risk flags, candidate notes এবং স্পষ্ট guardrail বার্তা যে assistant শুধু পরামর্শ দেয়;
 - eligible candidate তালিকা: rank, score, score breakdown bar (distance, ETA, capacity fit, route compatibility), proposed pallets ও reasons;
 - cargo coverage: প্রতি shipment-এ covered/partial/uncovered অবস্থা;
 - rejected candidate তালিকা ও reasons;
 - planner limitations; এবং
-- decision panel (dispatcher label, approve/reject)।
+- decision panel (dispatcher label, approve/execute/reject)।
 
-**Incomplete plan:** `plan.complete === false` হলে amber warning দেখায় কত pallet কভার হচ্ছে না; “Approve Plan” বাটন disabled থাকে এবং কারণ লেখা থাকে; backend-এ কোনোভাবে approve call গেলে `422 TRUCK_NOT_ELIGIBLE` দেয়। Reject করা যায় কারণসহ; অথবা fleet ঠিক করে আবার plan generate করা যায়।
+**Incomplete plan:** `plan.complete === false` হলে amber warning দেখায় কত pallet কভার হচ্ছে না; “Approve Plan” বাটন disabled থাকে এবং কারণ লেখা থাকে; backend-এ approve/execute গেলে `422 TRUCK_NOT_ELIGIBLE` দেয়। Reject করা যায় কারণসহ; অথবা fleet ঠিক করে আবার plan generate করা যায়।
 
-**Approve:**
+**Approve (দুই ধাপের প্রথম ধাপ):**
 
-1. Dispatcher label (default `Operations Team`) খালি রাখা যাবে না। “Approve Plan” ক্লিক করলে একটি inline confirmation খোলে যেখানে কত pallet কোন কতগুলো truck-এ যাবে তা দেখানো হয়; দ্বিতীয়বার “Confirm approve” ক্লিক করলে তবেই অনুরোধ যায়।
-2. `approve()` → `approvePlan(rescuePlanId, { expectedVersion: plan.version, dispatcher })` → `POST /api/rescue-plans/:rescuePlanId/approve`।
-3. চলাকালীন সব decision control disabled, বাটনে “Approving…” দেখায়। সফল হলে success toast “Rescue plan approved and dispatched.” আসে এবং `['rescue-plan', id]`-সহ emergencies, rescue-plans, trucks, bookings, dashboard, audit-logs, alerts ও parent emergency query invalidate হয়। Refetch-এর পর plan `DISPATCHED`, emergency `DISPATCHED` দেখা যায় এবং decision panel-এ রেকর্ড করা ফলাফল দেখায়।
-4. `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` বা `422 TRUCK_NOT_ELIGIBLE` এলে message plain-language alert-এ দেখানো হয় এবং plan/emergency query invalidate করে server-এর সর্বশেষ অবস্থা দেখানো হয়; success toast দেখা যায় না। এর মানে UI stale ছিল বা অন্য কেউ আগে decision নিয়েছে — ব্যবহারকারী তাজা state দেখে কাজ করতে পারবেন।
+1. Dispatcher label (default `Operations Team`) খালি রাখা যাবে না। “Approve Plan” ক্লিক করলে inline confirmation খোলে যেখানে কত pallet কোন কতগুলো truck-এ যাবে তা দেখানো হয়; “Confirm approve” ক্লিক করলে তবেই অনুরোধ যায়।
+2. `approve()` → `approvePlan(rescuePlanId, { expectedRevision: plan.revision, dispatcher })` → `POST /api/v1/rescue-plans/:rescuePlanId/approve`।
+3. সফল হলে toast “Rescue plan approved.” আসে এবং plan `APPROVED`, revision 2, source allocation transfer/release ও destination allocations `RESERVED` হয়; **এই ধাপে কোনো email যায় না**। `['rescue-plan', id]`-সহ emergencies, rescue-plans, trucks, bookings, dashboard, audit-logs, alerts ও parent emergency query invalidate হয়।
+4. Refetch-এর পর plan panel-এ “Rescue approved” summary ও “Execute rescue” বাটন দেখায়।
+
+**Execute (দুই ধাপের দ্বিতীয় ধাপ):**
+
+1. শুধু `APPROVED` plan-এ “Execute rescue” বাটন দেখা যায়। ক্লিক করলে inline confirmation (“Execute rescue?”; allocation + dispatch email warning) খোলে; “Confirm execute” ক্লিক করলে অনুরোধ যায়।
+2. `execute()` → `executePlan(rescuePlanId, { expectedRevision: plan.revision, dispatcher })` → `POST /api/v1/rescue-plans/:rescuePlanId/execute`।
+3. সফল হলে toast “Rescue plan executed and dispatched.” আসে; plan `DISPATCHED`, revision 3, allocations `RESERVED → DISPATCHED`, emergency/disruption `DISPATCHED`; backend commit-এর পরে একবার best-effort MailHog dispatch email পাঠায়। Query invalidation approve-এর মতোই।
+4. `409 RESCUE_PLAN_ALREADY_PROCESSED` (stale revision/duplicate/competing decision), `409 RESCUE_CAPACITY_CHANGED` বা `422 TRUCK_NOT_ELIGIBLE` এলে message plain-language alert-এ দেখানো হয় এবং plan/emergency query invalidate করে server-এর সর্বশেষ অবস্থা দেখানো হয়; success toast দেখা যায় না।
 
 **Reject:**
 
 - “Reject Plan” ক্লিক করলে reason field (সর্বোচ্চ ৫০০ অক্ষর) সহ inline confirmation আসে। খালি reason দিলে client-side error দেয়।
-- `rejectPlan(rescuePlanId, { expectedVersion: plan.version, dispatcher, reason })` → `POST /api/rescue-plans/:rescuePlanId/reject`। সফল হলে toast “Rescue plan rejected.” এবং query invalidate হয়; plan আর approve করা যায় না। Conflict হলে একইভাবে error + refetch।
+- `rejectPlan(rescuePlanId, { expectedRevision: plan.revision, dispatcher, reason })` → `POST /api/v1/rescue-plans/:rescuePlanId/reject`। সফল হলে toast “Rescue plan rejected.” এবং query invalidate হয়; plan আর approve/execute করা যায় না। Conflict হলে একইভাবে error + refetch।
 
-**UI কখনো approve eligibility নিজে ঠিক করে না:** `complete`, capacity ও eligibility backend result থেকে আসে; `expectedVersion` server-এর দেওয়া version; conflict হিসেবে আসা message UI-তে দেখানো হয়। এর পেছনের transaction, lock ও double-dispatch প্রতিরোধ জানার জন্য [backend ডকুমেন্টের rescue approval](./workflow-backend-bn.md) দেখুন।
+**UI কখনো approve eligibility নিজে ঠিক করে না:** `complete`, capacity ও eligibility backend result থেকে আসে; `expectedRevision` server-এর দেওয়া `revision`; conflict হিসেবে আসা message UI-তে দেখানো হয়। Transaction, lock ও double-dispatch প্রতিরোধ জানার জন্য [backend ডকুমেন্টের rescue approve/execute](./workflow-backend-bn.md) দেখুন।
+
+### ৮.৫.১ Load Tests (Simulations)
+
+- **Route:** `/simulations` → `Simulations.Layout`, sidebar-এর `Load Tests` আইটেম থেকে reachable।
+- **UI:** দুটি card — **Flash Surge** (`attempts` 2–20, `palletCount` 1–20, optional `capacity` 1–100 এবং demand-এর কম) ও **Retry Storm** (`attempts` 2–20, `palletCount` 1–20)। প্রতিটি কার্ডের নিজের pending/result/error state থাকে; form validation Zod দিয়ে হয়।
+- **Execution:** `useSimulations` → `runFlashSurge` → `POST /api/v1/simulations/flash-surge` অথবা `runRetryStorm` → `POST /api/v1/simulations/retry-storm`। Backend isolated synthetic truck-এ real concurrent booking/idempotency service চালিয়ে PostgreSQL-derived `oversold`/`idempotencyHeld` সহ ফল দেয় এবং cleanup করে; UI শুধু ফল দেখায়, নিজে হিসাব করে না।
+- সফল run-এ `['trucks']`, `['bookings']`, `['audit-logs']`, `['dashboard']` query invalidate হয় (synthetic truck cleanup ও audit entry-র কারণে)।
 
 ### ৮.৬ Audit log
 
-- `/audit-logs` → inline `useQuery` → `listAuditLogs(query)` → `GET /api/audit-logs`। Query params: `entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit`।
+- `/audit-logs` → inline `useQuery` → `listAuditLogs(query)` → `GET /api/v1/audit-logs`। Query params: `entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit`।
 - Screen-এ filter bar ও paginated table; প্রতিটি row actor, action, entityType/entityId, metadata ও সময় দেখায়। Audit log **read-only ও append-only**; edit বা delete action নেই।
 - Loading skeleton, error + retry, empty state ও filled table সবই আছে। Pagination meta (`page`, `limit`, `total`) দিয়ে পরের/আগের page আনা হয়।
 
@@ -563,34 +582,38 @@ Token পরিবারের সংক্ষিপ্ত পরিচয়:
 
 ```mermaid
 flowchart TD
-  A["/trucks — ট্রাক তৈরি বা সম্পাদনা"] -->|"POST/PATCH /api/trucks"| B["ফ্লিট প্রস্তুত — AVAILABLE ট্রাক"]
+  A["/trucks — ট্রাক তৈরি বা সম্পাদনা (expectedVersion)"] -->|"POST/PATCH /api/v1/trucks"| B["ফ্লিট প্রস্তুত — AVAILABLE ট্রাক"]
   B --> C["/bookings — নতুন বুকিং ফর্ম"]
-  C -->|"POST /api/bookings + Idempotency-Key"| D{"বুকিং সম্পন্ন?"}
+  C -->|"POST /api/v1/bookings + Idempotency-Key"| D{"বুকিং সম্পন্ন?"}
   D -->|"হ্যাঁ"| E["CONFIRMED + allocations + success toast + query refresh"]
   D -->|"না — 409/422"| F["একই ফর্ম; পরিষ্কার conflict/error message"]
-  E --> G["/emergencies — Idempotency-Key সহ report"]
-  G -->|"POST /api/emergencies"| H["Emergency DETECTED + affected cargo + truck status policy"]
+  E --> G["/emergencies — Idempotency-Key সহ disruption report"]
+  G -->|"POST /api/v1/disruptions"| H["Disruption DETECTED + affected cargo + truck status policy"]
   H --> I["/emergencies/:emergencyId — Generate plan"]
-  I -->|"POST /api/emergencies/:emergencyId/plan"| J{"plan.complete?"}
+  I -->|"POST /api/v1/disruptions/:disruptionId/rescue-plans/generate"| J{"plan.complete?"}
   J -->|"না"| K["Amber warning; Approve disabled; Reject বা নতুন plan"]
   J -->|"হ্যাঁ"| L["/rescue-plans/:rescuePlanId — candidate ও triage পর্যালোচনা"]
   L --> M{"Dispatcher decision"}
-  M -->|"Approve + confirm + expectedVersion"| N["POST /api/rescue-plans/:rescuePlanId/approve → DISPATCHED"]
-  M -->|"Reject + reason"| O["POST /api/rescue-plans/:rescuePlanId/reject → REJECTED"]
-  N --> P["Query invalidate + success toast + Audit/Dashboard আপডেট"]
+  M -->|"Approve + confirm + expectedRevision"| N["POST /api/v1/rescue-plans/:rescuePlanId/approve → APPROVED / RESERVED (no email)"]
+  N -->|"Execute + confirm + expectedRevision"| P2["POST /api/v1/rescue-plans/:rescuePlanId/execute → DISPATCHED + one dispatch email"]
+  M -->|"Reject + reason"| O["POST /api/v1/rescue-plans/:rescuePlanId/reject → REJECTED"]
+  P2 --> P["Query invalidate + success toast + Audit/Dashboard আপডেট"]
   O --> P
   N -.->|"409 conflict"| Q["Plain-language alert + stale plan refresh"]
   O -.->|"409 conflict"| Q
+  P2 -.->|"409 conflict"| Q
 ```
 
 **ধাপে ধাপে (একই seed উদাহরণ অনুসারে):**
 
-1. `/trucks`-এ `TRUCK-001` (ক্যাপাসিটি ১০, `-25..-15°C`, Dhaka → Chattogram) ও `TRUCK-003` (ক্যাপাসিটি ১২, `-25..-15°C`, একই রুট, `AVAILABLE`) প্রস্তুত থাকে। Seed-এ `TRUCK-001` ইতিমধ্যে `SHIP-SEED-1001`-এর ৮টি প্যালেট active allocation নিয়ে ২টি স্লট খালি রেখেছে এবং `OUT_OF_SERVICE` অবস্থায় আছে।
-2. `/bookings`-এ নতুন shipment বুকিং করলে UI `Idempotency-Key` সহ `POST /api/bookings` পাঠায়। সফল response-এ `CONFIRMED` ও truck-wise allocation দেখানো হয়; ব্যর্থ/conflict হলে একই form-এ পরিষ্কার বার্তা থাকে।
-3. `/emergencies`-এ `TRUCK-001`-এর জন্য `COOLING_FAILURE` রিপোর্ট করলে emergency `DETECTED` হয়, affected cargo snapshot-এ `SHIP-SEED-1001`-এর ৮টি প্যালেট আসে এবং truck status policy অনুযায়ী ট্রাক `OUT_OF_SERVICE` হয়। Seed-এ এই emergency ও তার একটি rescue plan আগেই উপস্থিত থাকে; UI সেটি detail page-এ দেখায়।
-4. Emergency detail-এ “Generate rescue plan” চাপলে backend planner চলে। `TRUCK-003` temperature ও route-এ মিলে যায় এবং `AVAILABLE`; `TRUCK-002`/`TRUCK-005` status বা তাপমাত্রায় বাদ পড়ে, `TRUCK-004` তাপমাত্রা ও রুটে বাদ পড়ে। Plan-এ ৮টি প্যালেটের জন্য `TRUCK-003` প্রস্তাব আসে, `complete: true` হয় এবং triage assistant একটি advisory summary দেয়।
-5. Rescue plan detail-এ candidate score breakdown, reasons, rejected reasons, limitations ও assistant পর্যালোচনা করে dispatcher label দিয়ে Approve (দুই ধাপের confirmation) অথবা Reject (কারণসহ) করা হয়। Approve-এ UI `expectedVersion` পাঠায়; সফল হলে plan/emergency `DISPATCHED`, source allocation transfer/rescue reservation, audit ও MailHog dispatch email backend-এ ঘটে; UI toast দেখায় ও সব সংশ্লিষ্ট query refresh করে। অন্য কেউ একই সময়ে approve করলে একজনের সফল হয় এবং অন্যজনের UI `409 RESCUE_PLAN_ALREADY_PROCESSED` বার্তা সহ তাজা plan দেখায়।
-6. Audit log screen-এ প্রতিটি ধাপের `BOOKING_CREATED`, `EMERGENCY_CREATED`, `RESCUE_PLAN_GENERATED`, `RESCUE_PLAN_APPROVED` ইত্যাদি event দেখা যায়; dashboard আবার নতুন capacity ও emergency অবস্থা দেখায়।
+1. `/trucks`-এ `TRUCK-001` (ক্যাপাসিটি ১০, `-25..-15°C`, Dhaka → Chattogram) ও `TRUCK-003` (ক্যাপাসিটি ১২, `-25..-15°C`, একই রুট, `AVAILABLE`) প্রস্তুত থাকে। Seed-এ `TRUCK-001` ইতিমধ্যে `SHIP-SEED-1001`-এর ৮টি প্যালেট active allocation নিয়ে ২টি স্লট খালি রেখেছে এবং `OUT_OF_SERVICE` অবস্থায় আছে; `GET /api/v1/trucks/:truckId/slots` সেই derived slot map দেখায়।
+2. `/bookings`-এ নতুন shipment বুকিং করলে UI `Idempotency-Key` সহ `POST /api/v1/bookings` পাঠায় (optional `deliveryBy`/`spoilageDeadline`)। সফল response-এ `CONFIRMED` ও truck-wise allocation দেখানো হয়; ব্যর্থ/conflict হলে একই form-এ পরিষ্কার বার্তা থাকে।
+3. `/emergencies`-এ `TRUCK-001`-এর জন্য `COOLING_FAILURE` রিপোর্ট করলে disruption `DETECTED` হয়, affected cargo snapshot-এ `SHIP-SEED-1001`-এর ৮টি প্যালেট আসে এবং truck status policy অনুযায়ী ট্রাক `OUT_OF_SERVICE` হয়। Seed-এ এই disruption ও তার একটি rescue plan আগেই উপস্থিত থাকে; UI সেটি detail page-এ দেখায়।
+4. Emergency detail-এ “Generate rescue plan” চাপলে backend planner চলে। `TRUCK-003` temperature ও route-এ মিলে যায় এবং `AVAILABLE`; `TRUCK-002`/`TRUCK-005` status বা তাপমাত্রায় বাদ পড়ে, `TRUCK-004` তাপমাত্রা ও রুটে বাদ পড়ে। Plan-এ ৮টি প্যালেটের জন্য `TRUCK-003` প্রস্তাব আসে, `complete: true` হয় এবং triage assistant একটি advisory summary দেয়; plan response-এ `disruptionId` ও `revision: 1` থাকে।
+5. Rescue plan detail-এ candidate score breakdown, reasons, rejected reasons, limitations ও assistant পর্যালোচনা করে dispatcher label দিয়ে Approve (confirmation) করা হয়; UI `expectedRevision: plan.revision` পাঠায়। সফল হলে plan `APPROVED`, revision 2, source allocation transfer/release ও rescue allocation `RESERVED` হয়; এই ধাপে email যায় না। এরপর “Execute rescue” → confirm করলে UI `expectedRevision` পাঠায়; plan `DISPATCHED`, revision 3, allocations `DISPATCHED`, disruption `DISPATCHED`, audit ও এক MailHog dispatch email ঘটে; UI toast দেখায় ও সব সংশ্লিষ্ট query refresh করে। অন্য কেউ একই সময়ে decision নিলে একজনের সফল হয় এবং অন্যজনের UI `409 RESCUE_PLAN_ALREADY_PROCESSED` বার্তা সহ তাজা plan দেখায়।
+6. `/simulations`-এর Load Tests screen-এ Flash Surge/Retry Storm চালালে `POST /api/v1/simulations/*` যায়; ফলাফলে `oversold: false` / `idempotencyHeld: true` ও counts DB-derived হিসেবে দেখায়।
+7. Truck detail-এ `POST /api/v1/trucks/:truckId/telemetry` চালালে breach/non-breach ফল, truck status ও সৃষ্টি/reuse হওয়া disruption দেখা যায়।
+8. Audit log screen-এ প্রতিটি ধাপের `BOOKING_CREATED`, `EMERGENCY_CREATED`, `TRUCK_TELEMETRY_RECORDED`, `RESCUE_PLAN_GENERATED`, `RESCUE_PLAN_APPROVED`, `RESCUE_PLAN_DISPATCHED`, `SIMULATION_*_COMPLETED` ইত্যাদি event দেখা যায়; dashboard আবার নতুন capacity ও disruption অবস্থা দেখায়।
 
 ---
 
@@ -600,7 +623,7 @@ flowchart TD
 
 | Variable              | বাংলা ব্যাখ্যা                                                         | ডিফল্ট / ব্যবহার                                                       |
 | --------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` | Backend API-এর base address; `services/http` এর সঙ্গে `/api` জুড়ে দেয়। | ডিফল্ট `http://localhost:4000`; Docker Compose-এ build arg হিসেবে যায় |
+| `NEXT_PUBLIC_API_URL` | Backend API-এর base address; `services/http` এর সঙ্গে `/api/v1` জুড়ে দেয়। | ডিফল্ট `http://localhost:4000`; Docker Compose-এ build arg হিসেবে যায় |
 | `NEXT_PUBLIC_APP_ENV` | ব্রাউজারে দেখা অ্যাপের environment label।                              | `development`, `test` বা `production`                                |
 
 দুটোই `src/config/env.ts`-এ Zod দিয়ে একবার যাচাই হয়। `.env` কখনো commit করা হয় না; শুধু নিরাপদ placeholder সহ `.env.example` থাকে। `NEXT_PUBLIC_*` ব্যতীত অন্য env ব্রাউজারে যায় না, এবং এখানে কোনো secret রাখা নিষিদ্ধ।
@@ -611,7 +634,7 @@ flowchart TD
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | **Page test**            | mock করা domain service নিয়ে বাস্তব user interaction: loading/empty/error, form, confirm dialog, highlight, idempotencyKey field | `Trucks.Tests.tsx`, `Bookings.Tests.tsx`, `EmergencyDetail.Tests.tsx`, `RescuePlanDetail.Tests.tsx`, `Dashboard.Tests.tsx` |
 | **Hook test**            | query loading, mutation, invalidation, modal/decision state                                                                     | `useTrucks.Tests.ts`, `useBookings.Tests.ts`, `useRescuePlanDetail.Tests.ts`, `useGlobalSearch.Tests.ts`                   |
-| **Service test**         | HTTP path, payload, envelope parsing, typed error                                                                               | `services/http`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard` test                                            |
+| **Service test**         | HTTP path, payload, envelope parsing, typed error                                                                               | `services/http`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard`, `search`, `simulations`, `trucks` test        |
 | **Component/store test** | shared UI আচরণ ও Zustand state                                                                                                  | `DataTable`, `GlobalSearch`, `ConfirmDialog`, `ErrorView`, `alerts` store, `commandPalette` store                          |
 | **Marketing test**       | Landing/Privacy/Terms/Contact content ও video/demo helper                                                                       | `Landing.Tests.tsx`, `LandingDemo.Utils.Tests.ts`                                                                          |
 
@@ -723,16 +746,16 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
 | **Field error**                    | নির্দিষ্ট ইনপুটের নিচে দেখানো validation বার্তা।                                                                                       | form submission ব্যর্থ হলে                                                               |
 | **Axios**                          | Promise-ভিত্তিক HTTP client।                                                                                                        | শুধু `services/http`                                                                     |
 | **`httpClient`**                   | Base URL, timeout ও JSON header বসানো একক Axios instance।                                                                          | `http.config.ts`                                                                       |
-| **Base URL / `baseURL`**           | সব API path-এর আগে বসানো মূল ঠিকানা।                                                                                                | `${NEXT_PUBLIC_API_URL}/api`                                                           |
+| **Base URL / `baseURL`**           | সব API path-এর আগে বসানো মূল ঠিকানা।                                                                                                | `${NEXT_PUBLIC_API_URL}/api/v1`                                                        |
 | **Timeout**                        | নির্দিষ্ট সময়ের বেশি অনুরোধ চললে সেটি বাতিল করা।                                                                                      | 15000 ms                                                                               |
 | **Service boundary**               | API call-গুলোকে component থেকে আলাদা করে service-এর পেছনে রাখা স্তর।                                                                 | `services/<domain>/`                                                                   |
 | **Domain service**                 | নির্দিষ্ট domain-এর typed API ফাংশন; যেমন `listTrucks`, `approvePlan`।                                                               | `services/trucks`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard`, `search` |
 | **Page service (`X.Services.ts`)** | পেজের দরকারি সামান্য mapping/loading wrapper যা domain service ডাকে।                                                                | pages-এর `X.Services.ts`                                                               |
 | **REST / HTTP method**             | API ডিজাইনের ধরন; `GET` পড়ে, `POST` তৈরি/action করে, `PATCH` আংশিক বদলায়, `DELETE` মুছে দেয়।                                        | সব API endpoint                                                                        |
-| **Endpoint**                       | API-র একটি নির্দিষ্ট URL ও method।                                                                                                   | `/api/trucks`, `/api/bookings`, `/api/emergencies`                                     |
+| **Endpoint**                       | API-র একটি নির্দিষ্ট URL ও method।                                                                                                   | `/api/v1/trucks`, `/api/v1/bookings`, `/api/v1/disruptions`, `/api/v1/trucks/:truckId/telemetry` |
 | **Request body**                   | POST/PATCH-এ পাঠানো JSON ডেটা।                                                                                                     | booking/emergency/truck form                                                           |
 | **Header**                         | অনুরোধের সঙ্গে পাঠানো মেটাডেটা; এখানে গুরুত্বপূর্ণ `Idempotency-Key`।                                                                     | booking ও emergency create                                                             |
-| **`Idempotency-Key`**              | একই লজিক্যাল অনুরোধ চিনে রাখার ক্লায়েন্টের দেওয়া কী; একই কী ও একই payload পুনরাবৃত্তি হলে নতুন রেকর্ড হয় না।                                | `createBooking`, `createEmergency`, ফর্মের key field                                    |
+| **`Idempotency-Key`**              | একই লজিক্যাল অনুরোধ চিনে রাখার ক্লায়েন্টের দেওয়া কী; একই কী ও একই payload পুনরাবৃত্তি হলে নতুন রেকর্ড হয় না।                                | `createBooking`, `createEmergency`, `submitTelemetry`, ফর্মের key field                 |
 | **Idempotent replay**              | একই key ও একই payload আবার এলে আগের সংরক্ষিত ফলাফল ফেরত পাওয়া, নতুন কাজ না হওয়া।                                                     | booking/emergency create response                                                      |
 | **Key reuse conflict**             | একই key কিন্তু ভিন্ন payload — server `409 IDEMPOTENCY_KEY_REUSED` দেয়।                                                               | form error message                                                                     |
 | **Success envelope**               | সফল API response-এর ধাঁচ: `{ data, meta? }`।                                                                                        | `http.service.ts`                                                                      |
@@ -751,10 +774,24 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
 | **Highlight param**                | `?highlight=<id>` দিয়ে মিলে যাওয়া row/header হাইলাইট করা।                                                                          | list/detail route                                                                      |
 | **UI cache বনাম server cache**     | TanStack Query ব্রাউজারের UI cache; Redis backend-এর GET response cache; authoritative capacity/idempotency কখনো cache থেকে আসে না। | `services/http`, backend cache                                                         |
 | **`X-Cache` header**               | Backend read cache-এর ফল `HIT`/`MISS`/`BYPASS` জানায়; UI-এর business logic এর ওপর নির্ভর করে না।                                    | backend cache middleware                                                               |
-| **`Cache-Control: no-store`**      | ব্রাউজার যেন API response স্থায়ীভাবে cache না করে; backend সব `/api` response-তে এই header দেয়।                                      | API responses                                                                          |
+| **`Cache-Control: no-store`**      | ব্রাউজার যেন API response স্থায়ীভাবে cache না করে; backend সব `/api/v1` response-তে এই header দেয়।                                  | API responses                                                                          |
 | **`NEXT_PUBLIC_*` env**            | ব্রাউজারে নিরাপদে যাওয়ার জন্য `NEXT_PUBLIC_` prefix-যুক্ত env; এতে secret রাখা নিষিদ্ধ।                                                 | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_ENV`                                           |
 | **No authentication**              | Assignment অনুযায়ী login/signup/JWT/RBAC নেই; UI-কে security boundary ধরা হয় না।                                                    | পুরো app; dispatcher label শুধু audit-এর জন্য                                              |
 | **Trust boundary**                 | কোন স্তর কোন ইনপুট বিশ্বাস করতে পারে তার সীমা; এখানে business invariant backend-ই রক্ষা করে।                                           | UI কখনো authoritative মান বানায় না                                                     |
+
+### ১০.২.১ নতুন v1 পরিভাষা (সংক্ষিপ্ত)
+
+| টার্ম | বাংলা ব্যাখ্যা | কোথায় |
+| --- | --- | --- |
+| **Hub** | আঞ্চলিক পরিবহন কেন্দ্রের reference record; truck/shipment-এর origin/destination text case-insensitive code/name-এ মিলে Hub-এর সঙ্গে যুক্ত হয়, কিন্তু capacity source নয় | truck/booking form, detail DTO |
+| **TruckSlot** | Allocation row থেকে computed read projection (`AVAILABLE`/`OCCUPIED`/`RESERVED`); কখনো persist বা capacity source নয় | Truck detail `TruckSlots`, `GET /api/v1/trucks/:truckId/slots` |
+| **Telemetry** | Truck-এর temperature observation (`observedTemp`, `recordedAt`, `source`); breach হলে severity ও disruption তৈরি/reuse হয় | Truck detail `TruckTelemetryForm`, `POST /api/v1/trucks/:truckId/telemetry` |
+| **Telemetry breach** | Reading active shipment range বা truck zone-এর বাইরে হলে breach; severity absolute deviation অনুযায়ী `CRITICAL`/`HIGH`/`MEDIUM`/`LOW` | telemetry result panel |
+| **BREAKDOWN / DELAY** | নতুন disruption type; breakdown → truck `OUT_OF_SERVICE`, delay → truck status unchanged | disruption form/type badge |
+| **Simulation / Load Tests** | Bounded in-process concurrency test (Flash Surge, Retry Storm); synthetic truck-এ real service চালিয়ে DB-derived ফল দেখায় | `/simulations` screen |
+| **spoilageDeadline** | `deliveryBy`-এর v1 alias; response-এ দুটো সমান; দুটো একসঙ্গে পাঠানো যায় না | booking form/detail |
+| **Truck version / expectedVersion** | Truck-এর optimistic counter; stale `expectedVersion` → `409 TRUCK_VERSION_CONFLICT` | Truck edit form |
+| **RescuePlan revision / expectedRevision** | Plan-এর optimistic counter; approve/execute/reject-এ stale `expectedRevision` → `409 RESCUE_PLAN_ALREADY_PROCESSED` | rescue decision panel |
 
 ### ১০.৩ ডিজাইন, অ্যাকসেসিবিলিটি ও ইন্টারঅ্যাকশন
 
@@ -819,16 +856,16 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
 | **Available pallets**                                               | `max(0, totalCapacity - allocatedPallets)` হিসেবে server-গণিত খালি স্লট।                                                                                                | truck/plan display; frontend এটা বানায় না         |
 | **Derived capacity**                                                | আলাদা mutable `availableCapacity` না রেখে allocation row থেকে প্রতিবার হিসাব করা capacity।                                                                              | backend capacity query, UI display                |
 | **Allocation**                                                      | একটি shipment-এর নির্দিষ্ট পরিমাণ pallet নির্দিষ্ট truck-এ বরাদ্দ।                                                                                                          | `BookingAllocation`, `RescueAllocation`           |
-| **Rescue reservation / hold**                                       | রেসকিউর জন্য নির্ধারিত capacity; approve-এর পর destination truck-এ `DISPATCHED` rescue allocation হিসেবে capacity ধরে।                                                   | rescue allocation capacity policy                 |
-| **Booking**                                                         | Shipment পরিবহনের জন্য এক বা একাধিক truck allocation সহ নিশ্চিতকরণ রেকর্ড।                                                                                                | `/bookings`, `POST /api/bookings`                 |
+| **Rescue reservation / hold**                                       | Approve-এ destination truck-এ `RESERVED` rescue allocation হিসেবে capacity ধরে; execute-এ `DISPATCHED` হয়।                                                          | rescue allocation capacity policy                 |
+| **Booking**                                                         | Shipment পরিবহনের জন্য এক বা একাধিক truck allocation সহ নিশ্চিতকরণ রেকর্ড।                                                                                                | `/bookings`, `POST /api/v1/bookings`                 |
 | **Booking status**                                                  | `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`।                                                                                                                    | booking badge/filter                              |
 | **Shipment**                                                        | পরিবহনের কার্গো চাহিদা: reference, pallet count, required temp, origin/destination, urgency, deadline।                                                                  | booking form ও detail                             |
 | **Shipment status**                                                 | `DRAFT`, `BOOKED`, `DISRUPTED`, `COMPLETED`, `CANCELLED`।                                                                                                              | shipment data; API display                        |
 | **Allocation status**                                               | `ACTIVE`, `RELEASED`, `TRANSFERRED` — booking allocation-এর অবস্থা।                                                                                                     | booking detail inside data                        |
 | **Emergency**                                                       | Truck বা shipment-এর বিরূপ ঘটনা, যেমন cooling failure বা temperature breach।                                                                                            | `/emergencies`, detail                            |
-| **Emergency type**                                                  | `COOLING_FAILURE` বা `TEMPERATURE_BREACH`।                                                                                                                             | emergency form/type badge                         |
+| **Emergency / Disruption type**                                     | `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN` বা `DELAY`।                                                                                                        | emergency form/type badge                         |
 | **Severity**                                                        | ঘটনার তীব্রতা: `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`।                                                                                                                     | emergency form, dashboard/plan                    |
-| **Emergency status**                                                | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` (enum)। UI-তে বর্তমান অবস্থা অনুযায়ী কাজ disable হয়। | emergency badge/filter                            |
+| **Emergency / Disruption status**                                   | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` (enum)؛ approve → `APPROVED`, execute → `DISPATCHED`। UI-তে বর্তমান অবস্থা অনুযায়ী কাজ disable হয়। | emergency badge/filter                            |
 | **Affected cargo / affected shipments**                             | যে shipment ও pallet পরিমাণ emergency-তে ক্ষতিগ্রস্ত হয়েছে; emergency তৈরির সময় snapshot আকারে রাখা হয়।                                                                   | emergency detail `affectedShipments`              |
 | **Snapshot**                                                        | নির্দিষ্ট সময়ের ডেটার অপরিবর্তনীয় কপি; এখানে emergency creation-এর affected shipment।                                                                                     | emergency detail                                  |
 | **Rescue plan**                                                     | ক্ষতিগ্রস্ত কার্গো অন্য compatible truck-এ সরানোর প্রস্তাব; approve না হওয়া পর্যন্ত advisory।                                                                                   | `/rescue-plans`, plan detail                      |
@@ -844,8 +881,8 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
 | **Risk flags**                                                      | Assistant যে ঝুঁকির কথা আলাদা করে চিহ্নিত করে, যেমন HIGH/CRITICAL severity বা missing location।                                                                           | assistant panel                                   |
 | **Limitations**                                                     | Planner-এর সীমাবদ্ধতা, যেমন live traffic নেই বা neutral fallback ব্যবহার।                                                                                                | plan detail notes                                 |
 | **Dispatcher**                                                      | Operations console ব্যবহারকারী যিনি rescue plan approve/reject করেন; তাঁর নাম audit-এ actor হিসেবে যায়।                                                                  | decision input, audit log                         |
-| **`expectedVersion` / version**                                     | Plan-এর বর্তমান সংস্করণ; stale decision আটকাতে request-এ পাঠানো হয়।                                                                                                      | approve/reject payload, plan header               |
-| **Approve / reject**                                                | Pending plan-কে `DISPATCHED` করা বা কারণসহ `REJECTED` করা।                                                                                                             | decision panel                                    |
+| **`expectedRevision` / revision**                                   | Plan-এর বর্তমান সংস্করণ; stale decision আটকাতে approve/execute/reject request-এ পাঠানো হয়।                                                                               | decision payload, plan header                     |
+| **Approve / execute / reject**                                      | Approve: `PENDING_APPROVAL→APPROVED` (`RESERVED`, no email); Execute: `APPROVED→DISPATCHED` (one email); Reject: কারণসহ `REJECTED`।                                      | decision panel                                    |
 | **Conflict message**                                                | অন্য কেউ আগে সিদ্ধান্ত নেওয়া, capacity বদলানো ইত্যাদি কারণে API-র দেওয়া পরিষ্কার ব্যাখ্যা।                                                                                    | decision panel error alert                        |
 | **Audit log / audit event**                                         | গুরুত্বপূর্ণ কাজের append-only রেকর্ড—actor, action, entity, metadata, সময়।                                                                                                  | `/audit-logs`                                     |
 | **Append-only**                                                     | পুরোনো audit row বদলানো/মুছে ফেলা নয়; শুধু নতুন entry যোগ হয়।                                                                                                               | audit log rule                                    |
@@ -853,7 +890,7 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
 | **Seed data**                                                       | ডেমো ও পরীক্ষার জন্য নির্দিষ্ট, পুনরাবৃত্তিযোগ্য প্রাথমিক ডেটা।                                                                                                                 | backend `seed.ts`; `TRUCK-001` উদাহরণ             |
 | **KPI**                                                             | Overview-এর মূল সংখ্যা; dashboard API থেকে আসে, hardcode নয়।                                                                                                             | dashboard                                         |
 | **Global alert badge**                                              | Active emergency সংখ্যা দেখানো shared notification count; sidebar/navbar-এ একই মান।                                                                                     | `alerts` store + `useAlertCountSync`              |
-| **Global search**                                                   | Truck, booking, emergency, plan ও location জুড়ে এক জায়গায় খোঁজা।                                                                                                         | `GlobalSearch`, `GET /api/search`                 |
+| **Global search**                                                   | Truck, booking, disruption, plan ও location জুড়ে এক জায়গায় খোঁজা।                                                                                                       | `GlobalSearch`, `GET /api/v1/search`                 |
 | **Seed scenario**                                                   | Assignment-এর প্রদর্শনযোগ্য দৃশ্য: split booking, rollback, last-slot, idempotency, cooling rescue ও conflicting approval।                                                  | UI demo ও backend tests; backend ডকুমেন্টে বিস্তারিত |
 
 ### ১০.৫ টুলিং, টেস্ট, ডিপ্লয়মেন্ট ও সাবমিশন
@@ -891,7 +928,7 @@ Page test-এ domain service mock করা হয়, কিন্তু final 
   → Next.js App Router route entry
     → Page Layout + TanStack Query hook
       → Domain service (typed API wrapper)
-        → services/http (Axios, /api)
+        → services/http (Axios, /api/v1)
           → Express backend → PostgreSQL/Redis/MailHog
             → { data, meta? } বা { error, ... }
           → UI: loading / empty / error / filled / pending / conflict

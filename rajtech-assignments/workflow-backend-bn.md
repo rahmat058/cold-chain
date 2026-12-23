@@ -19,7 +19,7 @@ ColdChain Pro-এর backend একটি **Express 5 + TypeScript modular monol
 - Truck, shipment, booking, emergency ও rescue plan-এর সব data PostgreSQL-এ সংরক্ষণ করা।
 - Capacity, temperature compatibility, atomic split booking, concurrency lock, durable idempotency, deterministic rescue planning ও একক বিজয়ী approval নিশ্চিত করা।
 - প্রতিটি critical মান—`allocatedPallets`, `availablePallets`, candidate eligibility, score, proposed pallets, completeness—server-এ পুনরায় হিসাব করা; client-এর পাঠানো capacity, total, score বা allocation কখনো বিশ্বাস না করা।
-- Read-only `/api` GET response-গুলো Redis-এ সাময়িকভাবে cache করা, যাতে দ্রুত পড়া যায়; কিন্তু capacity, idempotency ও rescue decision-এর authoritative state সবসময় PostgreSQL transaction ও lock-এর ভেতরে থাকে।
+- Read-only `/api/v1` GET response-গুলো Redis-এ সাময়িকভাবে cache করা, যাতে দ্রুত পড়া যায়; কিন্তু capacity, idempotency ও rescue decision-এর authoritative state সবসময় PostgreSQL transaction ও lock-এর ভেতরে থাকে।
 - নতুন `CONFIRMED` booking ও সফলভাবে `DISPATCHED` হওয়া complete rescue plan-এর জন্য best-effort local MailHog email পাঠানো।
 - সব গুরুত্বপূর্ণ কাজের append-only audit entry লেখা এবং client-কে কখনো stack trace, SQL, secret বা raw database error না দেখানো।
 
@@ -27,9 +27,9 @@ ColdChain Pro-এর backend একটি **Express 5 + TypeScript modular monol
 
 ```mermaid
 flowchart LR
-  WEB["Frontend — Next.js operations console"] -->|"HTTP JSON — /api"| API["Express 5 API — src/app.ts"]
+  WEB["Frontend — Next.js operations console"] -->|"HTTP JSON — /api/v1"| API["Express 5 API — src/app.ts"]
   API --> MW["Middleware — logging, Swagger, helmet, CORS, JSON 100kb, no-store, cache, mutation invalidation"]
-  MW --> RT["Feature router — trucks, bookings, emergencies, rescue, audit, dashboard, search, health"]
+  MW --> RT["Feature router — trucks, slots, telemetry, bookings, disruptions, rescue, audit, dashboard, search, simulations, health"]
   RT --> CT["Controller — ইনপুট নেয় ও Zod validation করে"]
   CT --> SV["Service — business rule, transaction, lock, idempotency, audit"]
   SV --> MD["Model — Prisma data access"]
@@ -40,8 +40,8 @@ flowchart LR
 
 **ধাপে ধাপে:**
 
-1. Frontend `/api` path-এ HTTP JSON অনুরোধ পাঠায়।
-2. `src/app.ts`-এর middleware অনুরোধটি লগ করে, security/CORS/JSON সীমা ঠিক করে, `/api` response-তে `Cache-Control: no-store` বসায়, GET হলে Redis cache দেখে এবং mutation সফল হলে cache version বাড়ায়।
+1. Frontend `/api/v1` path-এ HTTP JSON অনুরোধ পাঠায়।
+2. `src/app.ts`-এর middleware অনুরোধটি লগ করে, security/CORS/JSON সীমা ঠিক করে, `/api/v1` response-তে `Cache-Control: no-store` বসায়, GET হলে Redis cache দেখে এবং mutation সফল হলে cache version বাড়ায়।
 3. Feature router অনুরোধটি সঠিক controller-এ পাঠায়। Controller পাতলা; শুধু ইনপুট নেয়, Zod validation করে ও service ডাকে।
 4. Service-ই আসল মালিক: business invariant যাচাই, PostgreSQL transaction, `SELECT ... FOR UPDATE` lock, capacity হিসাব, idempotency, planner, audit ও commit-পরবর্তী email।
 5. Model শুধু Prisma query করে; PostgreSQL database-ই সব authoritative সত্যের জায়গা।
@@ -92,7 +92,7 @@ docker compose up --build
 | `frontend` | `./frontend`, target `dev` | `WEB_PORT` → 3000 (`3000`)                                             | Next.js console; `NEXT_PUBLIC_API_URL` build arg                    | `depends_on`: backend healthy; bind mount `./frontend:/app`                           |
 | `pgadmin`  | `dpage/pgadmin4:latest`    | `PGADMIN_PORT` → 80 (`5050`)                                           | PostgreSQL দেখার web UI                                             | `depends_on`: db healthy; named volume `coldchain-pgadmin`                            |
 
-Backend Compose-এ network-এর ভেতরের ঠিকানা ব্যবহার করে: `DATABASE_URL` → `db:5432`, `REDIS_URL` → `redis:6379`, `SMTP_HOST` → `mailhog`, `SMTP_PORT` → `1025`, `MAIL_ENABLED` → `true`, `CORS_ORIGIN` → `http://localhost:${WEB_PORT:-3000}`। Host-এর ব্রাউজার API পায় `http://localhost:4000/api`-তে।
+Backend Compose-এ network-এর ভেতরের ঠিকানা ব্যবহার করে: `DATABASE_URL` → `db:5432`, `REDIS_URL` → `redis:6379`, `SMTP_HOST` → `mailhog`, `SMTP_PORT` → `1025`, `MAIL_ENABLED` → `true`, `CORS_ORIGIN` → `http://localhost:${WEB_PORT:-3000}`। Host-এর ব্রাউজার API পায় `http://localhost:4000/api/v1`-তে; Swagger UI `http://localhost:4000/api-docs`-এ।
 
 **Backend container-এর dev startup:** `backend/Dockerfile`-এর `dev` stage-এর command হলো:
 
@@ -172,10 +172,11 @@ flowchart TD
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma           Truck, TruckTemperatureZone, Shipment, Booking,
-│   │                           BookingAllocation, Emergency, RescuePlan, RescueAllocation,
-│   │                           IdempotencyRecord, AuditLog ও সব enum
-│   └── migrations/             0001_init, 0002_emergency_affected_shipments, 0003_idempotency_scope
+│   ├── schema.prisma           Hub, Truck (+version), TruckTemperatureZone, TelemetryReading,
+│   │                           Shipment, Booking, BookingAllocation, Emergency (disruption),
+│   │                           RescuePlan (+revision), RescueAllocation, IdempotencyRecord,
+│   │                           AuditLog ও সব enum
+│   └── migrations/             0001_init .. 0004_v1_prd_alignment (prisma migrate)
 ├── src/
 │   ├── server.ts               bootstrap → listen → graceful shutdown
 │   ├── app.ts                  Express app, middleware, Swagger, router mount, error handler
@@ -223,7 +224,7 @@ backend/
 | `<feature>.mail.ts`                            | plain-text email Body বানানো ও পাঠানো                         | শুধু booking ও rescue-তে                      |
 | `<feature>.planner.ts` / `<feature>.triage.ts` | deterministic rescue planning ও স্থানীয় advisory assistant     | শুধু rescue feature                           |
 
-বর্তমান feature module: `health`, `trucks`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard`, `search`। `rescue`-এর ভেতরে planner, triage ও mail আছে; `bookings`-এরও `bookings.mail.ts` আছে।
+বর্তমান feature module: `health`, `hubs`, `trucks` (v1 router + derived slots), `telemetry`, `bookings`, `emergencies` (shared emergency/disruption model ও service), `disruptions` (v1 router/controller/validation), `rescue` (planner, triage, mail), `simulations`, `audit`, `dashboard`, `search`। পুরোনো legacy `/api` router বা adapter নেই—সব feature route `/api/v1`-এর নিচে mount করা।
 
 ### ৪.৩ Express middleware ও অনুরোধের পথ
 
@@ -232,10 +233,16 @@ backend/
 1. `x-powered-by` disable; প্রতিটি request-এ duration মাপা ও `finish` হলে `METHOD originalUrl statusCode durationms` হিসেবে `logger.http` লেখা।
 2. Swagger UI/JSON **Helmet-এর আগে** mount করা হয়, যাতে docs-এর inline style/asset default CSP-তে আটক না যায়।
 3. `helmet()` security headers, `cors({ origin: env.corsOrigins, exposedHeaders: ['X-Cache'] })`, `express.json({ limit: '100kb' })`।
-4. `/api` বা `/api/...` path-এ `Cache-Control: no-store` header।
-5. **Mutation invalidation wrapper:** `/api/` path-এ `GET/HEAD/OPTIONS` নয় এমন অনুরোধের `res.json` মুড়ে দেওয়া হয়। Response status ২xx/৩xx হলে cache version বাড়ানো (`invalidateCache()`) শেষ হওয়ার পরেই আসল JSON পাঠানো হয়; error status হলে cache invalidate হয় না। ফলে সফল mutation-এর পর পুরোনো version-এর সব GET cache key অপ্রাসঙ্গিক হয়ে যায়।
-6. **GET cache middleware:** `/api/` path-এ GET (কিন্তু `/api/health` নয়) হলে Redis থেকে বর্তমান version পড়ে; Redis না থাকলে `X-Cache: BYPASS` দিয়ে PostgreSQL-এ যেতে দেয়। version থাকলে key `coldchain:cache:v<version>:http:<originalUrl>` বানায়; পাওয়া গেলে `X-Cache: HIT` ও `200` response দেয়; না পেলে `X-Cache: MISS` দেয় এবং response ২০০ হলে JSON body cache করে (TTL সহ)। Error response কখনো cache হয় না।
-7. Router mount: `/health`, `/api/health` (health router), এবং `/api`-এর নিচে `/trucks`, `/bookings`, `/emergencies`, `/audit-logs`, `/dashboard`, `/search`, root-এ rescue router।
+4. `/api/v1` বা `/api/v1/...` path-এ `Cache-Control: no-store` header।
+5. **Mutation invalidation wrapper:** `/api/v1/` path-এ `GET/HEAD/OPTIONS` নয় এমন অনুরোধের `res.json` মুড়ে দেওয়া হয়। Response status ২xx/৩xx হলে cache version বাড়ানো (`invalidateCache()`) শেষ হওয়ার পরেই আসল JSON পাঠানো হয়; error status হলে cache invalidate হয় না। ফলে সফল mutation-এর পর পুরোনো version-এর সব GET cache key অপ্রাসঙ্গিক হয়ে যায়।
+6. **GET cache middleware:** `/api/v1/` path-এ GET হলে Redis থেকে বর্তমান version পড়ে; Redis না থাকলে `X-Cache: BYPASS` দিয়ে PostgreSQL-এ যেতে দেয়। version থাকলে key `coldchain:cache:v<version>:http:<originalUrl>` বানায়; পাওয়া গেলে `X-Cache: HIT` ও `200` response দেয়; না পেলে `X-Cache: MISS` দেয় এবং response ২০০ হলে JSON body cache করে (TTL সহ)। Error response কখনো cache হয় না।
+7. Router mount: root-এ `/health` (এর ভেতরে `GET /health` ও `GET /health/ready`), আর `/api/v1`-এর নিচে:
+   - `/trucks` — `GET/POST /` ও `GET/PATCH/DELETE /:truckId`, সঙ্গে `GET /:truckId/slots`;
+   - একই `/trucks` prefix-এ `POST /:truckId/telemetry`;
+   - `/bookings`;
+   - root-`/`-এ disruptions ও rescue-plans routes (`disruptionsV1Router`: `/disruptions*`, `/rescue-plans*`);
+   - `/audit-logs`, `/dashboard`, `/search`, `/simulations`।
+   কোনো unversioned `/api` route বা legacy compatibility router নেই।
 8. শেষে `notFoundHandler` (404) ও `errorHandler`।
 
 ```mermaid
@@ -243,11 +250,11 @@ flowchart TD
   C["Client — HTTP request"] --> LOG["Request-duration logging"]
   LOG --> SW["/api-docs Swagger mount — Helmet-এর আগে"]
   SW --> SEC["helmet + CORS (X-Cache exposed) + JSON limit 100kb"]
-  SEC --> NS["/api path → Cache-Control: no-store"]
-  NS --> M{"GET/HEAD/OPTIONS নয় এবং /api?"}
+  SEC --> NS["/api/v1 path → Cache-Control: no-store"]
+  NS --> M{"GET/HEAD/OPTIONS নয় এবং /api/v1?"}
   M -->|"হ্যাঁ"| INV["সফল 2xx/3xx response-তে cache version increment-এর wrapper"]
-  M -->|"না"| G{"GET /api এবং /api/health নয়?"}
-  INV --> ROUTE["Feature router"]
+  M -->|"না"| G{"GET /api/v1?"}
+  INV --> ROUTE["Feature router — /api/v1"]
   G -->|"না"| ROUTE
   G -->|"হ্যাঁ"| CM["Redis cache middleware — version ও key"]
   CM -->|"Redis নেই"| BY["X-Cache: BYPASS"]
@@ -269,7 +276,7 @@ flowchart TD
 **ধাপে ধাপে:**
 
 1. অনুরোধ প্রথমে লগিং ও security সীমা পার করে। Body ১০০ কিলোবাইটের বেশি হলে বা malformed JSON হলে error middleware `400 VALIDATION_ERROR` দেয়; raw stack leak হয় না।
-2. Read (`GET /api/...` health ছাড়া) হলে cache middleware version দিয়ে key বানায়। Redis প্রস্তুত না থাকলে বা timeout/error হলে `BYPASS`; key পাওয়া গেলে `HIT`; না পেলে `MISS`; PostgreSQL থেকে response তৈরি হয় এবং status ২০০ হলে cache-এ লেখা হয়।
+2. Read (`GET /api/v1/...`) হলে cache middleware version দিয়ে key বানায়। Redis প্রস্তুত না থাকলে বা timeout/error হলে `BYPASS`; key পাওয়া গেলে `HIT`; না পেলে `MISS`; PostgreSQL থেকে response তৈরি হয় এবং status ২০০ হলে cache-এ লেখা হয়।
 3. Write (`POST/PATCH/DELETE` ইত্যাদি) হলে সফল response-এর আগেই cache version বাড়ে। ফলে সব পুরোনো version-এর GET cache আর ব্যবহার হয় না; TTL শেষে সেগুলো এমনিতেই মুছে যায়। Errors cache হয় না এবং cache invalidate করে না।
 4. Feature router → controller → service → model পথে অনুরোধ এগোয়। Controller নিজে কোনো capacity/eligibility হিসাব করে না; সব service-এ।
 5. সফল হলে `{ data }` বা `{ data, meta }`; `AppError`/`ZodError` হলে `{ error: { code, message, details } }`; অপ্রত্যাশিত error হলে log করে `500 INTERNAL_ERROR` দেয়, কখনো SQL/stack/secret নয়।
@@ -279,7 +286,7 @@ flowchart TD
 
 **Base ও format:**
 
-- Base path `/api`; health root `/health`-এও পাওয়া যায়।
+- Base path `/api/v1`; health root `/health` ও `/health/ready`-এ আছে। কোনো unversioned `/api` route নেই।
 - Content-Type `application/json`; তারিখ ISO 8601 UTC; তাপমাত্রা Celsius; ID UUID; pallet সংখ্যা positive integer।
 - Authentication নেই; UI-কে security boundary ধরা হয় না।
 - API contract ও Swagger UI: `GET /api-docs`, `GET /api-docs.json`।
@@ -291,16 +298,17 @@ flowchart TD
 | Error code                        | HTTP | বাংলা অর্থ / কখন হয়                                                                      |
 | --------------------------------- | ---: | --------------------------------------------------------------------------------------- |
 | `VALIDATION_ERROR`                |  400 | অনুরোধের গঠন/মান ভুল, invalid JSON, unknown field বা ভুল UUID                              |
-| `IDEMPOTENCY_KEY_REQUIRED`        |  400 | বাধ্যতামূলক `Idempotency-Key` header নেই                                                  |
+| `IDEMPOTENCY_KEY_REQUIRED`        |  400 | বাধ্যতামূলক `Idempotency-Key` header নেই (booking, disruption ও telemetry create)         |
 | `NOT_FOUND`                       |  404 | Resource বা route নেই                                                                   |
 | `IDEMPOTENCY_KEY_REUSED`          |  409 | একই key আগে ভিন্ন payload-এ ব্যবহৃত হয়েছে                                                  |
 | `INSUFFICIENT_CAPACITY`           |  409 | সম্পূর্ণ প্যালেট বরাদ্দের মতো compatible capacity নেই                                        |
 | `CAPACITY_CHANGED_RETRY`          |  409 | আগের একই-key অনুরোধ অসম্পূর্ণ ছিল; retry করা নিরাপদ                                         |
 | `SHIPMENT_ALREADY_BOOKED`         |  409 | Shipment-এর already active booking আছে বা reference সংঘর্ষ                               |
-| `BOOKING_NOT_EDITABLE`            |  409 | শুধু `CONFIRMED`/`DISRUPTED` booking edit করা যায়                                         |
-| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan pending নেই/version মেলে না বা emergency status plan generation নিষেধ করে          |
-| `RESCUE_CAPACITY_CHANGED`         |  409 | Planning-এর পর candidate-এর status/temperature/capacity বা source allocation বদলে গেছে  |
-| `TRUCK_NOT_ELIGIBLE`              |  422 | Truck business rule ভেঙেছে (যেমন capacity allocated-এর নিচে) বা incomplete plan approve |
+| `BOOKING_NOT_EDITABLE`            |  409 | শুধু `CONFIRMED`/`DISRUPTED` booking edit করা যায়; active rescue allocation থাকলে cancel blocked |
+| `TRUCK_VERSION_CONFLICT`          |  409 | Truck `PATCH`-এ `expectedVersion` পুরোনো; `details: { expectedVersion, currentVersion }`         |
+| `RESCUE_PLAN_ALREADY_PROCESSED`   |  409 | Plan pending/approved নেই, `expectedRevision` মেলে না বা disruption status plan generation নিষেধ করে |
+| `RESCUE_CAPACITY_CHANGED`         |  409 | Planning-এর পর approve/execute-এ candidate-এর status/temperature/capacity বা source allocation বদলে গেছে |
+| `TRUCK_NOT_ELIGIBLE`              |  422 | Truck business rule ভেঙেছে (যেমন capacity allocated-এর নিচে) বা incomplete plan approve/execute |
 | `NO_TEMPERATURE_COMPATIBLE_TRUCK` |  422 | Shipment-এর required temperature range ঢাকার মতো truck নেই                              |
 | `INTERNAL_ERROR`                  |  500 | অপ্রত্যাশিত server error                                                                  |
 | `DATABASE_UNAVAILABLE`            |  503 | PostgreSQL readiness ব্যর্থ                                                               |
@@ -324,22 +332,38 @@ Database PostgreSQL 16; ORM Prisma 6। সব ID UUID, timestamp `timestamptz(6
 
 ```mermaid
 erDiagram
+  HUB ||--o{ TRUCK : "origin/destination hub"
+  HUB ||--o{ SHIPMENT : "origin/destination hub"
   TRUCK ||--o{ TRUCK_TEMPERATURE_ZONE : "তাপমাত্রা জোন"
+  TRUCK ||--o{ TELEMETRY_READING : "telemetry reading"
   TRUCK ||--o{ BOOKING_ALLOCATION : "বুকিং স্লট"
   TRUCK ||--o{ RESCUE_ALLOCATION : "রেসকিউ স্লট"
-  TRUCK ||--o{ EMERGENCY : "ঘটনার ট্রাক"
+  TRUCK ||--o{ EMERGENCY : "ঘটনার ট্রাক (disruption)"
   SHIPMENT ||--o{ BOOKING : "বুকিং"
   SHIPMENT ||--o{ RESCUE_ALLOCATION : "কার্গো"
   BOOKING ||--|{ BOOKING_ALLOCATION : "বণ্টন"
   EMERGENCY ||--o{ RESCUE_PLAN : "প্রস্তাব"
+  EMERGENCY ||--o{ TELEMETRY_READING : "breach link"
   RESCUE_PLAN ||--o{ RESCUE_ALLOCATION : "প্রস্তাবিত স্লট"
   BOOKING_ALLOCATION |o--o{ RESCUE_ALLOCATION : "sourceAllocationId — ঐচ্ছিক"
+
+  HUB {
+    uuid id PK
+    string code UK
+    string name
+    string region
+    decimal latitude
+    decimal longitude
+  }
 
   TRUCK {
     uuid id PK
     string truckNumber UK
     string status
+    int version
     int totalCapacity
+    uuid originHubId FK
+    uuid destinationHubId FK
     string origin
     string destination
     decimal latitude
@@ -353,6 +377,16 @@ erDiagram
     decimal maxTemp
   }
 
+  TELEMETRY_READING {
+    uuid id PK
+    uuid truckId FK
+    decimal observedTemp
+    datetime recordedAt
+    string source
+    boolean breach
+    uuid emergencyId FK
+  }
+
   SHIPMENT {
     uuid id PK
     string reference UK
@@ -361,8 +395,11 @@ erDiagram
     decimal requiredMaxTemp
     string origin
     string destination
+    uuid originHubId FK
+    uuid destinationHubId FK
     string urgency
     string status
+    datetime deliveryBy
   }
 
   BOOKING {
@@ -392,7 +429,7 @@ erDiagram
     uuid id PK
     uuid emergencyId FK
     string status
-    int version
+    int revision
     string plannerVersion
     json explanation
   }
@@ -413,7 +450,9 @@ erDiagram
     string key
     string requestHash
     string status
+    int statusCode
     json response
+    datetime expiresAt
   }
 
   AUDIT_LOG {
@@ -428,69 +467,74 @@ erDiagram
 
 **ধাপে ধাপে:**
 
-1. `TRUCK` একাধিক `TRUCK_TEMPERATURE_ZONE`, একাধিক `BOOKING_ALLOCATION`, `RESCUE_ALLOCATION` ও `EMERGENCY` রাখে।
-2. `SHIPMENT`-এর জীবদ্দশায় একাধিক `BOOKING` থাকতে পারে, তবে prototype-এ একই shipment-এর জন্য একটির বেশি active (`CONFIRMED`/`DISRUPTED`) booking অনুমোদিত হয় না — partial unique index দিয়ে রক্ষিত।
-3. একটি `BOOKING` এক বা একাধিক `BOOKING_ALLOCATION`-এ ভাগ হতে পারে, প্রতিটি নির্দিষ্ট ট্রাকে কত প্যালেট ধরে।
-4. `EMERGENCY` এক ট্রাককে নির্দেশ করে এবং তার এক বা একাধিক `RESCUE_PLAN` থাকতে পারে; প্রতিটি plan-এ এক বা একাধিক `RESCUE_ALLOCATION` প্রস্তাব থাকে।
-5. `RESCUE_ALLOCATION.sourceAllocationId` ঐচ্ছিকভাবে নির্দিষ্ট `BOOKING_ALLOCATION`-কে দেখায় যার pallet উৎস হিসেবে সরানো হচ্ছে; approval-র সময় এই link ছাড়া অনুমোদন করা যায় না।
-6. `IDEMPOTENCY_RECORD` ও `AUDIT_LOG` অন্য কোনো টেবিলের relational FK নয়; এগুলো আলাদা durable/logical রেকর্ড। `AuditLog`-এর `entityType` + `entityId` polymorphic reference, আর `IdempotencyRecord`-এর পরিচয় `(scope, key)` unique।
+1. `HUB` reference data হিসেবে truck ও shipment-এর origin/destination hub-এর সঙ্গে যুক্ত করা হয়; hub code/name case-insensitively resolve হয়, কিন্তু hub কোনো capacity source নয়।
+2. `TRUCK`-এ `version` (optimistic concurrency), `originHubId`/`destinationHubId`, একাধিক `TRUCK_TEMPERATURE_ZONE`, `TELEMETRY_READING`, `BOOKING_ALLOCATION`, `RESCUE_ALLOCATION` ও `EMERGENCY` থাকতে পারে। `TruckSlot` আলাদা টেবিল নয়—এটি allocation row থেকে computed read projection।
+3. `SHIPMENT`-এর জীবদ্দশায় একাধিক `BOOKING` থাকতে পারে, তবে একই shipment-এর জন্য একটির বেশি active (`CONFIRMED`/`DISRUPTED`) booking allowable নয়—partial unique index দিয়ে রক্ষিত। `deliveryBy` API-তে `spoilageDeadline` alias-সহ সমান মান হিসেবে ফেরে।
+4. একটি `BOOKING` এক বা একাধিক `BOOKING_ALLOCATION`-এ ভাগ হতে পারে, প্রতিটি নির্দিষ্ট ট্রাকে কত প্যালেট ধরে।
+5. `EMERGENCY` internal Prisma model-টিই `/api/v1/disruptions`-এর data source; এক ট্রাককে নির্দেশ করে এবং তার এক বা একাধিক `RESCUE_PLAN` থাকতে পারে। `TELEMETRY_READING` breach হলে open disruption-এর সঙ্গে যুক্ত হয়।
+6. প্রতিটি `RESCUE_PLAN`-এ এক বা একাধিক `RESCUE_ALLOCATION` প্রস্তাব থাকে; optimum counter `revision` (v1 API) এবং API response-এ `disruptionId`/`revision` নামে আসে।
+7. `RESCUE_ALLOCATION.sourceAllocationId` ঐচ্ছিকভাবে নির্দিষ্ট `BOOKING_ALLOCATION`-কে দেখায় যার pallet উৎস হিসেবে সরানো হচ্ছে; approval-র সময় এই link ছাড়া অনুমোদন করা যায় না।
+8. `IDEMPOTENCY_RECORD` ও `AUDIT_LOG` relational FK নয়; `IdempotencyRecord`-এর পরিচয় `(scope, key)` unique (scope: `BOOKING`, `EMERGENCY`, `TELEMETRY`) এবং `AuditLog`-এর `entityType` + `entityId` polymorphic reference।
 
 ### ৫.২ টেবিল ও সম্পর্কের সংক্ষিপ্ত পরিচয়
 
-| Model                  | কী রাখে                                                                                                         | মূল সম্পর্ক ও নিয়ম                                                                                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `Truck`                | `truckNumber`, `status`, `totalCapacity`, route/location, timestamps                                            | একাধিক temperature zone/allocation/emergency-এর parent রেকর্ড; `truckNumber` unique; capacity > 0; latitude/longitude সীমা CHECK-এ |
-| `TruckTemperatureZone` | `minTemp`, `maxTemp`                                                                                            | Truck-এর একাধিক zone; `min <= max`; Truck delete হলে cascade                                                                      |
-| `Shipment`             | unique `reference`, `palletCount`, required temp, origin/destination, urgency, status, deliveryBy               | booking ও rescue allocation-এর কার্গো; palletCount > 0; temp range CHECK                                                           |
-| `Booking`              | `shipmentId`, status                                                                                            | Shipment-এর booking; active booking-এর partial unique index                                                                       |
-| `BookingAllocation`    | `bookingId`, `truckId`, palletCount, status, createdAt, releasedAt                                              | Booking-এর এক বা একাধিক বণ্টন; `ACTIVE` allocation capacity খায়; cancel-এ `RELEASED`; rescue-এ `TRANSFERRED` বা আংশিক decrement    |
-| `Emergency`            | `truckId`, type, severity, status, description, observedTemp, `affectedShipments` JSON snapshot                 | এক ট্রাকের ঘটনা; rescue plan-এর parent রেকর্ড; snapshot list/detail-এ পুনরায় ব্যবহৃত                                                   |
-| `RescuePlan`           | `emergencyId`, status, `version`, `plannerVersion`, `score`, `explanation` JSON, `approvedBy`, `decisionReason` | এক emergency-র একাধিক প্রস্তাব সম্ভব; একটির বেশি `APPROVED`/`DISPATCHED` plan না থাকার partial unique index                          |
-| `RescueAllocation`     | `rescuePlanId`, `truckId`, `shipmentId`, palletCount, status, `sourceAllocationId`                              | Plan-এর প্রস্তাবিত/পাঠানো pallet; উৎস booking allocation-এর সঙ্গে যুক্ত; plan delete হলে cascade                                       |
-| `IdempotencyRecord`    | `scope`, `key`, `requestHash`, `status`, `response` JSON                                                        | `scope` `BOOKING`/`EMERGENCY`, `(scope,key)` unique; একই লজিক্যাল অনুরোধের ফল                                                       |
-| `AuditLog`             | `actor`, `action`, `entityType`, `entityId`, `metadata` JSON, createdAt                                         | Append-only; কোনো delete cascade-এ মুছে যায় না; secret/অপ্রয়োজনীয় personal data নয়                                                  |
+| Model                  | কী রাখে                                                                                                                         | মূল সম্পর্ক ও নিয়ম                                                                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Hub`                  | unique `code`, `name`, `region`, `latitude`, `longitude`                                                                           | Truck/Shipment-এর origin/destination hub reference; case-insensitive code/name resolve; capacity source নয়                        |
+| `Truck`                | `truckNumber`, `status`, `version`, `totalCapacity`, origin/destination, hub refs, coordinates, timestamps                         | একাধিক temperature zone/telemetry/allocation/emergency-এর parent রেকর্ড; `version` optimistic concurrency; `truckNumber` unique   |
+| `TruckTemperatureZone` | `minTemp`, `maxTemp`                                                                                                           | Truck-এর একাধিক zone; `min <= max`; Truck delete হলে cascade                                                                      |
+| `TelemetryReading`     | `truckId`, `observedTemp`, `recordedAt`, `source`, `breach`, optional `emergencyId`                                         | Telemetry ingestion-এর persistent reading; breach হলে open `TEMPERATURE_BREACH` disruption-এর সঙ্গে যুক্ত হতে পারে               |
+| `Shipment`             | unique `reference`, `palletCount`, required temp, origin/destination, hub refs, urgency, status, `deliveryBy`                    | booking ও rescue allocation-এর কার্গো; `spoilageDeadline` API alias; palletCount > 0; temp range CHECK                             |
+| `Booking`              | `shipmentId`, status                                                                                                            | Shipment-এর booking; active booking-এর partial unique index                                                                         |
+| `BookingAllocation`    | `bookingId`, `truckId`, `palletCount`, `status`, `createdAt`, `releasedAt`                                                    | Booking-এর এক বা একাধিক বণ্টন; `ACTIVE` capacity খায়; cancel-এ `RELEASED`; rescue-এ `TRANSFERRED` বা আংশিক decrement           |
+| `Emergency`            | `truckId`, type, severity, status, description, observedTemp, `affectedShipments` JSON snapshot                                  | internal disruption store; types `COOLING_FAILURE`/`TEMPERATURE_BREACH`/`BREAKDOWN`/`DELAY`; rescue plan-এর parent           |
+| `RescuePlan`           | `emergencyId`, status, `revision`, `plannerVersion`, `score`, `explanation` JSON, `approvedBy`, `decisionReason`             | এক disruption-এর একাধিক প্রস্তাব সম্ভব; একটির বেশি active (`APPROVED`/`DISPATCHED`) plan না থাকার partial unique index             |
+| `RescueAllocation`     | `rescuePlanId`, `truckId`, `shipmentId`, `palletCount`, `status`, `sourceAllocationId`                                        | `PROPOSED` → `RESERVED` → `DISPATCHED` lifecycle; উৎস booking allocation-এর সঙ্গে যুক্ত; plan delete হলে cascade                   |
+| `IdempotencyRecord`    | `scope`, `key`, `requestHash`, `status`, `statusCode`, `response` JSON, `expiresAt`                                          | scope `BOOKING`/`EMERGENCY`/`TELEMETRY`; `(scope,key)` unique; 24h TTL-তে expire                                    |
+| `AuditLog`             | `actor`, `action`, `entityType`, `entityId`, `metadata` JSON, `createdAt`                                                     | Append-only; কোনো delete cascade-এ মুছে যায় না; secret/অপ্রয়োজনীয় personal data নয়                                                |
 
 ### ৫.৩ Enum ও বর্তমান কোডে তাদের ব্যবহার
 
 | Enum                     | মান                                                                                                                  | বাংলা অর্থ ও বাস্তব ব্যবহার                                                                                                                                                                                                                                                                                                     |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TruckStatus`            | `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`                                                           | নতুন বুকিং ও rescue candidate-এর জন্য শুধু `AVAILABLE` যোগ্য। Cooling failure -> `OUT_OF_SERVICE`; temperature breach -> `MAINTENANCE`। `PATCH /api/trucks/:truckId`-এ সমর্থিত status বদলানো যায় ও audit হয়।                                                                                                                        |
-| `ShipmentStatus`         | `DRAFT`, `BOOKED`, `DISRUPTED`, `COMPLETED`, `CANCELLED`                                                             | Seed-এ অবুকড shipment `DRAFT`; সফল booking-এ `BOOKED`; booking cancel-এ `CANCELLED`। `DISRUPTED`/`COMPLETED` enum-এ আছে এবং active booking/booking edit নীতিতে ব্যবহৃত, তবে বর্তমান service-এর সব transition আলাদা endpoint নেই।                                                                                                 |
-| `BookingStatus`          | `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`                                                                   | নতুন booking `CONFIRMED`; cancel-এ `CANCELLED`; edit শুধু `CONFIRMED`/`DISRUPTED`-এ; capacity হিসাবে `CONFIRMED`/`DISRUPTED` active ধরা হয়। `COMPLETED` enum-এ সংরক্ষিত।                                                                                                                                                         |
-| `AllocationStatus`       | `ACTIVE`, `RELEASED`, `TRANSFERRED`                                                                                  | `ACTIVE` capacity খায়; cancel-এ `RELEASED`; rescue approval-তে সম্পূর্ণ উৎস সরালে `TRANSFERRED`, আংশিক হলে palletCount কমে ও `ACTIVE` থাকে।                                                                                                                                                                                     |
-| `EmergencyType`          | `COOLING_FAILURE`, `TEMPERATURE_BREACH`                                                                              | Cooling failure -> truck `OUT_OF_SERVICE`; temperature breach -> truck `MAINTENANCE`।                                                                                                                                                                                                                                        |
-| `Severity`               | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                                                                  | Emergency severity ও shipment urgency-তে; planner/triage-তে HIGH/CRITICAL আলাদা risk flag দেয়।                                                                                                                                                                                                                               |
-| `EmergencyStatus`        | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` | তৈরি `DETECTED`; plan তৈরি হলে `PENDING_APPROVAL`; plan generation allowed status: `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; approve-এ সরাসরি `DISPATCHED`; সব pending plan reject হলে `REJECTED`। `APPROVED`/`COMPLETED`/`CANCELLED`/`FAILED` enum-এ আছে, বর্তমান service আলাদা করে সেগুলোতে transition করে না। |
-| `RescuePlanStatus`       | `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`                                      | Generation `PENDING_APPROVAL`, version 1; approve `DISPATCHED`, version +1; reject `REJECTED`, version +1; rejected/dispatched আর বদলায় না। `APPROVED`/`FAILED`/`CANCELLED` enum-এ reserved, বর্তমান flow সরাসরি `PENDING_APPROVAL → DISPATCHED` করে।                                                                         |
-| `RescueAllocationStatus` | `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`                                                                    | Generation-এ `PROPOSED`; approval-এ `PROPOSED → DISPATCHED`; capacity হিসাবে `RESERVED`/`DISPATCHED` ধরা হয়। বর্তমান service `RESERVED` বা `CANCELLED` সেট করে না; plan delete-এ allocation মুছে যায়।                                                                                                                          |
-| `IdempotencyStatus`      | `PROCESSING`, `COMPLETED`, `FAILED`                                                                                  | Create transaction-এ `PROCESSING` claim, সফলে response সহ `COMPLETED`; একই key+hash-এ completed response replay হয়। `FAILED` enum-এ আছে, তবে বর্তমান transaction rollback-এ row মুছে যায়—আলাদা `FAILED` update কোড নেই।                                                                                                        |
-| `IdempotencyScope`       | `BOOKING`, `EMERGENCY`                                                                                               | একই key দুই operation-এ সংঘর্ষ না করার scope; unique index `(scope, key)`।                                                                                                                                                                                                                                                     |
+| `TruckStatus`            | `AVAILABLE`, `IN_TRANSIT`, `OUT_OF_SERVICE`, `MAINTENANCE`                                                           | নতুন বুকিং ও rescue candidate-এর জন্য শুধু `AVAILABLE` যোগ্য। `COOLING_FAILURE`/`BREAKDOWN` -> `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` -> `MAINTENANCE`; `DELAY` status অপরিবর্তিত। `PATCH /api/v1/trucks/:truckId`-এ status বদলানো যায় ও audit হয়। |
+| `ShipmentStatus`         | `DRAFT`, `BOOKED`, `DISRUPTED`, `COMPLETED`, `CANCELLED`                                                             | Seed-এ অবুকড shipment `DRAFT`; সফল booking-এ `BOOKED`; booking cancel-এ `CANCELLED`। `DISRUPTED`/`COMPLETED` enum-এ আছে এবং active booking/booking edit নীতিতে ব্যবহৃত।                                                                                                                                    |
+| `BookingStatus`          | `CONFIRMED`, `CANCELLED`, `DISRUPTED`, `COMPLETED`                                                                   | নতুন booking `CONFIRMED`; cancel-এ `CANCELLED`; edit শুধু `CONFIRMED`/`DISRUPTED`-এ; capacity হিসাবে `CONFIRMED`/`DISRUPTED` active ধরা হয়।                                                                                                                                                                        |
+| `AllocationStatus`       | `ACTIVE`, `RELEASED`, `TRANSFERRED`                                                                                  | `ACTIVE` capacity খায়; cancel-এ `RELEASED`; rescue approve-তে সম্পূর্ণ উৎস সরালে `TRANSFERRED`, আংশিক হলে `palletCount` কমে ও `ACTIVE` থাকে।                                                                                                                                                                         |
+| `EmergencyType`          | `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY`                                                        | Cooling failure/breakdown -> truck `OUT_OF_SERVICE`; temperature breach -> `MAINTENANCE`; delay -> status unchanged।                                                                                                                                                                                                       |
+| `Severity`               | `LOW`, `MEDIUM`, `HIGH`, `CRITICAL`                                                                                  | Disruption severity ও shipment urgency-তে; planner/triage-তে HIGH/CRITICAL আলাদা risk flag দেয়। Telemetry breach severity-ও এই enum ব্যবহার করে।                                                                                                                                                                       |
+| `EmergencyStatus`        | `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`, `COMPLETED`, `REJECTED`, `CANCELLED`, `FAILED` | তৈরি `DETECTED`; plan তৈরি হলে `PENDING_APPROVAL`; approve-এ `APPROVED`; execute-এ `DISPATCHED`; সব pending plan reject হলে `REJECTED`। Plan generation allowed status: `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`।                                                                                  |
+| `RescuePlanStatus`       | `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `DISPATCHED`, `FAILED`, `CANCELLED`                                      | Generation `PENDING_APPROVAL`, revision 1; approve `APPROVED`, revision +1; execute `DISPATCHED`, revision +1; reject `REJECTED`, revision +1। Stale/wrong-status decision `409` দেয়।                                                                                                                                    |
+| `RescueAllocationStatus` | `PROPOSED`, `RESERVED`, `DISPATCHED`, `CANCELLED`                                                                    | Generation-এ `PROPOSED`; approve-এ `RESERVED` (capacity ধরে); execute-এ `DISPATCHED`; plan delete-এ allocation cascade মুছে যায়।                                                                                                                          |
+| `IdempotencyStatus`      | `PROCESSING`, `COMPLETED`, `FAILED`                                                                                    | Create transaction-এ `PROCESSING` claim, সফলে response সহ `COMPLETED`; একই key+hash-এ completed response replay হয়। `FAILED` enum-এ reserved; rollback-এ row মুছে যায়।                                                                                                                                         |
+| `IdempotencyScope`       | `BOOKING`, `EMERGENCY`, `TELEMETRY`                                                                                   | একই key দুই operation-এ সংঘর্ষ না করার scope; unique index `(scope, key)`; booking, disruption/emergency ও telemetry-এর আলাদা scope।                                                                                                                         |
 
 ### ৫.৪ Capacity হিসাবের নীতিমালা (সবচেয়ে গুরুত্বপূর্ণ)
 
 PostgreSQL-এ কোনো mutable `availableCapacity` column নেই। প্রতিবার Allocation row থেকে capacity হিসাব হয়:
 
 - **Booking allocation capacity খায়** যখন `BookingAllocation.status = 'ACTIVE'` এবং তার parent booking `CONFIRMED` বা `DISRUPTED`।
-- **Rescue allocation capacity খায়** যখন `RescueAllocation.status` `RESERVED` বা `DISPATCHED` (বর্তমান approval `PROPOSED → DISPATCHED` করে)।
+- **Rescue allocation capacity খায়** যখন `RescueAllocation.status` `RESERVED` বা `DISPATCHED`।
 - `allocatedPallets = active booking allocations-এর pallet যোগ + active rescue allocations-এর pallet যোগ`।
 - `availablePallets = max(0, truck.totalCapacity - allocatedPallets)`।
 - এই হিসাব capacity-affecting transaction-এর ভেতরে, সংশ্লিষ্ট Truck row lock করে, একই transaction-এ করা হয়।
-- Rescue plan তৈরির সময় allocations `PROPOSED`; সেটি capacity reserve করে না। Approval-র সময় উৎস allocation থেকে pallet কমিয়ে/`TRANSFERRED` করে এবং destination-এ `DISPATCHED` rescue allocation বানায় — একই commit-এ। তাই একই pallet উৎস ও গন্তব্য দুই truck-এ একসাথে double-count হয় না।
-- Truck `PATCH`-এ `totalCapacity` বর্তমান allocated-এর নিচে নামানো যায় না (`422 TRUCK_NOT_ELIGIBLE`)।
-- UI/API `allocatedPallets` ও `availablePallets` derivation করে depicts; client-এর পাঠানো মান গ্রহণ করা হয় না।
+- Rescue plan তৈরির সময় allocations `PROPOSED`; সেটি capacity reserve করে না। Approve-এ উৎস allocation থেকে pallet কমিয়ে/`TRANSFERRED` করে, destination rescue allocation `PROPOSED → RESERVED` করে এবং উৎস ট্রাকের capacity ছেড়ে গন্তব্য ট্রাকে ধরে—একই commit-এ। Execute-এ allocation `RESERVED → DISPATCHED` হয়; capacity আগেই hold করা আছে, তাই execute-এ capacity পুনরায় হিসাব করে admission decision নেওয়া হয় না।
+- Truck `PATCH`-এ `totalCapacity` বর্তমান allocated-এর নিচে নামানো যায় না (`422 TRUCK_NOT_ELIGIBLE`); `Truck.version` বাড়ে।
+- `GET /api/v1/trucks/:truckId/slots` একই allocation row থেকে derived `TruckSlot` projection দেয়; slot map কখনো persistence বা capacity source নয়।
+- UI/API `allocatedPallets` ও `availablePallets` derivation করে দেখায়; client-এর পাঠানো মান গ্রহণ করা হয় না।
 
-### ৫.৫ Emergency snapshot, audit ও cascade
+### ৫.৫ Disruption snapshot, audit ও cascade
 
-- **Affected-cargo snapshot:** Emergency তৈরির একই transaction-এ ট্রাকের active allocation (booking `CONFIRMED`/`DISRUPTED`, allocation `ACTIVE`) থেকে affected shipment ও pallet সংখ্যা বের করে `Emergency.affectedShipments` JSON-এ সংরক্ষণ হয়। List/detail এই snapshot পড়ে; পরে booking cancel, allocation transfer বা plan তৈরি হলেও snapshot বদলায় না।
-- **Audit log:** Truck create/update/status-change/delete, booking create/update/cancel, allocation create/release/transfer, emergency create/update/delete/status, rescue plan generate/approve/reject/dispatch/delete, এবং idempotency conflict—এসব ঘটনায় append-only entry লেখা হয়। প্রতিটি entry-তে `actor`, `action`, `entityType`, `entityId`, `metadata`, `createdAt`; metadata-তে secret বা অতিরিক্ত ব্যক্তিগত তথ্য নয়।
+- **Affected-cargo snapshot:** Disruption (Emergency) তৈরির একই transaction-এ ট্রাকের active allocation (booking `CONFIRMED`/`DISRUPTED`, allocation `ACTIVE`) থেকে affected shipment ও pallet সংখ্যা বের করে `Emergency.affectedShipments` JSON-এ সংরক্ষণ হয়। Telemetry breach-এ নতুন disruption তৈরি হলে একই helper একই snapshot নেয়। List/detail এই snapshot পড়ে; পরে booking cancel, allocation transfer বা plan তৈরি হলেও snapshot বদলায় না।
+- **Audit log:** Truck create/update/version সংক্রান্ত status-change/delete, booking create/update/cancel/rollback, allocation create/release/transfer, disruption create/update/delete/status, telemetry ingestion, rescue plan generate/approve/execute/reject/dispatch/delete, simulation run এবং idempotency/decision conflict—এসব ঘটনায় append-only entry লেখা হয়। প্রতিটি entry-তে `actor`, `action`, `entityType`, `entityId`, `metadata`, `createdAt`; metadata-তে secret বা অতিরিক্ত ব্যক্তিগত তথ্য নয়।
 - **Delete cascade:** সব delete এক transaction-এ sorted lock নিয়ে চলে, FK-safe ক্রমে নির্ভরশীল row মুছে, `*_DELETED` audit লেখে; `AuditLog` কখনো cascade-এ মুছে যায় না।
 
-| Delete target                                           | সঙ্গে যা মুছে/বদলায়                                                                                                                                                                              | যা সংরক্ষিত                                  |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `Truck`                                                 | Temperature zones; ওই truck-এর booking allocations; সংশ্লিষ্ট booking ও তাদের orphan shipment; ওই truck/source allocation/shipment-এর rescue plan ও allocation; ওই truck-এর emergency ও তার plan | `AuditLog`; `IdempotencyRecord` (অপরিবর্তিত) |
-| `Emergency` (`DELETE /api/emergencies/:emergencyId`)    | ওই emergency-র rescue plan ও তাদের rescue allocation (FK cascade)                                                                                                                              | `AuditLog`; emergency-related অন্য ডেটা      |
-| `RescuePlan` (`DELETE /api/rescue-plans/:rescuePlanId`) | ওই plan-এর rescue allocations                                                                                                                                                                  | `AuditLog`                                  |
-| `Booking`                                               | আলাদা `DELETE` API নেই; `POST /api/bookings/:bookingId/cancel` allocations `RELEASED` করে booking ও shipment `CANCELLED` করে                                                                   | Booking/শিপমেন্ট রেকর্ড ও `AuditLog`          |
+| Delete target                                                          | সঙ্গে যা মুছে/বদলায়                                                                                                                                                                              | যা সংরক্ষিত                                  |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `Truck` (`DELETE /api/v1/trucks/:truckId`)                             | Temperature zones; telemetry readings; ওই truck-এর booking allocations; সংশ্লিষ্ট booking ও orphan shipment; ওই truck/source allocation/shipment-এর rescue plan ও allocation; ওই truck-এর disruptions ও plan | `AuditLog`; `IdempotencyRecord` (অপরিবর্তিত) |
+| `Emergency`/disruption (`DELETE /api/v1/disruptions/:disruptionId`)     | ওই disruption-এর rescue plan ও তাদের rescue allocation (FK cascade); linked telemetry readings-এর `emergencyId` `SET NULL`                                                                       | `AuditLog`                                  |
+| `RescuePlan` (`DELETE /api/v1/rescue-plans/:rescuePlanId`)              | ওই plan-এর rescue allocations; `APPROVED`/`DISPATCHED` বা `RESERVED`/`DISPATCHED` allocation থাকলে `409 RESCUE_PLAN_ALREADY_PROCESSED`                                                       | `AuditLog`                                  |
+| `Booking`                                                              | আলাদা `DELETE` API নেই; `POST /api/v1/bookings/:bookingId/cancel` allocations `RELEASED` করে booking ও shipment `CANCELLED` করে; linked rescue allocation `RESERVED`/`DISPATCHED` থাকলে `409 BOOKING_NOT_EDITABLE` | Booking/শিপমেন্ট রেকর্ড ও `AuditLog`          |
 
 ### ৫.৬ Constraint, index, migration ও seed
 
@@ -498,15 +542,16 @@ PostgreSQL-এ কোনো mutable `availableCapacity` column নেই। প�
 
 - Unique: `Truck.truckNumber`, `Shipment.reference`, `IdempotencyRecord(scope, key)`।
 - Partial unique: `Booking_one_active_per_shipment_idx` — একটি shipment-এ একাধিক active (`CONFIRMED`/`DISRUPTED`) booking নিষিদ্ধ; `RescuePlan_one_active_per_emergency_idx` — এক emergency-তে একাধিক active (`APPROVED`/`DISPATCHED`) plan নিষিদ্ধ।
-- CHECK: capacity/pallet positive, `minTemp <= maxTemp`, required temp range, latitude −90..90, longitude −180..180, plan version > 0 ইত্যাদি।
+- CHECK: capacity/pallet positive, `minTemp <= maxTemp`, required temp range, latitude −90..90, longitude −180..180, plan revision > 0 ইত্যাদি।
 - Index: truck status; temperature zone truckId; shipment status ও origin/destination; booking shipment/status; booking allocation truck/status ও bookingId; emergency truck/status ও status/severity; rescue plan emergency/status; rescue allocation truck/status, plan, shipment/status; audit entity/সময় ও createdAt; idempotency createdAt।
 - Foreign key সাধারণত Truck/Emergency/Plan-এর মতো parent delete হলে child-কে রক্ষা বা cascade করে; `RescueAllocation.sourceAllocationId` optional এবং উৎস মুছে গেলে `SET NULL`।
 
-**Migration:** `backend/prisma/migrations/`-এ তিনটি ধাপ:
+**Migration:** `backend/prisma/migrations/`-এ চারটি ধাপ:
 
-1. `0001_init` — সব table, enum, unique/index, FK ও domain CHECK constraint, active-booking ও active-plan partial unique index।
+1. `0001_init` — সব core table, enum, unique/index, FK ও domain CHECK constraint, active-booking ও active-plan partial unique index।
 2. `0002_emergency_affected_shipments` — `Emergency.affectedShipments` JSONB column যোগ ও পুরোনো emergency backfill।
 3. `0003_idempotency_scope` — `IdempotencyScope` enum ও `scope` column যোগ, পুরোনো unique key index বদলে `(scope, key)` unique।
+4. `0004_v1_prd_alignment` — `Hub` table ও unique `code`; `Truck.version` ও hub reference; `Shipment.deliveryBy`; `RescuePlan.revision` rename; `TelemetryReading`; `IdempotencyRecord`-এ `statusCode`/`expiresAt`; `EmergencyType`-এ `BREAKDOWN`/`DELAY`; প্রয়োজনীয় index।
 
 Local development-এ `prisma migrate dev` (`pnpm prisma:migrate`), deploy/container-এ `prisma migrate deploy` (`pnpm prisma:deploy`) চলে; schema বদলালে migration SQL পর্যালোচনা ও প্রয়োজনে custom index/CHECK যোগ করার নিয়ম।
 
@@ -514,13 +559,15 @@ Local development-এ `prisma migrate dev` (`pnpm prisma:migrate`), deploy/conta
 
 | Seed item           | মান / সম্পর্ক                                                                                                                                                                                                                                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hubs                | `HUB-DAC` (Dhaka), `HUB-CGP` (Chattogram), `HUB-ZYL` (Sylhet), `HUB-KHL` (Khulna) — unique code, region ও coordinates; truck/shipment origin/destination hub resolve-এ ব্যবহৃত                      |
+| Telemetry           | `TRUCK-002`-এ একটি `TelemetryReading` (`10.4°C`, breach, source `seed-sensor`, seeded temperature-breach disruption-এর সঙ্গে যুক্ত)                                                                              |
 | Fleet               | `TRUCK-001` ক্যাপ ১০, `-25..-15°C`, `OUT_OF_SERVICE`, Dhaka → Chattogram; `TRUCK-002` ক্যাপ ৮, `2..8°C`, `MAINTENANCE`, Dhaka → Chattogram; `TRUCK-003` ক্যাপ ১২, `-25..-15°C`, `AVAILABLE`, Dhaka → Chattogram; `TRUCK-004` ক্যাপ ১০, `2..8°C`, `AVAILABLE`, Dhaka → Sylhet; `TRUCK-005` ক্যাপ ৮, `-22..-18°C`, `MAINTENANCE`, Dhaka → Khulna |
 | Shipments           | `SHIP-SEED-1001` ৮ প্যালেট, `-22..-18°C`, `BOOKED`, `TRUCK-001`-এ ৮ active allocation (২ স্লট খালি); `SHIP-SEED-1002` ৪ প্যালেট, `2..8°C`, `BOOKED`, `TRUCK-002`-এ ৪ allocation; `SHIP-SEED-1003` ৬ প্যালেট, `-22..-18°C`, `DRAFT`, Dhaka → Khulna                                                                                            |
 | Emergency           | `TRUCK-001`-এর উপর `COOLING_FAILURE`, `CRITICAL`, `PENDING_APPROVAL`, observedTemp `-8.5°C`, affected snapshot ৮ প্যালেট; `TRUCK-002`-এর উপর `TEMPERATURE_BREACH`, `HIGH`, `DETECTED`, observedTemp `10.4°C`                                                                                                                               |
-| Rescue plan         | `TRUCK-001` emergency-র একটি deterministic `PENDING_APPROVAL` plan (version 1, `heuristic-v1`, complete, `TRUCK-003`-এ ৮ প্যালেটের একটি `PROPOSED` allocation, source booking allocation-এর সঙ্গে যুক্ত)                                                                                                                                      |
+| Rescue plan         | `TRUCK-001` emergency-র একটি deterministic `PENDING_APPROVAL` plan (revision 1, `heuristic-v1`, complete, `TRUCK-003`-এ ৮ প্যালেটের একটি `PROPOSED` allocation, source booking allocation-এর সঙ্গে যুক্ত)                                                                                                                                      |
 | Audit ও idempotency | নির্দিষ্ট ১৩টি audit event (truck created, booking/allocation created, emergency created, truck status changed, plan generated) এবং `seed-booking-SHIP-SEED-1001` key-এর একটি `COMPLETED` `BOOKING` idempotency record                                                                                                                      |
 
-`TRUCK-001`-এর `OUT_OF_SERVICE` ও `TRUCK-002`-এর `MAINTENANCE` অবস্থাও seed-এ সরাসরি আছে; live `POST /api/emergencies` করলে service একই নীতিমালা প্রয়োগ করে। Seed-এর `TRUCK-001`-এ ৮টি allocation থাকায় ২টি স্লট খালি — concurrent last-slot demo-র জন্য উপযোগী।
+`TRUCK-001`-এর `OUT_OF_SERVICE` ও `TRUCK-002`-এর `MAINTENANCE` অবস্থাও seed-এ সরাসরি আছে; live `POST /api/v1/disruptions` করলে service একই নীতিমালা প্রয়োগ করে। Seed-এ `Hub` (৪টি), `Truck.version = 1`, `RescuePlan.revision = 1` এবং একটি `TelemetryReading` আছে; `TRUCK-001`-এ ৮টি allocation থাকায় ২টি স্লট খালি — concurrent last-slot demo-র জন্য উপযোগী।
 
 ---
 
@@ -528,7 +575,7 @@ Local development-এ `prisma migrate dev` (`pnpm prisma:migrate`), deploy/conta
 
 ### ৬.১ Read path ও Redis response cache
 
-Read-only `/api` GET response Redis-এ cache-aside পদ্ধতিতে রাখা হয়। Cache করা মান কখনো capacity, idempotency বা rescue decision-এর authority নয়; শুধু একই GET path ও query-এর PostgreSQL response পুনরায় ব্যবহারের সুবিধা।
+Read-only `/api/v1` GET response Redis-এ cache-aside পদ্ধতিতে রাখা হয়। Cache করা মান কখনো capacity, idempotency বা rescue decision-এর authority নয়; শুধু একই GET path ও query-এর PostgreSQL response পুনরায় ব্যবহারের সুবিধা।
 
 ```mermaid
 sequenceDiagram
@@ -538,12 +585,12 @@ sequenceDiagram
   participant R as Redis Stack
   participant DB as PostgreSQL
 
-  C->>API: GET /api/bookings?page=1
-  API->>API: logging, security, /api no-store
+  C->>API: GET /api/v1/bookings?page=1
+  API->>API: logging, security, /api/v1 no-store
   API->>R: GET coldchain:cache:version
   alt Redis প্রস্তুত ও version পাওয়া গেছে
     R-->>API: version = n
-    API->>R: GET coldchain:cache:v<n>:http:/api/bookings?page=1
+    API->>R: GET coldchain:cache:v<n>:http:/api/v1/bookings?page=1
     alt key cache-এ আছে
       R-->>API: cached JSON
       API-->>C: 200 + X-Cache: HIT
@@ -562,7 +609,7 @@ sequenceDiagram
   end
 
   Note over C,DB: সফল mutation — POST/PATCH/DELETE /api/...
-  C->>API: POST /api/bookings ইত্যাদি
+  C->>API: POST /api/v1/bookings ইত্যাদি
   API->>DB: transaction → commit
   API->>R: INCR coldchain:cache:version
   API-->>C: 201/200 response — নতুন version-এর কারণে আগের সব cache key অপ্রাসঙ্গিক
@@ -570,11 +617,11 @@ sequenceDiagram
 
 **ধাপে ধাপে:**
 
-1. `/api` GET অনুরোধ এলে cache middleware প্রথমে `coldchain:cache:version` পড়ে। Redis `isReady` না হলে বা ১ সেকেন্ডের মধ্যে উত্তর না এলে middleware `X-Cache: BYPASS` দিয়ে সরাসরি PostgreSQL-এ যেতে দেয় (request ব্যর্থ হয় না)।
+1. `/api/v1` GET অনুরোধ এলে cache middleware প্রথমে `coldchain:cache:version` পড়ে। Redis `isReady` না হলে বা ১ সেকেন্ডের মধ্যে উত্তর না এলে middleware `X-Cache: BYPASS` দিয়ে সরাসরি PostgreSQL-এ যেতে দেয় (request ব্যর্থ হয় না)।
 2. Redis প্রস্তুত হলে key বানায়: `coldchain:cache:v<version>:http:<originalUrl>`। `originalUrl`-এ query string থাকে, তাই ভিন্ন filter/pagination আলাদা cache key পায়।
 3. Key পাওয়া গেলে `X-Cache: HIT` এবং HTTP 200-এ আগের JSON response দেওয়া হয়। না পেলে `X-Cache: MISS`; পরের handler PostgreSQL থেকে response বানালে **শুধু status 200 হলে** JSON body TTL (`REDIS_CACHE_TTL_SECONDS`, ডিফল্ট 60) সহ cache করা হয়। 4xx/5xx error কখনো cache হয় না।
-4. Read cache থেকে `GET /api/health` ও `/health` বাদ; `/api/health` general GET middleware-এ cache হয় না। GET ছাড়া `HEAD`/`OPTIONS`-ও cache middleware-এর বাইরে।
-5. Read cache করা response-এও `/api`-র `Cache-Control: no-store` থাকে; ব্রাউজার/local storage বা TanStack Query-র UI cache এর সঙ্গে Redis server cache মিশে যায় না। RedisInsight (`http://localhost:8001`) শুধু দেখার জন্য; `X-Cache` CORS-এ exposed।
+4. Read cache শুধু `/api/v1` GET-এ প্রযোজ্য; root `/health`, `/health/ready` ও `/api-docs` এই middleware-এর বাইরে। GET ছাড়া `HEAD`/`OPTIONS`-ও cache middleware-এর বাইরে।
+5. Read cache করা response-এও `/api/v1`-র `Cache-Control: no-store` থাকে; ব্রাউজার/local storage বা TanStack Query-র UI cache এর সঙ্গে Redis server cache মিশে যায় না। RedisInsight (`http://localhost:8001`) শুধু দেখার জন্য; `X-Cache` CORS-এ exposed।
 6. সফল mutation-এর `res.json` wrapper response পাঠানোর আগেই `invalidateCache()` → `INCR coldchain:cache:version` চালায়। Version বদলালে সব পুরোনো `v<n>` key আর কেউ খোঁজে না; TTL শেষে সেগুলো মুছে যায়। Redis unavailable থাকলে invalidation skip (warning log) এবং request সফলই থাকে।
 7. Redis client-এর `disableOfflineQueue: true`; প্রতিটি cache অপারেশনের ১ সেকেন্ড timeout। Redis reconnect হলে `ready` event-এ আবার version increment হয়, যাতে পুরোনো key ভুল করে ব্যবহৃত না হয়।
 8. Capacity, idempotency record, plan status, version বা eligibility কখনো এই GET cache থেকে পড়া হয় না। সেগুলো সবসময় PostgreSQL transaction ও row lock-এর ভেতর থেকে আসে।
@@ -583,7 +630,7 @@ sequenceDiagram
 
 ### ৬.২ Booking — atomic split allocation ও durable idempotency
 
-`POST /api/bookings`-এর পুরো পথ: header যাচাই → Zod → canonical hash → scoped idempotency claim → transaction → candidate truck lock → capacity পুনঃহিসাব → deterministic split allocation → সব লিখে commit → best-effort confirmation mail।
+`POST /api/v1/bookings`-এর পুরো পথ: header যাচাই → Zod → canonical hash → scoped idempotency claim → transaction → candidate truck lock → capacity পুনঃহিসাব → deterministic split allocation → সব লিখে commit → best-effort confirmation mail। Requirement-এ `deliveryBy` বা `spoilageDeadline` alias দেওয়া যায় (দুটো একসঙ্গে নয়); hash-এর আগে alias normalize হয় এবং origin/destination hub resolve হয়।
 
 ```mermaid
 sequenceDiagram
@@ -596,7 +643,7 @@ sequenceDiagram
   participant DB as Shipment / Booking / Allocation
   participant MH as MailHog
 
-  C->>API: POST /api/bookings + Idempotency-Key + shipment JSON
+  C->>API: POST /api/v1/bookings + Idempotency-Key + shipment JSON
   API->>API: key required (1–200) + Zod validation
   API->>API: canonical request hash (SHA-256)
   API->>TX: BEGIN — withTransactionRetry
@@ -653,31 +700,47 @@ sequenceDiagram
 
 **Booking edit ও cancel (সংক্ষেপে):**
 
-- `PATCH /api/bookings/:bookingId` (body `{ shipment: ... }`): booking row lock → শুধু `CONFIRMED`/`DISRUPTED` editable, নাহলে `409 BOOKING_NOT_EDITABLE` → reference সংঘর্ষ পরীক্ষা → সব truck sorted ID-তে lock → একই transaction-এ পুরোনো allocation মুছে capacity পুনরায় হিসাব → একই deterministic নিয়মে নতুন allocation → shipment field ও fresh `ACTIVE` allocation লেখা + `BOOKING_UPDATED` audit। Capacity না হলে পুরো rollback; পুরোনো booking/allocation অপরিবর্তিত থাকে।
-- `POST /api/bookings/:bookingId/cancel`: booking row lock → already `CANCELLED` হলে সেটিই ফেরত (অতিরিক্ত কাজ নয়) → active allocations-এর truck গুলো lock → active allocations `RELEASED`, booking ও shipment `CANCELLED` + `BOOKING_CANCELLED` ও `ALLOCATION_RELEASED` audit। Cancel-এ email যায় না; release হওয়া প্যালেট পরের অনুরোধে আবার বরাদ্দযোগ্য হয়।
+- `PATCH /api/v1/bookings/:bookingId` (body `{ shipment: ... }`): booking row lock → শুধু `CONFIRMED`/`DISRUPTED` editable, নাহলে `409 BOOKING_NOT_EDITABLE` → reference সংঘর্ষ পরীক্ষা → সব truck sorted ID-তে lock → একই transaction-এ পুরোনো allocation মুছে capacity পুনরায় হিসাব → একই deterministic নিয়মে নতুন allocation → shipment field, hub links ও fresh `ACTIVE` allocation লেখা + `BOOKING_UPDATED` audit। Capacity না হলে পুরো rollback; পুরোনো booking/allocation অপরিবর্তিত থাকে।
+- `POST /api/v1/bookings/:bookingId/cancel`: booking row lock → already `CANCELLED` হলে সেটিই ফেরত (অতিরিক্ত কাজ নয়) → active allocations-এর truck গুলো lock → linked rescue allocation `RESERVED`/`DISPATCHED` থাকলে `409 BOOKING_NOT_EDITABLE` → অন্যথায় active allocations `RELEASED`, booking ও shipment `CANCELLED` + `BOOKING_CANCELLED` ও `ALLOCATION_RELEASED` audit। Cancel-এ email যায় না; release হওয়া প্যালেট পরের অনুরোধে আবার বরাদ্দযোগ্য হয়।
 
-### ৬.৩ Emergency — scoped idempotency, truck policy ও affected cargo snapshot
+### ৬.২.১ Truck version, hub ও derived slots
 
-`POST /api/emergencies`-এ `Idempotency-Key` বাধ্যতামূলক, কিন্তু scope `EMERGENCY`—অর্থাৎ booking-এ ব্যবহৃত একই key এখানে আলাদা রেকর্ড পাবে এবং দুটি একে অন্যকে সংঘর্ষ করবে না।
+- `GET /api/v1/trucks` ও `/api/v1/trucks/:truckId` DTO-তে `version`, `temperatureBounds`, `originHub`/`destinationHub` ও derived `allocatedPallets`/`availablePallets` থাকে। Truck create/update-এ origin/destination text hub code/name-এর সঙ্গে case-insensitively মিলিয়ে `originHubId`/`destinationHubId` বসে; না মিললে `null`।
+- `PATCH /api/v1/trucks/:truckId` optional `expectedVersion` নেয়। ভেতরে truck row lock নিয়ে current `version` মিলিয়ে শর্তসাপেক্ষে update হয়; না মিললে `409 TRUCK_VERSION_CONFLICT` (`details: { expectedVersion, currentVersion }`)। সফল update/system status change-এ `version + 1` ও audit হয়। `null` পাঠালে optional route/coords clear হয়; capacity allocated-এর নিচে নামানো যায় না (`422 TRUCK_NOT_ELIGIBLE`)।
+- `GET /api/v1/trucks/:truckId/slots` কোনো persisted slot নয়—`trucks.slots.ts` active booking allocations (booking `CONFIRMED`/`DISRUPTED`, allocation `ACTIVE`) ও active rescue allocations (`RESERVED`/`DISPATCHED`) থেকে deterministic `slots[]` projection বানায়: `OCCUPIED` booking, `RESERVED` rescue hold, বাকিটা `AVAILABLE`, slot id `${truckId}:${slotNumber}`, সর্বোচ্চ `totalCapacity`টি slot।
+- `DELETE /api/v1/trucks/:truckId` transactional cascade চালায় (zones, telemetry, allocations, linked disruptions/rescue plans ও affected bookings/shipments) এবং `TRUCK_DELETED` audit রাখে।
 
-1. Controller header ও body যাচাই করে: `truckId` UUID, `type` (`COOLING_FAILURE`/`TEMPERATURE_BREACH`), `severity`, length-limited non-empty `description`, optional finite `observedTemp`; unknown fields বাতিল।
-2. Service `hashRequest(input)` করে transaction-এর ভেতরে `claimIdempotencyRecord(tx, 'EMERGENCY', key, hash)` চালায়। আগের `COMPLETED` row-এর same hash হলে stored `EmergencyDto` replay; ভিন্ন hash হলে `409 IDEMPOTENCY_KEY_REUSED` এবং transaction-এর পরে `IDEMPOTENCY_CONFLICT` audit (`scope: "EMERGENCY"`); অসম্পূর্ণ পুরোনো row হলে `CAPACITY_CHANGED_RETRY`।
-3. নতুন claim-এ truck row `lockTruckRows(tx, [truckId])` দিয়ে lock করে truck খোঁজা হয়; না থাকলে `404 NOT_FOUND`।
-4. **Truck status policy:** `COOLING_FAILURE` → `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` → `MAINTENANCE`। বর্তমান status ইতিমধ্যে target হলে অপ্রয়োজনীয় update/audit হয় না; বদলালে `TRUCK_STATUS_CHANGED` audit লেখা হয়।
-5. ওই truck-এর active allocation খোঁজা হয়—allocation `ACTIVE` এবং parent booking `CONFIRMED`/`DISRUPTED`। প্রতিটি shipment-এর মোট affected pallet, required temp range ও reference নিয়ে `affectedShipments` snapshot বানানো হয়।
-6. Emergency `DETECTED` অবস্থায় snapshot সহ তৈরি হয়; `EMERGENCY_CREATED` audit লেখা হয়; response-এ emergency ও snapshot থাকে; একই transaction-এ idempotency row `COMPLETED` ও response সংরক্ষিত হয় এবং commit হয়।
-7. একই key-এর concurrent অনুরোধ `(EMERGENCY, key)` row-এ serialize হয়; একটি emergency, একটি status change ও এক সেট audit তৈরি হয়। এরপর `GET /api/emergencies` ও `GET /api/emergencies/:emergencyId` সবসময় সংরক্ষিত snapshot পড়ে—পরে booking cancel বা allocation transfer হলেও সেই snapshot বদলায় না।
-8. **Report edit:** `PATCH /api/emergencies/:emergencyId` emergency row lock নিয়ে শুধু `severity`, `description`, `observedTemp` বদলায়; `observedTemp: null` পাঠালে সেই reading মুছে যায়। Truck/type/status পরিবর্তন করা যায় না; পরিবর্তন হলে `EMERGENCY_UPDATED` audit-এ `changedFields`/`from`/`to` রাখে এবং refreshed detail ফেরত দেয়। কিছুই বদলাতে না হলে অপ্রয়োজনীয় audit লেখে না।
-9. **Delete:** `DELETE /api/emergencies/:emergencyId` emergency row lock নিয়ে ওই emergency-র rescue plan/allocation cascade মুছে দেয় এবং `EMERGENCY_DELETED` audit রেখে দেয়; audit log কখনো মুছে যায় না।
+### ৬.২.২ Telemetry ingestion (`POST /api/v1/trucks/:truckId/telemetry`)
+
+1. `Idempotency-Key` বাধ্যতামূলক (`scope = TELEMETRY`, ১–২০০ অক্ষর)। Body strict: `{ observedTemp (finite number), recordedAt? (ISO 8601), source? (trimmed 1–100, default "manual") }`; unknown field বাতিল। Hash-এ route-এর `truckId` ও normalized body একসঙ্গে থাকে, তাই অন্য truck-এ একই key reuse করলে conflict হয়।
+2. এক transaction-এ idempotency claim/replay/reuse, truck row lock, truck existence check (না থাকলে `404 NOT_FOUND`), temperature zones ও active allocations লোড হয়। Same key + same payload stored `201` response replay করে (নতুন reading/disruption/audit নয়); different payload `409 IDEMPOTENCY_KEY_REUSED` + `scope: "TELEMETRY"` `IDEMPOTENCY_CONFLICT` audit দেয়।
+3. **Breach rule:** `observedTemp` কোনো active shipment-এর required range-এর বাইরে হলে অথবা সব truck zone-এর বাইরে হলে breach; inclusive boundary safe। Severity absolute deviation থেকে: `>= 5 CRITICAL`, `>= 3 HIGH`, `>= 1 MEDIUM`, `> 0 LOW`; non-breach হলে `severity: null`।
+4. Breach হলে ট্রাকের open `TEMPERATURE_BREACH` disruption (`DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED`, `DISPATCHED`) থাকলে reuse ও `observedTemp`/`severity` update (severity কখনো downgrade নয়); না থাকলে shared emergency helper দিয়ে নতুন disruption তৈরি। ট্রাক `MAINTENANCE` ও `version + 1` হয় (যদি ইতিমধ্যে `MAINTENANCE`/`OUT_OF_SERVICE` না হয়; `OUT_OF_SERVICE` অগ্রাধিকার পায়); affected shipment snapshot response-এ আসে। Non-breach হলে শুধু `TelemetryReading` ও `TRUCK_TELEMETRY_RECORDED` audit—status/version unchanged।
+5. `TelemetryReading` (`observedTemp`, `recordedAt`, `source`, `breach`, optional `emergencyId`) persist হয়; breach-এ `EMERGENCY_CREATED` (নতুন হলে) ও status change-এ `TRUCK_STATUS_CHANGED` audit লেখা হয়। Response `201`: `{ telemetryId, truckId, observedTemp, recordedAt, breach, severity, truckStatus, disruption, affectedShipments }`।
+
+### ৬.৩ Disruption (Emergency) — scoped idempotency, truck policy ও affected cargo snapshot
+
+API-তে `/api/v1/disruptions` নামটি ব্যবহৃত হয়; ভেতরের Prisma model-এর নাম `Emergency`। সব endpoint `Idempotency-Key`/`scope = EMERGENCY` অনুসরণ করে।
+
+1. `POST /api/v1/disruptions`-এ `Idempotency-Key` বাধ্যতামূলক, কিন্তু scope `EMERGENCY`—অর্থাৎ booking-এ ব্যবহৃত একই key এখানে আলাদা রেকর্ড পাবে এবং দুটি একে অন্যকে সংঘর্ষ করবে না।
+2. Controller header ও body যাচাই করে: `truckId` UUID, `type` (`COOLING_FAILURE`/`TEMPERATURE_BREACH`/`BREAKDOWN`/`DELAY`), `severity`, length-limited non-empty `description`, optional finite `observedTemp`; unknown fields বাতিল।
+3. Service `hashRequest(input)` করে transaction-এর ভেতরে `claimIdempotencyRecord(tx, 'EMERGENCY', key, hash)` চালায়। আগের `COMPLETED` row-এর same hash হলে stored disruption response replay; ভিন্ন hash হলে `409 IDEMPOTENCY_KEY_REUSED` এবং transaction-এর পরে `IDEMPOTENCY_CONFLICT` audit (`scope: "EMERGENCY"`); অসম্পূর্ণ পুরোনো row হলে `CAPACITY_CHANGED_RETRY`।
+4. নতুন claim-এ truck row `lockTruckRows(tx, [truckId])` দিয়ে lock করে truck খোঁজা হয়; না থাকলে `404 NOT_FOUND`।
+5. **Truck status policy:** `COOLING_FAILURE`/`BREAKDOWN` → `OUT_OF_SERVICE`; `TEMPERATURE_BREACH` → `MAINTENANCE` (truck already `OUT_OF_SERVICE` হলে downgrade নয়); `DELAY` → status unchanged। বদলালে `Truck.version + 1` ও `TRUCK_STATUS_CHANGED` audit লেখা হয়; target আগে থেকে একই হলে অপ্রয়োজনীয় update/audit হয় না।
+6. ওই truck-এর active allocation খোঁজা হয়—allocation `ACTIVE` এবং parent booking `CONFIRMED`/`DISRUPTED`। প্রতিটি shipment-এর মোট affected pallet, required temp range ও reference নিয়ে `affectedShipments` snapshot বানানো হয়।
+7. Disruption `DETECTED` অবস্থায় snapshot সহ তৈরি হয়; `EMERGENCY_CREATED` audit লেখা হয়; response-এ `{ id, truckId, truckNumber, type, severity, status, description, observedTemp, createdAt, updatedAt, affectedShipments }` থাকে; একই transaction-এ idempotency row `COMPLETED` ও response সংরক্ষিত হয় এবং commit হয়।
+8. একই key-এর concurrent অনুরোধ `(EMERGENCY, key)` row-এ serialize হয়; একটি disruption, একটি status change ও এক সেট audit তৈরি হয়। এরপর `GET /api/v1/disruptions` ও `GET /api/v1/disruptions/:disruptionId` সবসময় সংরক্ষিত snapshot পড়ে—পরে booking cancel বা allocation transfer হলেও সেই snapshot বদলায় না। Detail-এ rescue-plan summary `revision`/`disruptionId` সহ আসে।
+9. **Report edit:** `PATCH /api/v1/disruptions/:disruptionId` emergency row lock নিয়ে শুধু `severity`, `description`, `observedTemp` বদলায়; `observedTemp: null` পাঠালে সেই reading মুছে যায়। Truck/type/status পরিবর্তন করা যায় না; পরিবর্তন হলে `EMERGENCY_UPDATED` audit-এ `changedFields`/`from`/`to` রাখে এবং refreshed detail ফেরত দেয়।
+10. **Delete:** `DELETE /api/v1/disruptions/:disruptionId` emergency row lock নিয়ে ওই disruption-এর rescue plan/allocation cascade মুছে দেয় এবং `EMERGENCY_DELETED` audit রেখে দেয়; plan `APPROVED`/`DISPATCHED` বা rescue allocation `RESERVED`/`DISPATCHED` থাকলে `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয়। Audit log কখনো মুছে যায় না।
 
 ### ৬.৪ Rescue plan generation — deterministic দুই ধাপের planner
 
-`POST /api/emergencies/:emergencyId/plan` body-তে optional `{ "strategy": "BALANCED" }`; অন্য কোনো arbitrary weight গ্রহণ করা হয় না। পুরো কাজ একটি transaction-এ (timeout 15s) হয়।
+`POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` body-তে optional `{ "strategy": "BALANCED" }`; অন্য কোনো arbitrary weight গ্রহণ করা হয় না। পুরো কাজ একটি transaction-এ (timeout 15s) হয়।
 
 ```mermaid
 flowchart TD
-  A["POST /api/emergencies/:emergencyId/plan"] --> B["Transaction start; emergency row lock"]
-  B --> C{"Emergency status allowed?"}
+  A["POST /api/v1/disruptions/:disruptionId/rescue-plans/generate"] --> B["Transaction start; disruption row lock"]
+  B --> C{"Disruption status allowed?"}
   C -->|"না"| D["409 RESCUE_PLAN_ALREADY_PROCESSED — কোনো plan লেখা হয় না"]
   C -->|"হ্যাঁ — DETECTED, PLANNING, PENDING_APPROVAL বা REJECTED"| E["সব truck sorted ID-তে lock; status, zone ও derived capacity সহ fresh data"]
   E --> F["Affected truck-এর active booking allocations থেকে affected units ও total pallets"]
@@ -688,14 +751,14 @@ flowchart TD
   J --> K["Score DESC → available pallets DESC → truck id ASC; affected unit ধরে ধরে pallet বণ্টন"]
   I --> L["localTriageAssistant — advisory summary, recommendation, riskFlags, candidate notes"]
   K --> L
-  L --> M["RescuePlan তৈরি — PENDING_APPROVAL, version 1; rescued allocations PROPOSED; explanation JSON"]
-  M --> N["প্রয়োজনে emergency → PENDING_APPROVAL; RESCUE_PLAN_GENERATED audit"]
-  N --> O["COMMIT → 201 rescuePlanId, complete, candidates, rejectedCandidates, limitations, assistant"]
+  L --> M["RescuePlan তৈরি — PENDING_APPROVAL, revision 1; rescue allocations PROPOSED; explanation JSON"]
+  M --> N["প্রয়োজনে disruption → PENDING_APPROVAL; RESCUE_PLAN_GENERATED audit"]
+  N --> O["COMMIT → 201 rescuePlanId, disruptionId, revision, complete, candidates, rejectedCandidates, limitations, assistant"]
 ```
 
 **ধাপে ধাপে:**
 
-1. Transaction শুরু করে emergency row `SELECT ... FOR UPDATE` করে; emergency না থাকলে `404 NOT_FOUND`। Emergency status `DETECTED`, `PLANNING`, `PENDING_APPROVAL` বা `REJECTED` না হলে (`APPROVED`, `DISPATCHED`, `COMPLETED`, `CANCELLED`, `FAILED`) কোনো truck lock বা plan লেখার আগেই `409 RESCUE_PLAN_ALREADY_PROCESSED`।
+1. Transaction শুরু করে disruption (Emergency) row `SELECT ... FOR UPDATE` করে; disruption না থাকলে `404 NOT_FOUND`। Disruption status `DETECTED`, `PLANNING`, `PENDING_APPROVAL` বা `REJECTED` না হলে (`APPROVED`, `DISPATCHED`, `COMPLETED`, `CANCELLED`, `FAILED`) কোনো truck lock বা plan লেখার আগেই `409 RESCUE_PLAN_ALREADY_PROCESSED`।
 2. সব truck লোড করে sorted ID order-এ lock করে; lock-এর পর প্রতিটি truck আবার পড়ে status, temperature zones ও active allocation থেকে derived availability বের করে। Affected truck-এর active booking allocation (allocation `ACTIVE`, booking `CONFIRMED`/`DISRUPTED`) থেকে `affectedUnits` (shipment, pallet, required temp, sourceAllocationId) বানানো হয়। **Affected shipment snapshot আলাদা historical রেকর্ড; planner বর্তমান active allocation থেকে unit নেয়।**
 3. **Stage A — hard filter (আগে):** প্রতিটি candidate truck-এর ক্ষেত্রে:
    - candidate কি affected truck? হলে reject;
@@ -723,12 +786,15 @@ flowchart TD
    - `riskFlags`: HIGH/CRITICAL severity, zero cargo, কোনো eligible candidate নেই, incomplete coverage, missing location/route, straight-line ETA সীমাবদ্ধতা;
    - `candidateNotes`: প্রথম ৩টি eligible candidate-এর proposed pallet ও চার factor breakdown।
      এই assistant কোনো eligibility, weight, ordering, proposed pallet বা completeness বদলাতে পারে না; এতে paid API বা external model নেই।
-8. **সংরক্ষণ ও response:** `RescuePlan` তৈরি হয় `status: "PENDING_APPROVAL"`, `version: 1`, `plannerVersion: "heuristic-v1"`, top candidate-এর score ও `explanation` JSON সহ; draft allocation গুলো `RescueAllocation` হিসেবে `status: "PROPOSED"` হয়ে যায়। Emergency যদি `PENDING_APPROVAL` না থাকে, conditional update দিয়ে `PENDING_APPROVAL` করা হয় ও `EMERGENCY_STATUS_CHANGED` audit হয়; সবসময় `RESCUE_PLAN_GENERATED` audit হয়। Plan generation **কোনো capacity reserve বা dispatch করে না**; `PROPOSED` allocation capacity খায় না।
-9. **Return:** `201` response-এ `rescuePlanId`, `version`, `status`, `plannerVersion`, `createdAt`, `complete`, `candidates`, `rejectedCandidates`, `limitations` ও `assistant`। Incomplete plan persist হয় ও UI-তে amber warning আকারে দেখানো হয়, কিন্তু approve করা যায় না।
+8. **সংরক্ষণ ও response:** `RescuePlan` তৈরি হয় `status: "PENDING_APPROVAL"`, `revision: 1`, `plannerVersion: "heuristic-v1"`, top candidate-এর score ও `explanation` JSON সহ; draft allocation গুলো `RescueAllocation` হিসেবে `status: "PROPOSED"` হয়ে যায়। Disruption যদি `PENDING_APPROVAL` না থাকে, conditional update দিয়ে `PENDING_APPROVAL` করা হয় ও `EMERGENCY_STATUS_CHANGED` audit হয়; সবসময় `RESCUE_PLAN_GENERATED` audit হয়। Plan generation **কোনো capacity reserve বা dispatch করে না**; `PROPOSED` allocation capacity খায় না।
+9. **Return:** `201` response-এ `rescuePlanId`, `disruptionId`, `revision`, `status`, `plannerVersion`, `createdAt`, `complete`, `candidates`, `rejectedCandidates`, `limitations` ও `assistant`। Incomplete plan persist হয় ও UI-তে amber warning আকারে দেখানো হয়, কিন্তু approve করা যায় না।
+10. **Plan history/detail/delete:** `GET /api/v1/disruptions/:disruptionId/rescue-plans` ওই disruption-এর plan list দেয়; `GET /api/v1/rescue-plans/:rescuePlanId` full detail (`disruptionId`, `revision`, explanation, assistant, allocations) দেয়; `DELETE /api/v1/rescue-plans/:rescuePlanId` শুধু non-active plan মুছে দেয়, `APPROVED`/`DISPATCHED` হলে `409 RESCUE_PLAN_ALREADY_PROCESSED`।
 
-### ৬.৫ Rescue approve ও reject — একক বিজয়ী, double-dispatch নিষিদ্ধ
+### ৬.৫ Rescue approve, execute ও reject — দুই ধাপ, একক বিজয়ী, double-dispatch নিষিদ্ধ
 
-**Approve-এর পথ (`POST /api/rescue-plans/:rescuePlanId/approve`)** নিরাপদ ও transactional; body `{ expectedVersion, dispatcher }`.
+Rescue decision **দুই ধাপের**: first `POST /api/v1/rescue-plans/:rescuePlanId/approve` plan-কে `APPROVED` করে capacity `RESERVED` করে (email যায় না); তারপর `POST /api/v1/rescue-plans/:rescuePlanId/execute` plan-কে `DISPATCHED` করে ও একবার dispatch email পাঠায়। দুটো body-ই `{ expectedRevision, dispatcher }`।
+
+**Approve-এর পথ (`POST /api/v1/rescue-plans/:rescuePlanId/approve`)**:
 
 ```mermaid
 sequenceDiagram
@@ -736,20 +802,19 @@ sequenceDiagram
   actor D as Dispatcher / Client
   participant API as Rescue controller
   participant TX as PostgreSQL transaction
-  participant ER as Emergency row
+  participant ER as Disruption (Emergency) row
   participant PL as RescuePlan row
   participant TR as Truck rows
   participant SA as Source BookingAllocation
   participant AU as AuditLog
-  participant MH as MailHog
 
-  D->>API: POST /api/rescue-plans/:rescuePlanId/approve { expectedVersion, dispatcher }
+  D->>API: POST /api/v1/rescue-plans/:rescuePlanId/approve { expectedRevision, dispatcher }
   API->>API: Zod validation
   API->>TX: BEGIN — withTransactionRetry
-  TX->>PL: plan খুঁজে বের করা (na থাকলে 404)
-  TX->>ER: emergency row FOR UPDATE — একই emergency-র decisions serialize
-  TX->>PL: UPDATE ... WHERE id, status=PENDING_APPROVAL, version=expectedVersion → status DISPATCHED, version+1, approvedBy
-  alt কেউ আগে decision নিয়েছে বা version পুরোনো
+  TX->>PL: plan খুঁজে বের করা (না থাকলে 404)
+  TX->>ER: disruption row FOR UPDATE — একই disruption-এর decisions serialize
+  TX->>PL: UPDATE ... WHERE id, status=PENDING_APPROVAL, revision=expectedRevision → status APPROVED, revision+1, approvedBy
+  alt কেউ আগে decision নিয়েছে বা revision পুরোনো
     PL-->>TX: update count = 0
     TX-->>D: 409 RESCUE_PLAN_ALREADY_PROCESSED + rollback
   else count = 1
@@ -758,54 +823,43 @@ sequenceDiagram
     TX->>TR: candidate truck + affected truck গুলি sorted ID-তে FOR UPDATE
     TX->>TR: lock-এর পর status, temperature zone ও derived available capacity পুনরায় যাচাই — ব্যর্থে 409 RESCUE_CAPACITY_CHANGED
     TX->>SA: sourceAllocationId link, ACTIVE allocation, parent CONFIRMED/DISRUPTED, shipment match ও transfer amount ≤ source pallet যাচাই
-    TX->>PL: allocations PROPOSED → DISPATCHED
+    TX->>PL: allocations PROPOSED → RESERVED
     TX->>SA: সম্পূর্ণ সরালে TRANSFERRED + releasedAt — আংশিক হলে palletCount decrement
-    TX->>AU: ALLOCATION_TRANSFERRED, RESCUE_ALLOCATION_DISPATCHED, EMERGENCY_STATUS_CHANGED, RESCUE_PLAN_APPROVED, RESCUE_PLAN_DISPATCHED
-    TX-->>D: COMMIT → 200 { status DISPATCHED, approvedBy, allocations }
-    TX->>MH: commit-এর পরে একবার best-effort rescue dispatch mail
+    TX->>AU: ALLOCATION_TRANSFERRED, RESCUE_ALLOCATION_RESERVED, EMERGENCY_STATUS_CHANGED (প্রয়োজনে), RESCUE_PLAN_APPROVED
+    TX-->>D: COMMIT → 200 { rescuePlanId, disruptionId, revision, status APPROVED, approvedBy, allocations RESERVED }
   end
 ```
 
-**ধাপে ধাপে:**
+**Approve-এর ধাপে ধাপে:**
 
-1. Controller body Zod দিয়ে যাচাই করে (`expectedVersion` positive integer, `dispatcher` non-empty); service transaction শুরু করে plan খুঁজে বের করে (`404 NOT_FOUND` হলে) এবং **emergency row প্রথমে lock** করে। একই emergency-র যেকোনো decision এই lock-এ ক্রমিক হয়।
-2. **Conditional transition:** একটিমাত্র `updateMany` চালানো হয় যার শর্ত `id = rescuePlanId`, `status = PENDING_APPROVAL`, `version = expectedVersion`; সফল হলে `status = DISPATCHED`, `version + 1`, `approvedBy = dispatcher`, `updatedAt` সেট হয়। Rows affected != 1 হলে `409 RESCUE_PLAN_ALREADY_PROCESSED` এবং transaction rollback। এই শর্তই optimistic concurrency: stale version বা already processed plan কখনো দ্বিতীয়বার dispatch হয় না।
-3. **Completeness:** Plan-এর stored `explanation.complete` true না হলে `422 TRUCK_NOT_ELIGIBLE`; transaction সম্পূর্ণ rollback হওয়ায় আগের conditional transition-ও বাতিল হয়ে plan `PENDING_APPROVAL`-ই থাকে।
-4. **Truck lock ও revalidation:** candidate allocation-এর সব truck plus affected truck-কে unique ও sorted ID order-এ `FOR UPDATE` করা হয়; plan আবার পড়া হয়। এরপর প্রতিটি candidate truck-এর জন্য যাচাই:
-   - candidate affected truck নয়;
-   - এখনো `AVAILABLE`;
-   - প্রতিটি জড়িত shipment-এর required temperature range তার zone দিয়ে ঢাকা;
-   - derived capacity (`total − active booking allocations − active rescue allocations`) demanded pallets-এর সমান বা বেশি।
-     কোনোটি ব্যর্থ হলে `409 RESCUE_CAPACITY_CHANGED` (planning-এর পর বাস্তব অবস্থা বদলেছে)।
-5. **Source allocation যাচাই:** প্রতিটি `RescueAllocation`-এর `sourceAllocationId` থাকতে হবে; source allocation-টি অবশ্যই affected truck-এর হতে হবে, `ACTIVE` হতে হবে, parent booking `CONFIRMED` বা `DISRUPTED`, এবং shipmentId মিলতে হবে। একই source allocation থেকে মোট transfer তার `palletCount`-এর বেশি হতে পারবে না; না হলে `409 RESCUE_CAPACITY_CHANGED`।
-6. **Double-count প্রতিরোধ:** উৎস ও গন্তব্য একই transaction-এ বদলানো হয়:
-   - plan allocations `PROPOSED → DISPATCHED` (destination truck-এ capacity খায়);
-   - source allocation সম্পূর্ণ সরালে `status = TRANSFERRED` ও `releasedAt` বসে (আর capacity খায় না); আংশিক সরালে `palletCount` transfer পরিমাণ কমে যায়, row `ACTIVE` থাকে।
-     Commit-এ উৎস ট্রাক capacity ছাড়ে ও গন্তব্য ট্রাক capacity নেয়; একই pallet দুই জায়গায় একসঙ্গে গণনা হয় না।
-7. **Audit ও status:** `ALLOCATION_TRANSFERRED` (প্রতি source), `RESCUE_ALLOCATION_DISPATCHED` (প্রতি rescue allocation), `RESCUE_PLAN_APPROVED`, `RESCUE_PLAN_DISPATCHED` লেখা হয়; emergency `DISPATCHED` না থাকলে `EMERGENCY_STATUS_CHANGED` সহ `DISPATCHED` করা হয়। সব একই transaction-এ commit হয়।
-8. **Post-commit mail:** Commit সফল হলে response ফেরানোর আগে/পরে (service-এ commit-এর পরে await) `sendRescueDispatchEmail` একবার চলে; plain-text email-এ planId, emergency, affected truck, dispatcher, total pallet ও প্রতি truck/shipment allotment থাকে। SMTP ব্যর্থ হলে শুধু warning log; `200` response ব্যাহত হয় না। Reject, incomplete, failed, duplicate retry ও concurrent losing request-এ email যায় না।
-9. **Retry/duplicate:** একবার সফল হওয়ার পর একই plan+expectedVersion আবার approve করলে conditional update-এ row count 0 → `409 RESCUE_PLAN_ALREADY_PROCESSED`; নতুন allocation/email/dispatch হয় না। দুইটি concurrent approve-এর ক্ষেত্রে emergency row lock-এর কারণে একজন সফল হয়, অন্যজন উপরের conflict পায়। একই emergency-র জন্য দুইটি plan একসঙ্গে approve করার চেষ্টা করলে unique index violation-Lও `409 RESCUE_PLAN_ALREADY_PROCESSED`-এ map হয়। Session/retry-তে bounded transient retry কেবল PostgreSQL deadlock/serialization error-এ চলে, business conflict-এ নয়।
+1. Controller body Zod দিয়ে যাচাই করে (`expectedRevision` positive integer, `dispatcher` non-empty); service transaction শুরু করে plan খুঁজে বের করে (`404 NOT_FOUND` হলে) এবং **disruption (emergency) row প্রথমে lock** করে। একই disruption-এর যেকোনো decision এই lock-এ ক্রমিক হয়।
+2. **Conditional transition:** একটিমাত্র `updateMany` চালানো হয় যার শর্ত `id = rescuePlanId`, `status = PENDING_APPROVAL`, `revision = expectedRevision`; সফল হলে `status = APPROVED`, `revision + 1`, `approvedBy = dispatcher`, `updatedAt` সেট হয়। Rows affected != 1 হলে `409 RESCUE_PLAN_ALREADY_PROCESSED` এবং transaction rollback। এই শর্তই optimistic concurrency।
+3. **Completeness:** Plan-এর stored `explanation.complete` true না হলে `422 TRUCK_NOT_ELIGIBLE`; transaction সম্পূর্ণ rollback।
+4. **Truck lock ও revalidation:** candidate allocation-এর সব truck plus affected truck-কে unique ও sorted ID order-এ `FOR UPDATE` করা হয়; plan আবার পড়া হয়। প্রতিটি candidate truck যাচাই: affected truck নয়, এখনো `AVAILABLE`, required temperature range তার zone দিয়ে ঢাকা, এবং derived capacity demanded pallets-এর সমান বা বেশি। ব্যর্থ হলে `409 RESCUE_CAPACITY_CHANGED`।
+5. **Source allocation যাচাই:** প্রতিটি `RescueAllocation`-এর `sourceAllocationId` থাকতে হবে; source allocation অবশ্যই affected truck-এর, `ACTIVE`, parent booking `CONFIRMED` বা `DISRUPTED`, এবং shipmentId মিলতে হবে। একই source থেকে মোট transfer তার `palletCount`-এর বেশি হতে পারবে না।
+6. **Reservation ও double-count প্রতিরোধ:** plan allocations `PROPOSED → RESERVED` হয় (destination truck-এ capacity hold); source allocation সম্পূর্ণ সরালে `TRANSFERRED`+`releasedAt` হয়, আংশিক হলে `palletCount` কমে `ACTIVE` থাকে। Commit-এ capacity উৎস থেকে গন্তব্যে সরানো হয়; একই pallet দুই জায়গায় গণনা হয় না।
+7. **Audit ও status:** `ALLOCATION_TRANSFERRED`, `RESCUE_ALLOCATION_RESERVED`, `RESCUE_PLAN_APPROVED` এবং প্রয়োজনমতো `EMERGENCY_STATUS_CHANGED` (disruption `APPROVED`) লেখা হয়। Approve-এ **কোনো email পাঠানো হয় না**।
+8. **Execute-এর পথ (`POST /api/v1/rescue-plans/:rescuePlanId/execute`):** body একই `{ expectedRevision, dispatcher }`। Disruption row lock-এর পর conditional `APPROVED + revision = expectedRevision → DISPATCHED, revision + 1`; incomplete plan `422 TRUCK_NOT_ELIGIBLE`; candidate truck lock নিয়ে status `AVAILABLE` ও temperature compatibility পুনরায় যাচাই (`409 RESCUE_CAPACITY_CHANGED`; capacity ইতিমধ্যে `RESERVED` allocation-এ hold করা, তাই capacity পুনরায় admission check হয় না); allocations `RESERVED → DISPATCHED`; disruption `DISPATCHED`; audits `RESCUE_ALLOCATION_DISPATCHED`, `RESCUE_PLAN_DISPATCHED` ও প্রয়োজনে `EMERGENCY_STATUS_CHANGED`। Commit-এর পরে একবার best-effort `rescue.mail.ts` dispatch email যায়; duplicate/stale execute `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয় ও email পাঠায় না।
+9. **Retry/duplicate:** সফল decision-এর পর পুরোনো `expectedRevision` দিলে conditional update-এ row count 0 → `409 RESCUE_PLAN_ALREADY_PROCESSED`; নতুন allocation/email হয় না। একই disruption-এর দুইটি competing plan approve করতে চাইলে partial unique index violation `409`-এ map হয়; concurrent approve/execute-এ একজন সফল হয়। Bounded transient retry শুধু PostgreSQL deadlock/serialization error-এ চলে, business conflict-এ নয়।
 
-**Reject-এর পথ (`POST /api/rescue-plans/:rescuePlanId/reject`)** body `{ expectedVersion, dispatcher, reason }`:
+**Reject-এর পথ (`POST /api/v1/rescue-plans/:rescuePlanId/reject`)** body `{ expectedRevision, dispatcher, reason }`:
 
-1. Plan খুঁজে emergency row lock করা হয়; conditional `PENDING_APPROVAL` + `version = expectedVersion` update plan-কে `REJECTED`, `version + 1`, `approvedBy`, `decisionReason = reason` করে। Count != 1 হলে `409 RESCUE_PLAN_ALREADY_PROCESSED`।
-2. এই emergency-তে অন্য কোনো `PENDING_APPROVAL` plan না থাকলে এবং emergency status `DETECTED`, `PLANNING`, `PENDING_APPROVAL` বা `APPROVED` হলে emergency-কে `REJECTED` করা হয় ও `EMERGENCY_STATUS_CHANGED` audit হয়। Target সবসময় `RESCUE_PLAN_REJECTED` audit হয় (dispatcher ও reason সহ)।
-3. Rejected plan আর কখনো approve করা যায় না; এই path-এ কোনো capacity/allocation বদলায় না বলেই dispatch email যায় না।
+1. Plan খুঁজে disruption row lock করা হয়; conditional `PENDING_APPROVAL` + `revision = expectedRevision` update plan-কে `REJECTED`, `revision + 1`, `approvedBy`, `decisionReason = reason` করে। Count != 1 হলে `409 RESCUE_PLAN_ALREADY_PROCESSED`।
+2. এই disruption-এ অন্য কোনো `PENDING_APPROVAL` plan না থাকলে এবং status `DETECTED`, `PLANNING`, `PENDING_APPROVAL` বা `APPROVED` হলে disruption-কে `REJECTED` করা হয় ও `EMERGENCY_STATUS_CHANGED` audit হয়। `RESCUE_PLAN_REJECTED` audit লেখা হয় (dispatcher ও reason সহ)।
+3. Rejected plan আর কখনো approve/execute করা যায় না; এই path-এ কোনো capacity/allocation বদলায় না বলেই dispatch email যায় না।
 
-**Plan delete (`DELETE /api/rescue-plans/:rescuePlanId`):** emergency row lock নিয়ে plan ও তার rescue allocation (FK cascade) মুছে ফেলে, `RESCUE_PLAN_DELETED` audit রেখে দেয়; capacity-সংক্রান্ত কোনো pending reservation নেই, তাই বাড়তি releaseের কাজ নেই। Audit history কখনো মুছে যায় না।
+**Plan delete (`DELETE /api/v1/rescue-plans/:rescuePlanId`):** disruption row lock নিয়ে non-active plan ও তার rescue allocation (FK cascade) মুছে ফেলে, `RESCUE_PLAN_DELETED` audit রেখে দেয়। `APPROVED`/`DISPATCHED` plan বা `RESERVED`/`DISPATCHED` allocation থাকলে `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয়; capacity/allocation বাড়তি পরিবর্তন নয়।
 
-> **বাস্তবায়নের স্পষ্টতা:** বর্তমান approve service plan status সরাসরি `PENDING_APPROVAL → DISPATCHED` করে; মাঝখানে আলাদা `APPROVED` transition লেখা হয় না। একইভাবে rescue allocation সরাসরি `PROPOSED → DISPATCHED` হয়; `RESERVED` enum-টি capacity policy-তে গণনাযোগ্য হলেও বর্তমান flow সেটি তৈরি করে না। এই দুটি বিষয় পড়ার সময় যেন বিভ্রান্তি না হয়, তাই এখানে আলাদা করে বলা হলো—কোডের প্রকৃত আচরণই ডকুমেন্টের ভিত্তি।
+### ৬.৬ Audit, Dashboard, Search, Simulations, Health ও অন্যান্য API
 
-### ৬.৬ Audit, Dashboard, Search, Health ও অন্যান্য API
-
-**Audit log (`GET /api/audit-logs`)**
+**Audit log (`GET /api/v1/audit-logs`)**
 
 - Query filter: `entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit`; response paginated `{ data, meta }`।
 - `recordAudit` প্রতিটি entry `AuditLog`-এ যোগ করে—কোনো update বা delete function নেই। Actor হতে পারে `system` বা dispatcher-এর দেওয়া label; metadata-তে শুধু প্রয়োজনীয় প্রসঙ্গ, secret বা অতিরিক্ত ব্যক্তিগত তথ্য নয়।
-- প্রধান action: `TRUCK_CREATED`, `TRUCK_UPDATED`, `TRUCK_STATUS_CHANGED`, `TRUCK_DELETED`, `BOOKING_CREATED`, `BOOKING_UPDATED`, `BOOKING_CANCELLED`, `ALLOCATION_CREATED`, `ALLOCATION_RELEASED`, `ALLOCATION_TRANSFERRED`, `RESCUE_ALLOCATION_DISPATCHED`, `EMERGENCY_CREATED`, `EMERGENCY_UPDATED`, `EMERGENCY_DELETED`, `EMERGENCY_STATUS_CHANGED`, `RESCUE_PLAN_GENERATED`, `RESCUE_PLAN_APPROVED`, `RESCUE_PLAN_DISPATCHED`, `RESCUE_PLAN_REJECTED`, `RESCUE_PLAN_DELETED`, `IDEMPOTENCY_CONFLICT`।
+- প্রধান action: `TRUCK_CREATED`, `TRUCK_UPDATED`, `TRUCK_STATUS_CHANGED`, `TRUCK_DELETED`, `BOOKING_CREATED`, `BOOKING_UPDATED`, `BOOKING_CANCELLED`, `BOOKING_ROLLED_BACK`, `ALLOCATION_CREATED`, `ALLOCATION_RELEASED`, `ALLOCATION_TRANSFERRED`, `RESCUE_ALLOCATION_RESERVED`, `RESCUE_ALLOCATION_DISPATCHED`, `EMERGENCY_CREATED`, `EMERGENCY_UPDATED`, `EMERGENCY_DELETED`, `EMERGENCY_STATUS_CHANGED`, `RESCUE_PLAN_GENERATED`, `RESCUE_PLAN_APPROVED`, `RESCUE_PLAN_DISPATCHED`, `RESCUE_PLAN_REJECTED`, `RESCUE_PLAN_DELETED`, `RESCUE_PLAN_CONFLICT`, `TRUCK_TELEMETRY_RECORDED`, `SIMULATION_FLASH_SURGE_COMPLETED`, `SIMULATION_RETRY_STORM_COMPLETED`, `IDEMPOTENCY_CONFLICT`।
 - Idempotency conflict-এ `entityType: "IDEMPOTENCY_RECORD"`, `entityId` হিসেবে ব্যবহৃত key, metadata-তে `reason: "IDEMPOTENCY_KEY_REUSED"` ও `scope` লেখা হয়। Delete/cascade-এর পরও পুরোনো audit সংরক্ষিত থাকে।
 
-**Dashboard (`GET /api/dashboard/overview`)**
+**Dashboard (`GET /api/v1/dashboard/overview`)**
 
 সব মান PostgreSQL থেকে এসেছে, hardcode নয়:
 
@@ -814,28 +868,32 @@ sequenceDiagram
 | `totalTrucks`         | সব Truck-এর সংখ্যা                                                                                                                                     |
 | `availableTrucks`     | `status = AVAILABLE` Truck-এর সংখ্যা                                                                                                                   |
 | `activeBookings`      | `CONFIRMED` বা `DISRUPTED` booking-এর সংখ্যা                                                                                                           |
-| `activeEmergencies`   | status `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED` বা `DISPATCHED` emergency-র সংখ্যা                                                       |
+| `activeEmergencies`   | status `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `APPROVED` বা `DISPATCHED` emergency/disruption-এর সংখ্যা                                       |
 | `pendingRescuePlans`  | `status = PENDING_APPROVAL` rescue plan-এর সংখ্যা                                                                                                      |
 | `totalPalletCapacity` | সব Truck-এর `totalCapacity`-এর যোগ                                                                                                                    |
 | `allocatedPallets`    | Active booking allocations (allocation `ACTIVE`, booking `CONFIRMED`/`DISRUPTED`) + active rescue allocations (`RESERVED`/`DISPATCHED`)-এর pallet যোগ |
 | `availablePallets`    | `max(0, totalPalletCapacity − allocatedPallets)`                                                                                                      |
 
-**Global search (`GET /api/search?q=<term>`)**
+**Global search (`GET /api/v1/search?q=<term>`)**
 
 - `q` বাধ্যতামূলক, trim করা, ১–১০০ অক্ষর; unknown query parameter `400 VALIDATION_ERROR`।
-- Case-insensitive খোঁজা হয়: Truck-এর `truckNumber`/origin/destination/region; Booking-এর shipment reference/origin/destination; Emergency-র truckNumber/description; RescuePlan-এর emergency truck/shipment allocation reference/location; এবং Truck/Shipment থেকে deduplicated locations।
-- প্রতিটি entity group-এর ফল সর্বোচ্চ ৫টি, নির্দিষ্ট sorting_order-এ; location নাম lowercase করে dedup ও sorted হয়ে শেষ ৫টি; `entityType` হয় `TRUCK`, `BOOKING`, `EMERGENCY`, `RESCUE_PLAN` বা `LOCATION`। Response-এ `query` ও `results` থাকে; প্রতিটি result-এ `id`, `entityType`, `title`, `subtitle`, `reference`, `matchedField`।
+- Case-insensitive খোঁজা হয়: Truck-এর `truckNumber`/origin/destination/region; Booking-এর shipment reference/origin/destination; Emergency/disruption-র truckNumber/description; RescuePlan-এর emergency truck/shipment allocation reference/location; এবং Truck/Shipment থেকে deduplicated locations।
+- প্রতিটি entity group-এর ফল সর্বোচ্চ ৫টি, নির্দিষ্ট sorting order-এ; location নাম lowercase করে dedup ও sorted হয়ে শেষ ৫টি; `entityType` হয় `TRUCK`, `BOOKING`, `EMERGENCY`, `RESCUE_PLAN` বা `LOCATION`। Response-এ `query` ও `results` থাকে; প্রতিটি result-এ `id`, `entityType`, `title`, `subtitle`, `reference`, `matchedField`।
 - Search শুধু পড়ে; কোনো state বদলায় না, তবে GET হিসেবে Redis read cache-এর মধ্যে পড়ে।
+
+**Simulations (`POST /api/v1/simulations/flash-surge`, `POST /api/v1/simulations/retry-storm`)**
+
+- বাউন্ডেড concurrency পরীক্ষা: প্রতিটি run একটি isolated synthetic truck (unique temperature range) তৈরি করে, confirmation email বন্ধ রেখে real `executeBookingCreation`/idempotency service concurrent চালায়, PostgreSQL state থেকে `oversold`/`idempotencyHeld` ও counts হিসাব করে, `finally`-তে synthetic truck cascade delete করে এবং `SIMULATION_*_COMPLETED` audit লেখে। কোনো mock বা external load generator নেই।
 
 **Health ও documentation**
 
-- `GET /health` ও `GET /api/health`: `{ data: { status: "ok", service: "rajtech-api" } }`। `/api/health` general read cache থেকে বাদ।
+- `GET /health`: `{ data: { status: "ok", service: "rajtech-api" } }`। `/api/health` alias নেই।
 - `GET /health/ready`: PostgreSQL-এ `SELECT 1` চালায়; ব্যর্থ হলে `503 DATABASE_UNAVAILABLE`। সফল হলে `{ status: "ready", database: "up", redis: "up" | "down" }`; Redis down হলে readiness ব্যর্থ নয়, read গুলো bypass-এ চলে।
-- `GET /api-docs` Swagger UI ও `GET /api-docs.json` OpenAPI 3.0.3 JSON; এগুলো Helmet-এর আগে mount করা, যাতে docs-এর inline asset কাজ করে।
+- `GET /api-docs` Swagger UI ও `GET /api-docs.json` OpenAPI 3.0.3 JSON; এগুলো Helmet-এর আগে mount করা। OpenAPI document-এ শুধু `/api/v1` paths ও health paths আছে।
 - অন্যান্য edit/delete সংক্ষেপে:
-  - Truck create/update/delete, emergency create/edit/delete ও rescue plan delete—সব service একই transaction/lock/audit নিয়ম মানে; Truck capacity allocated-এর নিচে নামানো যায় না, Truck delete-এ cascade section ৫.৫ অনুযায়ী চলে।
-  - `PATCH /api/trucks/:truckId`-এ `origin`, `destination`, `latitude`/`longitude`-কে `null` দিলে সেটি মুছে যায়; না পাঠানো field অপরিবর্তিত থাকে।
-  - `DELETE /api/trucks/:truckId`, `DELETE /api/emergencies/:emergencyId`, `DELETE /api/rescue-plans/:rescuePlanId`—response `{ data: { id } }`; unknown ID `404 NOT_FOUND`; invalid UUID `400 VALIDATION_ERROR`।
+  - Truck create/update/delete, disruption create/edit/delete ও rescue plan delete—সব service একই transaction/lock/audit নিয়ম মানে; Truck capacity allocated-এর নিচে নামানো যায় না, Truck delete-এ cascade section ৫.৫ অনুযায়ী চলে।
+  - `PATCH /api/v1/trucks/:truckId`-এ `origin`, `destination`, `latitude`/`longitude`-কে `null` দিলে সেটি মুছে যায়; না পাঠানো field অপরিবর্তিত থাকে; `expectedVersion` stale হলে `409 TRUCK_VERSION_CONFLICT`।
+  - `DELETE /api/v1/trucks/:truckId`, `DELETE /api/v1/disruptions/:disruptionId`, `DELETE /api/v1/rescue-plans/:rescuePlanId`—response `{ data: { id } }`; unknown ID `404 NOT_FOUND`; invalid UUID `400 VALIDATION_ERROR`।
 
 ---
 
@@ -845,12 +903,12 @@ sequenceDiagram
 
 | হাতিয়ার                                     | মূল সমস্যা যেটা সমাধান করে                                                       | কোথায় থাকে / কীভাবে কাজ করে                                                                                                                    | কোথায় ব্যবহার হয়                                                                                                | কখনো ব্যবহার নয়                                                                                            |
 | ------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| **`Idempotency-Key` + `IdempotencyRecord`** | একই লজিক্যাল অনুরোধের retry/duplicate যেন দ্বিতীয় কাজ না করে।                     | PostgreSQL-এ durable `(scope, key)` unique row, canonical `requestHash` ও stored `response`; claim, কাজ ও complete একই transaction-এ।          | `POST /api/bookings` (`BOOKING`), `POST /api/emergencies` (`EMERGENCY`); same key+hash replay, ভিন্ন hash `409` | Capacity বা rescue eligibility-এর authority হিসেবে                                                        |
+| **`Idempotency-Key` + `IdempotencyRecord`** | একই লজিক্যাল অনুরোধের retry/duplicate যেন দ্বিতীয় কাজ না করে।                     | PostgreSQL-এ durable `(scope, key)` unique row, canonical `requestHash` ও stored `response`; claim, কাজ ও complete একই transaction-এ।          | `POST /api/v1/bookings` (`BOOKING`), `POST /api/v1/disruptions` (`EMERGENCY`); same key+hash replay, ভিন্ন hash `409` | Capacity বা rescue eligibility-এর authority হিসেবে                                                        |
 | **Transaction ও row lock**                  | Capacity/allocation লেখার concurrent conflict, overselling, partial booking।   | PostgreSQL transaction; `SELECT ... FOR UPDATE` দিয়ে Truck/Emergency/Booking row; sorted ID order-এ lock; commit বা সম্পূর্ণ rollback।            | Booking create/update/cancel, emergency create/edit/delete, plan generate/approve/reject, truck update/delete  | Read cache, শুধু GET, বা business conflict retry                                                            |
-| **Conditional update / optimistic version** | একই rescue plan-এ দুই dispatcher-এর conflicting decision ও duplicate dispatch।  | `RescuePlan.version` + `expectedVersion`; `UPDATE ... WHERE status=PENDING_APPROVAL AND version=expectedVersion`; row count 1 না হলে conflict। | Approve/reject; plan generate-এর emergency status conditional update                                           | Capacity-র একমাত্র প্রতিরক্ষা হিসেবে (capacity truck lock-এ revalidated)                                     |
+| **Conditional update / optimistic version** | একই rescue plan-এ দুই dispatcher-এর conflicting decision ও duplicate dispatch।  | `RescuePlan.revision` + `expectedRevision`; approve `PENDING_APPROVAL→APPROVED`, execute `APPROVED→DISPATCHED`, reject `PENDING_APPROVAL→REJECTED`; row count 1 না হলে conflict। | Approve/execute/reject; plan generate-এর disruption status conditional update                                  | Capacity-র একমাত্র প্রতিরক্ষা হিসেবে (capacity truck lock-এ revalidated)                                     |
 | **Unique / partial unique index**           | DB-তেও ডুপ্লিকেট active booking, active plan বা idempotency row আটকানো।          | `Booking_one_active_per_shipment_idx`, `RescuePlan_one_active_per_emergency_idx`, `IdempotencyRecord(scope,key)` unique।                       | DB schema backup ও last-line guarantee                                                                         | Application error message-এর একমাত্র উৎস হিসেবে                                                            |
 | **Bounded retry (`withTransactionRetry`)**  | PostgreSQL-এর transient deadlock/serialization conflict থেকে নিরাপদে সেরে ওঠা। | `P2034` বা `40P01`/`40001`/deadlock/serialization message হলে সর্বোচ্চ ৩ বার; ২৫ms ভিত্তি + random jitter; business error কখনো নয়।                | Booking/emergency/truck/rescue-এর transaction wrapper                                                          | Business `AppError`, invalid input, non-idempotent external side effect, বা যেকোনো error indiscriminately |
-| **Redis GET cache**                         | বারবার একই read response দ্রুত দেওয়া।                                            | Versioned key + TTL; mutation-এ version increment; Redis না থাকলে bypass।                                                                      | Read-only `/api` GET (health ছাড়া)                                                                             | Capacity check, idempotency, plan eligibility/completeness বা rescue decision-এর authority                |
+| **Redis GET cache**                         | বারবার একই read response দ্রুত দেওয়া।                                            | Versioned key + TTL; mutation-এ version increment; Redis না থাকলে bypass।                                                                      | Read-only `/api/v1` GET                                                                                        | Capacity check, idempotency, plan eligibility/completeness বা rescue decision-এর authority                |
 | **Zod boundary validation**                 | ভুল বা ক্ষতিকর external input প্রতিরোধ।                                           | HTTP boundary-তে schema; unknown field বাতিল; UUID, positive int, finite temp, bounded pagination যাচাই।                                       | সব controller/service entry                                                                                    | Client-এর দেওয়া capacity/score/allocation-এর বিকল্প হিসেবে                                                 |
 
 ### ৭.১ ACID transaction, lock order ও deadlock
@@ -878,11 +936,11 @@ flowchart TD
 1. একই key ও একই payload এলে DB row lock-এর কারণে দ্বিতীয় অনুরোধ প্রথমটির commit পর্যন্ত অপেক্ষা করে এবং তারপর সংরক্ষিত ফলাফল ফেরত পায়। নতুন কিছু লেখা হয় না।
 2. একই key-তে ভিন্ন payload এলে hash মেলে না; transaction rollback হয় এবং `IDEMPOTENCY_KEY_REUSED` audit থেকে যায়।
 3. দুইটি ভিন্ন key একই শেষ স্লটের জন্য এলে truck row lock ক্রমিক করে; দ্বিতীয়টি নতুন capacity দেখে সম্পূর্ণ বুকিং বাতিল করে—আংশিক নয়।
-4. একই plan-এর দুই dispatcher একসঙ্গে approve/reject করলে emergency lock-এর পরে কেবল একজনের conditional update সফল হয়; দ্বিতীয়জনের `expectedVersion` এখন আর মেলে না, ফলে `RESCUE_PLAN_ALREADY_PROCESSED`।
+4. একই plan-এর দুই dispatcher একসঙ্গে approve/execute/reject করলে disruption lock-এর পরে কেবল একজনের conditional update সফল হয়; দ্বিতীয়জনের `expectedRevision` এখন আর মেলে না, ফলে `RESCUE_PLAN_ALREADY_PROCESSED`।
 5. Planning-এর পর কোনো candidate-এর status/তাপমাত্রা/capacity বদলে গেলে approval-এর পুনঃযাচাই `RESCUE_CAPACITY_CHANGED` দেয়; transaction rollback হওয়ায় capacity/allocation কিছুই বদলায় না।
 6. শুধু PostgreSQL-এর transient conflict-এ bounded retry হয়; capacity/idempotency-র মতো business conflict কখনো স্বয়ংক্রিয়ভাবে retry হয় না।
 
-### ৭.২ State ও transition
+### ৭.২ State ও transition (বর্তমান দুই-ধাপ lifecycle সহ)
 
 নিচের ডায়াগ্রামগুলো বর্তমান service-এর প্রধান transition দেখায়। Enum-এ থাকা সব মান যে service সবগুলো তৈরি করে তা নয়—ব্যাখ্যা প্রতিটির নিচে দেওয়া হলো।
 
@@ -899,7 +957,7 @@ stateDiagram-v2
   IN_TRANSIT --> AVAILABLE: PATCH
 ```
 
-`PATCH /api/trucks/:truckId` যেকোনো সমর্থিত status মান গ্রহণ করে; উপরেরটি প্রধান ব্যবহৃত পথ। Emergency create-এ নির্দিষ্ট policy অনুযায়ী `COOLING_FAILURE → OUT_OF_SERVICE` ও `TEMPERATURE_BREACH → MAINTENANCE` হয়। নতুন allocation ও rescue candidate-এর জন্য শুধু `AVAILABLE` যোগ্য।
+`PATCH /api/v1/trucks/:truckId` যেকোনো সমর্থিত status মান গ্রহণ করে; উপরেরটি প্রধান ব্যবহৃত পথ। Disruption create-এ policy অনুযায়ী `COOLING_FAILURE`/`BREAKDOWN → OUT_OF_SERVICE`, `TEMPERATURE_BREACH → MAINTENANCE`, `DELAY → unchanged`; telemetry breach-এও ট্রাক `MAINTENANCE` (already `OUT_OF_SERVICE` হলে নয়)। নতুন allocation ও rescue candidate-এর জন্য শুধু `AVAILABLE` যোগ্য।
 
 **BookingAllocation status**
 
@@ -913,43 +971,46 @@ stateDiagram-v2
 
 `ACTIVE` allocation তখনই capacity খায় যখন parent booking `CONFIRMED`/`DISRUPTED`। Cancel-এ `RELEASED`; approve-তে সম্পূর্ণ উৎস সরালে `TRANSFERRED`, আংশিক হলে row `ACTIVE` থাকে কিন্তু `palletCount` কমে। Booking-এর `CONFIRMED → CANCELLED` এবং Shipment-এর `DRAFT → BOOKED → CANCELLED` প্রধান পথ; `DISRUPTED`/`COMPLETED` enum ও নীতিতে আছে, বর্তমান service-এ আলাদা সব transition নেই।
 
-**Emergency status**
+**Disruption (Emergency) status**
 
 ```mermaid
 stateDiagram-v2
-  [*] --> DETECTED: emergency তৈরি
+  [*] --> DETECTED: disruption তৈরি / telemetry breach
   DETECTED --> PENDING_APPROVAL: plan তৈরি
   PLANNING --> PENDING_APPROVAL: plan তৈরি — অনুমোদিত প্রাথমিক অবস্থা
-  PENDING_APPROVAL --> DISPATCHED: complete plan approve
+  PENDING_APPROVAL --> APPROVED: complete plan approve
+  APPROVED --> DISPATCHED: execute
   PENDING_APPROVAL --> REJECTED: শেষ pending plan reject
   REJECTED --> PENDING_APPROVAL: নতুন plan তৈরি
 ```
 
-Generation allowed status: `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; অন্য যেকোনো status-এ `409 RESCUE_PLAN_ALREADY_PROCESSED`। `PLANNING`, `APPROVED`, `COMPLETED`, `CANCELLED`, `FAILED` enum-এ আছে; বর্তমান service `PLANNING`-এ আলাদা transition করে না এবং approve-এ সরাসরি `PENDING_APPROVAL → DISPATCHED` করে।
+Generation allowed status: `DETECTED`, `PLANNING`, `PENDING_APPROVAL`, `REJECTED`; অন্য যেকোনো status-এ `409 RESCUE_PLAN_ALREADY_PROCESSED`। Approve-এ disruption `APPROVED`, execute-এ `DISPATCHED` হয়। `PLANNING`, `COMPLETED`, `CANCELLED`, `FAILED` enum-এ reserved; current service আলাদা transition করে না (plan generation-এ `PLANNING` allowed input)।
 
 **RescuePlan ও RescueAllocation status**
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING_APPROVAL: plan generate — version 1
-  PENDING_APPROVAL --> DISPATCHED: approve — complete true ও version মেলে
-  PENDING_APPROVAL --> REJECTED: reject — version মেলে
+  [*] --> PENDING_APPROVAL: plan generate — revision 1
+  PENDING_APPROVAL --> APPROVED: approve — complete true ও revision মেলে
+  APPROVED --> DISPATCHED: execute — revision মেলে
+  PENDING_APPROVAL --> REJECTED: reject — revision মেলে
 ```
 
 ```mermaid
 stateDiagram-v2
   [*] --> PROPOSED: plan generate
-  PROPOSED --> DISPATCHED: approve plan
+  PROPOSED --> RESERVED: approve plan
+  RESERVED --> DISPATCHED: execute plan
 ```
 
-Plan-এর `DISPATCHED`/`REJECTED` বর্তমান service-এ terminal; rejected plan আর approve হয় না। `APPROVED`, `FAILED`, `CANCELLED` এবং allocation-এর `RESERVED`, `CANCELLED` enum-এ সংরক্ষিত, বর্তমান flow সেগুলোতে transition করে না; `PROPOSED` allocation capacity খায় না, approval-এর পরে `DISPATCHED` capacity খায়। Plan delete হলে plan+allocation row FK cascade-এ মুছে যায়, audit থাকে।
+Plan-এর `DISPATCHED`/`REJECTED` terminal; rejected plan আর approve/execute হয় না। `FAILED`, `CANCELLED` enum-এ reserved; `PROPOSED` capacity খায় না, `RESERVED`/`DISPATCHED` capacity ধরে। Approve-এ source cargo transfer/release ও destination `RESERVED` হয়; execute-এ `RESERVED → DISPATCHED`। Plan delete হলে non-active plan+allocation FK cascade-এ মুছে যায়, audit থাকে; approved/dispatched plan delete blocked।
 
 **IdempotencyRecord lifecycle**
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PROCESSING: একই transaction-এ claim
-  PROCESSING --> COMPLETED: সব কাজ সফল ও response সংরক্ষিত
+  [*] --> PROCESSING: একই transaction-এ claim (BOOKING/EMERGENCY/TELEMETRY)
+  PROCESSING --> COMPLETED: সব কাজ সফল, statusCode ও response সংরক্ষিত (expiresAt 24h)
   COMPLETED --> COMPLETED: একই key + same hash replay
   PROCESSING --> [*]: rollback — uncommitted row মুছে যায়
 ```
@@ -974,11 +1035,11 @@ stateDiagram-v2
 | Cache কী         | `coldchain:cache:v<version>:http:<originalUrl>` — query string সহ পুরো URL অংশ হিসেবে থাকে                      |
 | Version কী       | `coldchain:cache:version`; সাধারণত `0` থেকে শুরু, সফল mutation ও Redis reconnect-এ `INCR`                        |
 | TTL              | `REDIS_CACHE_TTL_SECONDS`, ডিফল্ট 60, অনুমোদিত 1–3600                                                            |
-| কোন GET cache হয় | `/api`-র নিচে GET, কিন্তু `/api/health` নয়; `/api-docs` বা root `/health` এই middleware-এর বাইরে                 |
+| কোন GET cache হয় | `/api/v1`-এর নিচে GET; `/api-docs`, `/health` ও `/health/ready` এই middleware-এর বাইরে                            |
 | Response header  | `X-Cache: HIT` (Redis থেকে), `MISS` (PostgreSQL থেকে এসে cache-এ লেখা), `BYPASS` (Redis unavailable/timeout)   |
 | Error            | 4xx/5xx কখনো cache হয় না; error-এ version increment হয় না                                                      |
 | Invalidation     | সফল `2xx/3xx` mutation-এ response পাঠানোর আগে version `INCR`; পুরোনো version-এর key অপ্রাসঙ্গিক                   |
-| Browser cache    | সব `/api` response-তে `Cache-Control: no-store`; Redis server-side read cache, TanStack Query UI cache         |
+| Browser cache    | সব `/api/v1` response-তে `Cache-Control: no-store`; Redis server-side read cache, TanStack Query UI cache      |
 | Redis outage     | `connectRedis` startup ব্যর্থ করে না; `disableOfflineQueue: true`; cache op timeout 1000ms; warning log ও bypass |
 | RedisInsight     | Compose-এ port 8001-এ cache key দেখার UI (`http://localhost:8001`)                                             |
 | Authoritative নয় | Capacity, idempotency, rescue eligibility/decision কখনো cache থেকে পড়া হয় না                                   |
@@ -989,8 +1050,8 @@ stateDiagram-v2
 
 | Email                                         | কখন পাঠানো হয়                                                                                  | Recipient                 | কখন পাঠানো হয় না                                                                                                   |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Booking confirmation** (`bookings.mail.ts`) | `POST /api/bookings`-এ নতুন `CONFIRMED` booking সফলভাবে commit হওয়ার পর, `created === true` হলে | `BOOKING_CONFIRMATION_TO` | Idempotent replay, rollback/error, `PATCH`, cancel, delete, seed-created path, `MAIL_ENABLED=false`                |
-| **Rescue dispatch** (`rescue.mail.ts`)        | Complete rescue plan সফলভাবে `DISPATCHED` হয়ে commit হওয়ার পর, শুধু winning approve request      | `RESCUE_DISPATCH_TO`      | Reject, incomplete plan, failed validation, duplicate/stale retry, concurrent-losing approve, `MAIL_ENABLED=false` |
+| **Booking confirmation** (`bookings.mail.ts`) | `POST /api/v1/bookings`-এ নতুন `CONFIRMED` booking সফলভাবে commit হওয়ার পর, `created === true` হলে | `BOOKING_CONFIRMATION_TO` | Idempotent replay, rollback/error, `PATCH`, cancel, delete, seed-created path, `MAIL_ENABLED=false`                |
+| **Rescue dispatch** (`rescue.mail.ts`)        | Complete approved rescue plan `POST /api/v1/rescue-plans/:rescuePlanId/execute`-এ `DISPATCHED` হয়ে commit হওয়ার পর, শুধু winning execute request | `RESCUE_DISPATCH_TO`      | Approve (email নেই), reject, incomplete plan, failed validation, duplicate/stale retry, concurrent-losing execute, `MAIL_ENABLED=false` |
 
 - `src/bootstrap/mail.ts`-এ `MAIL_ENABLED` true হলে Nodemailer transport তৈরি হয়; `SMTP_HOST`/`SMTP_PORT` Compose-এ `mailhog:1025`।
 - `src/shared/mail.ts`-এর `sendMail` failure ধরে `logger.warn` লেখে ও `false` ফেরত দেয়—কখনো throw করে না, retry করে না, request ব্যর্থ করে না।
@@ -1003,7 +1064,7 @@ stateDiagram-v2
 - **Winston (`src/bootstrap/logger.ts`)**: development-এ colorized timestamped text, production-এ JSON; console transporter + `logs/error.log` (`error` level) + `logs/combined.log`। `LOG_LEVEL` দিয়ে স্তর নিয়ন্ত্রণ।
 - **Request log:** প্রতিটি request-এর শেষে `METHOD originalUrl statusCode durationms` `logger.http`-এ লেখা হয় (duration মিলিসেকেন্ডে)। Start/shutdown, DB connect, Redis error/ready, mail failure, retry warning structured ভাবে log হয়।
 - **কী log করা হয় না:** secret, raw credentials, DB connection string, SQL stack client-কে; error middleware unexpected error-এর stack server log-এ রাখে কিন্তু client শুধু `INTERNAL_ERROR` পায়।
-- **Health:** `/health` ও `/api/health` process সচলতা; `/health/ready` PostgreSQL `SELECT 1` + Redis `PING` অবস্থা (`redis: "up" | "down"`); DB ব্যর্থ হলে 503। Redis down হলেও API read bypass করে সেবা দেয়।
+- **Health:** `/health` process সচলতা; `/health/ready` PostgreSQL `SELECT 1` + Redis `PING` অবস্থা (`redis: "up" | "down"`); DB ব্যর্থ হলে 503। Redis down হলেও API read bypass করে সেবা দেয়।
 - **Graceful shutdown:** `SIGINT`/`SIGTERM` পেলে HTTP server নতুন connection নেওয়া বন্ধ করে, শেষ হওয়ার পর Prisma ও Redis disconnect করে process exit করে; uncaught exception/unhandled rejection log করে proces বন্ধ করে।
 - **Request limit ও security:** `express.json({ limit: '100kb' })`, Helmet security header, explicit CORS allowlist, `x-powered-by` disable। এগুলো auth-এর বিকল্প নয়—business invariant service/DB-তেই থাকে।
 
@@ -1011,39 +1072,44 @@ stateDiagram-v2
 
 ## ৯. API এন্ডপয়েন্ট ক্যাটালগ
 
-সব endpoint `/api`-র নিচে; `/health` root-এও আছে। নিচের তালিকায় মূল কাজ, header/scope, দরকারি side effect ও প্রধান error উল্লেখ করা হলো। বিস্তারিত request/response shape-এর জন্য `skills/api-spec-writer/API.md` ও `/api-docs` দেখুন।
+সব feature endpoint `/api/v1`-এর নিচে; health `/health` ও `/health/ready` root-এ আছে; `/api-docs` ও `/api-docs.json` documentation paths। কোনো unversioned `/api` route নেই। নিচের তালিকায় মূল কাজ, header/scope, দরকারি side effect ও প্রধান error উল্লেখ করা হলো। বিস্তারিত request/response shape-এর জন্য `skills/api-spec-writer/API.md` ও `/api-docs` দেখুন।
 
-| Method ও path                                  | কাজ                                                                             | বিশেষ নিয়ম / side effect                                                                                                                                                        | প্রধান error                                                                                                                                                        |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `GET /health`, `GET /api/health`               | Process সচলতা                                                                   | `{ status: "ok", service: "rajtech-api" }`; `/api/health` cache হয় না                                                                                                           | —                                                                                                                                                                  |
-| `GET /health/ready`                            | PostgreSQL ও Redis readiness                                                    | DB ব্যর্থে 503; Redis down হলে response `redis: "down"` কিন্তু 200                                                                                                                  | `DATABASE_UNAVAILABLE`                                                                                                                                             |
-| `GET /api-docs`, `GET /api-docs.json`          | Swagger UI ও OpenAPI JSON                                                       | Helmet-এর আগে mount                                                                                                                                                             | —                                                                                                                                                                  |
-| `GET /api/trucks`                              | Truck তালিকা; `status`, `search`, `page`, `limit`                               | Derived capacity সহ; GET cache                                                                                                                                                  | `VALIDATION_ERROR`                                                                                                                                                 |
-| `POST /api/trucks`                             | Truck তৈরি                                                                      | unique truckNumber, positive capacity, valid zones; `TRUCK_CREATED` audit                                                                                                       | `VALIDATION_ERROR`, `TRUCK_NOT_ELIGIBLE` (duplicate)                                                                                                               |
-| `GET /api/trucks/:truckId`                     | Truck detail ও capacity breakdown                                               | UUID param যাচাই                                                                                                                                                                | `400`, `404 NOT_FOUND`                                                                                                                                             |
-| `PATCH /api/trucks/:truckId`                   | Truck/status/route/capacity/zone আংশিক edit                                     | capacity allocated-এর নিচে নয়; `null` optional field clear; `TRUCK_UPDATED`/`TRUCK_STATUS_CHANGED` audit                                                                        | `400`, `404`, `422 TRUCK_NOT_ELIGIBLE`                                                                                                                             |
-| `DELETE /api/trucks/:truckId`                  | Truck ও সংশ্লিষ্ট cascade ডেটা মুছে ফেলা                                           | Transactional cascade; audit বজায়; `TRUCK_DELETED`                                                                                                                              | `400`, `404`                                                                                                                                                       |
-| `POST /api/bookings`                           | Atomic split booking তৈরি                                                       | বাধ্যতামূলক `Idempotency-Key` (`BOOKING` scope); transaction+locks+idempotency; নতুন confirmed booking-এ confirmation email                                                        | `400 IDEMPOTENCY_KEY_REQUIRED/VALIDATION_ERROR`, `409 IDEMPOTENCY_KEY_REUSED/INSUFFICIENT_CAPACITY/SHIPMENT_ALREADY_BOOKED`, `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` |
-| `GET /api/bookings`                            | Booking তালিকা; `status`, `shipmentReference`, pagination                       | GET cache                                                                                                                                                                       | `400`                                                                                                                                                              |
-| `GET /api/bookings/:bookingId`                 | Booking ও allocation detail                                                     | UUID param                                                                                                                                                                      | `400`, `404`                                                                                                                                                       |
-| `PATCH /api/bookings/:bookingId`               | Active booking-এর shipment edit ও reallocation                                  | শুধু `CONFIRMED`/`DISRUPTED`; lock+transaction; failure-এ rollback; `BOOKING_UPDATED` audit; email নেই                                                                            | `400`, `404`, `409 BOOKING_NOT_EDITABLE/INSUFFICIENT_CAPACITY/SHIPMENT_ALREADY_BOOKED`, `422`                                                                      |
-| `POST /api/bookings/:bookingId/cancel`         | Booking cancel ও allocation release                                             | Lock+transaction; already cancelled হলে একই response; booking/shipment `CANCELLED`; `BOOKING_CANCELLED` ও `ALLOCATION_RELEASED`; email নেই                                      | `400`, `404`                                                                                                                                                       |
-| `POST /api/emergencies`                        | Emergency/IoT alert তৈরি                                                        | বাধ্যতামূলক `Idempotency-Key` (`EMERGENCY` scope); truck policy; affected snapshot; `EMERGENCY_CREATED` ও প্রয়োজনে `TRUCK_STATUS_CHANGED`; email নেই                               | `400 IDEMPOTENCY_KEY_REQUIRED/VALIDATION_ERROR`, `404`, `409 IDEMPOTENCY_KEY_REUSED`                                                                               |
-| `GET /api/emergencies`                         | Emergency তালিকা; `status`, `severity`, `type`, pagination                      | Snapshot থেকে affected তথ্য                                                                                                                                                      | `400`                                                                                                                                                              |
-| `GET /api/emergencies/:emergencyId`            | Emergency detail, affected cargo snapshot ও rescue plan summary                 | —                                                                                                                                                                               | `400`, `404`                                                                                                                                                       |
-| `PATCH /api/emergencies/:emergencyId`          | শুধু `severity`, `description`, `observedTemp` edit                               | Emergency row lock; `null` temp clear; `EMERGENCY_UPDATED` audit                                                                                                                | `400`, `404`                                                                                                                                                       |
-| `DELETE /api/emergencies/:emergencyId`         | Emergency ও তার rescue plan/allocation মুছে ফেলা                                 | Lock+cascade; `EMERGENCY_DELETED`; audit অক্ষত                                                                                                                                   | `400`, `404`                                                                                                                                                       |
-| `POST /api/emergencies/:emergencyId/plan`      | Deterministic rescue plan তৈরি                                                  | Lock+transaction; planner `heuristic-v1` + triage assistant; status allowed; `PROPOSED` allocation; capacity reserve করে না; `RESCUE_PLAN_GENERATED` audit                      | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED`                                                                                                                  |
-| `GET /api/emergencies/:emergencyId/plans`      | ওই emergency-র plan history                                                     | —                                                                                                                                                                               | `400`, `404`                                                                                                                                                       |
-| `GET /api/rescue-plans/:rescuePlanId`          | Plan detail, candidate/explanation, assistant                                   | —                                                                                                                                                                               | `400`, `404`                                                                                                                                                       |
-| `DELETE /api/rescue-plans/:rescuePlanId`       | Plan ও তার allocation মুছে ফেলা                                                  | Emergency row lock; FK cascade; `RESCUE_PLAN_DELETED`; capacity/allocation বাড়তি পরিবর্তন নয়                                                                                     | `400`, `404`                                                                                                                                                       |
-| `POST /api/rescue-plans/:rescuePlanId/approve` | Complete pending plan approve                                                   | `{ expectedVersion, dispatcher }`; emergency lock, conditional version update, truck lock+revalidation, source transfer/destination dispatch, audit, post-commit dispatch email | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED/RESCUE_CAPACITY_CHANGED`, `422 TRUCK_NOT_ELIGIBLE`                                                                |
-| `POST /api/rescue-plans/:rescuePlanId/reject`  | Pending plan reject                                                             | `{ expectedVersion, dispatcher, reason }`; emergency lock, conditional update, audit, প্রয়োজনে emergency `REJECTED`; email নেই                                                   | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED`                                                                                                                  |
-| `GET /api/search?q=<term>`                     | Grouped global search                                                           | `q` ১–১০০; প্রতিটি group সর্বোচ্চ ৫; unknown query param বাতিল; GET cache                                                                                                          | `400 VALIDATION_ERROR`                                                                                                                                             |
-| `GET /api/audit-logs`                          | Audit তালিকা; `entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit` | Read-only, append-only                                                                                                                                                          | `400`                                                                                                                                                              |
-| `GET /api/dashboard/overview`                  | ডেটাবেস থেকে হিসাব করা KPI overview                                             | ৮টি field; GET cache                                                                                                                                                            | —                                                                                                                                                                  |
+| Method ও path | কাজ | বিশেষ নিয়ম / side effect | প্রধান error |
+| --- | --- | --- | --- |
+| `GET /health` | Process সচলতা | `{ status: "ok", service: "rajtech-api" }` | — |
+| `GET /health/ready` | PostgreSQL ও Redis readiness | DB ব্যর্থে 503; Redis down হলে `redis: "down"` কিন্তু 200 | `DATABASE_UNAVAILABLE` |
+| `GET /api-docs`, `GET /api-docs.json` | Swagger UI ও OpenAPI JSON | শুধু `/api/v1` paths + health document | — |
+| `GET /api/v1/trucks` | Truck তালিকা; `status`, `search`, `page`, `limit` | Derived capacity, `version`, hubs ও temperature bounds সহ; GET cache | `VALIDATION_ERROR` |
+| `POST /api/v1/trucks` | Truck তৈরি | unique truckNumber, positive capacity, valid zones, hub resolve; `version: 1`; `TRUCK_CREATED` audit | `VALIDATION_ERROR`, `TRUCK_NOT_ELIGIBLE` (duplicate) |
+| `GET /api/v1/trucks/:truckId` | Truck detail ও capacity breakdown | UUID param যাচাই | `400`, `404 NOT_FOUND` |
+| `PATCH /api/v1/trucks/:truckId` | Truck/status/route/capacity/zone আংশিক edit | optional `expectedVersion` → stale হলে `409 TRUCK_VERSION_CONFLICT`; capacity allocated-এর নিচে নয়; `null` optional field clear; `TRUCK_UPDATED`/`TRUCK_STATUS_CHANGED` audit | `400`, `404`, `409 TRUCK_VERSION_CONFLICT`, `422 TRUCK_NOT_ELIGIBLE` |
+| `DELETE /api/v1/trucks/:truckId` | Truck ও সংশ্লিষ্ট cascade ডেটা মুছে ফেলা | Transactional cascade; audit বজায়; `TRUCK_DELETED` | `400`, `404` |
+| `GET /api/v1/trucks/:truckId/slots` | Derived slot projection | `AVAILABLE`/`OCCUPIED`/`RESERVED`; persisted নয়; capacity source নয় | `400`, `404` |
+| `POST /api/v1/trucks/:truckId/telemetry` | Telemetry reading ingest | বাধ্যতামূলক `Idempotency-Key` (`TELEMETRY` scope); breach/severity, open breach reuse/create, `MAINTENANCE`+`version`, `TRUCK_TELEMETRY_RECORDED` | `400 IDEMPOTENCY_KEY_REQUIRED/VALIDATION_ERROR`, `404`, `409 IDEMPOTENCY_KEY_REUSED` |
+| `POST /api/v1/bookings` | Atomic split booking তৈরি | বাধ্যতামূলক `Idempotency-Key` (`BOOKING` scope); `spoilageDeadline` alias; hub resolve; new confirmed booking-এ confirmation email | `400 IDEMPOTENCY_KEY_REQUIRED/VALIDATION_ERROR`, `409 IDEMPOTENCY_KEY_REUSED/INSUFFICIENT_CAPACITY/SHIPMENT_ALREADY_BOOKED`, `422 NO_TEMPERATURE_COMPATIBLE_TRUCK` |
+| `GET /api/v1/bookings` | Booking তালিকা; `status`, `shipmentReference`, pagination | GET cache | `400` |
+| `GET /api/v1/bookings/:bookingId` | Booking ও allocation detail | `deliveryBy` ও `spoilageDeadline` উভয়ই সমান; hubs; UUID param | `400`, `404` |
+| `PATCH /api/v1/bookings/:bookingId` | Active booking-এর shipment edit ও reallocation | শুধু `CONFIRMED`/`DISRUPTED`; lock+transaction; failure-এ rollback; `BOOKING_UPDATED` audit; email নেই | `400`, `404`, `409 BOOKING_NOT_EDITABLE/INSUFFICIENT_CAPACITY/SHIPMENT_ALREADY_BOOKED`, `422` |
+| `POST /api/v1/bookings/:bookingId/cancel` | Booking cancel ও allocation release | Lock+transaction; already cancelled হলে একই response; linked rescue allocation `RESERVED`/`DISPATCHED` থাকলে `409 BOOKING_NOT_EDITABLE`; `BOOKING_CANCELLED` ও `ALLOCATION_RELEASED`; email নেই | `400`, `404`, `409 BOOKING_NOT_EDITABLE` |
+| `POST /api/v1/disruptions` | Disruption/IoT alert তৈরি | বাধ্যতামূলক `Idempotency-Key` (`EMERGENCY` scope); truck policy; affected snapshot; `EMERGENCY_CREATED` ও প্রয়োজনে `TRUCK_STATUS_CHANGED`; email নেই | `400 IDEMPOTENCY_KEY_REQUIRED/VALIDATION_ERROR`, `404`, `409 IDEMPOTENCY_KEY_REUSED` |
+| `GET /api/v1/disruptions` | Disruption তালিকা; `status`, `severity`, `type`, pagination | Snapshot থেকে affected তথ্য | `400` |
+| `GET /api/v1/disruptions/:disruptionId` | Disruption detail, affected cargo snapshot ও rescue plan summaries | summary-তে `revision`/`disruptionId` | `400`, `404` |
+| `PATCH /api/v1/disruptions/:disruptionId` | শুধু `severity`, `description`, `observedTemp` edit | Emergency row lock; `null` temp clear; `EMERGENCY_UPDATED` audit | `400`, `404` |
+| `DELETE /api/v1/disruptions/:disruptionId` | Disruption ও তার rescue plan/allocation মুছে ফেলা | Lock+cascade; `EMERGENCY_DELETED`; active plan/allocation থাকলে `409`; audit অক্ষত | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED` |
+| `POST /api/v1/disruptions/:disruptionId/rescue-plans/generate` | Deterministic rescue plan তৈরি | Lock+transaction; planner `heuristic-v1` + triage assistant; status allowed; `PROPOSED` allocation; capacity reserve করে না; `RESCUE_PLAN_GENERATED` audit | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED` |
+| `GET /api/v1/disruptions/:disruptionId/rescue-plans` | ওই disruption-এর plan history | `revision`/`disruptionId` | `400`, `404` |
+| `GET /api/v1/rescue-plans/:rescuePlanId` | Plan detail, candidate/explanation, assistant | — | `400`, `404` |
+| `DELETE /api/v1/rescue-plans/:rescuePlanId` | Plan ও তার allocation মুছে ফেলা | Disruption row lock; FK cascade; `RESCUE_PLAN_DELETED`; approved/dispatched plan blocked | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED` |
+| `POST /api/v1/rescue-plans/:rescuePlanId/approve` | Complete pending plan approve | `{ expectedRevision, dispatcher }`; disruption lock, conditional `PENDING_APPROVAL→APPROVED`, revision+1, truck lock+revalidation, source transfer, destination `RESERVED`, audit; **email নেই** | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED/RESCUE_CAPACITY_CHANGED`, `422 TRUCK_NOT_ELIGIBLE` |
+| `POST /api/v1/rescue-plans/:rescuePlanId/execute` | Approved plan execute/dispatch | `{ expectedRevision, dispatcher }`; conditional `APPROVED→DISPATCHED`, revision+1, rescue allocation `RESERVED→DISPATCHED`, audit; commit-পরবর্তী এক best-effort dispatch email | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED/RESCUE_CAPACITY_CHANGED`, `422 TRUCK_NOT_ELIGIBLE` |
+| `POST /api/v1/rescue-plans/:rescuePlanId/reject` | Pending plan reject | `{ expectedRevision, dispatcher, reason }`; disruption lock, conditional update, audit, প্রয়োজনে disruption `REJECTED`; email নেই | `400`, `404`, `409 RESCUE_PLAN_ALREADY_PROCESSED` |
+| `GET /api/v1/search?q=<term>` | Grouped global search | `q` ১–১০০; প্রতিটি group সর্বোচ্চ ৫; unknown query param বাতিল; GET cache | `400 VALIDATION_ERROR` |
+| `GET /api/v1/audit-logs` | Audit তালিকা; `entityType`, `entityId`, `action`, `from`, `to`, `page`, `limit` | Read-only, append-only | `400` |
+| `GET /api/v1/dashboard/overview` | ডেটাবেস থেকে হিসাব করা KPI overview | ৮টি field; GET cache | — |
+| `POST /api/v1/simulations/flash-surge` | Bounded flash-surge concurrency test | isolated synthetic truck, real concurrent booking/idempotency, cleanup, audit; `oversold`/`idempotencyHeld` DB-derived | `400 VALIDATION_ERROR` |
+| `POST /api/v1/simulations/retry-storm` | Bounded retry-storm idempotency test | একই key/payload concurrent retries; cleanup, audit | `400 VALIDATION_ERROR` |
 
-**Cache ও mutation-এর সম্পর্ক:** উপরের সব `GET /api/...` ( `/api/health` ছাড়া) Redis read cache-এর আওতায়; যেকোনো সফল `POST/PATCH/DELETE` `/api/...` response-এর আগে cache version বাড়ায়। এ কারণেই UI mutation-এর পর refetch করলে নতুন মান আসে; UI query invalidation আর backend Redis invalidation একে অপরের বিকল্প নয়—দুই স্তর আলাদা।
+**Cache ও mutation-এর সম্পর্ক:** উপরের সব `GET /api/v1/...` Redis read cache-এর আওতায়; যেকোনো সফল `POST/PATCH/DELETE /api/v1/...` response-এর আগে cache version বাড়ায়। এ কারণেই UI mutation-এর পর refetch করলে নতুন মান আসে; UI query invalidation আর backend Redis invalidation একে অপরের বিকল্প নয়—দুই স্তর আলাদা।
 
 ---
 
@@ -1075,7 +1141,7 @@ stateDiagram-v2
 | **Available pallets**                                 | `max(0, totalCapacity − allocatedPallets)`; server হিসাব করে, কখনো database-এ আলাদা column হিসেবে রাখা হয় না।                                   | `availablePallets`, planner capacity check                     |
 | **Derived capacity**                                  | Allocation row থেকে প্রতিবার হিসাব করা capacity; mutable `availableCapacity` source of truth নেই।                                                | `src/shared/capacity.ts`                                       |
 | **Allocation**                                        | একটি shipment-এর নির্দিষ্ট পরিমাণ pallet নির্দিষ্ট truck-এ বরাদ্দের রেকর্ড।                                                                           | `BookingAllocation`, `RescueAllocation`                        |
-| **Booking**                                           | Shipment পরিবহনের নিশ্চিতকরণ রেকর্ড; এক বা একাধিক truck allocation থাকতে পারে।                                                                    | `Booking`, `/api/bookings`                                     |
+| **Booking**                                           | Shipment পরিবহনের নিশ্চিতকরণ রেকর্ড; এক বা একাধিক truck allocation থাকতে পারে।                                                                    | `Booking`, `/api/v1/bookings`                                     |
 | **Split booking**                                     | একটি shipment-এর pallet একাধিক truck-এ ভাগ করে বুকিং; যেমন ৪+৩ খালি স্লটে ৬ pallet → ৪+২।                                                         | `allocatePalletsDeterministic`                                 |
 | **Atomic booking**                                    | হয় সব pallet বরাদ্দ হবে, নয়তো কিছুই হবে না; আংশিক সফল risultato কখনো নয়।                                                                          | Booking service transaction                                    |
 | **Atomic rollback**                                   | Transaction-এর কোনো ধাপ ব্যর্থ হলে আগের সব পরিবর্তন বাতিল হয়ে শূন্য/পূর্বাবস্থায় ফেরা।                                                                  | `prisma.$transaction` failure handling                         |
@@ -1087,18 +1153,18 @@ stateDiagram-v2
 | **Last-slot booking**                                 | একটি truck-এর শেষ কয়েকটি খালি স্লটের জন্য একসঙ্গে একাধিক booking আসা; এখানে ঠিক একটি সফল হয়।                                                       | `bookings` concurrency/stress tests                            |
 | **Duplicate webhook / retry storm**                   | একই বাহ্যিক অনুরোধ (webhook/IoT alert) বারবার আসা; durable idempotency দিয়ে একটি কাজই নিশ্চিত হয়।                                                  | `IdempotencyRecord` (`BOOKING`, `EMERGENCY`)                   |
 | **Idempotency**                                       | একই লজিক্যাল অনুরোধ একবারের বেশি পাঠালেও ফল একই থাকা; দ্বিতীয়বার নতুন কাজ না হওয়া।                                                                  | Booking ও emergency create                                     |
-| **`Idempotency-Key`**                                 | একই লজিক্যাল অনুরোধ চিনে রাখার client-দেওয়া key; header-এ আসে, ১–২০০ অক্ষর, trim করা।                                                              | `POST /api/bookings`, `POST /api/emergencies`                  |
+| **`Idempotency-Key`**                                 | একই লজিক্যাল অনুরোধ চিনে রাখার client-দেওয়া key; header-এ আসে, ১–২০০ অক্ষর, trim করা।                                                              | `POST /api/v1/bookings`, `POST /api/v1/disruptions`, `POST /api/v1/trucks/:truckId/telemetry` |
 | **Idempotent replay**                                 | একই scope, key ও canonical payload আবার এলে সংরক্ষিত response ফেরত; নতুন record/status/audit/email নয়।                                            | `IdempotencyRecord.status = COMPLETED`                         |
 | **Key reuse / `IDEMPOTENCY_KEY_REUSED`**              | একই key ভিন্ন payload-এ ব্যবহার করলে `409` conflict ও `IDEMPOTENCY_CONFLICT` audit।                                                               | `idempotencyStore`, service catch block                        |
 | **Canonical request hash**                            | অনুরোধের field-এর ক্রম নির্বিশেষে একই payload-কে একই SHA-256 hash বানানোর নির্ধারিত পদ্ধতি।                                                          | `canonicalizeRequest`, `hashRequest`                           |
-| **Emergency**                                         | Truck বা shipment-এর বিরূপ ঘটনা, যেমন cooling failure বা temperature breach।                                                                     | `Emergency`, `/api/emergencies`                                |
-| **Emergency status policy**                           | ঘটনার ধরন অনুযায়ী truck-এর অবস্থা: `COOLING_FAILURE → OUT_OF_SERVICE`, `TEMPERATURE_BREACH → MAINTENANCE`।                                        | `EMERGENCY_TRUCK_STATUS_POLICY`                                |
+| **Emergency / Disruption**                            | Truck বা shipment-এর বিরূপ ঘটনা, যেমন cooling failure, temperature breach, breakdown বা delay; API-তে `/api/v1/disruptions` নামে exposed, internal Prisma model `Emergency`। | `Emergency`, `/api/v1/disruptions`                                |
+| **Disruption status policy**                          | ঘটনার ধরন অনুযায়ী truck-এর অবস্থা: `COOLING_FAILURE`/`BREAKDOWN → OUT_OF_SERVICE`, `TEMPERATURE_BREACH → MAINTENANCE`, `DELAY → unchanged`।            | `EMERGENCY_TRUCK_STATUS_POLICY`                                |
 | **Cooling failure (`COOLING_FAILURE`)**               | Truck-এর রেফ্রিজারেশন/কুলিং নষ্ট হওয়া; result truck `OUT_OF_SERVICE`, rescue candidate নয়।                                                         | Emergency type, planner filter                                 |
 | **Temperature breach (`TEMPERATURE_BREACH`)**         | তাপমাত্রা অনুমোদিত সীমার বাইরে যাওয়া; result truck `MAINTENANCE`।                                                                                 | Emergency type, seed `TRUCK-002`                               |
 | **Affected cargo / affected shipments**               | Emergency-তে ক্ষতিগ্রস্ত shipment ও pallet পরিমাণ।                                                                                                 | `affectedShipments` snapshot                                   |
 | **Snapshot**                                          | নির্দিষ্ট সময়ে নেওয়া ডেটার অপরিবর্তনীয় কপি; এখানে emergency creation-এর affected cargo।                                                            | `Emergency.affectedShipments` JSONB                            |
 | **Emergency snapshot durability**                     | Emergency তৈরির সময় ধরা affected shipment পরবর্তী allocation পরিবর্তনেও বদলায় না; list/detail একই snapshot দেখায়।                                 | `0002_emergency_affected_shipments` migration, service         |
-| **Rescue plan**                                       | Affected cargo-কে compatible truck(গুলি)-এ সরানোর প্রস্তাব; approve পর্যন্ত এটি শুধু পরামর্শ/প্রস্তাব।                                                    | `RescuePlan`, `/api/emergencies/:emergencyId/plan`             |
+| **Rescue plan**                                       | Affected cargo-কে compatible truck(গুলি)-এ সরানোর প্রস্তাব; approve/execute না হওয়া পর্যন্ত এটি শুধু প্রস্তাব।                                            | `RescuePlan`, `/api/v1/disruptions/:disruptionId/rescue-plans/generate`             |
 | **Rescue allocation**                                 | Rescue plan-এর অধীনে নির্দিষ্ট truck ও shipment-এর জন্য প্রস্তাবিত/পাঠানো pallet।                                                                    | `RescueAllocation`                                             |
 | **Source allocation**                                 | যে `BookingAllocation` থেকে pallet rescue-এ সরানো হবে; `RescueAllocation.sourceAllocationId`।                                                   | Approval validation, transfer logic                            |
 | **Triage bottleneck**                                 | Emergency-তে উপযুক্ত truck বেছে নিতে দেরি হওয়া; planner দ্রুত ও নির্ভরযোগ্য প্রস্তাব দেয়।                                                               | Planner, assignment problem                                    |
@@ -1121,14 +1187,14 @@ stateDiagram-v2
 | **AI-assisted / advisory**                            | সিদ্ধান্ত-support হিসেবে সাহায্য করে, কিন্তু authoritative নিয়ম নয়; dispatcher CFO/approval লাগে।                                                    | `local-heuristic`, `local-triage-v1`                           |
 | **No paid API / external LLM**                        | এই প্রজেক্টে কোনো paid AI API বা বাইরের LLM নেই; planner/triage সম্পূর্ণ local।                                                                      | `rescue.planner.ts`, `rescue.triage.ts`                        |
 | **Dispatcher / approver**                             | Operations console-এর ব্যবহারকারী যিনি plan approve/reject করেন; তাঁর নাম audit actor হয়।                                                         | `dispatcher`, approve/reject                                   |
-| **Conflicting dispatcher override**                   | দুই manager একই সময়ে competing plan approve/override করা; একজনেরই জেতার নিয়ম।                                                                    | Emergency lock + version conditional update                    |
-| **Approve / dispatch**                                | Complete pending plan-কে `DISPATCHED` করা; source allocation transfer + destination capacity + audit + email।                                   | Approve transaction                                            |
+| **Conflicting dispatcher override**                   | দুই manager একই সময়ে competing plan approve/execute/reject করা; একজনেরই জেতার নিয়ম।                                                                    | Disruption lock + revision conditional update             |
+| **Approve / execute / dispatch**                      | Approve: `PENDING_APPROVAL→APPROVED`, source transfer, destination `RESERVED`, no email। Execute: `APPROVED→DISPATCHED`, `RESERVED→DISPATCHED`, audit ও এক dispatch email। | Approve/execute transactions                                   |
 | **Reject**                                            | Pending plan কারণসহ `REJECTED` করা; আর approve করা যায় না, email/allocation হয় না।                                                              | Reject service                                                 |
-| **Version / `expectedVersion`**                       | Plan-এর সংস্করণ সংখ্যা; stale decision আটকাতে client বর্তমান version পাঠায়, DB শর্ত মেলায়।                                                          | `RescuePlan.version`, approve/reject body                      |
-| **Optimistic concurrency**                            | Lock করে না ধরে version মিলিয়ে conditional update; কেউ বদলে ফেললে update ব্যর্থ হয়।                                                               | `transitionPendingPlan`                                        |
+| **Revision / `expectedRevision`**                      | Plan-এর সংস্করণ সংখ্যা; stale decision আটকাতে client বর্তমান revision পাঠায়, DB শর্ত মেলায়।                                                          | `RescuePlan.revision`, approve/execute/reject body              |
+| **Optimistic concurrency**                            | Lock করে না ধরে revision/version মিলিয়ে conditional update; কেউ বদলে ফেললে update ব্যর্থ হয়।                                                     | `transitionPlanIfCurrent`, truck `version`                     |
 | **Double-counting**                                   | একই pallet উৎস ও গন্তব্য দুই জায়গায় capacity হিসেবে ধরা; approval একই transaction-এ উৎস কমায় ও গন্তব্য বাড়ায়।                                        | Capacity accounting, approval                                  |
-| **Double-dispatch**                                   | একই rescue plan/emergency দুইবার dispatch হয়ে যাওয়া; idempotent state transition ও email policy আটকায়।                                           | Approve/reject flow, mail rules                                |
-| **Audit trail / audit log**                           | কোনো কিছু বদলানোর দায় ও ইতিহাসের append-only রেকর্ড; কে, কী, কোন entity, কখন।                                                                     | `AuditLog`, `/api/audit-logs`                                  |
+| **Double-dispatch**                                   | একই rescue plan/disruption দুইবার dispatch হয়ে যাওয়া; idempotent state transition ও email policy আটকায়।                                           | Approve/execute/reject flow, mail rules                       |
+| **Audit trail / audit log**                           | কোনো কিছু বদলানোর দায় ও ইতিহাসের append-only রেকর্ড; কে, কী, কোন entity, কখন।                                                                     | `AuditLog`, `/api/v1/audit-logs`                                  |
 | **Append-only**                                       | পুরোনো রেকর্ড বদলানো/মোছা হয় না; শুধু নতুন লেখা যোগ হয়।                                                                                              | Audit model ও service; cascade-এ সুরক্ষিত                        |
 | **Actor / action / entityType / entityId / metadata** | Audit entry-র উপাদান: কে করল, কী করল, কোন ধরনের কোন রেকর্ড, অতিরিক্ত নিরাপদ প্রসঙ্গ।                                                                | `AuditLog` fields                                              |
 | **Zero-spoilage**                                     | ঠান্ডা-শৃঙ্খল না ভেঙে কার্গো নষ্ট হওয়া কমানো/শূন্য করার লক্ষ্য।                                                                                          | Product value proposition                                      |
@@ -1151,7 +1217,7 @@ stateDiagram-v2
 | **Strict mode**                        | কঠোর type checking; implicit `any`/null ভুল ধরে।                                                                 | `tsconfig.json`, সব app/test                                                                     |
 | **ESM**                                | আধুনিক JavaScript module system (`import`/`export`); `package.json`-এ `"type": "module"`, import-এ `.js` suffix। | Source, build, tsup                                                                              |
 | **Modular monolith**                   | একটি deployable backend, কিন্তু ভেতরে feature-ভিত্তিক আলাদা মডিউল; microservice নয়।                                | `src/features/*`                                                                                 |
-| **Feature module**                     | নির্দিষ্ট domain-এর router/controller/service/model/validation/types একসঙ্গে রাখা ফোল্ডার।                          | `features/trucks`, `bookings`, `emergencies`, `rescue`, `audit`, `dashboard`, `search`, `health` |
+| **Feature module**                     | নির্দিষ্ট domain-এর router/controller/service/model/validation/types একসঙ্গে রাখা ফোল্ডার।                          | `features/trucks`, `telemetry`, `bookings`, `disruptions`, `emergencies`, `rescue`, `simulations`, `audit`, `dashboard`, `search`, `hubs`, `health` |
 | **Router (`*.router.ts`)**             | HTTP method ও path-কে controller-এর সঙ্গে যুক্ত করার একমাত্র জায়গা।                                                 | প্রতিটি feature-এ                                                                                 |
 | **Controller**                         | পাতলা HTTP স্তর: param/query/body নেওয়া, Zod চালানো, service ডাকা, envelope পাঠানো।                              | `*.controller.ts`                                                                                |
 | **Validation (`*.validation.ts`)**     | Zod schema; HTTP boundary-তে ইনপুট যাচাই ও unknown field বাতিল।                                                  | প্রতিটি feature-এর schema                                                                         |
@@ -1174,8 +1240,8 @@ stateDiagram-v2
 | **HTTP status 422**                    | অনুরোধ সঠিক কিন্তু business rule ভঙ্গ; যেমন truck eligibility বা incomplete plan approve।                           | `TRUCK_NOT_ELIGIBLE`, `NO_TEMPERATURE_COMPATIBLE_TRUCK`                                          |
 | **HTTP status 500 / 503**              | অপ্রত্যাশিত server failure / dependency (DB) unavailable।                                                         | `INTERNAL_ERROR`, `DATABASE_UNAVAILABLE`                                                         |
 | **HTTP status 501**                    | Scaffold-only `NOT_IMPLEMENTED`; বর্তমান implemented API-তে ব্যবহার হয় না।                                        | `error.ts` code map                                                                              |
-| **REST API**                           | Resource ও HTTP method-ভিত্তিক API নকশা; এখানে `/api/trucks`, `/api/bookings` ইত্যাদি।                            | `src/features` routes                                                                            |
-| **Endpoint**                           | Method ও path-এর সমন্বয়, যেমন `POST /api/bookings`।                                                              | section 9 catalogue                                                                              |
+| **REST API**                           | Resource ও HTTP method-ভিত্তিক API নকশা; এখানে `/api/v1/trucks`, `/api/v1/bookings` ইত্যাদি।                            | `src/features` routes                                                                            |
+| **Endpoint**                           | Method ও path-এর সমন্বয়, যেমন `POST /api/v1/bookings`।                                                              | section 9 catalogue                                                                              |
 | **JSON**                               | অনুরোধ/response-র data format; `application/json`।                                                               | সব API                                                                                           |
 | **Header**                             | HTTP অনুরোধ/উত্তরের মেটাডেটা; এখানে `Idempotency-Key`, `X-Cache`, `Cache-Control`।                                | `shared/request.ts`, app middleware                                                              |
 | **UUID**                               | অনন্য 128-bit identifier; সব primary key ও URL param UUID হিসেবে যাচাই হয়।                                       | Prisma `@db.Uuid`, Zod param schema                                                              |
@@ -1186,7 +1252,7 @@ stateDiagram-v2
 | **Payload limit**                      | অনুরোধ body-র সর্বোচ্চ আকার; এখানে `100kb`; বড় হলে reject।                                                         | `express.json({ limit: "100kb" })`                                                               |
 | **CORS**                               | Browser-কে অন্য origin থেকে API পড়ার অনুমোদন; `CORS_ORIGIN` allowlist ও `X-Cache` exposed।                        | `src/app.ts`                                                                                     |
 | **Helmet**                             | HTTP security header বসানোর Express middleware; Swagger-এর আগে নয়, পরে mount করা।                               | `src/app.ts`                                                                                     |
-| **No-store (`Cache-Control`)**         | ব্রাউজার যেন API response স্থায়ীভাবে cache না করে; সব `/api` response-এ এই header থাকে।                           | `src/app.ts`                                                                                     |
+| **No-store (`Cache-Control`)**         | ব্রাউজার যেন API response স্থায়ীভাবে cache না করে; সব `/api/v1` response-এ এই header থাকে।                       | `src/app.ts`                                                                                     |
 | **No authentication / trust boundary** | Login/JWT/RBAC নেই; UI-কে বিশ্বাস করা হয় না, critical মান server-এ পুনঃহিসাব হয়।                                  | Scope, service rules                                                                             |
 | **Swagger UI**                         | `/api-docs`-এ interactive API ডকুমেন্টেশন দেখানোর interface।                                                      | `src/docs/swagger.ts`                                                                            |
 | **OpenAPI 3.0.3**                      | API contract-এর machine-readable specification; `/api-docs.json`-এ পাওয়া যায়।                                   | `src/docs/openapi.ts`                                                                            |
@@ -1208,7 +1274,7 @@ stateDiagram-v2
 | **Relational database**                      | Table, row, primary/foreign key ও constraint-ভিত্তিক ডেটাবেস।                                                                            | PostgreSQL schema                                                                |
 | **ORM (Prisma)**                             | Object-Relational Mapping; TypeScript code দিয়ে database query/transaction।                                                             | `*.model.ts`, services                                                           |
 | **Schema (`prisma/schema.prisma`)**          | Model, field, relation ও enum-এর সংজ্ঞা; migration-এর উৎস।                                                                               | `backend/prisma/schema.prisma`                                                   |
-| **Migration**                                | Schema পরিবর্তনকে versioned SQL ধাপে প্রয়োগ; এখানে `0001`, `0002`, `0003`।                                                                | `prisma/migrations/`, `prisma:deploy`                                            |
+| **Migration**                                | Schema পরিবর্তনকে versioned SQL ধাপে প্রয়োগ; এখানে `0001` থেকে `0004_v1_prd_alignment`।                                                  | `prisma/migrations/`, `prisma:deploy`                                            |
 | **`prisma migrate deploy`**                  | Already তৈরি migration production/container-এ apply করে।                                                                                | Dev Dockerfile CMD, entrypoint                                                   |
 | **`prisma migrate dev`**                     | Local development-এ migration তৈরি/apply করে।                                                                                           | `pnpm prisma:migrate`                                                            |
 | **Seed / idempotent seed**                   | Deterministic demo data; বারবার চালালেও একই ফল/state, `upsert`/fixed ID দিয়ে।                                                           | `src/seed/seed.ts`, `pnpm db:seed`                                               |
@@ -1241,11 +1307,11 @@ stateDiagram-v2
 | **Bounded retry**                            | নির্দিষ্ট সীমায় (এখানে সর্বোচ্চ ৩ বার) নিরাপদভাবে আবার চেষ্টা; অসীম নয়।                                                                      | `withTransactionRetry`                                                           |
 | **Exponential backoff + jitter**             | Attempt বাড়লে delay বাড়ে (`baseDelay × attempt`) এবং random jitter যোগ হয়, যাতে সব retry একই সময়ে না পড়ে।                               | retry helper, base 25ms                                                          |
 | **Business error not retried**               | `AppError`/capacity/idempotency conflict কখনো স্বয়ংক্রিয় retry হয় না; retry শুধু transient DB conflict-এ।                                   | retry predicate ও service errors                                                 |
-| **Optimistic concurrency / version**         | Version field মিলিয়ে শর্তসাপেক্ষে update; কেউ আগে বদলালে update count 0 হয়ে conflict।                                                     | `RescuePlan.version`, `expectedVersion`                                          |
-| **Conditional update**                       | `WHERE status=... AND version=...` সহ `updateMany`; count 1 না হলে conflict।                                                            | `transitionPendingPlan`                                                          |
+| **Optimistic concurrency / version**         | Version/revision field মিলিয়ে শর্তসাপেক্ষে update; কেউ আগে বদলালে update count 0 হয়ে conflict।                                            | `RescuePlan.revision`/`expectedRevision`, `Truck.version`/`expectedVersion` |
+| **Conditional update**                       | `WHERE status=... AND revision=...` সহ `updateMany`; count 1 না হলে conflict।                                                          | `transitionPlanIfCurrent`                                                        |
 | **Unique violation (`P2002`)**               | Unique index ভাঙলে Prisma error; service একে business conflict-এ map করে।                                                               | Booking duplicate, rescue plan active uniqueness                                 |
 | **Durable idempotency**                      | DB-তে সংরক্ষিত idempotency record; process restart-এও টেকে, memory Map নয়।                                                               | `IdempotencyRecord`                                                              |
-| **`IdempotencyScope`**                       | কোন operation-এর key তা আলাদা করা scope: `BOOKING` বা `EMERGENCY`।                                                                      | enum + `(scope,key)` unique                                                      |
+| **`IdempotencyScope`**                       | কোন operation-এর key তা আলাদা করা scope: `BOOKING`, `EMERGENCY` বা `TELEMETRY`।                                                        | enum + `(scope,key)` unique                                                      |
 | **`IdempotencyStatus`**                      | `PROCESSING` (চলমান), `COMPLETED` (ফল সংরক্ষিত), `FAILED` (enum-এ reserved)।                                                             | `IdempotencyRecord.status`                                                       |
 | **`claimIdempotencyRecord`**                 | Transaction-এ unique key যোগ/খোঁজা ও row `FOR UPDATE` করা; concurrent একই key-কে serialize করে।                                          | `idempotencyStore.ts`                                                            |
 | **`completeIdempotencyRecord`**              | কাজ সফল হলে response JSON ও `COMPLETED` রেখে দেওয়া; একই transaction-এ।                                                                  | booking/emergency service                                                        |
@@ -1290,14 +1356,14 @@ stateDiagram-v2
 | **Best-effort delivery**                  | চেষ্টা করা হয়, ব্যর্থ হলে মূল কাজ ব্যর্থ হয় না; এখানে warning log ও সফল response।                               | `sendBookingConfirmationEmail`, `sendRescueDispatchEmail` |
 | **Post-commit side effect**               | DB transaction সফলভাবে commit হওয়ার পরের কাজ (email); rollback হলে কখনো নয়।                               | booking/rescue service                                    |
 | **Booking confirmation email**            | নতুন `CONFIRMED` booking-এর জন্য `BOOKING_CONFIRMATION_TO`-তে যাওয়া plain-text email।                       | `bookings.mail.ts`                                        |
-| **Rescue dispatch email**                 | Complete plan `DISPATCHED` হয়ে commit হওয়ার পর `RESCUE_DISPATCH_TO`-তে যাওয়া email; শুধু winning approve-এ। | `rescue.mail.ts`                                          |
+| **Rescue dispatch email**                 | Complete approved plan `execute`-এ `DISPATCHED` হয়ে commit হওয়ার পর `RESCUE_DISPATCH_TO`-তে যাওয়া email; শুধু winning execute-এ। | `rescue.mail.ts`                                          |
 | **No retry / no resend**                  | Mail ব্যর্থ হলেও আবার চেষ্টা নেই; idempotent replay, duplicate/losing approve বা reject-এ নতুন mail নেই।      | mail policy, section ৮.২                                  |
 | **Winston**                               | Structured logging library; development-এ text, production-এ JSON।                                        | `bootstrap/logger.ts`                                     |
 | **Structured logging**                    | Key-value/JSON আকারে log, যাতে খোঁজা ও বিশ্লেষণ সহজ।                                                        | production Winston format                                 |
 | **Log level**                             | কোন গুরুত্বের log দেখাবে: `error`, `warn`, `info`, `http`, `debug`।                                          | `LOG_LEVEL`                                               |
 | **Request duration logging**              | প্রতিটি অনুরোধের method, URL, status ও কত ms লেগেছে তা লেখা।                                                | `src/app.ts`                                              |
 | **Log file**                              | `logs/error.log` ও `logs/combined.log`; console-এও log যায়।                                               | Winston file transport                                    |
-| **Health endpoint**                       | Process সচল কি না জানার `/health` ও `/api/health`।                                                        | `health.router.ts`                                        |
+| **Health endpoint**                       | Process সচল কি না জানার `/health` ও `/health/ready`।                                                       | `health.router.ts`                                        |
 | **Readiness endpoint**                    | Request নেওয়ার জন্য প্রস্তুত কি না; DB ও Redis অবস্থা জানায় `/health/ready`।                                   | health router, Compose healthcheck                        |
 | **Graceful shutdown**                     | SIGINT/SIGTERM-এ নতুন request বন্ধ, চলমান কাজ শেষ, DB/Redis disconnect করে exit।                            | `bootstrap/shutdown.ts`                                   |
 | **Docker Compose**                        | Multi-container app একসঙ্গে চালানোর orchestration; এখানে ৬ service।                                        | root `docker-compose.yml`                                 |
@@ -1362,37 +1428,51 @@ stateDiagram-v2
 | **Emergency `DETECTED`**                           | নতুন রিপোর্ট করা emergency; planning-এর জন্য উপযুক্ত।                                                                          | create status                                  |
 | **Emergency `PLANNING`**                           | Planning চলমান অবস্থা (enum-এ আছে; plan generation allowed, বর্তমান service এটা সেট করে না)।                                | allowed statuses                               |
 | **Emergency `PENDING_APPROVAL`**                   | Plan তৈরি, dispatcher decision-এর অপেক্ষায়।                                                                                | generation result                              |
-| **Emergency `APPROVED`**                           | Enum-এ সংরক্ষিত মধ্যবর্তী অবস্থা; বর্তমান flow সরাসরি `DISPATCHED` করে।                                                        | enum note                                      |
-| **Emergency `DISPATCHED`**                         | Complete plan approve হয়ে rescue dispatch সম্পন্ন; email পাঠানোর status।                                                    | approve result                                 |
+| **Emergency `APPROVED`**                           | Plan approve হওয়ার পর disruption-এর অবস্থা; execute-এর অপেক্ষা।                                                          | approve result                                 |
+| **Emergency `DISPATCHED`**                         | Execute হয়ে rescue dispatch সম্পন্ন; email পাঠানোর status।                                                              | execute result                                 |
 | **Emergency `REJECTED`**                           | সব pending plan বাতিল; পরে আবার plan generate করা যায়।                                                                    | reject flow                                    |
 | **Emergency `COMPLETED` / `CANCELLED` / `FAILED`** | Enum-এ reserved শেষ অবস্থা; বর্তমান service-এ এগুলোতে আলাদা transition নেই।                                                  | enum                                           |
 | **RescuePlan `PENDING_APPROVAL`**                  | নতুন তৈরি প্রস্তাব; শুধু এই অবস্থায় approve/reject হয়।                                                                          | generate/decision                              |
-| **RescuePlan `APPROVED`**                          | Enum-এ reserved; বর্তমান approve সরাসরি `DISPATCHED` করে।                                                                  | schema enum                                    |
+| **RescuePlan `APPROVED`**                          | Approve-এর পর `RESERVED` allocation সহ plan; execute-এর অপেক্ষা।                                                        | approve result                                 |
 | **RescuePlan `REJECTED`**                          | কারণসহ বাতিল plan; আর approve হয় না।                                                                                      | reject result                                  |
-| **RescuePlan `DISPATCHED`**                        | অনুমোদিত ও dispatched plan; allocations dispatched, source transferred/reduced।                                            | approve result                                 |
+| **RescuePlan `DISPATCHED`**                        | Execute হওয়া plan; allocations `DISPATCHED`, dispatch email পাঠানো হয়।                                                   | execute result                                 |
 | **RescuePlan `FAILED` / `CANCELLED`**              | Enum-এ reserved; বর্তমান flow এগুলো তৈরি করে না।                                                                            | schema enum                                    |
 | **RescueAllocation `PROPOSED`**                    | Plan-এর প্রস্তাবিত allocation; capacity খায় না।                                                                             | generation                                     |
-| **RescueAllocation `RESERVED`**                    | Capacity policy-তে গণনাযোগ্য reserved rescue allocation; বর্তমান approve সরাসরি `DISPATCHED` করে, তাই এই status তৈরি হয় না। | enum/capacity note                             |
-| **RescueAllocation `DISPATCHED`**                  | Approve-এর পর capacity খাওয়া ও dispatch হওয়া rescue allocation।                                                           | approve                                        |
+| **RescueAllocation `RESERVED`**                    | Approve-এ তৈরি capacity hold; execute-এ `DISPATCHED` হয়।                                                                   | approve step                                   |
+| **RescueAllocation `DISPATCHED`**                  | Execute-এর পর capacity ধরে রাখা ও dispatch হওয়া rescue allocation।                                                        | execute                                        |
 | **RescueAllocation `CANCELLED`**                   | Enum-এ reserved; বর্তমান service সেট করে না; plan delete-এ row মুছে যায়।                                                    | schema enum                                    |
 | **IdempotencyRecord `PROCESSING`**                 | Claim করা হয়েছে, কাজ চলছে; transaction commit না হলে row ফিরে যায়/মুছে যায়।                                                | claim step                                     |
 | **IdempotencyRecord `COMPLETED`**                  | কাজ সফল, stored response সংরক্ষিত; replay-এ এটিই ফেরে।                                                                     | complete step                                  |
 | **IdempotencyRecord `FAILED`**                     | Enum-এ reserved; বর্তমান transaction rollback-এ row মুছে যায়, আলাদা FAILED update নেই।                                      | enum note                                      |
 
-### ১০.৬ `pallet` বনাম `palette`
+### ১০.৬ নতুন v1 পরিভাষা (সংক্ষিপ্ত)
+
+| টার্ম | বাংলা ব্যাখ্যা | কোথায় |
+| --- | --- | --- |
+| **Hub** | আঞ্চলিক পরিবহন কেন্দ্রের reference record; truck/shipment-এর origin/destination text case-insensitive code/name-এ মিলে Hub-এর সঙ্গে যুক্ত হয়, কিন্তু capacity source নয় | `Hub`, `hubs.service.ts`, truck/shipment DTO |
+| **TruckSlot** | Allocation row থেকে computed read projection (`AVAILABLE`/`OCCUPIED`/`RESERVED`); কখনো persist বা capacity source নয় | `GET /api/v1/trucks/:truckId/slots`, `trucks.slots.ts` |
+| **TelemetryReading** | Truck-এর temperature observation (`observedTemp`, `recordedAt`, `source`, `breach`, optional `emergencyId`); breach detection deterministic | `POST /api/v1/trucks/:truckId/telemetry`, `TelemetryReading` |
+| **Telemetry severity** | Absolute deviation অনুযায়ী `CRITICAL` (≥5°C), `HIGH` (≥3°C), `MEDIUM` (≥1°C), `LOW` (>0) | `telemetry.rules.ts` |
+| **Disruption** | API-তে Emergency model-এর নাম; types `COOLING_FAILURE`, `TEMPERATURE_BREACH`, `BREAKDOWN`, `DELAY` | `/api/v1/disruptions`, `emergencies.service.ts` |
+| **Simulation** | Bounded in-process concurrency test—isolated synthetic truck-এ real booking/idempotency service চালিয়ে PostgreSQL-derived ফল দেয়, cleanup করে | `POST /api/v1/simulations/flash-surge`, `/retry-storm` |
+| **Truck version / expectedVersion** | Truck-এর optimistic counter; PATCH-এ stale `expectedVersion` `409 TRUCK_VERSION_CONFLICT` দেয় | `Truck.version`, `PATCH /api/v1/trucks/:truckId` |
+| **RescuePlan revision / expectedRevision** | Plan-এর optimistic counter; approve/execute/reject-এ stale `expectedRevision` `409 RESCUE_PLAN_ALREADY_PROCESSED` দেয় | `RescuePlan.revision`, decision body |
+| **spoilageDeadline** | `deliveryBy`-এর v1 alias; দুটো একসঙ্গে নয়, response-এ দুটো সমান | `POST/PATCH /api/v1/bookings` |
+
+### ১০.৭ `pallet` বনাম `palette`
 
 | শব্দ                           | বাংলা ব্যাখ্যা                                                                                | কোথায়                                                          |
 | ----------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | **Pallet**                    | কার্গো রাখার একক/ট্রাকের স্লট; capacity, allocation, planner ও rescue হিসাবের একক।             | Backend-এর সব capacity/allocation/planner logic                |
 | **Palette (colour palette)**  | ডিজাইন সিস্টেমের রঙের তালিকা; backend ডেটা নয়।                                               | Frontend design tokens                                         |
-| **Palette (command palette)** | `Ctrl+K`/`Cmd+K` search window; backend-এর `/api/search` ফল দেখায়।                          | Frontend UI ও `/api/search`                                    |
+| **Palette (command palette)** | `Ctrl+K`/`Cmd+K` search window; backend-এর `/api/v1/search` ফল দেখায়।                          | Frontend UI ও `/api/v1/search`                                    |
 | **Pallete**                   | প্রচলিত ভুল বানান; প্রসঙ্গ অনুযায়ী সঠিক রূপ **pallet** (কার্গোর একক) অথবা **palette** (রঙ/search)। | Backend-এ সব capacity/allocation হিসাব pallet-এ; UI-তে palette |
 
 ---
 
 ## ১১. ডেমো সিনারিও ম্যাপিং, সোর্স ফাইল ও ক্রস-লিংক
 
-### ১১.১ Assignment-এর A–G দৃশ্য কোন পথে সমর্থিত
+### ১১.১ Assignment-এর A–G দৃশ্য ও v1 verification কোন পথে সমর্থিত
 
 | দৃশ্য                           | কী হয়                                                                                                                                                                      | Backend-এর কোন প্রক্রিয়া সমর্থন করে?                                                                                                                     | যাচাইয়ের স্তর                                                    |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -1402,7 +1482,12 @@ stateDiagram-v2
 | **D: Idempotency replay**     | একই key ও একই payload দুইবার → একই booking চিহ্নিত হয়; মাত্র একটি booking থাকে, replay-এ email যায় না।                                                                        | `claimIdempotencyRecord` unique `(BOOKING, key)` + stored response + `created = false`                                                                | Unit hashing + integration replay/dedup test                    |
 | **E: Idempotency misuse**     | একই key, ভিন্ন payload → `409 IDEMPOTENCY_KEY_REUSED`; conflict audit `scope: BOOKING`।                                                                                     | `requestHash` mismatch + service catch `IDEMPOTENCY_CONFLICT`                                                                                         | Integration key reuse test                                      |
 | **F: Cooling failure rescue** | Active cargo-সহ truck-এ cooling failure → truck `OUT_OF_SERVICE`, affected snapshot; planner শুধু compatible ও পর্যাপ্ত capacity-সহ truck নেয়; coverage অসম্পূর্ণ হলে flagged হয়। | Emergency policy + snapshot; `buildRescuePlanDraft` Stage A/B; local triage assistant; approve revalidation                                           | Planner/triage unit tests; emergency ও rescue integration tests |
-| **G: Conflicting approvals**  | একই pending plan-এ দুই approve → একটি সফল `DISPATCHED`, অন্যটি `409 RESCUE_PLAN_ALREADY_PROCESSED`; rescue allocation একবার, email একবার।                                    | Emergency row lock + conditional version update + sorted truck lock + partial unique index + post-commit mail                                         | Rescue integration/concurrency/stress ও mail dedup tests        |
+| **G: Conflicting approvals**  | একই pending plan-এ দুই approve → একটি সফল `APPROVED`/`RESERVED`, অন্যটি `409 RESCUE_PLAN_ALREADY_PROCESSED`; এরপর একই revision নিয়ে execute-এ একবার dispatch ও একবার email। | Disruption row lock + conditional revision update + sorted truck lock + partial unique index + execute post-commit mail                             | Rescue integration/concurrency/stress ও mail dedup tests        |
+| **H: Stale truck version**    | পুরোনো `expectedVersion` দিয়ে `PATCH /api/v1/trucks/:truckId` → `409 TRUCK_VERSION_CONFLICT`; truck row unchanged।                                                          | `Truck.version` + locked conditional update                                                                                                           | `trucksV1` integration test                                     |
+| **I: Derived slots**          | Booking/approve/cancel-এর পর `GET /api/v1/trucks/:truckId/slots`-এ `OCCUPIED`/`RESERVED`/`AVAILABLE` সঠিকভাবে বদলায়।                                                         | Allocation-row projection; কোনো persisted slot নয়                                                                                                     | `trucksSlots` unit + `trucksV1` integration                     |
+| **J: Telemetry breach**       | Reading breach হলে severity, `MAINTENANCE` + version increment, open `TEMPERATURE_BREACH` disruption reuse/create; replay/conflict/idempotency সঠিক।                              | `POST /api/v1/trucks/:truckId/telemetry`, `telemetry.rules.ts`, scoped idempotency                                                                   | `telemetry` unit + integration tests                            |
+| **K: Two-step rescue execute**| Approve → `APPROVED`/`RESERVED` (no email); execute → `DISPATCHED`/`DISPATCHED` (one email); stale/duplicate → 409।                                                         | `approve`/`execute` conditional revision transitions + `rescue.mail.ts`                                                                              | `disruptionsRescueV1` + `rescueMail` integration                |
+| **L: Concurrency simulations**| Flash Surge ও Retry Storm বাউন্ডেড synthetic truck-এ real concurrent service চালিয়ে DB-derived ফল ও cleanup দেয়।                                                             | `POST /api/v1/simulations/flash-surge`, `/retry-storm`                                                                                                | `simulationsValidation` unit + integration                      |
 
 > এই তালিকার শেষ কলামের test স্তর বর্ণনা করে; ডকুমেন্টটি পরিবর্তনের সময় আমরা app test চালিয়েছি বলে দাবি করা হয় না। প্রকৃত যাচাইয়ের কমান্ড ও নিয়ম নিচে দেওয়া আছে।
 
@@ -1415,11 +1500,11 @@ stateDiagram-v2
 | আর্কিটেকচার ও deployment overview             | `skills/architecture-writer/ARCHITECTURE.md`, `README.md`                                                                                                                 |
 | API চুক্তি, error code ও request/response      | `skills/api-spec-writer/API.md`, `backend/src/docs/openapi.ts`, `/api-docs`                                                                                               |
 | Server bootstrap, middleware, cache ও router | `backend/src/server.ts`, `backend/src/app.ts`, `backend/src/bootstrap/`, `backend/src/shared/`                                                                            |
-| Feature-এর আচরণ                              | `backend/src/features/{trucks,bookings,emergencies,rescue,audit,dashboard,search,health}/`                                                                                |
+| Feature-এর আচরণ                              | `backend/src/features/{trucks,telemetry,bookings,disruptions,emergencies,rescue,simulations,audit,dashboard,search,hubs,health}/`                                           |
 | Booking যুক্তি ও mail                          | `bookings.service.ts`, `bookings.model.ts`, `bookings.mail.ts`, `shared/idempotency*.ts`, `shared/locks.ts`, `shared/routing.ts`, `shared/retry.ts`, `shared/capacity.ts` |
-| Emergency যুক্তি                               | `emergencies.service.ts`, `emergencies.model.ts`, `0002_emergency_affected_shipments`                                                                                     |
-| Planner, triage ও approval                   | `rescue.planner.ts`, `rescue.triage.ts`, `rescue.service.ts`, `rescue.model.ts`, `rescue.mail.ts`                                                                         |
-| Database schema, constraint ও migration      | `backend/prisma/schema.prisma`, `backend/prisma/migrations/0001..0003`                                                                                                    |
+| Emergency/disruption যুক্তি                    | `emergencies.service.ts`, `emergencies.model.ts`, `disruptions.*`, `0002_emergency_affected_shipments`, `0004_v1_prd_alignment`                                             |
+| Planner, triage, approve/execute/reject      | `rescue.planner.ts`, `rescue.triage.ts`, `rescue.service.ts`, `rescue.model.ts`, `rescue.mail.ts`                                                                         |
+| Database schema, constraint ও migration      | `backend/prisma/schema.prisma`, `backend/prisma/migrations/0001..0004_v1_prd_alignment`                                                                                   |
 | Seed ডেটা                                    | `backend/src/seed/seed.ts`                                                                                                                                                |
 | Cache ও Redis বিবরণ                          | `backend/src/shared/cache.ts`, `backend/src/bootstrap/redis.ts`, `backend/README.md`                                                                                      |
 | Compose, Dockerfile ও startup                | root `docker-compose.yml`, `backend/Dockerfile`, `backend/docker-entrypoint.sh`                                                                                           |
@@ -1459,4 +1544,4 @@ stateDiagram-v2
 
 ---
 
-**ডকুমেন্টের শেষ কথা:** ColdChain Pro-এর backend-এর মর্ম হলো—PostgreSQL-এ একক সত্য, capacity-র একমাত্র উৎস allocation row, critical write-এ transaction+ordered lock, retry-এর জন্য durable idempotency+scoped key, conflict decision-এর জন্য lock+version, rescue-এর জন্য deterministic planner ও advisory local triage, দ্রুত read-এর জন্য Redis versioned cache, এবং নিরাপদ side effect-এর জন্য commit-পরবর্তী best-effort MailHog email। এই কয়েকটি নীতিই section ৬-এর প্রতিটি ফ্লোকে একই সুতোয় বেঁধেছে।
+**ডকুমেন্টের শেষ কথা:** ColdChain Pro-এর backend-এর মর্ম হলো—PostgreSQL-এ একক সত্য, capacity-র একমাত্র উৎস allocation row, critical write-এ transaction+ordered lock, retry-এর জন্য durable idempotency+scoped key, conflict decision-এর জন্য lock+revision/version, rescue-এর জন্য deterministic planner ও advisory local triage, দ্রুত read-এর জন্য Redis versioned cache, এবং নিরাপদ side effect-এর জন্য commit-পরবর্তী best-effort MailHog email। এই কয়েকটি নীতিই section ৬-এর প্রতিটি ফ্লোকে একই সুতোয় বেঁধেছে; সব feature route `/api/v1`-এর নিচে এবং পুরোনো `/api` compatibility surface নেই।
