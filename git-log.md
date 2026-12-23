@@ -254,3 +254,7 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `8db60a413c49d334fedf0e4f42f8ad2dc96dc1c5` (2026-12-23) Kazi Rahamatullah — added: 404 page and truck and booking details page
 - `f9f28ad0c07f222d0b2961c1a3bef1397446a684` (2026-12-22) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `fcbb44ec1b0c69ccb8a64d182beeead9edeeccd1` (2026-12-23) Kazi Rahamatullah — refactor: frontend and backend folders readme file
+- `4ec073394d70110c5a0e8f10f21d009a98d778f4` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+- `03cf67a8edd5a78afc0bb0c5970e90a8d583220a` (2026-12-23) Kazi Rahamatullah — refactor: git-log md file
