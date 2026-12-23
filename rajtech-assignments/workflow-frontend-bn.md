@@ -559,7 +559,43 @@ Token পরিবারের সংক্ষিপ্ত পরিচয়:
 
 **UI কখনো approve eligibility নিজে ঠিক করে না:** `complete`, capacity ও eligibility backend result থেকে আসে; `expectedRevision` server-এর দেওয়া `revision`; conflict হিসেবে আসা message UI-তে দেখানো হয়। Transaction, lock ও double-dispatch প্রতিরোধ জানার জন্য [backend ডকুমেন্টের rescue approve/execute](./workflow-backend-bn.md) দেখুন।
 
-### ৮.৫.১ Load Tests (Simulations)
+### ৮.৫.১ Rescue Operations ও “Approve Plan” — সম্পূর্ণ ব্যবহার ফ্লো (বাংলা)
+
+**Rescue Operations (`/rescue-plans`) কোথায় কী করে:**
+
+- `/rescue-plans` পেজ শুধু সব emergency-এর তৈরি rescue plan-এর তালিকা দেখায় — Plan, Truck, Emergency, Status, Revision, Coverage, Created ও Actions। এখানে সরাসরি Approve বাটন নেই।
+- clipboard/“View plan” আইকনে ক্লিক করলে `/rescue-plans/:rescuePlanId` (Rescue Plan Review) খোলে; **Approve Plan**, **Execute rescue** ও **Reject Plan** সব এখানেই থাকে। “View emergency” আইকন দিয়ে parent emergency detail-এ যাওয়া যায়।
+
+**Approve Plan disabled থাকে কেন:**
+
+- `plan.complete === false` (যেমন `0 / 20 covered`, `0 eligible trucks`) হলে plan incomplete, তাই **Approve Plan** disabled থাকে এবং warning দেখায়: “Approval is blocked until every affected pallet is covered.” Backend-এ approve করলেও `422 TRUCK_NOT_ELIGIBLE` দেয়; এটি bypass করা যায় না।
+- Planner-এ affected truck নিজে কখনো candidate হয় না; বাকি প্রতিটি truck-কে hard filter পাস করতে হয়:
+  1. status `AVAILABLE`
+  2. temperature zone পুরো affected cargo range ঢাকবে (যেমন `0 to 10°C`-এর জন্য `0..10`)
+  3. route affected truck-এর `origin → destination`-এর সঙ্গে মিলবে (route missing হলে neutral policy কাজ করে)
+  4. remaining/free pallet capacity > 0; এবং সব eligible truck-এর মোট free capacity ≥ total affected pallets
+- Plan page-এর **Rejected candidates** section-এ প্রতিটি বাদ পড়া truck-এর reason লেখা থাকে; **Review emergency →** দিয়ে emergency-এ ফিরে fleet ঠিক করে আবার plan generate করা যায়।
+
+**আপনার TRUCK-007 পরিস্থিতি (booking → emergency → incomplete plan):**
+
+- `SHIP-SEED-1006`: `TRUCK-007`-এ বুক করা, route Panchagarh → Cox's Bazar, `0 to 10°C`, 20 pallet।
+- `TRUCK-007`-এর জন্য `Delay` emergency তৈরি হলে affected cargo 20 pallet হয়। `DELAY` policy truck status বদলায় না; `BREAKDOWN` বা `COOLING_FAILURE` হলে truck `OUT_OF_SERVICE` এবং `TEMPERATURE_BREACH` হলে `MAINTENANCE` হয়।
+- Generate rescue plan করলে plan `6448926f` (Revision 1, `PENDING_APPROVAL`, `Incomplete`, `0 / 20`) আসে, 6টি truck planner filter-এ বাদ পড়ে, 0 eligible; তাই **Approve Plan** disabled।
+- ঠিক করার উপায়: **Trucks → Add Truck** করে আরেকটি spare truck বানান (যেমন `TRUCK-008`) — `AVAILABLE`, route Panchagarh → Cox's Bazar, temperature zone `0 to 10°C` বা তার চেয়ে বড় (min ≤ 0, max ≥ 10), `totalCapacity` ≥ 20 এবং active allocation এমন রাখুন যেন free capacity 20-এর কম না হয়। (চাইলে একাধিক eligible truck-এর free capacity মিলেও 20 cover করা যায়।) এরপর `TRUCK-007` emergency-এ ফিরে **Generate Rescue Plan** আবার চাপলে নতুন complete plan আসবে (`20 / 20`), যেটার **Approve Plan** সক্রিয় হবে। আগের incomplete plan Reject (কারণসহ) করে দিন বা রেখে দিন — নতুন plan-ই ব্যবহার করুন।
+
+**সম্পূর্ণ ধাপে ধাপে ফ্লো (Truck তৈরি থেকে rescue dispatch):**
+
+1. **Trucks:** cargo truck (যেমন `TRUCK-007`) ও অন্তত একটি compatible spare truck (available + route + temperature zone + যথেষ্ট free capacity) প্রস্তুত করুন। একটাই truck থাকলে সেটি নিজের rescue candidate হতে পারে না।
+2. **Bookings:** cargo truck-এ shipment বুক করুন (`POST /api/v1/bookings`, `Idempotency-Key`); `CONFIRMED` allocation থেকে capacity ধরা পড়ে। এই allocation-ই পরে emergency-এর affected cargo হয়।
+3. **Emergencies:** `TRUCK-007`-এর জন্য emergency রিপোর্ট করুন (`POST /api/v1/disruptions`, `Idempotency-Key`); affected shipment/pallet snapshot তৈরি হয় ও type অনুযায়ী truck status policy চলে।
+4. **Emergency detail:** **Generate Rescue Plan** (`POST /api/v1/disruptions/:disruptionId/rescue-plans/generate`) → planner অন্য truck filter ও score করে plan বানায় (`PENDING_APPROVAL`, `revision: 1`)।
+5. **Rescue Operations / Emergency detail:** plan incomplete হলে Reject করুন বা fleet ঠিক করে নতুন plan generate করুন; complete হলে **Open latest plan →** / clipboard **View plan** দিয়ে `/rescue-plans/:rescuePlanId`-এ যান।
+6. **Rescue Plan Review → Decision:** Dispatcher label দিন → **Approve Plan** → inline confirmation → **Confirm approve**। Plan `APPROVED` (revision +1), source allocation transfer/release ও destination allocation `RESERVED` হয়; **এই ধাপে কোনো email যায় না**।
+7. **Rescue Plan Review → Execute:** “Rescue approved” summary-তে **Execute rescue** → **Confirm execute**। Plan `DISPATCHED` (revision +1), rescue allocation `DISPATCHED`, emergency `DISPATCHED`, এবং একবার MailHog dispatch email যায় (`http://localhost:8025`)।
+8. **Rescue Operations ও Audit log:** status `Pending approval → Approved → Dispatched` (বা `Rejected`) দেখা যায়; audit log-এ `RESCUE_PLAN_GENERATED`, `RESCUE_PLAN_APPROVED`, `RESCUE_PLAN_DISPATCHED` (বা reject/conflict) event থাকে; dashboard/truck/booking capacity refresh হয়।
+9. **Conflict হলে:** stale `expectedRevision`, duplicate বা competing decision-এ `409 RESCUE_PLAN_ALREADY_PROCESSED`; capacity/temperature বদলালে `409 RESCUE_CAPACITY_CHANGED` বা `422 TRUCK_NOT_ELIGIBLE` plain-language alert আসে এবং plan/emergency query refetch হয়ে সর্বশেষ অবস্থা দেখায়; success toast দেখানো হয় না।
+
+### ৮.৫.২ Load Tests (Simulations)
 
 - **Route:** `/simulations` → `Simulations.Layout`, sidebar-এর `Load Tests` আইটেম থেকে reachable।
 - **UI:** দুটি card — **Flash Surge** (`attempts` 2–20, `palletCount` 1–20, optional `capacity` 1–100 এবং demand-এর কম) ও **Retry Storm** (`attempts` 2–20, `palletCount` 1–20)। প্রতিটি কার্ডের নিজের pending/result/error state থাকে; form validation Zod দিয়ে হয়।
