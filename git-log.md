@@ -285,3 +285,6 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `c4bba7203cabf558fe4d4bc871fd50b8ad690bbb` (2026-12-24) Kazi Rahamatullah — update: workflow-frontend
 - `0401a91884b0ca5425a2fff09e9260ad69e25dc5` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `d2ab405489e88d66353291e66854e7c2a0783542` (2026-12-24) Kazi Rahamatullah — fixed: chart style
+- `2181defa29a460dc882e915d8325d5d039dacd0c` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
