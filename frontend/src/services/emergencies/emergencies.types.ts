@@ -1,6 +1,6 @@
 import type { PaginationMeta } from '@/services/http'
 
-export type EmergencyType = 'COOLING_FAILURE' | 'TEMPERATURE_BREACH'
+export type EmergencyType = 'COOLING_FAILURE' | 'TEMPERATURE_BREACH' | 'BREAKDOWN' | 'DELAY'
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type EmergencyStatus =
   | 'DETECTED'
@@ -61,8 +61,9 @@ export interface Emergency {
 
 export interface RescuePlanSummary {
   rescuePlanId: string
+  disruptionId: string
   status: EmergencyRescuePlanStatus
-  version: number
+  revision: number
   plannerVersion: string
   complete: boolean
   createdAt: string

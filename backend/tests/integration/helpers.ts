@@ -5,6 +5,7 @@ const TRUNCATE_SQL = `
 TRUNCATE TABLE
   "AuditLog",
   "IdempotencyRecord",
+  "TelemetryReading",
   "RescueAllocation",
   "RescuePlan",
   "Emergency",
@@ -12,7 +13,8 @@ TRUNCATE TABLE
   "Booking",
   "Shipment",
   "TruckTemperatureZone",
-  "Truck"
+  "Truck",
+  "Hub"
 CASCADE
 `
 

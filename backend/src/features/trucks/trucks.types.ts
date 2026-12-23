@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import type { HubDto } from '../hubs/hubs.types.js'
 
 export type TruckStatus = 'AVAILABLE' | 'IN_TRANSIT' | 'OUT_OF_SERVICE' | 'MAINTENANCE'
 
@@ -27,6 +27,7 @@ export interface UpdateTruckInput {
   latitude?: number | null
   longitude?: number | null
   temperatureZones?: TemperatureZoneInput[]
+  expectedVersion?: number
 }
 
 export interface TruckListFilters {
@@ -36,18 +37,48 @@ export interface TruckListFilters {
   limit: number
 }
 
+export interface TemperatureBoundsDto {
+  minTemp: number
+  maxTemp: number
+}
+
 export interface TruckDto {
   id: string
   truckNumber: string
   status: TruckStatus
+  version: number
   totalCapacity: number
   allocatedPallets: number
   availablePallets: number
   temperatureZones: TemperatureZoneInput[]
+  temperatureBounds: TemperatureBoundsDto | null
   origin: string | null
   destination: string | null
+  originHub: HubDto | null
+  destinationHub: HubDto | null
   latitude: number | null
   longitude: number | null
+}
+
+export type TruckSlotStatus = 'AVAILABLE' | 'OCCUPIED' | 'RESERVED'
+export type TruckSlotAllocationType = 'BOOKING' | 'RESCUE'
+
+export interface TruckSlotDto {
+  id: string
+  slotNumber: number
+  status: TruckSlotStatus
+  shipmentId: string | null
+  shipmentReference: string | null
+  allocationId: string | null
+  allocationType: TruckSlotAllocationType | null
+}
+
+export interface TruckSlotsDto {
+  truckId: string
+  totalCapacity: number
+  allocatedPallets: number
+  availablePallets: number
+  slots: TruckSlotDto[]
 }
 
 export interface PaginationMeta {

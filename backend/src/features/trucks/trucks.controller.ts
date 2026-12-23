@@ -16,6 +16,12 @@ export const getById = asyncHandler(async (req, res) => {
   sendSuccess(res, result)
 })
 
+export const listTruckSlots = asyncHandler(async (req, res) => {
+  const { truckId } = truckIdParamSchema.parse(req.params)
+  const result = await service.getTruckSlots(truckId)
+  sendSuccess(res, result)
+})
+
 export const create = asyncHandler(async (req, res) => {
   const input = createTruckSchema.parse(req.body) as CreateTruckInput
   const result = await service.createTruck(input)

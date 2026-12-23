@@ -12,14 +12,47 @@ const SEED_TIMESTAMPS = {
   truckUpdatedAt: new Date('2026-12-17T08:00:00.000Z'),
   emergencyCreatedAt: new Date('2026-12-17T08:40:00.000Z'),
   breachCreatedAt: new Date('2026-12-17T09:15:00.000Z'),
+  idempotencyCreatedAt: new Date('2026-12-16T07:10:00.000Z'),
 }
 
 const SEED_IDS = {
   emergencyCooling: 'a1111111-1111-4111-8111-111111111111',
   emergencyBreach: 'a2222222-2222-4222-8222-222222222222',
   rescuePlan: 'b1111111-1111-4111-8111-111111111111',
+  telemetryBreach: 'c1111111-1111-4111-8111-111111111111',
   auditPrefix: 'd0000001-0000-4000-8000-000000000',
 } as const
+
+const hubs = [
+  {
+    code: 'HUB-DAC',
+    name: 'Dhaka',
+    region: 'Dhaka Division',
+    latitude: 23.8103,
+    longitude: 90.4125,
+  },
+  {
+    code: 'HUB-CGP',
+    name: 'Chattogram',
+    region: 'Chattogram Division',
+    latitude: 22.3569,
+    longitude: 91.7832,
+  },
+  {
+    code: 'HUB-ZYL',
+    name: 'Sylhet',
+    region: 'Sylhet Division',
+    latitude: 24.8949,
+    longitude: 91.8687,
+  },
+  {
+    code: 'HUB-KHL',
+    name: 'Khulna',
+    region: 'Khulna Division',
+    latitude: 22.8456,
+    longitude: 89.5403,
+  },
+]
 
 const fleet = [
   {
@@ -238,14 +271,39 @@ const buildPlanningTruck = async (truck: TruckWithZones): Promise<PlanningTruck>
 }
 
 const main = async () => {
+  const hubIdByCode = new Map<string, string>()
+  for (const hub of hubs) {
+    const record = await prisma.hub.upsert({
+      where: { code: hub.code },
+      update: {
+        name: hub.name,
+        region: hub.region,
+        latitude: hub.latitude,
+        longitude: hub.longitude,
+      },
+      create: hub,
+    })
+    hubIdByCode.set(record.code, record.id)
+  }
+  const hubIdForPlace = (place: string | null | undefined): string | null => {
+    if (!place) return null
+    const hub = hubs.find((entry) => entry.name.toLowerCase() === place.trim().toLowerCase())
+    return hub ? (hubIdByCode.get(hub.code) ?? null) : null
+  }
+
   for (const truck of fleet) {
+    const originHubId = hubIdForPlace(truck.origin)
+    const destinationHubId = hubIdForPlace(truck.destination)
     await prisma.truck.upsert({
       where: { truckNumber: truck.truckNumber },
       update: {
+        version: 1,
         totalCapacity: truck.totalCapacity,
         status: truck.status,
         origin: truck.origin,
         destination: truck.destination,
+        originHubId,
+        destinationHubId,
         region: truck.region,
         latitude: truck.latitude,
         longitude: truck.longitude,
@@ -253,10 +311,13 @@ const main = async () => {
       },
       create: {
         truckNumber: truck.truckNumber,
+        version: 1,
         totalCapacity: truck.totalCapacity,
         status: truck.status,
         origin: truck.origin,
         destination: truck.destination,
+        originHubId,
+        destinationHubId,
         region: truck.region,
         latitude: truck.latitude,
         longitude: truck.longitude,
@@ -267,6 +328,8 @@ const main = async () => {
 
   const seededShipments = new Map<string, { id: string }>()
   for (const shipment of shipments) {
+    const originHubId = hubIdForPlace(shipment.origin)
+    const destinationHubId = hubIdForPlace(shipment.destination)
     const record = await prisma.shipment.upsert({
       where: { reference: shipment.reference },
       update: {
@@ -275,11 +338,13 @@ const main = async () => {
         requiredMaxTemp: shipment.requiredMaxTemp,
         origin: shipment.origin,
         destination: shipment.destination,
+        originHubId,
+        destinationHubId,
         urgency: shipment.urgency,
         status: shipment.status,
         deliveryBy: shipment.deliveryBy,
       },
-      create: shipment,
+      create: { ...shipment, originHubId, destinationHubId },
     })
     seededShipments.set(shipment.reference, record)
   }
@@ -396,7 +461,7 @@ const main = async () => {
     update: {
       emergencyId: SEED_IDS.emergencyCooling,
       status: 'PENDING_APPROVAL',
-      version: 1,
+      revision: 1,
       plannerVersion: 'heuristic-v1',
       score: draft.candidates[0]?.score ?? null,
       explanation,
@@ -417,7 +482,7 @@ const main = async () => {
       id: SEED_IDS.rescuePlan,
       emergencyId: SEED_IDS.emergencyCooling,
       status: 'PENDING_APPROVAL',
-      version: 1,
+      revision: 1,
       plannerVersion: 'heuristic-v1',
       score: draft.candidates[0]?.score ?? null,
       explanation,
@@ -430,6 +495,28 @@ const main = async () => {
           sourceAllocationId: allocation.sourceAllocationId,
         })),
       },
+    },
+  })
+
+  await prisma.telemetryReading.upsert({
+    where: { id: SEED_IDS.telemetryBreach },
+    update: {
+      truckId: truck2.id,
+      observedTemp: 10.4,
+      recordedAt: SEED_TIMESTAMPS.breachCreatedAt,
+      source: 'seed-sensor',
+      breach: true,
+      emergencyId: SEED_IDS.emergencyBreach,
+    },
+    create: {
+      id: SEED_IDS.telemetryBreach,
+      truckId: truck2.id,
+      observedTemp: 10.4,
+      recordedAt: SEED_TIMESTAMPS.breachCreatedAt,
+      source: 'seed-sensor',
+      breach: true,
+      emergencyId: SEED_IDS.emergencyBreach,
+      createdAt: SEED_TIMESTAMPS.breachCreatedAt,
     },
   })
 
@@ -452,12 +539,16 @@ const main = async () => {
     allocations: [{ truckId: truck1.id, truckNumber: truck1.truckNumber, palletCount: 8 }],
     totalAllocated: 8,
   } as unknown as Prisma.InputJsonValue
+  const idempotencyExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000)
   await prisma.idempotencyRecord.upsert({
     where: { scope_key: { scope: 'BOOKING', key: 'seed-booking-SHIP-SEED-1001' } },
     update: {
       requestHash: hashRequest(idempotencyRequest),
       status: 'COMPLETED',
       response: idempotencyResponse,
+      statusCode: 201,
+      expiresAt: idempotencyExpiresAt,
+      createdAt: SEED_TIMESTAMPS.idempotencyCreatedAt,
     },
     create: {
       scope: 'BOOKING',
@@ -465,6 +556,9 @@ const main = async () => {
       requestHash: hashRequest(idempotencyRequest),
       status: 'COMPLETED',
       response: idempotencyResponse,
+      statusCode: 201,
+      expiresAt: idempotencyExpiresAt,
+      createdAt: SEED_TIMESTAMPS.idempotencyCreatedAt,
     },
   })
 
@@ -570,28 +664,32 @@ const main = async () => {
 
   const [
     truckCount,
+    hubCount,
     shipmentCount,
     bookingCount,
     allocationCount,
     emergencyCount,
     planCount,
     rescueAllocationCount,
+    telemetryCount,
     auditCount,
     idempotencyCount,
   ] = await Promise.all([
     prisma.truck.count(),
+    prisma.hub.count(),
     prisma.shipment.count(),
     prisma.booking.count(),
     prisma.bookingAllocation.count(),
     prisma.emergency.count(),
     prisma.rescuePlan.count(),
     prisma.rescueAllocation.count(),
+    prisma.telemetryReading.count(),
     prisma.auditLog.count(),
     prisma.idempotencyRecord.count(),
   ])
 
   console.log(
-    `Seed complete: ${truckCount} trucks, ${shipmentCount} shipments, ${bookingCount} bookings, ${allocationCount} booking allocations, ${emergencyCount} emergencies, ${planCount} rescue plans, ${rescueAllocationCount} rescue allocations, ${auditCount} audit logs, ${idempotencyCount} idempotency records.`,
+    `Seed complete: ${truckCount} trucks, ${hubCount} hubs, ${shipmentCount} shipments, ${bookingCount} bookings, ${allocationCount} booking allocations, ${emergencyCount} emergencies, ${planCount} rescue plans, ${rescueAllocationCount} rescue allocations, ${telemetryCount} telemetry readings, ${auditCount} audit logs, ${idempotencyCount} idempotency records.`,
   )
 }
 

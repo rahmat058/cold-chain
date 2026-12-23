@@ -17,7 +17,10 @@ export const openApiDocument = {
     { name: 'Trucks', description: 'Truck fleet, temperature zones and derived pallet capacity.' },
     { name: 'Bookings', description: 'Atomic split allocation and durable booking idempotency.' },
     { name: 'Emergencies', description: 'Disruption reporting and affected cargo discovery.' },
+    { name: 'Disruptions', description: 'PRD v1 disruption facade mapped to emergencies and rescue plans.' },
+    { name: 'Telemetry', description: 'Truck telemetry ingestion, breach detection and disruption creation.' },
     { name: 'Rescue', description: 'Deterministic rescue planning and dispatcher decisions.' },
+    { name: 'Simulations', description: 'Bounded isolated concurrency scenarios for bookings and idempotency.' },
     { name: 'Audit', description: 'Append-only audit trail.' },
     { name: 'Dashboard', description: 'Database-derived KPI overview.' },
     { name: 'Search', description: 'Cross-entity global search for the operations console.' },
@@ -1066,6 +1069,770 @@ export const openApiDocument = {
         },
       },
     },
+    '/api/v1/trucks': {
+      get: {
+        tags: ['Trucks'],
+        summary: 'List trucks with version, hub references and derived capacity',
+        operationId: 'v1ListTrucks',
+        parameters: [
+          { $ref: '#/components/parameters/TruckStatusQuery' },
+          { $ref: '#/components/parameters/SearchQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
+        ],
+        responses: {
+          '200': {
+            description: 'Paginated truck list.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data', 'meta'],
+                  properties: {
+                    data: { type: 'array', items: { $ref: '#/components/schemas/Truck' } },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      post: {
+        tags: ['Trucks'],
+        summary: 'Create a truck',
+        operationId: 'v1CreateTruck',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateTruckRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Truck created.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/Truck' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/trucks/{truckId}': {
+      get: {
+        tags: ['Trucks'],
+        summary: 'Get truck details',
+        operationId: 'v1GetTruck',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
+        responses: {
+          '200': {
+            description: 'Truck details.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/Truck' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      patch: {
+        tags: ['Trucks'],
+        summary: 'Update a truck with optional expectedVersion',
+        description:
+          'Increments Truck.version on every update and returns 409 TRUCK_VERSION_CONFLICT when expectedVersion is stale.',
+        operationId: 'v1UpdateTruck',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateTruckRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Truck updated.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/Truck' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      delete: {
+        tags: ['Trucks'],
+        summary: 'Delete a truck with full transactional cascade',
+        operationId: 'v1DeleteTruck',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
+        responses: {
+          '200': {
+            description: 'Truck deleted.',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeleteResultEnvelope' } },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/trucks/{truckId}/slots': {
+      get: {
+        tags: ['Trucks'],
+        summary: 'Derived truck slot map',
+        description:
+          'Read-only projection from active booking allocations (OCCUPIED) and active rescue allocations (RESERVED); slots are never persisted or used for capacity accounting.',
+        operationId: 'v1GetTruckSlots',
+        parameters: [{ $ref: '#/components/parameters/TruckIdPath' }],
+        responses: {
+          '200': {
+            description: 'Derived slot map.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/TruckSlots' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/trucks/{truckId}/telemetry': {
+      post: {
+        tags: ['Telemetry'],
+        summary: 'Ingest a truck telemetry reading',
+        description:
+          'Requires Idempotency-Key (scope TELEMETRY). Persists a TelemetryReading; deterministic breach/severity evaluation reuses an open TEMPERATURE_BREACH disruption or creates one through the shared emergency helper, sets the truck to MAINTENANCE with a version increment and writes audit events.',
+        operationId: 'v1IngestTelemetry',
+        parameters: [
+          { $ref: '#/components/parameters/TruckIdPath' },
+          { $ref: '#/components/parameters/IdempotencyKeyHeader' },
+        ],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/IngestTelemetryRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Telemetry reading persisted (new or idempotent replay).',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/TelemetryResponse' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/bookings': {
+      get: {
+        tags: ['Bookings'],
+        summary: 'List bookings (v1)',
+        operationId: 'v1ListBookings',
+        parameters: [
+          { $ref: '#/components/parameters/BookingStatusQuery' },
+          { $ref: '#/components/parameters/ShipmentReferenceQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
+        ],
+        responses: {
+          '200': {
+            description: 'Paginated booking list.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data', 'meta'],
+                  properties: {
+                    data: { type: 'array', items: { $ref: '#/components/schemas/BookingRecord' } },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      post: {
+        tags: ['Bookings'],
+        summary: 'Create an atomic booking with durable idempotency (v1)',
+        description:
+          'Accepts deliveryBy or the spoilageDeadline alias. Requires Idempotency-Key (scope BOOKING). Best-effort confirmation email is sent only after a newly created CONFIRMED booking commits.',
+        operationId: 'v1CreateBooking',
+        parameters: [{ $ref: '#/components/parameters/IdempotencyKeyHeader' }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateBookingRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Booking confirmed with full allocation.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/BookingCreated' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '409': { $ref: '#/components/responses/BookingConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/bookings/{bookingId}': {
+      get: {
+        tags: ['Bookings'],
+        summary: 'Get booking details (v1)',
+        operationId: 'v1GetBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
+        responses: {
+          '200': {
+            description: 'Booking details.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/BookingRecord' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      patch: {
+        tags: ['Bookings'],
+        summary: 'Edit and reallocate a booking (v1)',
+        operationId: 'v1UpdateBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateBookingRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Booking updated.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/BookingRecord' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/BookingConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/bookings/{bookingId}/cancel': {
+      post: {
+        tags: ['Bookings'],
+        summary: 'Cancel a booking and release active allocations (v1)',
+        description:
+          'Releases active allocations atomically. Rejects with 409 BOOKING_NOT_EDITABLE when any linked rescue allocation is RESERVED or DISPATCHED.',
+        operationId: 'v1CancelBooking',
+        parameters: [{ $ref: '#/components/parameters/BookingIdPath' }],
+        responses: {
+          '200': {
+            description: 'Booking cancelled.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/BookingRecord' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/BookingConflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/disruptions': {
+      get: {
+        tags: ['Disruptions'],
+        summary: 'List disruptions (mapped from emergencies)',
+        operationId: 'v1ListDisruptions',
+        parameters: [
+          { $ref: '#/components/parameters/EmergencyStatusQuery' },
+          { $ref: '#/components/parameters/SeverityQuery' },
+          { $ref: '#/components/parameters/EmergencyTypeQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
+        ],
+        responses: {
+          '200': {
+            description: 'Paginated disruption list.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data', 'meta'],
+                  properties: {
+                    data: { type: 'array', items: { $ref: '#/components/schemas/DisruptionRecord' } },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      post: {
+        tags: ['Disruptions'],
+        summary: 'Create a disruption (scope EMERGENCY idempotency)',
+        description:
+          'COOLING_FAILURE/BREAKDOWN -> OUT_OF_SERVICE, TEMPERATURE_BREACH -> MAINTENANCE, DELAY leaves truck status unchanged.',
+        operationId: 'v1CreateDisruption',
+        parameters: [{ $ref: '#/components/parameters/IdempotencyKeyHeader' }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/CreateEmergencyRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Disruption created with affected cargo snapshot.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/DisruptionRecord' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/disruptions/{disruptionId}': {
+      get: {
+        tags: ['Disruptions'],
+        summary: 'Get disruption detail with rescue plan summaries',
+        operationId: 'v1GetDisruption',
+        parameters: [{ $ref: '#/components/parameters/DisruptionIdPath' }],
+        responses: {
+          '200': {
+            description: 'Disruption detail.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/DisruptionDetail' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      patch: {
+        tags: ['Disruptions'],
+        summary: 'Update a disruption report',
+        operationId: 'v1UpdateDisruption',
+        parameters: [{ $ref: '#/components/parameters/DisruptionIdPath' }],
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/UpdateEmergencyRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Disruption updated.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/DisruptionDetail' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      delete: {
+        tags: ['Disruptions'],
+        summary: 'Delete a disruption with its rescue plans',
+        operationId: 'v1DeleteDisruption',
+        parameters: [{ $ref: '#/components/parameters/DisruptionIdPath' }],
+        responses: {
+          '200': {
+            description: 'Disruption deleted.',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeleteResultEnvelope' } },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/disruptions/{disruptionId}/rescue-plans/generate': {
+      post: {
+        tags: ['Rescue'],
+        summary: 'Generate a deterministic rescue plan (v1)',
+        operationId: 'v1GenerateRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/DisruptionIdPath' }],
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/GenerateRescuePlanRequest' } } },
+        },
+        responses: {
+          '201': {
+            description: 'Rescue plan generated with revision and disruptionId.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/V1RescuePlanGeneration' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/Conflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/disruptions/{disruptionId}/rescue-plans': {
+      get: {
+        tags: ['Rescue'],
+        summary: 'List rescue plans for a disruption (v1)',
+        operationId: 'v1ListRescuePlans',
+        parameters: [{ $ref: '#/components/parameters/DisruptionIdPath' }],
+        responses: {
+          '200': {
+            description: 'Rescue plan history.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: {
+                    data: { type: 'array', items: { $ref: '#/components/schemas/V1RescuePlanDetail' } },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/rescue-plans/{rescuePlanId}': {
+      get: {
+        tags: ['Rescue'],
+        summary: 'Get rescue plan detail (v1)',
+        operationId: 'v1GetRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        responses: {
+          '200': {
+            description: 'Rescue plan detail.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/V1RescuePlanDetail' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+      delete: {
+        tags: ['Rescue'],
+        summary: 'Delete a rescue plan (v1)',
+        operationId: 'v1DeleteRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        responses: {
+          '200': {
+            description: 'Rescue plan deleted.',
+            content: {
+              'application/json': { schema: { $ref: '#/components/schemas/DeleteResultEnvelope' } },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/rescue-plans/{rescuePlanId}/approve': {
+      post: {
+        tags: ['Rescue'],
+        summary: 'Approve a pending rescue plan (step 1 of 2)',
+        description:
+          'Conditionally transitions PENDING_APPROVAL -> APPROVED at expectedRevision, increments revision, reserves rescue allocations, transfers/releases source cargo and sends no email.',
+        operationId: 'v1ApproveRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/V1ApproveRescuePlanRequest' } },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Rescue plan approved and allocations reserved.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/V1ApproveRescuePlanResponse' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/RescueDecisionConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/rescue-plans/{rescuePlanId}/execute': {
+      post: {
+        tags: ['Rescue'],
+        summary: 'Execute an approved rescue plan (step 2 of 2)',
+        description:
+          'Conditionally transitions APPROVED -> DISPATCHED at expectedRevision, increments revision, marks allocations DISPATCHED, revalidates truck availability/temperature and sends one best-effort dispatch email after commit. Duplicate execute returns 409 and sends no email.',
+        operationId: 'v1ExecuteRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/V1ExecuteRescuePlanRequest' } },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Rescue plan dispatched.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/V1ExecuteRescuePlanResponse' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/RescueDecisionConflict' },
+          '422': { $ref: '#/components/responses/BusinessRule' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/rescue-plans/{rescuePlanId}/reject': {
+      post: {
+        tags: ['Rescue'],
+        summary: 'Reject a pending rescue plan (v1)',
+        operationId: 'v1RejectRescuePlan',
+        parameters: [{ $ref: '#/components/parameters/RescuePlanIdPath' }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': { schema: { $ref: '#/components/schemas/V1RejectRescuePlanRequest' } },
+          },
+        },
+        responses: {
+          '200': {
+            description: 'Rescue plan rejected.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/V1RejectRescuePlanResponse' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '404': { $ref: '#/components/responses/NotFound' },
+          '409': { $ref: '#/components/responses/RescueDecisionConflict' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/audit-logs': {
+      get: {
+        tags: ['Audit'],
+        summary: 'List append-only audit events (v1 alias)',
+        operationId: 'v1ListAuditLogs',
+        parameters: [
+          { $ref: '#/components/parameters/EntityTypeQuery' },
+          { $ref: '#/components/parameters/EntityIdQuery' },
+          { $ref: '#/components/parameters/ActionQuery' },
+          { $ref: '#/components/parameters/FromQuery' },
+          { $ref: '#/components/parameters/ToQuery' },
+          { $ref: '#/components/parameters/PageQuery' },
+          { $ref: '#/components/parameters/LimitQuery' },
+        ],
+        responses: {
+          '200': {
+            description: 'Paginated audit log entries.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data', 'meta'],
+                  properties: {
+                    data: { type: 'array', items: { $ref: '#/components/schemas/AuditLogEntry' } },
+                    meta: { $ref: '#/components/schemas/PaginationMeta' },
+                  },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/simulations/flash-surge': {
+      post: {
+        tags: ['Simulations'],
+        summary: 'Run isolated flash-surge concurrency scenario',
+        description:
+          'Creates a synthetic isolated truck and fires bounded concurrent unique-key bookings with capacity smaller than demand using the real booking service, then cleans up.',
+        operationId: 'v1RunFlashSurge',
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/FlashSurgeRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Flash-surge result derived from database state.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/FlashSurgeResult' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
+    '/api/v1/simulations/retry-storm': {
+      post: {
+        tags: ['Simulations'],
+        summary: 'Run isolated retry-storm idempotency scenario',
+        description:
+          'Creates a synthetic isolated truck and fires bounded concurrent identical-key booking retries using the real booking service, then cleans up.',
+        operationId: 'v1RunRetryStorm',
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/RetryStormRequest' } } },
+        },
+        responses: {
+          '200': {
+            description: 'Retry-storm result derived from database state.',
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['data'],
+                  properties: { data: { $ref: '#/components/schemas/RetryStormResult' } },
+                },
+              },
+            },
+          },
+          '400': { $ref: '#/components/responses/ValidationError' },
+          '500': { $ref: '#/components/responses/InternalError' },
+        },
+      },
+    },
   },
   components: {
     parameters: {
@@ -1087,6 +1854,12 @@ export const openApiDocument = {
         required: true,
         schema: { type: 'string', format: 'uuid' },
       },
+      DisruptionIdPath: {
+        name: 'disruptionId',
+        in: 'path',
+        required: true,
+        schema: { type: 'string', format: 'uuid' },
+      },
       RescuePlanIdPath: {
         name: 'rescuePlanId',
         in: 'path',
@@ -1097,7 +1870,8 @@ export const openApiDocument = {
         name: 'Idempotency-Key',
         in: 'header',
         required: true,
-        description: 'Caller-provided key identifying one logical booking or emergency report request.',
+        description:
+          'Caller-provided key identifying one logical request. Scoped by operation (BOOKING, EMERGENCY, TELEMETRY); records expire after 24 hours.',
         schema: { type: 'string', minLength: 1, maxLength: 200 },
       },
       PageQuery: {
@@ -1164,7 +1938,7 @@ export const openApiDocument = {
         name: 'entityId',
         in: 'query',
         required: false,
-        schema: { type: 'string', format: 'uuid' },
+        schema: { type: 'string', minLength: 1, maxLength: 200 },
       },
       ActionQuery: {
         name: 'action',
@@ -1308,6 +2082,7 @@ export const openApiDocument = {
           'INSUFFICIENT_CAPACITY',
           'SHIPMENT_ALREADY_BOOKED',
           'BOOKING_NOT_EDITABLE',
+          'TRUCK_VERSION_CONFLICT',
           'RESCUE_PLAN_ALREADY_PROCESSED',
           'RESCUE_CAPACITY_CHANGED',
           'TRUCK_NOT_ELIGIBLE',
@@ -1329,10 +2104,15 @@ export const openApiDocument = {
               code: { $ref: '#/components/schemas/ErrorCode' },
               message: { type: 'string' },
               details: {
-                type: 'array',
-                items: {
-                  oneOf: [{ type: 'string' }, { type: 'object', additionalProperties: true }],
-                },
+                oneOf: [
+                  {
+                    type: 'array',
+                    items: {
+                      oneOf: [{ type: 'string' }, { type: 'object', additionalProperties: true }],
+                    },
+                  },
+                  { type: 'object', additionalProperties: true },
+                ],
               },
             },
           },
@@ -1360,21 +2140,55 @@ export const openApiDocument = {
           maxTemp: { type: 'number', description: 'Maximum Celsius temperature (inclusive).' },
         },
       },
+      Hub: {
+        type: 'object',
+        required: ['id', 'code', 'name', 'region', 'latitude', 'longitude'],
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          code: { type: 'string' },
+          name: { type: 'string' },
+          region: { type: 'string', nullable: true },
+          latitude: { type: 'number', minimum: -90, maximum: 90, nullable: true },
+          longitude: { type: 'number', minimum: -180, maximum: 180, nullable: true },
+        },
+      },
+      TemperatureBounds: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['minTemp', 'maxTemp'],
+        properties: {
+          minTemp: { type: 'number' },
+          maxTemp: { type: 'number' },
+        },
+      },
       Truck: {
         type: 'object',
         required: [
           'id',
           'truckNumber',
           'status',
+          'version',
           'totalCapacity',
           'allocatedPallets',
           'availablePallets',
           'temperatureZones',
+          'temperatureBounds',
+          'origin',
+          'destination',
+          'originHub',
+          'destinationHub',
+          'latitude',
+          'longitude',
         ],
         properties: {
           id: { type: 'string', format: 'uuid' },
           truckNumber: { type: 'string' },
           status: { $ref: '#/components/schemas/TruckStatus' },
+          version: {
+            type: 'integer',
+            minimum: 1,
+            description: 'Optimistic truck version; increments on PATCH and system status changes.',
+          },
           totalCapacity: { type: 'integer', minimum: 1 },
           allocatedPallets: {
             type: 'integer',
@@ -1390,8 +2204,21 @@ export const openApiDocument = {
             type: 'array',
             items: { $ref: '#/components/schemas/TemperatureZone' },
           },
+          temperatureBounds: {
+            nullable: true,
+            description: 'Overall temperature bounds derived from all truck zones.',
+            allOf: [{ $ref: '#/components/schemas/TemperatureBounds' }],
+          },
           origin: { type: 'string', nullable: true },
           destination: { type: 'string', nullable: true },
+          originHub: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/Hub' }],
+          },
+          destinationHub: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/Hub' }],
+          },
           latitude: { type: 'number', nullable: true, minimum: -90, maximum: 90 },
           longitude: { type: 'number', nullable: true, minimum: -180, maximum: 180 },
         },
@@ -1432,6 +2259,11 @@ export const openApiDocument = {
             minItems: 1,
             items: { $ref: '#/components/schemas/TemperatureZone' },
           },
+          expectedVersion: {
+            type: 'integer',
+            minimum: 1,
+            description: 'Optional optimistic concurrency guard; stale values return 409 TRUCK_VERSION_CONFLICT.',
+          },
         },
       },
       BookingStatus: {
@@ -1462,6 +2294,11 @@ export const openApiDocument = {
           destination: { type: 'string', minLength: 1, maxLength: 100 },
           urgency: { $ref: '#/components/schemas/Severity', default: 'MEDIUM' },
           deliveryBy: { type: 'string', format: 'date-time' },
+          spoilageDeadline: {
+            type: 'string',
+            format: 'date-time',
+            description: 'Alias of deliveryBy. Provide either deliveryBy or spoilageDeadline, not both.',
+          },
         },
       },
       Shipment: {
@@ -1474,9 +2311,12 @@ export const openApiDocument = {
           'requiredMaxTemp',
           'origin',
           'destination',
+          'originHub',
+          'destinationHub',
           'urgency',
           'status',
           'deliveryBy',
+          'spoilageDeadline',
         ],
         properties: {
           id: { type: 'string', format: 'uuid' },
@@ -1486,9 +2326,23 @@ export const openApiDocument = {
           requiredMaxTemp: { type: 'number' },
           origin: { type: 'string' },
           destination: { type: 'string' },
+          originHub: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/Hub' }],
+          },
+          destinationHub: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/Hub' }],
+          },
           urgency: { $ref: '#/components/schemas/Severity' },
           status: { $ref: '#/components/schemas/ShipmentStatus' },
           deliveryBy: { type: 'string', format: 'date-time', nullable: true },
+          spoilageDeadline: {
+            type: 'string',
+            format: 'date-time',
+            nullable: true,
+            description: 'v1 alias of deliveryBy; always equal to deliveryBy in responses.',
+          },
         },
       },
       CreateBookingRequest: {
@@ -1609,7 +2463,7 @@ export const openApiDocument = {
       },
       EmergencyType: {
         type: 'string',
-        enum: ['COOLING_FAILURE', 'TEMPERATURE_BREACH'],
+        enum: ['COOLING_FAILURE', 'TEMPERATURE_BREACH', 'BREAKDOWN', 'DELAY'],
       },
       Severity: {
         type: 'string',
@@ -2021,6 +2875,361 @@ export const openApiDocument = {
           totalPalletCapacity: { type: 'integer', minimum: 0 },
           allocatedPallets: { type: 'integer', minimum: 0 },
           availablePallets: { type: 'integer', minimum: 0 },
+        },
+      },
+      TruckSlot: {
+        type: 'object',
+        required: ['id', 'slotNumber', 'status', 'shipmentId', 'shipmentReference', 'allocationId', 'allocationType'],
+        properties: {
+          id: { type: 'string' },
+          slotNumber: { type: 'integer', minimum: 1 },
+          status: { type: 'string', enum: ['AVAILABLE', 'OCCUPIED', 'RESERVED'] },
+          shipmentId: { type: 'string', format: 'uuid', nullable: true },
+          shipmentReference: { type: 'string', nullable: true },
+          allocationId: { type: 'string', format: 'uuid', nullable: true },
+          allocationType: { type: 'string', enum: ['BOOKING', 'RESCUE'], nullable: true },
+        },
+      },
+      TruckSlots: {
+        type: 'object',
+        required: ['truckId', 'totalCapacity', 'allocatedPallets', 'availablePallets', 'slots'],
+        properties: {
+          truckId: { type: 'string', format: 'uuid' },
+          totalCapacity: { type: 'integer', minimum: 1 },
+          allocatedPallets: { type: 'integer', minimum: 0 },
+          availablePallets: { type: 'integer', minimum: 0 },
+          slots: { type: 'array', items: { $ref: '#/components/schemas/TruckSlot' } },
+        },
+      },
+      IngestTelemetryRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['observedTemp'],
+        properties: {
+          observedTemp: { type: 'number' },
+          recordedAt: { type: 'string', format: 'date-time' },
+          source: { type: 'string', minLength: 1, maxLength: 100 },
+        },
+      },
+      TelemetryResponse: {
+        type: 'object',
+        required: [
+          'telemetryId',
+          'truckId',
+          'observedTemp',
+          'recordedAt',
+          'breach',
+          'severity',
+          'truckStatus',
+          'disruption',
+          'affectedShipments',
+        ],
+        properties: {
+          telemetryId: { type: 'string', format: 'uuid' },
+          truckId: { type: 'string', format: 'uuid' },
+          observedTemp: { type: 'number' },
+          recordedAt: { type: 'string', format: 'date-time' },
+          breach: { type: 'boolean' },
+          severity: { nullable: true, allOf: [{ $ref: '#/components/schemas/Severity' }] },
+          truckStatus: { $ref: '#/components/schemas/TruckStatus' },
+          disruption: { nullable: true, allOf: [{ $ref: '#/components/schemas/DisruptionRecord' }] },
+          affectedShipments: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/AffectedShipment' },
+          },
+        },
+      },
+      DisruptionRecord: {
+        allOf: [
+          { $ref: '#/components/schemas/EmergencySummary' },
+          {
+            type: 'object',
+            required: ['affectedShipments'],
+            properties: {
+              affectedShipments: {
+                type: 'array',
+                items: { $ref: '#/components/schemas/AffectedShipment' },
+              },
+            },
+          },
+        ],
+      },
+      V1RescuePlanSummary: {
+        type: 'object',
+        required: ['rescuePlanId', 'disruptionId', 'status', 'revision', 'plannerVersion', 'complete', 'createdAt'],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          revision: { type: 'integer', minimum: 1 },
+          plannerVersion: { type: 'string' },
+          complete: { type: 'boolean' },
+          createdAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      DisruptionDetail: {
+        allOf: [
+          { $ref: '#/components/schemas/EmergencySummary' },
+          {
+            type: 'object',
+            required: ['affectedShipments', 'rescuePlans'],
+            properties: {
+              affectedShipments: {
+                type: 'array',
+                items: { $ref: '#/components/schemas/AffectedShipment' },
+              },
+              rescuePlans: {
+                type: 'array',
+                items: { $ref: '#/components/schemas/V1RescuePlanSummary' },
+              },
+            },
+          },
+        ],
+      },
+      V1RescuePlanGeneration: {
+        type: 'object',
+        required: [
+          'rescuePlanId',
+          'disruptionId',
+          'revision',
+          'status',
+          'plannerVersion',
+          'createdAt',
+          'complete',
+          'candidates',
+          'rejectedCandidates',
+          'limitations',
+          'assistant',
+        ],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          revision: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          plannerVersion: { type: 'string', example: 'heuristic-v1' },
+          createdAt: { type: 'string', format: 'date-time' },
+          complete: { type: 'boolean' },
+          candidates: { type: 'array', items: { $ref: '#/components/schemas/RescueCandidate' } },
+          rejectedCandidates: { type: 'array', items: { $ref: '#/components/schemas/RejectedCandidate' } },
+          limitations: { type: 'array', items: { type: 'string' } },
+          assistant: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/TriageAssistant' }],
+          },
+        },
+      },
+      V1RescuePlanDetail: {
+        type: 'object',
+        required: [
+          'rescuePlanId',
+          'disruptionId',
+          'revision',
+          'status',
+          'plannerVersion',
+          'createdAt',
+          'updatedAt',
+          'approvedBy',
+          'decisionReason',
+          'complete',
+          'totalAffectedPallets',
+          'coveredPallets',
+          'candidates',
+          'rejectedCandidates',
+          'limitations',
+          'affectedShipments',
+          'assistant',
+          'allocations',
+        ],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          revision: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          plannerVersion: { type: 'string' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+          approvedBy: { type: 'string', nullable: true },
+          decisionReason: { type: 'string', nullable: true },
+          complete: { type: 'boolean' },
+          totalAffectedPallets: { type: 'integer', minimum: 0 },
+          coveredPallets: { type: 'integer', minimum: 0 },
+          candidates: { type: 'array', items: { $ref: '#/components/schemas/RescueCandidate' } },
+          rejectedCandidates: { type: 'array', items: { $ref: '#/components/schemas/RejectedCandidate' } },
+          limitations: { type: 'array', items: { type: 'string' } },
+          affectedShipments: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/AffectedShipment' },
+          },
+          assistant: {
+            nullable: true,
+            allOf: [{ $ref: '#/components/schemas/TriageAssistant' }],
+          },
+          allocations: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescuePlanAllocation' },
+          },
+        },
+      },
+      V1ApproveRescuePlanRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['expectedRevision', 'dispatcher'],
+        properties: {
+          expectedRevision: { type: 'integer', minimum: 1 },
+          dispatcher: { type: 'string', minLength: 1, maxLength: 100 },
+        },
+      },
+      V1ExecuteRescuePlanRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['expectedRevision', 'dispatcher'],
+        properties: {
+          expectedRevision: { type: 'integer', minimum: 1 },
+          dispatcher: { type: 'string', minLength: 1, maxLength: 100 },
+        },
+      },
+      V1RejectRescuePlanRequest: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['expectedRevision', 'dispatcher', 'reason'],
+        properties: {
+          expectedRevision: { type: 'integer', minimum: 1 },
+          dispatcher: { type: 'string', minLength: 1, maxLength: 100 },
+          reason: { type: 'string', minLength: 1, maxLength: 500 },
+        },
+      },
+      RescueDecisionAllocation: {
+        type: 'object',
+        required: ['truckId', 'truckNumber', 'shipmentId', 'palletCount', 'status'],
+        properties: {
+          truckId: { type: 'string', format: 'uuid' },
+          truckNumber: { type: 'string' },
+          shipmentId: { type: 'string', format: 'uuid' },
+          palletCount: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescueAllocationStatus' },
+        },
+      },
+      V1ApproveRescuePlanResponse: {
+        type: 'object',
+        required: ['rescuePlanId', 'disruptionId', 'revision', 'status', 'approvedBy', 'allocations'],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          revision: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          approvedBy: { type: 'string' },
+          allocations: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescueDecisionAllocation' },
+          },
+        },
+      },
+      V1ExecuteRescuePlanResponse: {
+        type: 'object',
+        required: ['rescuePlanId', 'disruptionId', 'revision', 'status', 'approvedBy', 'allocations'],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          revision: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          approvedBy: { type: 'string' },
+          allocations: {
+            type: 'array',
+            items: { $ref: '#/components/schemas/RescueDecisionAllocation' },
+          },
+        },
+      },
+      V1RejectRescuePlanResponse: {
+        type: 'object',
+        required: ['rescuePlanId', 'disruptionId', 'revision', 'status', 'dispatcher', 'reason', 'rejectedAt'],
+        properties: {
+          rescuePlanId: { type: 'string', format: 'uuid' },
+          disruptionId: { type: 'string', format: 'uuid' },
+          revision: { type: 'integer', minimum: 1 },
+          status: { $ref: '#/components/schemas/RescuePlanStatus' },
+          dispatcher: { type: 'string' },
+          reason: { type: 'string' },
+          rejectedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      FlashSurgeRequest: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          attempts: { type: 'integer', minimum: 2, maximum: 20, default: 8 },
+          palletCount: { type: 'integer', minimum: 1, maximum: 20, default: 1 },
+          capacity: {
+            type: 'integer',
+            minimum: 1,
+            maximum: 100,
+            description: 'Optional synthetic truck capacity; must be smaller than attempts * palletCount.',
+          },
+        },
+      },
+      RetryStormRequest: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          attempts: { type: 'integer', minimum: 2, maximum: 20, default: 8 },
+          palletCount: { type: 'integer', minimum: 1, maximum: 20, default: 1 },
+        },
+      },
+      FlashSurgeResult: {
+        type: 'object',
+        required: [
+          'simulationId',
+          'scenario',
+          'attempts',
+          'succeeded',
+          'conflicted',
+          'failed',
+          'capacity',
+          'palletCount',
+          'allocatedPallets',
+          'oversold',
+          'durationMs',
+        ],
+        properties: {
+          simulationId: { type: 'string', format: 'uuid' },
+          scenario: { type: 'string', enum: ['flash-surge'] },
+          attempts: { type: 'integer', minimum: 2, maximum: 20 },
+          succeeded: { type: 'integer', minimum: 0 },
+          conflicted: { type: 'integer', minimum: 0 },
+          failed: { type: 'integer', minimum: 0 },
+          capacity: { type: 'integer', minimum: 1 },
+          palletCount: { type: 'integer', minimum: 1 },
+          allocatedPallets: { type: 'integer', minimum: 0 },
+          oversold: { type: 'boolean' },
+          durationMs: { type: 'number', minimum: 0 },
+        },
+      },
+      RetryStormResult: {
+        type: 'object',
+        required: [
+          'simulationId',
+          'scenario',
+          'attempts',
+          'created',
+          'replayed',
+          'conflicted',
+          'failed',
+          'distinctBookingIds',
+          'allocatedPallets',
+          'idempotencyHeld',
+          'durationMs',
+        ],
+        properties: {
+          simulationId: { type: 'string', format: 'uuid' },
+          scenario: { type: 'string', enum: ['retry-storm'] },
+          attempts: { type: 'integer', minimum: 2, maximum: 20 },
+          created: { type: 'integer', minimum: 0 },
+          replayed: { type: 'integer', minimum: 0 },
+          conflicted: { type: 'integer', minimum: 0 },
+          failed: { type: 'integer', minimum: 0 },
+          distinctBookingIds: { type: 'integer', minimum: 0 },
+          allocatedPallets: { type: 'integer', minimum: 0 },
+          idempotencyHeld: { type: 'boolean' },
+          durationMs: { type: 'number', minimum: 0 },
         },
       },
     },

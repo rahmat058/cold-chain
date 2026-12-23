@@ -30,12 +30,16 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
     isConfirmingApprove,
     startApproveConfirm,
     cancelApproveConfirm,
+    isConfirmingExecute,
+    startExecuteConfirm,
+    cancelExecuteConfirm,
     isConfirmingReject,
     startRejectConfirm,
     cancelRejectConfirm,
     decisionError,
     pendingAction,
     approve,
+    execute,
     reject,
     isHighlighted,
   } = useRescuePlanDetail(rescuePlanId)
@@ -86,7 +90,7 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
               </div>
             </div>
             <LinkButton
-              href={`/emergencies/${plan.emergencyId}`}
+              href={`/emergencies/${plan.disruptionId}`}
               variant="outline"
               size="sm"
               className="shrink-0 self-start border-amber-300 bg-white text-amber-900 hover:bg-amber-100 sm:self-auto">
@@ -107,12 +111,16 @@ export function RescuePlanDetail({ rescuePlanId }: RescuePlanDetailProps) {
             isConfirmingApprove={isConfirmingApprove}
             onStartApproveConfirm={startApproveConfirm}
             onCancelApproveConfirm={cancelApproveConfirm}
+            isConfirmingExecute={isConfirmingExecute}
+            onStartExecuteConfirm={startExecuteConfirm}
+            onCancelExecuteConfirm={cancelExecuteConfirm}
             isConfirmingReject={isConfirmingReject}
             onStartRejectConfirm={startRejectConfirm}
             onCancelRejectConfirm={cancelRejectConfirm}
             decisionError={decisionError}
             pendingAction={pendingAction}
             onApprove={approve}
+            onExecute={execute}
             onReject={reject}
           />
 

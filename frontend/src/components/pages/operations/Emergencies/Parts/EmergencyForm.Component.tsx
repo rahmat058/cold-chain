@@ -17,6 +17,8 @@ import type { EmergencyFormProps, EmergencyFormValues } from '../Emergencies.Typ
 const typeOptions = [
   { value: 'COOLING_FAILURE', label: 'Cooling failure' },
   { value: 'TEMPERATURE_BREACH', label: 'Temperature breach' },
+  { value: 'BREAKDOWN', label: 'Breakdown' },
+  { value: 'DELAY', label: 'Delay' },
 ]
 
 const severityOptions = [

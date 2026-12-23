@@ -45,7 +45,7 @@ describe('audit.service', () => {
       limit: 20,
     }
     const result = await listAuditLogs(query)
-    expect(http.getWithMeta).toHaveBeenCalledWith('/audit-logs', { params: query })
+    expect(http.getWithMeta).toHaveBeenCalledWith('/v1/audit-logs', { params: query })
     expect(result.data).toEqual([entry])
     expect(result.meta).toEqual({ page: 1, limit: 20, total: 1 })
   })

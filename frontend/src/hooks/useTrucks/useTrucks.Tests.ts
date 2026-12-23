@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createTruck, deleteTruck, listTrucks, updateTruck, type Truck } from '@/services/trucks'
+import { ApiError } from '@/services/http'
 import { renderHookWithProviders } from '@/test/render'
 import { useTrucks } from './useTrucks'
 
@@ -27,12 +28,16 @@ const sampleTruck: Truck = {
   id: 'truck-1',
   truckNumber: 'TRUCK-001',
   status: 'AVAILABLE',
+  version: 3,
   totalCapacity: 10,
   allocatedPallets: 0,
   availablePallets: 10,
   temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
+  temperatureBounds: { minTemp: -25, maxTemp: -15 },
   origin: 'Dhaka',
   destination: 'Chattogram',
+  originHub: null,
+  destinationHub: null,
   latitude: null,
   longitude: null,
 }
@@ -99,7 +104,7 @@ describe('useTrucks', () => {
     expect(result.current.editingTruck).toBe(sampleTruck)
 
     act(() => result.current.submitTruck(payload))
-    await waitFor(() => expect(mockedUpdateTruck).toHaveBeenCalledWith('truck-1', payload))
+    await waitFor(() => expect(mockedUpdateTruck).toHaveBeenCalledWith('truck-1', { ...payload, expectedVersion: 3 }))
   })
 
   it('exposes the mutation error as the form server error', async () => {
@@ -111,6 +116,27 @@ describe('useTrucks', () => {
     act(() => result.current.submitTruck(payload))
 
     await waitFor(() => expect(result.current.serverError).toBe('Truck number already exists.'))
+  })
+
+  it('refreshes truck data and closes the edit form on a stale version conflict', async () => {
+    mockedUpdateTruck.mockRejectedValueOnce(
+      new ApiError(409, 'TRUCK_VERSION_CONFLICT', 'Truck changed since it was loaded.', {
+        expectedVersion: 3,
+        currentVersion: 4,
+      }),
+    )
+    const { result } = renderHookWithProviders(() => useTrucks())
+    await waitFor(() => expect(result.current.data).toBeDefined())
+    const callsBefore = mockedListTrucks.mock.calls.length
+
+    act(() => result.current.openEdit(sampleTruck))
+    act(() => result.current.submitTruck(payload))
+
+    await waitFor(() => expect(result.current.isFormOpen).toBe(false))
+    await waitFor(() => expect(mockedListTrucks.mock.calls.length).toBeGreaterThan(callsBefore))
+    expect(result.current.serverError).toBe('Truck changed since it was loaded.')
+    expect((await screen.findAllByText('Unable to save truck')).length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Truck changed since it was loaded.').length).toBeGreaterThan(0)
   })
 
   it('confirms and cancels truck deletion with a success toast', async () => {

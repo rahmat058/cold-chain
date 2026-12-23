@@ -26,6 +26,7 @@ const QUICK_LINKS: Array<{ href: string; label: string; description: string; ico
     icon: 'shield-plus',
   },
   { href: '/trucks', label: 'Trucks', description: 'Fleet status, routes and temperature zones', icon: 'truck' },
+  { href: '/simulations', label: 'Load tests', description: 'Flash surge and retry storm verification', icon: 'zap' },
   { href: '/audit-logs', label: 'Audit log', description: 'Read-only operational activity history', icon: 'reports' },
 ]
 

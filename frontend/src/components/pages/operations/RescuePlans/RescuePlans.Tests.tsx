@@ -29,7 +29,7 @@ describe('Rescue plans page', () => {
         emergencySeverity: 'CRITICAL',
         emergencyStatus: 'PENDING_APPROVAL',
         status: 'PENDING_APPROVAL',
-        version: 1,
+        revision: 1,
         plannerVersion: 'heuristic-v1',
         complete: true,
         createdAt: '2026-12-17T08:45:00.000Z',

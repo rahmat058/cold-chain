@@ -21,6 +21,23 @@ export const rejectPlanSchema = z
   })
   .strict()
 
+export const approveRescuePlanV1Schema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    dispatcher: z.string().trim().min(1).max(100),
+  })
+  .strict()
+
+export const executeRescuePlanV1Schema = approveRescuePlanV1Schema
+
+export const rejectRescuePlanV1Schema = z
+  .object({
+    expectedRevision: z.number().int().positive(),
+    dispatcher: z.string().trim().min(1).max(100),
+    reason: z.string().trim().min(1).max(500),
+  })
+  .strict()
+
 export const emergencyPlanParamSchema = z.object({
   emergencyId: z.string().uuid(),
 })

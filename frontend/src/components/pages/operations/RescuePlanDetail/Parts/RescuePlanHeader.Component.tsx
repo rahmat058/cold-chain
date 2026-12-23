@@ -91,7 +91,7 @@ export function RescuePlanHeader({ plan, highlighted = false }: RescuePlanHeader
             </span>
             <div className="min-w-0">
               <LinkButton
-                href={`/emergencies/${plan.emergencyId}`}
+                href={`/emergencies/${plan.disruptionId}`}
                 variant="outline"
                 size="sm"
                 className="border-white/25 bg-white/10 text-white shadow-soft backdrop-blur hover:border-white/40 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
@@ -113,7 +113,7 @@ export function RescuePlanHeader({ plan, highlighted = false }: RescuePlanHeader
               <div className="mt-3 flex flex-wrap items-center gap-2 text-2xs text-slate-300">
                 <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 font-medium text-slate-100 ring-1 ring-white/10">
                   <Icon name="layers" size={12} strokeWidth={2} className="text-brand-200" />
-                  Version {plan.version}
+                  Revision {plan.revision}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2 py-1 font-medium text-slate-100 ring-1 ring-white/10">
                   <Icon name="zap" size={12} strokeWidth={2} className="text-brand-200" />

@@ -9,7 +9,8 @@ import { withTransactionRetry } from '../../shared/retry.js'
 import { toRequiredNumber } from '../../shared/numbers.js'
 import { allocatePalletsDeterministic, routeFitScore } from '../../shared/routing.js'
 import { zonesCoverRange } from '../../shared/temperature.js'
-import { recordAudit } from '../audit/audit.service.js'
+import { recordAudit, recordAuditBestEffort } from '../audit/audit.service.js'
+import { mapHub, resolveHubLinks } from '../hubs/hubs.service.js'
 import * as model from './bookings.model.js'
 import { sendBookingConfirmationEmail } from './bookings.mail.js'
 import type { BookingRecord } from './bookings.model.js'
@@ -18,6 +19,8 @@ import type {
   BookingCreationDto,
   BookingDto,
   BookingCreationAllocationDto,
+  BookingExecutionOptions,
+  BookingExecutionResult,
   BookingListFilters,
   BookingListResult,
   BookingStatus,
@@ -49,9 +52,12 @@ const mapBooking = (record: BookingRecord): BookingDto => {
       requiredMaxTemp: toRequiredNumber(record.shipment.requiredMaxTemp),
       origin: record.shipment.origin,
       destination: record.shipment.destination,
+      originHub: record.shipment.originHub ? mapHub(record.shipment.originHub) : null,
+      destinationHub: record.shipment.destinationHub ? mapHub(record.shipment.destinationHub) : null,
       urgency: record.shipment.urgency as Urgency,
       status: record.shipment.status as ShipmentStatus,
       deliveryBy: record.shipment.deliveryBy ? record.shipment.deliveryBy.toISOString() : null,
+      spoilageDeadline: record.shipment.deliveryBy ? record.shipment.deliveryBy.toISOString() : null,
     },
     allocations,
     totalAllocated: allocations.reduce((sum, allocation) => sum + allocation.palletCount, 0),
@@ -127,7 +133,22 @@ const shipmentDataFromInput = (input: CreateBookingInput) => ({
   deliveryBy: input.shipment.deliveryBy ? new Date(input.shipment.deliveryBy) : null,
 })
 
-export const createBooking = async (input: CreateBookingInput, idempotencyKey: string): Promise<BookingCreationDto> => {
+const resolveShipmentData = async (input: CreateBookingInput, tx: Prisma.TransactionClient) => {
+  const hubLinks = await resolveHubLinks(input.shipment.origin, input.shipment.destination, tx)
+  return { ...shipmentDataFromInput(input), ...hubLinks }
+}
+
+const BOOKING_ROLLBACK_AUDIT_CODES = new Set([
+  'INSUFFICIENT_CAPACITY',
+  'NO_TEMPERATURE_COMPATIBLE_TRUCK',
+  'CAPACITY_CHANGED_RETRY',
+])
+
+export const executeBookingCreation = async (
+  input: CreateBookingInput,
+  idempotencyKey: string,
+  options: BookingExecutionOptions = {},
+): Promise<BookingExecutionResult> => {
   const requestHash = hashRequest(input)
   try {
     const result = await withTransactionRetry(() =>
@@ -221,7 +242,7 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
             throw appError('INSUFFICIENT_CAPACITY', 'No complete allocation is possible for this shipment.')
           }
 
-          const shipmentData = shipmentDataFromInput(input)
+          const shipmentData = await resolveShipmentData(input, tx)
           const shipment = existingShipment
             ? await model.updateShipmentRecord(existingShipment.id, shipmentData, tx)
             : await model.createShipmentRecord(shipmentData, tx)
@@ -273,18 +294,21 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
             )
           }
 
-          await completeIdempotencyRecord(tx, idempotencyRecord.id, response as unknown as Prisma.InputJsonValue)
+          await completeIdempotencyRecord(tx, idempotencyRecord.id, response as unknown as Prisma.InputJsonValue, 201)
           return { response, created: true }
         },
         { timeout: 15000, maxWait: 5000 },
       ),
     )
-    if (result.created) {
+    if (result.created && !options.skipConfirmationEmail) {
       await sendBookingConfirmationEmail(input, result.response)
     }
-    return result.response
+    return result
   } catch (error: unknown) {
-    if (error instanceof AppError && error.code === 'IDEMPOTENCY_KEY_REUSED') {
+    const normalizedError = isUniqueViolation(error)
+      ? appError('SHIPMENT_ALREADY_BOOKED', `Shipment ${input.shipment.reference} already has an active booking.`)
+      : error
+    if (normalizedError instanceof AppError && normalizedError.code === 'IDEMPOTENCY_KEY_REUSED') {
       await recordAudit({
         actor: 'system',
         action: 'IDEMPOTENCY_CONFLICT',
@@ -293,11 +317,28 @@ export const createBooking = async (input: CreateBookingInput, idempotencyKey: s
         metadata: { reason: 'IDEMPOTENCY_KEY_REUSED', scope: 'BOOKING' },
       })
     }
-    if (isUniqueViolation(error)) {
-      throw appError('SHIPMENT_ALREADY_BOOKED', `Shipment ${input.shipment.reference} already has an active booking.`)
+    if (normalizedError instanceof AppError && BOOKING_ROLLBACK_AUDIT_CODES.has(normalizedError.code)) {
+      await recordAuditBestEffort({
+        actor: 'system',
+        action: 'BOOKING_ROLLED_BACK',
+        entityType: 'BOOKING',
+        entityId: idempotencyKey,
+        metadata: {
+          reason: normalizedError.code,
+          scope: 'BOOKING',
+          idempotencyKey,
+          shipmentReference: input.shipment.reference,
+          palletCount: input.shipment.palletCount,
+        },
+      })
     }
-    throw error
+    throw normalizedError
   }
+}
+
+export const createBooking = async (input: CreateBookingInput, idempotencyKey: string): Promise<BookingCreationDto> => {
+  const result = await executeBookingCreation(input, idempotencyKey)
+  return result.response
 }
 
 export const listBookings = async (filters: BookingListFilters): Promise<BookingListResult> => {
@@ -337,6 +378,13 @@ export const cancelBooking = async (bookingId: string): Promise<BookingDto> => {
           tx,
           activeAllocations.map((allocation) => allocation.truckId),
         )
+        const activeRescueAllocations = await model.countActiveRescueAllocationsForBooking(bookingId, tx)
+        if (activeRescueAllocations > 0) {
+          throw appError(
+            'BOOKING_NOT_EDITABLE',
+            'Booking cannot be cancelled while rescue allocations are reserved or dispatched.',
+          )
+        }
         const releasedAt = new Date()
         await model.releaseActiveAllocations(bookingId, releasedAt, tx)
         await model.updateBookingStatus(bookingId, 'CANCELLED', tx)
@@ -399,6 +447,13 @@ export const updateBooking = async (bookingId: string, input: UpdateBookingInput
           }
           if (existing.status !== 'CONFIRMED' && existing.status !== 'DISRUPTED') {
             throw appError('BOOKING_NOT_EDITABLE', 'Only active bookings can be edited.')
+          }
+          const activeRescueAllocations = await model.countActiveRescueAllocationsForBooking(bookingId, tx)
+          if (activeRescueAllocations > 0) {
+            throw appError(
+              'BOOKING_NOT_EDITABLE',
+              'Booking cannot be edited while rescue allocations are reserved or dispatched.',
+            )
           }
 
           if (input.shipment.reference !== existing.shipment.reference) {
@@ -474,7 +529,7 @@ export const updateBooking = async (bookingId: string, input: UpdateBookingInput
             tx,
           )
 
-          const shipmentData = shipmentDataFromInput(input)
+          const shipmentData = await resolveShipmentData(input, tx)
           await model.updateShipmentDetailsRecord(
             existing.shipmentId,
             {

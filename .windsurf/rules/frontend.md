@@ -20,7 +20,7 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 - One direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer. Next.js route entries in `src/app/` import page folders from `pages/`.
 - A page never imports another page. Pages stay isolated.
-- Only `services/http` talks to the network (axios). Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
+- Only `services/http` talks to the network (axios) with base `/api`; domain services call the canonical `/v1/...` paths (trucks, slots, telemetry, bookings, disruptions, rescue plans, audit logs, simulations). Dashboard and global search remain on legacy `/api` until versioned. Components never call HTTP directly; pages/components go through `services/<domain>/<domain>.service.ts` (or page `X.Services.ts`).
 - Components never hold mock objects. A temporary mock lives behind the service seam per `frontend/skill-docs/10-mocks.md`; final UI mutations call the real backend.
 - Every component/service folder has an `index.ts` barrel and exports through the layer barrel. Cross-layer imports use the `@/` alias; relative imports stay inside one folder.
 - Use TanStack Query for server state, Zustand (`src/store/`) only for small shared global UI state such as the notification alert badge count, `react-hook-form` with Zod (`@hookform/resolvers/zod`) for forms, and local state for screen UI state; no Redux/slices/sagas in this prototype.
@@ -43,7 +43,10 @@ Source of truth for structure, naming, styling and data flow: `frontend/skill-do
 
 ## Cold-chain screens (from PRD)
 
-Operations console screens are: Dashboard overview, Trucks list + create/edit, Bookings list + booking form, Emergency list + create form, Emergency detail with affected cargo and rescue generation, Rescue plan detail with approve/reject, Audit log list. No login or auth screens.
+Operations console screens are: Dashboard overview, Trucks list + create/edit, Truck detail with derived slot map + telemetry form, Bookings list + booking form + detail/cancel, Emergencies list + create form, Emergency detail with affected cargo and rescue generation, Rescue plan detail with approve -> execute/reject, Rescue Operations, Audit log list, and Load Tests (`/simulations`). No login or auth screens.
+
+- Rescue plan actions use `revision`/`expectedRevision`: pending plans approve to `APPROVED` (no dispatch yet), approved plans execute to `DISPATCHED`; stale conflicts show plain-language errors and refetch.
+- Telemetry forms submit an editable `Idempotency-Key`, show real breach/non-breach results and never fake success. Load Tests cards run real backend simulations with pending/error/result states and query invalidation.
 
 ## Guardrails
 

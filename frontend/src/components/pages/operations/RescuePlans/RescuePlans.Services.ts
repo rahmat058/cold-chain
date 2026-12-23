@@ -16,7 +16,7 @@ export async function loadRescuePlans(): Promise<RescuePlanListItem[]> {
         emergencySeverity: detail.severity,
         emergencyStatus: detail.status,
         status: plan.status,
-        version: plan.version,
+        revision: plan.revision,
         plannerVersion: plan.plannerVersion,
         complete: plan.complete,
         createdAt: plan.createdAt,

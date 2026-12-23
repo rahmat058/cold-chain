@@ -1,8 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { ApiError } from '@/services/http'
+import {
+  approvePlan,
+  executePlan,
+  getPlan,
+  rejectPlan,
+  type ExecutePlanResult,
+  type RescuePlanDetail as RescuePlanDetailData,
+} from '@/services/rescue'
 import { renderWithProviders } from '@/test/render'
-import { approvePlan, getPlan, rejectPlan, type RescuePlanDetail as RescuePlanDetailData } from '@/services/rescue'
 import { RescuePlanDetail } from './RescuePlanDetail.Layout'
 
 const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }))
@@ -13,17 +21,18 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/services/rescue', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/rescue')>()
-  return { ...actual, getPlan: vi.fn(), approvePlan: vi.fn(), rejectPlan: vi.fn() }
+  return { ...actual, getPlan: vi.fn(), approvePlan: vi.fn(), executePlan: vi.fn(), rejectPlan: vi.fn() }
 })
 
 const mockedGetPlan = vi.mocked(getPlan)
 const mockedApprovePlan = vi.mocked(approvePlan)
+const mockedExecutePlan = vi.mocked(executePlan)
 const mockedRejectPlan = vi.mocked(rejectPlan)
 
 const samplePlan: RescuePlanDetailData = {
   rescuePlanId: 'plan-1',
-  emergencyId: 'emergency-1',
-  version: 1,
+  disruptionId: 'emergency-1',
+  revision: 1,
   status: 'PENDING_APPROVAL',
   plannerVersion: 'heuristic-v1',
   createdAt: '2026-12-17T08:45:00.000Z',
@@ -105,6 +114,17 @@ const incompletePlan: RescuePlanDetailData = {
   allocations: [],
 }
 
+const executeResult: ExecutePlanResult = {
+  rescuePlanId: 'plan-1',
+  disruptionId: 'emergency-1',
+  revision: 3,
+  status: 'DISPATCHED',
+  approvedBy: 'Operations Team',
+  allocations: [
+    { truckId: 'truck-3', truckNumber: 'TRUCK-003', shipmentId: 'shipment-1', palletCount: 8, status: 'DISPATCHED' },
+  ],
+}
+
 describe('Rescue plan detail page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -112,12 +132,25 @@ describe('Rescue plan detail page', () => {
     mockedGetPlan.mockResolvedValue(samplePlan)
     mockedApprovePlan.mockResolvedValue({
       rescuePlanId: 'plan-1',
-      status: 'DISPATCHED',
+      disruptionId: 'emergency-1',
+      revision: 2,
+      status: 'APPROVED',
       approvedBy: 'Operations Team',
-      allocations: [{ truckId: 'truck-3', truckNumber: 'TRUCK-003', shipmentId: 'shipment-1', palletCount: 8 }],
+      allocations: [
+        {
+          truckId: 'truck-3',
+          truckNumber: 'TRUCK-003',
+          shipmentId: 'shipment-1',
+          palletCount: 8,
+          status: 'RESERVED',
+        },
+      ],
     })
+    mockedExecutePlan.mockResolvedValue(executeResult)
     mockedRejectPlan.mockResolvedValue({
       rescuePlanId: 'plan-1',
+      disruptionId: 'emergency-1',
+      revision: 2,
       status: 'REJECTED',
       dispatcher: 'Operations Team',
       reason: 'Not safe',
@@ -131,6 +164,7 @@ describe('Rescue plan detail page', () => {
     expect(screen.getByText('Recommended')).toBeInTheDocument()
     expect(screen.getAllByText('TRUCK-003').length).toBeGreaterThan(0)
     expect(screen.getAllByText('SHIP-1001').length).toBeGreaterThan(0)
+    expect(screen.getByText('Revision 1')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'AI-assisted triage' })).toBeInTheDocument()
     expect(screen.getByText('local-heuristic · local-triage-v1')).toBeInTheDocument()
     expect(screen.getByText('Ready for review')).toBeInTheDocument()
@@ -141,7 +175,7 @@ describe('Rescue plan detail page', () => {
     expect(screen.getByText('TRUCK-005')).toBeInTheDocument()
   })
 
-  it('approves a pending plan with a confirmation step', async () => {
+  it('approves a pending plan with a confirmation step and the current revision', async () => {
     renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
     await screen.findByRole('heading', { name: /Rescue Plan/ })
     await userEvent.click(screen.getByRole('button', { name: 'Approve Plan' }))
@@ -149,10 +183,45 @@ describe('Rescue plan detail page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirm approve' }))
 
     expect(mockedApprovePlan).toHaveBeenCalledWith('plan-1', {
-      expectedVersion: 1,
+      expectedRevision: 1,
       dispatcher: 'Operations Team',
     })
-    expect(await screen.findByText('Rescue plan approved and dispatched.')).toBeInTheDocument()
+    expect(await screen.findByText('Rescue plan approved.')).toBeInTheDocument()
+    expect(screen.queryByText('Rescue plan approved and dispatched.')).not.toBeInTheDocument()
+    expect(mockedExecutePlan).not.toHaveBeenCalled()
+  })
+
+  it('executes an approved plan and only toasts after the backend confirms', async () => {
+    mockedGetPlan.mockResolvedValueOnce({
+      ...samplePlan,
+      status: 'APPROVED',
+      revision: 2,
+      approvedBy: 'Operations Team',
+    })
+    let resolveExecute: (result: ExecutePlanResult) => void = () => undefined
+    mockedExecutePlan.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveExecute = resolve
+      }),
+    )
+    renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
+    await screen.findByRole('heading', { name: /Rescue Plan/ })
+
+    expect(screen.queryByRole('button', { name: 'Approve Plan' })).not.toBeInTheDocument()
+    expect(screen.getByText('Rescue approved')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Execute rescue' }))
+    expect(screen.getByRole('group', { name: 'Confirm execution' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm execute' }))
+
+    expect(mockedExecutePlan).toHaveBeenCalledWith('plan-1', {
+      expectedRevision: 2,
+      dispatcher: 'Operations Team',
+    })
+    expect(screen.getByRole('button', { name: 'Executing…' })).toBeDisabled()
+    expect(screen.queryByText('Rescue plan executed and dispatched.')).not.toBeInTheDocument()
+
+    resolveExecute(executeResult)
+    expect(await screen.findByText('Rescue plan executed and dispatched.')).toBeInTheDocument()
   })
 
   it('requires a rejection reason after opening the reject confirmation', async () => {
@@ -167,12 +236,28 @@ describe('Rescue plan detail page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirm reject' }))
     await waitFor(() =>
       expect(mockedRejectPlan).toHaveBeenCalledWith('plan-1', {
-        expectedVersion: 1,
+        expectedRevision: 1,
         dispatcher: 'Operations Team',
         reason: 'Not safe',
       }),
     )
     expect(await screen.findByText('Rescue plan rejected.')).toBeInTheDocument()
+  })
+
+  it('shows a plain-language conflict message and refetches the plan', async () => {
+    mockedApprovePlan.mockRejectedValueOnce(
+      new ApiError(409, 'RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this revision.'),
+    )
+    renderWithProviders(<RescuePlanDetail rescuePlanId="plan-1" />)
+    await screen.findByRole('heading', { name: /Rescue Plan/ })
+    const callsAfterLoad = mockedGetPlan.mock.calls.length
+
+    await userEvent.click(screen.getByRole('button', { name: 'Approve Plan' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm approve' }))
+
+    expect(await screen.findByText('The rescue plan is no longer pending at this revision.')).toBeInTheDocument()
+    await waitFor(() => expect(mockedGetPlan.mock.calls.length).toBeGreaterThan(callsAfterLoad))
+    expect(screen.getByRole('alert')).toHaveTextContent('The rescue plan is no longer pending at this revision.')
   })
 
   it('blocks approval for an incomplete plan and explains why', async () => {

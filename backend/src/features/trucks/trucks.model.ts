@@ -1,9 +1,12 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import type { DatabaseClient } from '../../shared/capacity.js'
+import { hubSelect } from '../hubs/hubs.model.js'
 import type { CreateTruckInput, TruckListFilters, UpdateTruckInput } from './trucks.types.js'
 
 const truckInclude = {
+  originHub: { select: hubSelect },
+  destinationHub: { select: hubSelect },
   temperatureZones: true,
   allocations: {
     where: {
@@ -19,6 +22,11 @@ const truckInclude = {
 } satisfies Prisma.TruckInclude
 
 export type TruckRecord = Prisma.TruckGetPayload<{ include: typeof truckInclude }>
+
+export interface TruckHubPatch {
+  originHubId?: string | null
+  destinationHubId?: string | null
+}
 
 const buildTruckWhere = (filters: TruckListFilters): Prisma.TruckWhereInput => ({
   ...(filters.status ? { status: filters.status } : {}),
@@ -54,7 +62,11 @@ export const listTruckRecords = (filters: TruckListFilters, client: DatabaseClie
 export const countTruckRecords = (filters: TruckListFilters, client: DatabaseClient = prisma) =>
   client.truck.count({ where: buildTruckWhere(filters) })
 
-export const createTruckRecord = (input: CreateTruckInput, client: DatabaseClient = prisma) =>
+export const createTruckRecord = (
+  input: CreateTruckInput,
+  hubLinks: { originHubId: string | null; destinationHubId: string | null },
+  client: DatabaseClient = prisma,
+) =>
   client.truck.create({
     data: {
       truckNumber: input.truckNumber,
@@ -62,6 +74,8 @@ export const createTruckRecord = (input: CreateTruckInput, client: DatabaseClien
       status: input.status ?? 'AVAILABLE',
       origin: input.origin,
       destination: input.destination,
+      originHubId: hubLinks.originHubId,
+      destinationHubId: hubLinks.destinationHubId,
       latitude: input.latitude,
       longitude: input.longitude,
       temperatureZones: { create: input.temperatureZones },
@@ -69,8 +83,13 @@ export const createTruckRecord = (input: CreateTruckInput, client: DatabaseClien
     include: truckInclude,
   })
 
-export const updateTruckRecord = (id: string, input: UpdateTruckInput, client: DatabaseClient = prisma) => {
-  const { temperatureZones, ...patch } = input
+export const updateTruckRecord = (
+  id: string,
+  input: UpdateTruckInput,
+  hubLinks: TruckHubPatch,
+  client: DatabaseClient = prisma,
+) => {
+  const { temperatureZones, expectedVersion: _expectedVersion, ...patch } = input
   const run = async (tx: Prisma.TransactionClient) => {
     if (temperatureZones) {
       await tx.truckTemperatureZone.deleteMany({ where: { truckId: id } })
@@ -79,6 +98,8 @@ export const updateTruckRecord = (id: string, input: UpdateTruckInput, client: D
       where: { id },
       data: {
         ...patch,
+        ...hubLinks,
+        version: { increment: 1 },
         ...(temperatureZones ? { temperatureZones: { create: temperatureZones } } : {}),
       },
       include: truckInclude,
@@ -87,6 +108,31 @@ export const updateTruckRecord = (id: string, input: UpdateTruckInput, client: D
   if (client === prisma) return prisma.$transaction(run)
   return run(client as Prisma.TransactionClient)
 }
+
+const truckSlotsInclude = {
+  temperatureZones: true,
+  allocations: {
+    where: {
+      status: 'ACTIVE',
+      booking: { status: { in: ['CONFIRMED', 'DISRUPTED'] } },
+    },
+    include: { booking: { include: { shipment: true } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+  rescueAllocations: {
+    where: { status: { in: ['RESERVED', 'DISPATCHED'] } },
+    include: { shipment: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  },
+} satisfies Prisma.TruckInclude
+
+export type TruckSlotsRecord = Prisma.TruckGetPayload<{ include: typeof truckSlotsInclude }>
+
+export const findTruckForSlots = (id: string, client: DatabaseClient = prisma) =>
+  client.truck.findUnique({
+    where: { id },
+    include: truckSlotsInclude,
+  })
 
 export const listAllTruckIds = (client: DatabaseClient = prisma) =>
   client.truck.findMany({ select: { id: true }, orderBy: { id: 'asc' } })

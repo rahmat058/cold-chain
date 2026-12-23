@@ -80,7 +80,15 @@ describe('GlobalSearch', () => {
     })
 
     expect(await screen.findByRole('dialog', { name: 'Global search' })).toBeInTheDocument()
-    for (const label of ['Dashboard', 'Trucks', 'Bookings', 'Emergencies', 'Rescue Operations', 'Audit log']) {
+    for (const label of [
+      'Dashboard',
+      'Trucks',
+      'Bookings',
+      'Emergencies',
+      'Rescue Operations',
+      'Load Tests',
+      'Audit log',
+    ]) {
       expect(screen.getByText(label)).toBeInTheDocument()
     }
 
@@ -105,14 +113,16 @@ describe('GlobalSearch', () => {
     await userEvent.keyboard('{ArrowDown}')
     const selected = selectedItemText()
     expect(
-      ['Dashboard', 'Trucks', 'Bookings', 'Emergencies', 'Rescue Operations', 'Audit log'].some((label) =>
+      ['Dashboard', 'Trucks', 'Bookings', 'Emergencies', 'Rescue Operations', 'Load Tests', 'Audit log'].some((label) =>
         selected.includes(label),
       ),
     ).toBe(true)
 
     await userEvent.keyboard('{Enter}')
     expect(routerPush).toHaveBeenCalledTimes(1)
-    expect(routerPush.mock.calls[0]?.[0]).toMatch(/^\/(dashboard|trucks|bookings|emergencies|rescue-plans|audit-logs)$/)
+    expect(routerPush.mock.calls[0]?.[0]).toMatch(
+      /^\/(dashboard|trucks|bookings|emergencies|rescue-plans|simulations|audit-logs)$/,
+    )
     expect(useCommandPaletteStore.getState().isOpen).toBe(false)
   })
 

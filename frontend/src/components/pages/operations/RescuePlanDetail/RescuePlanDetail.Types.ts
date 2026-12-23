@@ -8,6 +8,8 @@ import type {
   TriageAssistant,
 } from '@/services/rescue'
 
+export type RescueDecisionAction = 'approve' | 'execute' | 'reject'
+
 export interface RescuePlanDetailProps {
   rescuePlanId: string
 }
@@ -26,12 +28,16 @@ export interface RescueDecisionPanelProps {
   isConfirmingApprove: boolean
   onStartApproveConfirm: () => void
   onCancelApproveConfirm: () => void
+  isConfirmingExecute: boolean
+  onStartExecuteConfirm: () => void
+  onCancelExecuteConfirm: () => void
   isConfirmingReject: boolean
   onStartRejectConfirm: () => void
   onCancelRejectConfirm: () => void
   decisionError: string | null
-  pendingAction: 'approve' | 'reject' | null
+  pendingAction: RescueDecisionAction | null
   onApprove: () => void
+  onExecute: () => void
   onReject: () => void
   className?: string
 }

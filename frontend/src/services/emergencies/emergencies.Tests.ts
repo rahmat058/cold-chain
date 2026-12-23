@@ -44,8 +44,9 @@ const detail: EmergencyDetail = {
   rescuePlans: [
     {
       rescuePlanId: 'plan-1',
+      disruptionId: 'emergency-1',
       status: 'PENDING_APPROVAL',
-      version: 1,
+      revision: 1,
       plannerVersion: 'heuristic-v1',
       complete: true,
       createdAt: '2026-12-17T10:05:00.000Z',
@@ -68,8 +69,22 @@ describe('emergencies.service', () => {
     }
     vi.mocked(http.post).mockResolvedValue(emergency)
     await expect(createEmergency(payload, 'emergency-key-1')).resolves.toEqual(emergency)
-    expect(http.post).toHaveBeenCalledWith('/emergencies', payload, {
+    expect(http.post).toHaveBeenCalledWith('/v1/disruptions', payload, {
       headers: { 'Idempotency-Key': 'emergency-key-1' },
+    })
+  })
+
+  it('supports BREAKDOWN and DELAY disruption types', async () => {
+    const payload: CreateEmergencyPayload = {
+      truckId: 'truck-1',
+      type: 'BREAKDOWN',
+      severity: 'HIGH',
+      description: 'Trailer axle failure.',
+    }
+    vi.mocked(http.post).mockResolvedValue({ ...emergency, type: 'BREAKDOWN' })
+    await expect(createEmergency(payload, 'emergency-key-3')).resolves.toMatchObject({ type: 'BREAKDOWN' })
+    expect(http.post).toHaveBeenCalledWith('/v1/disruptions', payload, {
+      headers: { 'Idempotency-Key': 'emergency-key-3' },
     })
   })
 
@@ -80,16 +95,21 @@ describe('emergencies.service', () => {
     })
     const query = { status: 'DETECTED' as const, severity: 'CRITICAL' as const, type: 'COOLING_FAILURE' as const }
     const result = await listEmergencies(query)
-    expect(http.getWithMeta).toHaveBeenCalledWith('/emergencies', { params: query })
+    expect(http.getWithMeta).toHaveBeenCalledWith('/v1/disruptions', { params: query })
     expect(result.data[0]).toEqual(emergency)
   })
 
-  it('gets an emergency detail with affected shipments and rescue plans', async () => {
+  it('gets an emergency detail with affected shipments and v1 rescue plan summaries', async () => {
     vi.mocked(http.get).mockResolvedValue(detail)
     const result = await getEmergency('emergency-1')
-    expect(http.get).toHaveBeenCalledWith('/emergencies/emergency-1')
+    expect(http.get).toHaveBeenCalledWith('/v1/disruptions/emergency-1')
     expect(result.affectedShipments).toHaveLength(1)
-    expect(result.rescuePlans[0]).toMatchObject({ rescuePlanId: 'plan-1', complete: true })
+    expect(result.rescuePlans[0]).toMatchObject({
+      rescuePlanId: 'plan-1',
+      disruptionId: 'emergency-1',
+      revision: 1,
+      complete: true,
+    })
   })
 
   it('updates an emergency report through PATCH', async () => {
@@ -97,7 +117,7 @@ describe('emergencies.service', () => {
     await expect(
       updateEmergency('emergency-1', { severity: 'HIGH', description: 'Updated notes', observedTemp: -4.5 }),
     ).resolves.toMatchObject({ severity: 'HIGH', observedTemp: -4.5 })
-    expect(http.patch).toHaveBeenCalledWith('/emergencies/emergency-1', {
+    expect(http.patch).toHaveBeenCalledWith('/v1/disruptions/emergency-1', {
       severity: 'HIGH',
       description: 'Updated notes',
       observedTemp: -4.5,
@@ -107,7 +127,7 @@ describe('emergencies.service', () => {
   it('deletes an emergency through the documented endpoint', async () => {
     vi.mocked(http.delete).mockResolvedValue({ id: 'emergency-1' })
     await expect(deleteEmergency('emergency-1')).resolves.toEqual({ id: 'emergency-1' })
-    expect(http.delete).toHaveBeenCalledWith('/emergencies/emergency-1')
+    expect(http.delete).toHaveBeenCalledWith('/v1/disruptions/emergency-1')
   })
 
   it('propagates a typed error from the http layer', async () => {

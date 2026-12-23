@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const emergencyTypeSchema = z.enum(['COOLING_FAILURE', 'TEMPERATURE_BREACH'])
+export const emergencyTypeSchema = z.enum(['COOLING_FAILURE', 'TEMPERATURE_BREACH', 'BREAKDOWN', 'DELAY'])
 export const severitySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'])
 export const emergencyStatusSchema = z.enum([
   'DETECTED',
@@ -20,7 +20,7 @@ export const createEmergencySchema = z
     type: emergencyTypeSchema,
     severity: severitySchema,
     description: z.string().trim().min(1).max(1000),
-    observedTemp: z.number().finite().optional(),
+    observedTemp: z.number().finite().min(-999.99).max(999.99).optional(),
   })
   .strict()
 
@@ -28,7 +28,7 @@ export const updateEmergencySchema = z
   .object({
     severity: severitySchema.optional(),
     description: z.string().trim().min(1).max(1000).optional(),
-    observedTemp: z.number().finite().nullable().optional(),
+    observedTemp: z.number().finite().min(-999.99).max(999.99).nullable().optional(),
   })
   .strict()
   .refine((value) => Object.keys(value).length > 0, { message: 'At least one field must be provided.' })

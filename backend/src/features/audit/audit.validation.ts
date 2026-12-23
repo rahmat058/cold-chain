@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const listAuditLogsQuerySchema = z
   .object({
     entityType: z.string().trim().min(1).max(100).optional(),
-    entityId: z.string().uuid().optional(),
+    entityId: z.string().trim().min(1).max(200).optional(),
     action: z.string().trim().min(1).max(100).optional(),
     from: z.string().datetime().optional(),
     to: z.string().datetime().optional(),

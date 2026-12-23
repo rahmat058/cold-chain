@@ -80,7 +80,9 @@ export function BookingShipmentDetails({ booking }: BookingShipmentDetailsProps)
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
           <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Delivery deadline</dt>
           <dd className="mt-1 mb-0 text-sm font-semibold text-text-primary">
-            {booking.shipment.deliveryBy ? formatDateTime(booking.shipment.deliveryBy) : 'Not specified'}
+            {(booking.shipment.spoilageDeadline ?? booking.shipment.deliveryBy)
+              ? formatDateTime(booking.shipment.spoilageDeadline ?? booking.shipment.deliveryBy ?? '')
+              : 'Not specified'}
           </dd>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">

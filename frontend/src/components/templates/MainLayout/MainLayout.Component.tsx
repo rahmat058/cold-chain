@@ -15,6 +15,7 @@ const navItems: Array<{ key: OperationsSection; label: string; href: string; ico
   { key: 'bookings', label: 'Bookings', href: '/bookings', icon: 'box' },
   { key: 'emergencies', label: 'Emergencies', href: '/emergencies', icon: 'alert-triangle' },
   { key: 'rescue', label: 'Rescue Operations', href: '/rescue-plans', icon: 'shield-plus' },
+  { key: 'simulations', label: 'Load Tests', href: '/simulations', icon: 'zap' },
   { key: 'audit', label: 'Audit log', href: '/audit-logs', icon: 'reports' },
 ]
 

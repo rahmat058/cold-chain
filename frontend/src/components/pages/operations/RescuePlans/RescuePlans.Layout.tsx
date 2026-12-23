@@ -61,10 +61,10 @@ const rescuePlanColumns: DataTableColumn<RescuePlanListItem>[] = [
     },
   },
   {
-    id: 'version',
-    accessorFn: (plan) => plan.version,
-    header: 'Version',
-    cell: ({ row }) => <span className="text-slate-600">v{row.original.version}</span>,
+    id: 'revision',
+    accessorFn: (plan) => plan.revision,
+    header: 'Revision',
+    cell: ({ row }) => <span className="text-slate-600">{row.original.revision}</span>,
   },
   {
     id: 'coverage',

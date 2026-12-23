@@ -24,6 +24,8 @@ type EmergencyFormPayload = CreateEmergencyPayload | UpdateEmergencyPayload
 const emergencyTypeLabels: Record<EmergencyType, string> = {
   COOLING_FAILURE: 'Cooling failure',
   TEMPERATURE_BREACH: 'Temperature breach',
+  BREAKDOWN: 'Breakdown',
+  DELAY: 'Delay',
 }
 
 const severityLabels: Record<Severity, string> = {

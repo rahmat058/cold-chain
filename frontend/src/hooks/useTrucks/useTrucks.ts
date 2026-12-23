@@ -5,6 +5,7 @@ import { notifyDanger, notifySuccess } from '@/components/molecules'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { useFormModal } from '@/hooks/useFormModal'
 import { useHighlightParam } from '@/hooks/useHighlightParam'
+import { ApiError } from '@/services/http'
 import {
   createTruck,
   deleteTruck,
@@ -70,7 +71,11 @@ export function useTrucks() {
   })
 
   const mutation = useMutation({
-    mutationFn: (variables: { mode: 'create' | 'edit'; truckId?: string; payload: CreateTruckPayload }) =>
+    mutationFn: (variables: {
+      mode: 'create' | 'edit'
+      truckId?: string
+      payload: CreateTruckPayload & { expectedVersion?: number }
+    }) =>
       variables.mode === 'create'
         ? createTruck(variables.payload)
         : updateTruck(variables.truckId as string, variables.payload),
@@ -88,11 +93,22 @@ export function useTrucks() {
       void queryClient.invalidateQueries({ queryKey: ['trucks'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
-    onError: (mutationFailure) => {
+    onError: (mutationFailure, variables) => {
       notifyDanger(
         'Unable to save truck',
         mutationFailure instanceof Error ? mutationFailure.message : 'Unable to save truck.',
       )
+      if (variables.mode === 'edit') {
+        void queryClient.invalidateQueries({ queryKey: ['trucks'] })
+        if (variables.truckId) {
+          void queryClient.invalidateQueries({ queryKey: ['truck', variables.truckId] })
+        }
+        if (mutationFailure instanceof ApiError && mutationFailure.code === 'TRUCK_VERSION_CONFLICT') {
+          setFormMode(null)
+          setEditingTruck(null)
+          formModal.close()
+        }
+      }
     },
   })
 
@@ -154,7 +170,11 @@ export function useTrucks() {
 
   const submitTruck = (payload: CreateTruckPayload) => {
     if (formMode === 'edit' && editingTruck) {
-      mutation.mutate({ mode: 'edit', truckId: editingTruck.id, payload })
+      mutation.mutate({
+        mode: 'edit',
+        truckId: editingTruck.id,
+        payload: { ...payload, expectedVersion: editingTruck.version },
+      })
     } else {
       mutation.mutate({ mode: 'create', payload })
     }

@@ -4,10 +4,7 @@ import type { AuditFilterDraft, AuditFilterQuery } from './AuditLog.Types'
 export const auditFilterFormSchema: z.ZodType<AuditFilterDraft> = z
   .object({
     entityType: z.string().trim().max(100, 'Entity type is too long.'),
-    entityId: z
-      .string()
-      .trim()
-      .refine((value) => value === '' || z.string().uuid().safeParse(value).success, 'Entity ID must be a valid UUID.'),
+    entityId: z.string().trim().max(200, 'Entity ID is too long.'),
     action: z.string().trim().max(100, 'Action is too long.'),
     from: z
       .string()

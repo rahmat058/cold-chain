@@ -4,18 +4,19 @@ Routing uses the **Next.js latest App Router**. There is no separate route table
 
 ## Route files
 
-| File                         | Job                                                  |
-| ---------------------------- | ---------------------------------------------------- |
-| `src/app/layout.tsx`         | root HTML, metadata, global CSS and providers        |
-| `src/app/providers.tsx`      | client-side TanStack Query/Tooltip/Toast providers   |
-| `src/app/page.tsx`           | `/` marketing landing page entry                     |
-| `src/app/privacy/page.tsx`   | `/privacy` marketing privacy policy entry            |
-| `src/app/terms/page.tsx`     | `/terms` marketing terms of service entry            |
-| `src/app/contact/page.tsx`   | `/contact` marketing contact page entry              |
-| `src/app/dashboard/page.tsx` | `/dashboard` operations console entry                |
-| `src/app/<segment>/page.tsx` | route entry for each operations screen               |
-| `src/app/not-found.tsx`      | global 404 screen rendered through `ErrorView`       |
-| `src/app/error.tsx`          | global route error boundary with retry (`ErrorView`) |
+| File                           | Job                                                  |
+| ------------------------------ | ---------------------------------------------------- |
+| `src/app/layout.tsx`           | root HTML, metadata, global CSS and providers        |
+| `src/app/providers.tsx`        | client-side TanStack Query/Tooltip/Toast providers   |
+| `src/app/page.tsx`             | `/` marketing landing page entry                     |
+| `src/app/privacy/page.tsx`     | `/privacy` marketing privacy policy entry            |
+| `src/app/terms/page.tsx`       | `/terms` marketing terms of service entry            |
+| `src/app/contact/page.tsx`     | `/contact` marketing contact page entry              |
+| `src/app/dashboard/page.tsx`   | `/dashboard` operations console entry                |
+| `src/app/simulations/page.tsx` | `/simulations` load tests operations entry           |
+| `src/app/<segment>/page.tsx`   | route entry for each operations screen               |
+| `src/app/not-found.tsx`        | global 404 screen rendered through `ErrorView`       |
+| `src/app/error.tsx`            | global route error boundary with retry (`ErrorView`) |
 
 Server Components are the default. Add `"use client"` only to files that need hooks, local state, TanStack Query or browser APIs.
 
@@ -23,22 +24,23 @@ Server Components are the default. Add `"use client"` only to files that need ho
 
 Marketing routes map to page folders under `src/components/pages/marketing/`; operations routes map to `src/components/pages/operations/`:
 
-| URL                            | Screen                                    | Component folder                    | Status |
-| ------------------------------ | ----------------------------------------- | ----------------------------------- | ------ |
-| `/`                            | Marketing landing page                    | `pages/marketing/Landing`           | built  |
-| `/privacy`                     | Marketing privacy policy                  | `pages/marketing/Privacy`           | built  |
-| `/terms`                       | Marketing terms of service                | `pages/marketing/Terms`             | built  |
-| `/contact`                     | Marketing contact page                    | `pages/marketing/Contact`           | built  |
-| `/dashboard`                   | Operations overview                       | `pages/operations/Dashboard`        | built  |
-| `/trucks`                      | Trucks list + create/edit                 | `pages/operations/Trucks`           | built  |
-| `/trucks/[truckId]`            | Truck detail with capacity and location   | `pages/operations/TruckDetail`      | built  |
-| `/bookings`                    | Bookings list + booking form              | `pages/operations/Bookings`         | built  |
-| `/bookings/[bookingId]`        | Booking detail with allocations           | `pages/operations/BookingDetail`    | built  |
-| `/emergencies`                 | Emergency list + create/edit              | `pages/operations/Emergencies`      | built  |
-| `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation | `pages/operations/EmergencyDetail`  | built  |
-| `/rescue-plans`                | Rescue operations list                    | `pages/operations/RescuePlans`      | built  |
-| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/reject       | `pages/operations/RescuePlanDetail` | built  |
-| `/audit-logs`                  | Audit log list                            | `pages/operations/AuditLog`         | built  |
+| URL                            | Screen                                                    | Component folder                    | Status |
+| ------------------------------ | --------------------------------------------------------- | ----------------------------------- | ------ |
+| `/`                            | Marketing landing page                                    | `pages/marketing/Landing`           | built  |
+| `/privacy`                     | Marketing privacy policy                                  | `pages/marketing/Privacy`           | built  |
+| `/terms`                       | Marketing terms of service                                | `pages/marketing/Terms`             | built  |
+| `/contact`                     | Marketing contact page                                    | `pages/marketing/Contact`           | built  |
+| `/dashboard`                   | Operations overview                                       | `pages/operations/Dashboard`        | built  |
+| `/trucks`                      | Trucks list + create/edit                                 | `pages/operations/Trucks`           | built  |
+| `/trucks/[truckId]`            | Truck detail with capacity, slots, telemetry and location | `pages/operations/TruckDetail`      | built  |
+| `/bookings`                    | Bookings list + booking form                              | `pages/operations/Bookings`         | built  |
+| `/bookings/[bookingId]`        | Booking detail with allocations                           | `pages/operations/BookingDetail`    | built  |
+| `/emergencies`                 | Emergency list + create/edit                              | `pages/operations/Emergencies`      | built  |
+| `/emergencies/[emergencyId]`   | Emergency detail + rescue plan generation                 | `pages/operations/EmergencyDetail`  | built  |
+| `/rescue-plans`                | Rescue operations list                                    | `pages/operations/RescuePlans`      | built  |
+| `/rescue-plans/[rescuePlanId]` | Rescue plan detail + approve/execute/reject               | `pages/operations/RescuePlanDetail` | built  |
+| `/simulations`                 | Load Tests (Flash Surge + Retry Storm)                    | `pages/operations/Simulations`      | built  |
+| `/audit-logs`                  | Audit log list                                            | `pages/operations/AuditLog`         | built  |
 
 Route segments use lowercase kebab-case (`audit-logs`, `rescue-plans`), matching `frontend/skill-docs/05-naming-conventions.md`.
 

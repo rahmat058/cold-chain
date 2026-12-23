@@ -1,12 +1,12 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import { getTruckAllocatedPallets } from '../../shared/capacity.js'
-import { appError } from '../../shared/error.js'
+import { AppError, appError } from '../../shared/error.js'
 import { lockTruckRows } from '../../shared/locks.js'
 import { withTransactionRetry } from '../../shared/retry.js'
 import { toNumber, toRequiredNumber } from '../../shared/numbers.js'
 import { zonesCoverRange } from '../../shared/temperature.js'
-import { recordAudit } from '../audit/audit.service.js'
+import { recordAudit, recordAuditBestEffort } from '../audit/audit.service.js'
 import * as emergenciesModel from '../emergencies/emergencies.model.js'
 import * as model from './rescue.model.js'
 import type { RescuePlanRecord, SourceAllocationRecord } from './rescue.model.js'
@@ -18,11 +18,18 @@ import type {
   AffectedShipmentSnapshot,
   ApprovePlanDto,
   ApprovePlanInput,
+  ApproveRescuePlanInput,
+  ApproveRescuePlanV1Dto,
+  ExecuteRescuePlanInput,
+  ExecuteRescuePlanV1Dto,
   PlanningTruck,
   RejectPlanDto,
   RejectPlanInput,
+  RejectRescuePlanInput,
+  RejectRescuePlanV1Dto,
   RejectedCandidate,
   RescueCandidate,
+  RescueDecisionAllocationDto,
   RescuePlanAllocationDto,
   RescuePlanDetailDto,
   RescuePlanDraft,
@@ -188,7 +195,8 @@ const mapGeneration = (
   assistant: TriageAssistantResult,
 ): RescuePlanGenerationDto => ({
   rescuePlanId: plan.id,
-  version: plan.version,
+  disruptionId: plan.emergencyId,
+  revision: plan.revision,
   status: plan.status,
   plannerVersion: plan.plannerVersion,
   createdAt: plan.createdAt.toISOString(),
@@ -214,8 +222,8 @@ const mapPlanDetail = (plan: RescuePlanRecord): RescuePlanDetailDto => {
   const explanation = parseExplanation(plan.explanation)
   return {
     rescuePlanId: plan.id,
-    emergencyId: plan.emergencyId,
-    version: plan.version,
+    disruptionId: plan.emergencyId,
+    revision: plan.revision,
     status: plan.status,
     plannerVersion: plan.plannerVersion,
     createdAt: plan.createdAt.toISOString(),
@@ -408,81 +416,116 @@ export const getPlan = async (rescuePlanId: string): Promise<RescuePlanDetailDto
   return mapPlanDetail(plan)
 }
 
-export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput): Promise<ApprovePlanDto> => {
-  try {
-    const result = await withTransactionRetry(() =>
-      prisma.$transaction(
-        async (tx) => {
-          const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
-          if (!initialPlan) {
-            throw appError('NOT_FOUND', 'Rescue plan not found.')
-          }
-          await model.lockEmergencyRow(tx, initialPlan.emergencyId)
-          const decidedAt = new Date()
+type DecisionMode = 'APPROVE' | 'EXECUTE' | 'LEGACY_APPROVE'
 
-          const transition = await model.transitionPendingPlan(tx, rescuePlanId, input.expectedVersion, {
-            status: 'DISPATCHED',
-            version: { increment: 1 },
-            approvedBy: input.dispatcher,
-            updatedAt: decidedAt,
-          })
-          if (transition.count !== 1) {
-            throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this version.')
-          }
+interface DecisionInput {
+  expectedRevision: number
+  dispatcher: string
+}
 
-          const plan = await model.findRescuePlanById(rescuePlanId, tx)
-          if (!plan) {
-            throw appError('NOT_FOUND', 'Rescue plan not found.')
-          }
-          const explanation = parseExplanation(plan.explanation)
-          if (!explanation.complete) {
-            throw appError('TRUCK_NOT_ELIGIBLE', 'Incomplete rescue plans cannot be approved as complete.')
-          }
+interface DecisionOutcome {
+  response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto | ApprovePlanDto
+  mail: RescueDispatchMailInput | null
+}
 
-          const involvedTruckIds = [...plan.allocations.map((allocation) => allocation.truckId), plan.emergency.truckId]
-          await lockTruckRows(tx, involvedTruckIds)
-          const lockedPlan = await model.findRescuePlanById(rescuePlanId, tx)
-          if (!lockedPlan) {
-            throw appError('NOT_FOUND', 'Rescue plan not found.')
-          }
+const DECISION_CONFLICT_CODES = new Set(['RESCUE_PLAN_ALREADY_PROCESSED', 'RESCUE_CAPACITY_CHANGED'])
 
-          const allocationsByTruck = new Map<string, RescuePlanRecord['allocations']>()
-          for (const allocation of lockedPlan.allocations) {
-            if (allocation.truckId === lockedPlan.emergency.truckId) {
-              throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer eligible.')
+const runDecisionTransaction = async (
+  rescuePlanId: string,
+  mode: DecisionMode,
+  input: DecisionInput,
+): Promise<DecisionOutcome> => {
+  return withTransactionRetry(() =>
+    prisma.$transaction(
+      async (tx) => {
+        const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!initialPlan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+        await model.lockEmergencyRow(tx, initialPlan.emergencyId)
+        const decidedAt = new Date()
+        const expectedStatus: 'PENDING_APPROVAL' | 'APPROVED' = mode === 'EXECUTE' ? 'APPROVED' : 'PENDING_APPROVAL'
+        const transitionData: Prisma.RescuePlanUpdateManyMutationInput =
+          mode === 'APPROVE'
+            ? { status: 'APPROVED', revision: { increment: 1 }, approvedBy: input.dispatcher, updatedAt: decidedAt }
+            : mode === 'LEGACY_APPROVE'
+              ? { status: 'DISPATCHED', revision: { increment: 1 }, approvedBy: input.dispatcher, updatedAt: decidedAt }
+              : { status: 'DISPATCHED', revision: { increment: 1 }, updatedAt: decidedAt }
+
+        const transition = await model.transitionPlanIfCurrent(
+          tx,
+          rescuePlanId,
+          { status: expectedStatus, revision: input.expectedRevision },
+          transitionData,
+        )
+        if (transition.count !== 1) {
+          throw appError(
+            'RESCUE_PLAN_ALREADY_PROCESSED',
+            mode === 'EXECUTE'
+              ? 'The rescue plan is not approved at this revision.'
+              : 'The rescue plan is no longer pending at this revision.',
+          )
+        }
+
+        const plan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!plan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+        const explanation = parseExplanation(plan.explanation)
+        if (!explanation.complete) {
+          throw appError('TRUCK_NOT_ELIGIBLE', 'Incomplete rescue plans cannot be approved as complete.')
+        }
+
+        const involvedTruckIds = [...plan.allocations.map((allocation) => allocation.truckId), plan.emergency.truckId]
+        await lockTruckRows(tx, involvedTruckIds)
+        const lockedPlan = await model.findRescuePlanById(rescuePlanId, tx)
+        if (!lockedPlan) {
+          throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+
+        const allocationsByTruck = new Map<string, RescuePlanRecord['allocations']>()
+        for (const allocation of lockedPlan.allocations) {
+          if (allocation.truckId === lockedPlan.emergency.truckId) {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer eligible.')
+          }
+          const existing = allocationsByTruck.get(allocation.truckId) ?? []
+          existing.push(allocation)
+          allocationsByTruck.set(allocation.truckId, existing)
+        }
+
+        for (const [truckId, allocations] of allocationsByTruck) {
+          const truck = await model.findTruckWithZonesById(truckId, tx)
+          if (!truck || truck.status !== 'AVAILABLE') {
+            throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer available.')
+          }
+          const zones = truck.temperatureZones.map((zone) => ({
+            minTemp: toRequiredNumber(zone.minTemp),
+            maxTemp: toRequiredNumber(zone.maxTemp),
+          }))
+          let demandedPallets = 0
+          for (const allocation of allocations) {
+            demandedPallets += allocation.palletCount
+            const compatible = zonesCoverRange(zones, {
+              requiredMinTemp: toRequiredNumber(allocation.shipment.requiredMinTemp),
+              requiredMaxTemp: toRequiredNumber(allocation.shipment.requiredMaxTemp),
+            })
+            if (!compatible) {
+              throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer temperature compatible.')
             }
-            const existing = allocationsByTruck.get(allocation.truckId) ?? []
-            existing.push(allocation)
-            allocationsByTruck.set(allocation.truckId, existing)
           }
-
-          for (const [truckId, allocations] of allocationsByTruck) {
-            const truck = await model.findTruckWithZonesById(truckId, tx)
-            if (!truck || truck.status !== 'AVAILABLE') {
-              throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer available.')
-            }
-            const zones = truck.temperatureZones.map((zone) => ({
-              minTemp: toRequiredNumber(zone.minTemp),
-              maxTemp: toRequiredNumber(zone.maxTemp),
-            }))
-            let demandedPallets = 0
-            for (const allocation of allocations) {
-              demandedPallets += allocation.palletCount
-              const compatible = zonesCoverRange(zones, {
-                requiredMinTemp: toRequiredNumber(allocation.shipment.requiredMinTemp),
-                requiredMaxTemp: toRequiredNumber(allocation.shipment.requiredMaxTemp),
-              })
-              if (!compatible) {
-                throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate is no longer temperature compatible.')
-              }
-            }
+          if (mode !== 'EXECUTE') {
             const allocatedPallets = await getTruckAllocatedPallets(tx, truckId)
             const availablePallets = Math.max(0, truck.totalCapacity - allocatedPallets)
             if (availablePallets < demandedPallets) {
               throw appError('RESCUE_CAPACITY_CHANGED', 'A rescue candidate no longer has enough capacity.')
             }
           }
+        }
 
+        const targetAllocationStatus: RescueAllocationStatus = mode === 'APPROVE' ? 'RESERVED' : 'DISPATCHED'
+        let mail: RescueDispatchMailInput | null = null
+
+        if (mode !== 'EXECUTE') {
           if (lockedPlan.allocations.some((allocation) => allocation.sourceAllocationId === null)) {
             throw appError('RESCUE_CAPACITY_CHANGED', 'A source allocation link is missing from the rescue plan.')
           }
@@ -514,7 +557,15 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
             transferredBySource.set(sourceId, transferred)
           }
 
-          await model.updatePlanAllocationStatuses(tx, rescuePlanId, 'PROPOSED', 'DISPATCHED')
+          const allocationUpdate = await model.updatePlanAllocationStatuses(
+            tx,
+            rescuePlanId,
+            'PROPOSED',
+            targetAllocationStatus,
+          )
+          if (allocationUpdate.count !== lockedPlan.allocations.length) {
+            throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Rescue allocations are no longer proposed.')
+          }
 
           for (const [sourceId, transferred] of transferredBySource) {
             const source = sourceById.get(sourceId)
@@ -545,6 +596,28 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
             await recordAudit(
               {
                 actor: input.dispatcher,
+                action: mode === 'APPROVE' ? 'RESCUE_ALLOCATION_RESERVED' : 'RESCUE_ALLOCATION_DISPATCHED',
+                entityType: 'RESCUE_ALLOCATION',
+                entityId: allocation.id,
+                metadata: {
+                  rescuePlanId,
+                  truckId: allocation.truckId,
+                  shipmentId: allocation.shipmentId,
+                  palletCount: allocation.palletCount,
+                },
+              },
+              tx,
+            )
+          }
+        } else {
+          const allocationUpdate = await model.updatePlanAllocationStatuses(tx, rescuePlanId, 'RESERVED', 'DISPATCHED')
+          if (allocationUpdate.count !== lockedPlan.allocations.length) {
+            throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Rescue allocations are no longer reserved.')
+          }
+          for (const allocation of lockedPlan.allocations) {
+            await recordAudit(
+              {
+                actor: input.dispatcher,
                 action: 'RESCUE_ALLOCATION_DISPATCHED',
                 entityType: 'RESCUE_ALLOCATION',
                 entityId: allocation.id,
@@ -558,8 +631,39 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
               tx,
             )
           }
+        }
 
-          const previousEmergencyStatus = lockedPlan.emergency.status
+        const previousEmergencyStatus = lockedPlan.emergency.status
+        if (mode === 'APPROVE') {
+          if (previousEmergencyStatus !== 'APPROVED' && previousEmergencyStatus !== 'DISPATCHED') {
+            await emergenciesModel.updateEmergencyStatus(lockedPlan.emergencyId, 'APPROVED', tx)
+            await recordAudit(
+              {
+                actor: input.dispatcher,
+                action: 'EMERGENCY_STATUS_CHANGED',
+                entityType: 'EMERGENCY',
+                entityId: lockedPlan.emergencyId,
+                metadata: { from: previousEmergencyStatus, to: 'APPROVED', rescuePlanId },
+              },
+              tx,
+            )
+          }
+          await recordAudit(
+            {
+              actor: input.dispatcher,
+              action: 'RESCUE_PLAN_APPROVED',
+              entityType: 'RESCUE_PLAN',
+              entityId: rescuePlanId,
+              metadata: {
+                emergencyId: lockedPlan.emergencyId,
+                dispatcher: input.dispatcher,
+                allocationCount: lockedPlan.allocations.length,
+                revision: lockedPlan.revision,
+              },
+            },
+            tx,
+          )
+        } else {
           if (previousEmergencyStatus !== 'DISPATCHED') {
             await emergenciesModel.updateEmergencyStatus(lockedPlan.emergencyId, 'DISPATCHED', tx)
             await recordAudit(
@@ -573,140 +677,259 @@ export const approvePlan = async (rescuePlanId: string, input: ApprovePlanInput)
               tx,
             )
           }
-
-          await recordAudit(
-            {
-              actor: input.dispatcher,
-              action: 'RESCUE_PLAN_APPROVED',
-              entityType: 'RESCUE_PLAN',
-              entityId: rescuePlanId,
-              metadata: {
-                emergencyId: lockedPlan.emergencyId,
-                dispatcher: input.dispatcher,
-                allocationCount: lockedPlan.allocations.length,
+          if (mode === 'LEGACY_APPROVE') {
+            await recordAudit(
+              {
+                actor: input.dispatcher,
+                action: 'RESCUE_PLAN_APPROVED',
+                entityType: 'RESCUE_PLAN',
+                entityId: rescuePlanId,
+                metadata: {
+                  emergencyId: lockedPlan.emergencyId,
+                  dispatcher: input.dispatcher,
+                  allocationCount: lockedPlan.allocations.length,
+                  revision: lockedPlan.revision,
+                },
               },
-            },
-            tx,
-          )
+              tx,
+            )
+          }
           await recordAudit(
             {
               actor: input.dispatcher,
               action: 'RESCUE_PLAN_DISPATCHED',
               entityType: 'RESCUE_PLAN',
               entityId: rescuePlanId,
-              metadata: { emergencyId: lockedPlan.emergencyId, dispatcher: input.dispatcher },
+              metadata: {
+                emergencyId: lockedPlan.emergencyId,
+                dispatcher: input.dispatcher,
+                revision: lockedPlan.revision,
+              },
             },
             tx,
           )
-
           const affectedTruck = await model.findTruckWithZonesById(lockedPlan.emergency.truckId, tx)
-          const response: ApprovePlanDto = {
-            rescuePlanId,
-            status: 'DISPATCHED',
-            approvedBy: input.dispatcher,
-            allocations: lockedPlan.allocations.map((allocation) => ({
-              truckId: allocation.truckId,
-              truckNumber: allocation.truck.truckNumber,
-              shipmentId: allocation.shipmentId,
-              palletCount: allocation.palletCount,
-            })),
-          }
-          const mail: RescueDispatchMailInput = {
+          mail = {
             rescuePlanId,
             emergencyId: lockedPlan.emergencyId,
             emergencyType: lockedPlan.emergency.type,
             affectedTruckNumber: affectedTruck?.truckNumber ?? lockedPlan.emergency.truckId,
-            dispatcher: input.dispatcher,
+            dispatcher: mode === 'EXECUTE' ? (lockedPlan.approvedBy ?? input.dispatcher) : input.dispatcher,
             allocations: lockedPlan.allocations.map((allocation) => ({
               truckNumber: allocation.truck.truckNumber,
               shipmentReference: allocation.shipment.reference,
               palletCount: allocation.palletCount,
             })),
           }
-          return { response, mail }
+        }
+
+        const legacyAllocations = lockedPlan.allocations.map((allocation) => ({
+          truckId: allocation.truckId,
+          truckNumber: allocation.truck.truckNumber,
+          shipmentId: allocation.shipmentId,
+          palletCount: allocation.palletCount,
+        }))
+        const decisionAllocations: RescueDecisionAllocationDto[] = legacyAllocations.map((allocation) => ({
+          ...allocation,
+          status: targetAllocationStatus,
+        }))
+        const response: ApproveRescuePlanV1Dto | ExecuteRescuePlanV1Dto | ApprovePlanDto =
+          mode === 'APPROVE'
+            ? {
+                rescuePlanId,
+                disruptionId: lockedPlan.emergencyId,
+                revision: lockedPlan.revision,
+                status: 'APPROVED',
+                approvedBy: lockedPlan.approvedBy ?? input.dispatcher,
+                allocations: decisionAllocations,
+              }
+            : mode === 'LEGACY_APPROVE'
+              ? {
+                  rescuePlanId,
+                  status: 'DISPATCHED',
+                  approvedBy: input.dispatcher,
+                  allocations: legacyAllocations,
+                }
+              : {
+                  rescuePlanId,
+                  disruptionId: lockedPlan.emergencyId,
+                  revision: lockedPlan.revision,
+                  status: 'DISPATCHED',
+                  approvedBy: lockedPlan.approvedBy ?? input.dispatcher,
+                  allocations: decisionAllocations,
+                }
+        return { response, mail }
+      },
+      { timeout: 15000, maxWait: 5000 },
+    ),
+  )
+}
+
+const runDecision = async <T>(rescuePlanId: string, mode: DecisionMode, input: DecisionInput): Promise<T> => {
+  try {
+    const outcome = await runDecisionTransaction(rescuePlanId, mode, input)
+    if (outcome.mail) {
+      await sendRescueDispatchEmail(outcome.mail)
+    }
+    return outcome.response as T
+  } catch (error: unknown) {
+    const normalized =
+      error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
+        ? appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Another rescue plan for this emergency was already approved.')
+        : error
+    if (normalized instanceof AppError && DECISION_CONFLICT_CODES.has(normalized.code)) {
+      await recordAuditBestEffort({
+        actor: input.dispatcher,
+        action: 'RESCUE_PLAN_CONFLICT',
+        entityType: 'RESCUE_PLAN',
+        entityId: rescuePlanId,
+        metadata: {
+          reason: normalized.code,
+          mode,
+          dispatcher: input.dispatcher,
+          expectedRevision: input.expectedRevision,
+        },
+      })
+    }
+    throw normalized
+  }
+}
+
+export const approvePlan = async (
+  rescuePlanId: string,
+  input: ApproveRescuePlanInput,
+): Promise<ApproveRescuePlanV1Dto> => runDecision<ApproveRescuePlanV1Dto>(rescuePlanId, 'APPROVE', input)
+
+export const executePlan = async (
+  rescuePlanId: string,
+  input: ExecuteRescuePlanInput,
+): Promise<ExecuteRescuePlanV1Dto> => runDecision<ExecuteRescuePlanV1Dto>(rescuePlanId, 'EXECUTE', input)
+
+export const approveLegacyPlan = async (rescuePlanId: string, input: ApprovePlanInput): Promise<ApprovePlanDto> =>
+  runDecision<ApprovePlanDto>(rescuePlanId, 'LEGACY_APPROVE', {
+    expectedRevision: input.expectedVersion,
+    dispatcher: input.dispatcher,
+  })
+
+type RejectMode = 'REJECT' | 'LEGACY_REJECT'
+
+const runReject = async (
+  rescuePlanId: string,
+  input: RejectRescuePlanInput,
+  mode: RejectMode,
+): Promise<RejectRescuePlanV1Dto> => {
+  try {
+    return await withTransactionRetry(() =>
+      prisma.$transaction(
+        async (tx) => {
+          const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
+          if (!initialPlan) {
+            throw appError('NOT_FOUND', 'Rescue plan not found.')
+          }
+          await model.lockEmergencyRow(tx, initialPlan.emergencyId)
+          const decidedAt = new Date()
+
+          const transition = await model.transitionPlanIfCurrent(
+            tx,
+            rescuePlanId,
+            { status: 'PENDING_APPROVAL', revision: input.expectedRevision },
+            {
+              status: 'REJECTED',
+              revision: { increment: 1 },
+              approvedBy: input.dispatcher,
+              decisionReason: input.reason,
+              updatedAt: decidedAt,
+            },
+          )
+          if (transition.count !== 1) {
+            throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this revision.')
+          }
+
+          const updated = await model.findRescuePlanById(rescuePlanId, tx)
+          if (!updated) {
+            throw appError('NOT_FOUND', 'Rescue plan not found.')
+          }
+
+          const otherActivePlans = await model.countActiveRescuePlansForEmergency(updated.emergencyId, rescuePlanId, tx)
+          const emergencyStatusesToReject = ['DETECTED', 'PLANNING', 'PENDING_APPROVAL']
+          if (otherActivePlans === 0 && emergencyStatusesToReject.includes(updated.emergency.status)) {
+            await emergenciesModel.updateEmergencyStatus(updated.emergencyId, 'REJECTED', tx)
+            await recordAudit(
+              {
+                actor: input.dispatcher,
+                action: 'EMERGENCY_STATUS_CHANGED',
+                entityType: 'EMERGENCY',
+                entityId: updated.emergencyId,
+                metadata: { from: updated.emergency.status, to: 'REJECTED', rescuePlanId },
+              },
+              tx,
+            )
+          }
+
+          await recordAudit(
+            {
+              actor: input.dispatcher,
+              action: 'RESCUE_PLAN_REJECTED',
+              entityType: 'RESCUE_PLAN',
+              entityId: rescuePlanId,
+              metadata: {
+                emergencyId: updated.emergencyId,
+                dispatcher: input.dispatcher,
+                reason: input.reason,
+                revision: updated.revision,
+              },
+            },
+            tx,
+          )
+
+          return {
+            rescuePlanId,
+            disruptionId: updated.emergencyId,
+            revision: updated.revision,
+            status: 'REJECTED',
+            dispatcher: input.dispatcher,
+            reason: input.reason,
+            rejectedAt: decidedAt.toISOString(),
+          }
         },
         { timeout: 15000, maxWait: 5000 },
       ),
     )
-    await sendRescueDispatchEmail(result.mail)
-    return result.response
   } catch (error: unknown) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-      throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Another rescue plan for this emergency was already approved.')
+    if (error instanceof AppError && error.code === 'RESCUE_PLAN_ALREADY_PROCESSED') {
+      await recordAuditBestEffort({
+        actor: input.dispatcher,
+        action: 'RESCUE_PLAN_CONFLICT',
+        entityType: 'RESCUE_PLAN',
+        entityId: rescuePlanId,
+        metadata: {
+          reason: error.code,
+          mode,
+          dispatcher: input.dispatcher,
+          expectedRevision: input.expectedRevision,
+        },
+      })
     }
     throw error
   }
 }
 
-export const rejectPlan = async (rescuePlanId: string, input: RejectPlanInput): Promise<RejectPlanDto> => {
-  return withTransactionRetry(() =>
-    prisma.$transaction(
-      async (tx) => {
-        const initialPlan = await model.findRescuePlanById(rescuePlanId, tx)
-        if (!initialPlan) {
-          throw appError('NOT_FOUND', 'Rescue plan not found.')
-        }
-        await model.lockEmergencyRow(tx, initialPlan.emergencyId)
-        const decidedAt = new Date()
+export const rejectPlan = async (rescuePlanId: string, input: RejectRescuePlanInput): Promise<RejectRescuePlanV1Dto> =>
+  runReject(rescuePlanId, input, 'REJECT')
 
-        const transition = await model.transitionPendingPlan(tx, rescuePlanId, input.expectedVersion, {
-          status: 'REJECTED',
-          version: { increment: 1 },
-          approvedBy: input.dispatcher,
-          decisionReason: input.reason,
-          updatedAt: decidedAt,
-        })
-        if (transition.count !== 1) {
-          throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'The rescue plan is no longer pending at this version.')
-        }
-
-        const updated = await model.findRescuePlanById(rescuePlanId, tx)
-        if (!updated) {
-          throw appError('NOT_FOUND', 'Rescue plan not found.')
-        }
-
-        const otherPendingPlans = await model.countPendingPlansForEmergency(updated.emergencyId, rescuePlanId, tx)
-        const emergencyStatusesToReject = ['DETECTED', 'PLANNING', 'PENDING_APPROVAL', 'APPROVED']
-        if (otherPendingPlans === 0 && emergencyStatusesToReject.includes(updated.emergency.status)) {
-          await emergenciesModel.updateEmergencyStatus(updated.emergencyId, 'REJECTED', tx)
-          await recordAudit(
-            {
-              actor: input.dispatcher,
-              action: 'EMERGENCY_STATUS_CHANGED',
-              entityType: 'EMERGENCY',
-              entityId: updated.emergencyId,
-              metadata: { from: updated.emergency.status, to: 'REJECTED', rescuePlanId },
-            },
-            tx,
-          )
-        }
-
-        await recordAudit(
-          {
-            actor: input.dispatcher,
-            action: 'RESCUE_PLAN_REJECTED',
-            entityType: 'RESCUE_PLAN',
-            entityId: rescuePlanId,
-            metadata: {
-              emergencyId: updated.emergencyId,
-              dispatcher: input.dispatcher,
-              reason: input.reason,
-            },
-          },
-          tx,
-        )
-
-        return {
-          rescuePlanId,
-          status: 'REJECTED',
-          dispatcher: input.dispatcher,
-          reason: input.reason,
-          rejectedAt: decidedAt.toISOString(),
-        }
-      },
-      { timeout: 15000, maxWait: 5000 },
-    ),
+export const rejectLegacyPlan = async (rescuePlanId: string, input: RejectPlanInput): Promise<RejectPlanDto> => {
+  const result = await runReject(
+    rescuePlanId,
+    { expectedRevision: input.expectedVersion, dispatcher: input.dispatcher, reason: input.reason },
+    'LEGACY_REJECT',
   )
+  return {
+    rescuePlanId: result.rescuePlanId,
+    status: 'REJECTED',
+    dispatcher: result.dispatcher,
+    reason: result.reason,
+    rejectedAt: result.rejectedAt,
+  }
 }
 
 export const deletePlan = async (rescuePlanId: string): Promise<{ id: string }> => {
@@ -721,6 +944,13 @@ export const deletePlan = async (rescuePlanId: string): Promise<{ id: string }> 
         const plan = await model.findRescuePlanById(rescuePlanId, tx)
         if (!plan) {
           throw appError('NOT_FOUND', 'Rescue plan not found.')
+        }
+        if (
+          plan.status === 'APPROVED' ||
+          plan.status === 'DISPATCHED' ||
+          plan.allocations.some((allocation) => allocation.status === 'RESERVED' || allocation.status === 'DISPATCHED')
+        ) {
+          throw appError('RESCUE_PLAN_ALREADY_PROCESSED', 'Approved or dispatched rescue plans cannot be deleted.')
         }
 
         const allocationCount = plan.allocations.length

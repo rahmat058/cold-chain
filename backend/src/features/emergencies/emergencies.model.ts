@@ -17,14 +17,23 @@ export const RESCUE_PLAN_GENERATION_STATUSES: EmergencyStatus[] = [
   'REJECTED',
 ]
 
+export const OPEN_TEMPERATURE_BREACH_STATUSES: EmergencyStatus[] = [
+  'DETECTED',
+  'PLANNING',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'DISPATCHED',
+]
+
 const emergencyInclude = {
   truck: true,
   rescuePlans: {
     orderBy: { createdAt: 'desc' },
     select: {
       id: true,
+      emergencyId: true,
       status: true,
-      version: true,
+      revision: true,
       plannerVersion: true,
       explanation: true,
       createdAt: true,
@@ -77,7 +86,22 @@ export const updateTruckStatus = (
   truckId: string,
   status: 'OUT_OF_SERVICE' | 'MAINTENANCE',
   client: DatabaseClient = prisma,
-) => client.truck.update({ where: { id: truckId }, data: { status } })
+) =>
+  client.truck.update({
+    where: { id: truckId },
+    data: { status, version: { increment: 1 } },
+  })
+
+export const findOpenTemperatureBreachEmergency = (truckId: string, client: DatabaseClient = prisma) =>
+  client.emergency.findFirst({
+    where: {
+      truckId,
+      type: 'TEMPERATURE_BREACH',
+      status: { in: OPEN_TEMPERATURE_BREACH_STATUSES },
+    },
+    include: { truck: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
 
 export const createEmergencyRecord = (
   input: CreateEmergencyInput,
@@ -138,6 +162,14 @@ export const updateEmergencyRecord = (
 
 export const countRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
   client.rescueAllocation.count({ where: { rescuePlan: { emergencyId } } })
+
+export const countActiveRescueAllocationsForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
+  client.rescueAllocation.count({
+    where: {
+      status: { in: ['RESERVED', 'DISPATCHED'] },
+      rescuePlan: { emergencyId },
+    },
+  })
 
 export const deleteRescuePlansForEmergency = (emergencyId: string, client: DatabaseClient = prisma) =>
   client.rescuePlan.deleteMany({ where: { emergencyId } })

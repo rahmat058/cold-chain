@@ -10,7 +10,7 @@ export interface RescuePlanListItem {
   emergencySeverity: Severity
   emergencyStatus: EmergencyStatus
   status: RescuePlanStatus
-  version: number
+  revision: number
   plannerVersion: string
   complete: boolean
   createdAt: string

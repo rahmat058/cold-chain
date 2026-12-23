@@ -47,17 +47,17 @@ export const findSourceAllocationsByIds = (ids: string[], client: DatabaseClient
     include: { booking: true },
   })
 
-export const transitionPendingPlan = (
+export const transitionPlanIfCurrent = (
   tx: Prisma.TransactionClient,
   rescuePlanId: string,
-  expectedVersion: number,
+  where: { status: 'PENDING_APPROVAL' | 'APPROVED'; revision: number },
   data: Prisma.RescuePlanUpdateManyMutationInput,
 ) =>
   tx.rescuePlan.updateMany({
     where: {
       id: rescuePlanId,
-      status: 'PENDING_APPROVAL',
-      version: expectedVersion,
+      status: where.status,
+      revision: where.revision,
     },
     data,
   })
@@ -79,7 +79,7 @@ export const updateSourceAllocation = (
   data: Prisma.BookingAllocationUpdateInput,
 ) => tx.bookingAllocation.update({ where: { id: allocationId }, data })
 
-export const countPendingPlansForEmergency = (
+export const countActiveRescuePlansForEmergency = (
   emergencyId: string,
   excludePlanId: string | null = null,
   client: DatabaseClient = prisma,
@@ -87,7 +87,7 @@ export const countPendingPlansForEmergency = (
   client.rescuePlan.count({
     where: {
       emergencyId,
-      status: 'PENDING_APPROVAL',
+      status: { in: ['PENDING_APPROVAL', 'APPROVED', 'DISPATCHED'] },
       ...(excludePlanId ? { id: { not: excludePlanId } } : {}),
     },
   })
@@ -106,7 +106,7 @@ export const createRescuePlanRecord = (
     data: {
       emergencyId: input.emergencyId,
       status: 'PENDING_APPROVAL',
-      version: 1,
+      revision: 1,
       plannerVersion: input.plannerVersion,
       score: input.score,
       explanation: input.explanation,

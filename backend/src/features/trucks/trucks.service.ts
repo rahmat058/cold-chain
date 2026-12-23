@@ -1,18 +1,21 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import { recordAudit } from '../audit/audit.service.js'
+import { mapHub, resolveHubId, resolveHubLinks } from '../hubs/hubs.service.js'
 import { getTruckAllocatedPallets } from '../../shared/capacity.js'
 import { lockBookingRows, lockEmergencyRows, lockTruckRows } from '../../shared/locks.js'
 import { withTransactionRetry } from '../../shared/retry.js'
 import { toNumber } from '../../shared/numbers.js'
 import { appError } from '../../shared/error.js'
 import * as model from './trucks.model.js'
-import type { TruckRecord } from './trucks.model.js'
+import type { TruckHubPatch, TruckRecord } from './trucks.model.js'
+import { buildTruckSlotProjection } from './trucks.slots.js'
 import type {
   CreateTruckInput,
   TruckDto,
   TruckListFilters,
   TruckListResult,
+  TruckSlotsDto,
   TruckStatus,
   UpdateTruckInput,
 } from './trucks.types.js'
@@ -21,19 +24,31 @@ const mapTruck = (truck: TruckRecord): TruckDto => {
   const allocatedBookingPallets = truck.allocations.reduce((sum, allocation) => sum + allocation.palletCount, 0)
   const allocatedRescuePallets = truck.rescueAllocations.reduce((sum, allocation) => sum + allocation.palletCount, 0)
   const allocatedPallets = allocatedBookingPallets + allocatedRescuePallets
+  const temperatureZones = truck.temperatureZones.map((zone) => ({
+    minTemp: toNumber(zone.minTemp) ?? 0,
+    maxTemp: toNumber(zone.maxTemp) ?? 0,
+  }))
+  const temperatureBounds =
+    temperatureZones.length === 0
+      ? null
+      : {
+          minTemp: Math.min(...temperatureZones.map((zone) => zone.minTemp)),
+          maxTemp: Math.max(...temperatureZones.map((zone) => zone.maxTemp)),
+        }
   return {
     id: truck.id,
     truckNumber: truck.truckNumber,
     status: truck.status as TruckStatus,
+    version: truck.version,
     totalCapacity: truck.totalCapacity,
     allocatedPallets,
     availablePallets: Math.max(0, truck.totalCapacity - allocatedPallets),
-    temperatureZones: truck.temperatureZones.map((zone) => ({
-      minTemp: toNumber(zone.minTemp) ?? 0,
-      maxTemp: toNumber(zone.maxTemp) ?? 0,
-    })),
+    temperatureZones,
+    temperatureBounds,
     origin: truck.origin,
     destination: truck.destination,
+    originHub: truck.originHub ? mapHub(truck.originHub) : null,
+    destinationHub: truck.destinationHub ? mapHub(truck.destinationHub) : null,
     latitude: toNumber(truck.latitude),
     longitude: toNumber(truck.longitude),
   }
@@ -58,6 +73,35 @@ export const getTruck = async (truckId: string): Promise<TruckDto> => {
   return mapTruck(truck)
 }
 
+export const getTruckSlots = async (truckId: string): Promise<TruckSlotsDto> => {
+  const truck = await model.findTruckForSlots(truckId)
+  if (!truck) {
+    throw appError('NOT_FOUND', 'Truck not found.')
+  }
+  const allocatedPallets =
+    truck.allocations.reduce((sum, allocation) => sum + allocation.palletCount, 0) +
+    truck.rescueAllocations.reduce((sum, allocation) => sum + allocation.palletCount, 0)
+  return buildTruckSlotProjection({
+    truckId: truck.id,
+    totalCapacity: truck.totalCapacity,
+    allocatedPallets,
+    bookingAllocations: truck.allocations.map((allocation) => ({
+      allocationId: allocation.id,
+      shipmentId: allocation.booking.shipment.id,
+      shipmentReference: allocation.booking.shipment.reference,
+      palletCount: allocation.palletCount,
+      createdAt: allocation.createdAt,
+    })),
+    rescueAllocations: truck.rescueAllocations.map((allocation) => ({
+      allocationId: allocation.id,
+      shipmentId: allocation.shipment.id,
+      shipmentReference: allocation.shipment.reference,
+      palletCount: allocation.palletCount,
+      createdAt: allocation.createdAt,
+    })),
+  })
+}
+
 export const createTruck = async (input: CreateTruckInput): Promise<TruckDto> => {
   try {
     const truck = await withTransactionRetry(() =>
@@ -66,7 +110,8 @@ export const createTruck = async (input: CreateTruckInput): Promise<TruckDto> =>
         if (existing) {
           throw appError('TRUCK_NOT_ELIGIBLE', 'Truck number already exists.')
         }
-        const created = await model.createTruckRecord(input, tx)
+        const hubLinks = await resolveHubLinks(input.origin, input.destination, tx)
+        const created = await model.createTruckRecord(input, hubLinks, tx)
         await recordAudit(
           {
             actor: 'system',
@@ -102,6 +147,12 @@ export const updateTruck = async (truckId: string, input: UpdateTruckInput): Pro
         if (!existing) {
           throw appError('NOT_FOUND', 'Truck not found.')
         }
+        if (input.expectedVersion !== undefined && existing.version !== input.expectedVersion) {
+          throw appError('TRUCK_VERSION_CONFLICT', 'The truck was changed by another request.', {
+            expectedVersion: input.expectedVersion,
+            currentVersion: existing.version,
+          })
+        }
 
         if (input.truckNumber && input.truckNumber !== existing.truckNumber) {
           const duplicate = await model.findTruckByNumber(input.truckNumber, tx)
@@ -118,8 +169,18 @@ export const updateTruck = async (truckId: string, input: UpdateTruckInput): Pro
           )
         }
 
-        const updated = await model.updateTruckRecord(truckId, input, tx)
-        const changedFields = Object.keys(input).filter((key) => input[key as keyof UpdateTruckInput] !== undefined)
+        const hubLinks: TruckHubPatch = {}
+        if (input.origin !== undefined) {
+          hubLinks.originHubId = await resolveHubId(input.origin, tx)
+        }
+        if (input.destination !== undefined) {
+          hubLinks.destinationHubId = await resolveHubId(input.destination, tx)
+        }
+
+        const updated = await model.updateTruckRecord(truckId, input, hubLinks, tx)
+        const changedFields = Object.keys(input).filter(
+          (key) => key !== 'expectedVersion' && input[key as keyof UpdateTruckInput] !== undefined,
+        )
         await recordAudit(
           {
             actor: 'system',

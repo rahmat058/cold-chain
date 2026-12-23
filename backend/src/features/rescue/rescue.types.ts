@@ -103,6 +103,20 @@ export interface RescuePlanDraft extends RescuePlanExplanationData {
 
 export interface RescuePlanGenerationDto {
   rescuePlanId: string
+  disruptionId: string
+  revision: number
+  status: RescuePlanStatus
+  plannerVersion: string
+  createdAt: string
+  complete: boolean
+  candidates: RescueCandidate[]
+  rejectedCandidates: RejectedCandidate[]
+  limitations: string[]
+  assistant: TriageAssistantResult | null
+}
+
+export interface LegacyRescuePlanGenerationDto {
+  rescuePlanId: string
   version: number
   status: RescuePlanStatus
   plannerVersion: string
@@ -126,6 +140,27 @@ export interface RescuePlanAllocationDto {
 }
 
 export interface RescuePlanDetailDto {
+  rescuePlanId: string
+  disruptionId: string
+  revision: number
+  status: RescuePlanStatus
+  plannerVersion: string
+  createdAt: string
+  updatedAt: string
+  approvedBy: string | null
+  decisionReason: string | null
+  complete: boolean
+  totalAffectedPallets: number
+  coveredPallets: number
+  candidates: RescueCandidate[]
+  rejectedCandidates: RejectedCandidate[]
+  limitations: string[]
+  affectedShipments: AffectedShipmentSnapshot[]
+  assistant: TriageAssistantResult | null
+  allocations: RescuePlanAllocationDto[]
+}
+
+export interface LegacyRescuePlanDetailDto {
   rescuePlanId: string
   emergencyId: string
   version: number
@@ -151,6 +186,16 @@ export interface ApprovePlanInput {
   dispatcher: string
 }
 
+export interface ApproveRescuePlanInput {
+  expectedRevision: number
+  dispatcher: string
+}
+
+export interface ExecuteRescuePlanInput {
+  expectedRevision: number
+  dispatcher: string
+}
+
 export interface ApprovePlanAllocationDto {
   truckId: string
   truckNumber: string
@@ -165,14 +210,52 @@ export interface ApprovePlanDto {
   allocations: ApprovePlanAllocationDto[]
 }
 
+export interface RescueDecisionAllocationDto extends ApprovePlanAllocationDto {
+  status: RescueAllocationStatus
+}
+
+export interface ApproveRescuePlanV1Dto {
+  rescuePlanId: string
+  disruptionId: string
+  revision: number
+  status: 'APPROVED'
+  approvedBy: string
+  allocations: RescueDecisionAllocationDto[]
+}
+
+export interface ExecuteRescuePlanV1Dto {
+  rescuePlanId: string
+  disruptionId: string
+  revision: number
+  status: 'DISPATCHED'
+  approvedBy: string
+  allocations: RescueDecisionAllocationDto[]
+}
+
 export interface RejectPlanInput {
   expectedVersion: number
   dispatcher: string
   reason: string
 }
 
+export interface RejectRescuePlanInput {
+  expectedRevision: number
+  dispatcher: string
+  reason: string
+}
+
 export interface RejectPlanDto {
   rescuePlanId: string
+  status: 'REJECTED'
+  dispatcher: string
+  reason: string
+  rejectedAt: string
+}
+
+export interface RejectRescuePlanV1Dto {
+  rescuePlanId: string
+  disruptionId: string
+  revision: number
   status: 'REJECTED'
   dispatcher: string
   reason: string

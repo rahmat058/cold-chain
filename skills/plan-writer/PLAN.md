@@ -11,18 +11,19 @@ No message brokers/queues, microservices, paid AI APIs, external notification pr
 
 ## 2. Phases Overview
 
-| Phase | Name                                          | Priority | Depends on       | Deliverables                                                                                                                                                                                                                                                                                        |
-| ----- | --------------------------------------------- | -------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0     | Repository and tool setup                     | High     | —                | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started                                                                                                                                                                                           |
-| 1     | Database and seed data                        | High     | Phase 0          | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client                                                                                                                                                                    |
-| 2     | Truck and capacity services                   | High     | Phase 1          | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper                                                                                                                                                                      |
-| 3     | Booking engine + idempotency + Redis cache    | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable scoped idempotency for bookings + emergency/IoT alerts, canonical hash, audit writes, error mapping, bounded transient retries, Redis Stack read-response cache + invalidation, best-effort MailHog booking-confirmation email |
-| 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage, local offline triage assistant boundary                                                                                                   |
-| 5     | Dispatcher approval and audit                 | High     | Phase 4          | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events                                                                                                                                                       |
-| 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility, design tokens and local triage panel                                                                                                                                                        |
-| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose (Postgres + Redis Stack + pgAdmin + MailHog), startup migration/seed, clean-volume test, all checks passing, README/agent log complete                                                                                                                                         |
+| Phase | Name                                          | Priority | Depends on       | Deliverables                                                                                                                                                                                                                                                                                                                           |
+| ----- | --------------------------------------------- | -------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Repository and tool setup                     | High     | —                | Repo structure, strict TS configs, `.env.example`, `.gitignore`, docs/agent rules; raw agent logs started                                                                                                                                                                                                                              |
+| 1     | Database and seed data                        | High     | Phase 0          | Prisma enums/models/relations/indexes/constraints, migration `0001_init`, deterministic idempotent seed, generated Prisma client                                                                                                                                                                                                       |
+| 2     | Truck and capacity services                   | High     | Phase 1          | Truck list/detail/create/update/status APIs, temperature compatibility helper, capacity aggregation helper, eligibility helper                                                                                                                                                                                                         |
+| 3     | Booking engine + idempotency + Redis cache    | High     | Phase 2          | Atomic split allocation, sorted row locks, capacity re-read, durable scoped idempotency for bookings + emergency/IoT alerts, canonical hash, audit writes, error mapping, bounded transient retries, Redis Stack read-response cache + invalidation, best-effort MailHog booking-confirmation email                                    |
+| 4     | Emergency and rescue planner                  | High     | Phase 2, Phase 3 | Emergency creation + truck policy + affected cargo, deterministic eligibility filters, scoring/breakdowns/reasons, incomplete-plan marking, plan storage, local offline triage assistant boundary                                                                                                                                      |
+| 5     | Dispatcher approval and audit                 | High     | Phase 4          | Approval/rejection transactions with version conflict, sorted truck locks, revalidation, source release/destination reservation, audit events                                                                                                                                                                                          |
+| 6     | Frontend operations console                   | High     | Phase 2–5        | Required screens wired to the real API with loading/empty/error/conflict/pending states, accessibility, design tokens and local triage panel                                                                                                                                                                                           |
+| 7     | Docker, verification and submission readiness | High     | All              | Dockerfiles, Compose (Postgres + Redis Stack + pgAdmin + MailHog), startup migration/seed, clean-volume test, all checks passing, README/agent log complete                                                                                                                                                                            |
+| 8     | PRD v1 alignment (implemented)                | High     | Phases 1–7       | Additive `/api/v1` surface (hubs, `Truck.version`, derived slots, telemetry, disruptions, `RescuePlan.revision`, two-step approve/execute, audit alias, simulations), migration `0004_v1_prd_alignment`, legacy adapters, OpenAPI, frontend slots/telemetry/execute/Load Tests, tests and docs updated (`skills/prd-writer/PRD.md` §8) |
 
-Phases are sequential for core invariants; do not start Phase 4–5 before booking locking/idempotency foundations are implemented and tested. UI can start screen scaffolding parallel to backend once API contracts are fixed, but final UI mutations must call the real backend.
+Phases are sequential for core invariants; do not start Phase 4–5 before booking locking/idempotency foundations are implemented and tested. UI can start screen scaffolding parallel to backend once API contracts are fixed, but final UI mutations must call the real backend. Phase 8 is the completed additive PRD v1 alignment layered on the existing application without breaking legacy `/api` or demo flows.
 
 ### Suggested time budget
 
@@ -160,6 +161,26 @@ Dependencies: All phases.
 Milestone/deliverable: Evaluator-ready repository.
 Exit criteria: clean checkout starts with `docker compose up --build`; all checks pass; all seven demo scenarios demonstrable or automated; docs consistent; `.env`/secrets excluded.
 
+### Phase 8 — PRD v1 alignment (Priority: High — implemented)
+
+Tasks (implemented; tracked in detail by `skills/prd-writer/PRD.md` §8 and `backend/README.md` / `frontend/README.md`):
+
+- [x] Migration `0004_v1_prd_alignment`: `Hub` table + optional `Truck`/`Shipment` hub links, `Truck.version`, `RescuePlan.revision` (in-place rename), `TelemetryReading`, `EmergencyType` `BREAKDOWN`/`DELAY`, `IdempotencyScope` `TELEMETRY`, `IdempotencyRecord.statusCode`/`expiresAt` backfill, CHECK constraints/indexes.
+- [x] Shared idempotency `statusCode`/`expiresAt` with 24-hour TTL reset, `TRUCK_VERSION_CONFLICT` error code and scoped conflict audits (`BOOKING`/`EMERGENCY`/`TELEMETRY`).
+- [x] Trucks v1: `version` in DTOs and system status increments, optional `expectedVersion`, hub resolution, derived `TruckSlot` projection endpoint (`GET /api/v1/trucks/:truckId/slots`) without persistence.
+- [x] Telemetry ingestion `POST /api/v1/trucks/:truckId/telemetry`: required `Idempotency-Key`, lock/validate truck, deterministic breach/severity, reading persistence, open-breach reuse or shared-helper creation, `MAINTENANCE` status + version increment, audits, replay/reuse/expiry semantics.
+- [x] v1 bookings `/api/v1/bookings` with `spoilageDeadline` alias, hub resolution, `BOOKING_ROLLED_BACK` audit outside rolled-back transactions, cancel guard blocking active `RESERVED`/`DISPATCHED` rescue allocations.
+- [x] Disruptions v1 `/api/v1/disruptions` + expanded truck-status policy (`BREAKDOWN`/`DELAY`), shared in-transaction emergency creation helper, legacy emergency detail adapters.
+- [x] Rescue v1: `revision` rename, plan generation/list/detail using `disruptionId`/`revision`, two-step `approve` (`APPROVED`, allocations `RESERVED`, no email) and `execute` (`DISPATCHED`, allocations `DISPATCHED`, one best-effort email after commit), pending-only reject with `expectedRevision`, stale/competing 409 conflicts, legacy one-step approve preserved.
+- [x] Simulations `POST /api/v1/simulations/flash-surge` and `/retry-storm`: bounded validation, isolated synthetic truck with unique temperature range, real booking/idempotency services with confirmation email disabled, PostgreSQL-derived results, cleanup in `finally`, `SIMULATION_*_COMPLETED` audits.
+- [x] OpenAPI updated for all `/api/v1` paths/schemas while keeping legacy `/api` paths; seed updated with 4 hubs, hub links, `revision`, telemetry reading, idempotency `statusCode`/`expiresAt`.
+- [x] Frontend: services target `/api/v1` (search/dashboard stay `/api`), `useTruckSlots`/`useTruckTelemetry`/`useSimulations`, Truck detail slots + telemetry form, RescuePlanDetail approve→execute flow, Load Tests screen and nav item, tests updated.
+- [x] Docs updated: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md`, `skills/backend-writer/DATABASE.md`, `skills/features-writer/FEATURES.md`, `skills/plan-writer/PLAN.md`, `skills/testing-writer/TESTING.md`, `backend/README.md`, `frontend/README.md`, root `README.md`, `skills/readme-writer/README.md`.
+
+Dependencies: Phases 1–7.
+Milestone/deliverable: additive `/api/v1` contract, legacy compatibility and new UI surfaces implemented and covered by tests.
+Exit criteria: migration/seed apply on PostgreSQL; v1 unit + real-PostgreSQL integration suites (version/hubs/slots, telemetry, bookings alias/rollback/cancel, disruptions, two-step approve/execute + email dedup + legacy compatibility, simulations) pass; frontend tests for slots/telemetry/execute/simulations pass; OpenAPI contract tests pass; docs consistent.
+
 ## 4. Dependency and Ordering Summary
 
 ```text
@@ -186,6 +207,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 - [ ] Phase 5: one-winner approval, no duplicate reservations, rejection flow, audit + dashboard.
 - [ ] Phase 6: all seven operations console screens wired to real backend with full states + accessibility.
 - [ ] Phase 7: `docker compose up --build` clean-start verified; all checks pass; README + git-log ready.
+- [x] Phase 8: PRD v1 alignment implemented (additive `/api/v1` surface, migration 0004, legacy compatibility adapters, frontend slots/telemetry/execute/Load Tests, tests and docs synced); see verification summary below.
 
 ## 6. Cross-Cutting Workstreams
 
@@ -219,7 +241,7 @@ validation/error envelopes, agent logs, docs updates, check commands.
 - Real PostgreSQL integration tests: create booking; split booking across trucks; rollback failed split booking; replay idempotent request; reject key reuse with different payload; concurrent/stress last-slot booking; emergency creation with affected cargo; emergency idempotency (replay, key misuse, concurrent retries, rollback); rescue plan generation with local triage assistant; rescue plan approval; concurrent/stress approvals; competing plans with spare capacity; verify no duplicate destination reservation.
 - Do not use SQLite as a substitute for PostgreSQL concurrency tests. Locking and transaction behavior must be tested against the database engine used by the application.
 - Core concurrency example: a truck with capacity 10 and 8 active allocations has 2 free slots; two concurrent 2-pallet booking requests must yield exactly one success, one conflict, and total active allocations of 10 (never 12), with no partial allocation rows for the failed booking.
-- Stress, retry and caching verification: high-contention concurrent booking/approval tests; bounded retries only for known transient PostgreSQL conflicts (`src/shared/retry.ts`) with unit tests for the retry predicate/attempt cap; unit + integration tests for Redis cache get/set/version/TTL, `X-Cache: HIT/MISS/BYPASS`, mutation invalidation and Redis-unavailable bypass. `Cache-Control: no-store` stays on `/api` responses while Redis is the server-side read cache; no message queue.
+- Stress, retry and caching verification: high-contention concurrent booking/approval/telemetry tests; bounded retries only for known transient PostgreSQL conflicts (`src/shared/retry.ts`) with unit tests for the retry predicate/attempt cap; unit + integration tests for Redis cache get/set/version/TTL, `X-Cache: HIT/MISS/BYPASS`, mutation invalidation and Redis-unavailable bypass. `Cache-Control: no-store` stays on `/api` and `/api/v1` responses while Redis is the server-side read cache; no message queue.
 
 ### Error handling and observability
 
@@ -227,6 +249,29 @@ validation/error envelopes, agent logs, docs updates, check commands.
 - Return stable error codes and structured envelopes; never expose raw database errors, SQL, secrets or stack traces.
 - Log request ID, route, duration and error code; log transaction conflict retries; never log credentials or full sensitive payloads.
 - Include health/readiness endpoints; avoid swallowing transaction errors.
+
+### PRD v1 alignment verification summary
+
+Implemented artifacts (see `skills/prd-writer/PRD.md` §8 and `backend/README.md` / `frontend/README.md`):
+
+- Backend: migration `0004_v1_prd_alignment`; `hubs`, `telemetry`, `disruptions`, `simulations` modules; v1 routers/adapters (`trucks.v1.router.ts`, `rescue.adapters.ts`, `emergencies.adapters.ts`); shared idempotency `statusCode`/`expiresAt`; derived slots; two-step rescue decision transaction; OpenAPI v1 paths; seed updates.
+- Backend tests: unit `trucksSlots`, `telemetry`, `simulationsValidation`, `revisionMappings` and extended docs contract; real-PostgreSQL integration `trucksV1`, `bookingsV1`, `telemetry`, `disruptionsRescueV1`, `simulations` (version/hubs/slots, alias/rollback/cancel guard, telemetry replay/reuse/expiry/concurrency, disruptions policy, approve/execute/reject conflicts + email dedup, legacy compatibility, bounded simulations + cleanup). Integration helpers truncate `Hub` and `TelemetryReading`.
+- Frontend: `/api/v1` domain services (`trucks`, `bookings`, `emergencies`, `rescue`, `audit`, new `simulations`); hooks `useTruckSlots`, `useTruckTelemetry`, `useSimulations`, updated `useRescuePlanDetail`; `TruckSlots`, `TruckTelemetryForm`, approve/execute `RescueDecisionPanel`, `/simulations` Load Tests page and `Load Tests` sidebar item; service/hook/component tests updated.
+- Docs: `skills/prd-writer/PRD.md`, `skills/api-spec-writer/API.md` (section 16 `/api/v1` contract + legacy compatibility notes), `skills/backend-writer/DATABASE.md`, `skills/features-writer/FEATURES.md`, `skills/plan-writer/PLAN.md`, `skills/testing-writer/TESTING.md`, `backend/README.md`, `frontend/README.md`, root `README.md` and `skills/readme-writer/README.md`.
+
+Verification notes (documentation pass):
+
+- Prettier checks passed using the repository config:
+  - direct check of the 10 updated markdown docs (`pnpm exec prettier --config .prettierrc --check ...` from `backend/`) — all matched files use Prettier code style;
+  - `cd backend && pnpm format:check` — passed;
+  - `cd frontend && pnpm format:check` — passed.
+- Backend unit suite passed: `cd backend && pnpm test:unit` -> 15 test files, 75 tests passed (includes `docs.test.ts` OpenAPI contract, `revisionMappings.test.ts`, `telemetry.test.ts`, `trucksSlots.test.ts`, `simulationsValidation.test.ts`).
+- PostgreSQL-backed integration suites and typecheck/build/lint were not run during this documentation-only pass; run them with PostgreSQL/Redis/MailHog available before submission:
+  - `cd backend && pnpm typecheck && pnpm format:check && pnpm test && pnpm build`
+  - `cd frontend && pnpm typecheck && pnpm lint && pnpm format:check && pnpm test && pnpm build`
+  - `docker compose up --build` (clean volume applies migrations 0001–0004 and seed; `/health/ready` green).
+- Remaining notes: `/api` compatibility surface stays intentionally (legacy emergency/rescue DTOs keep `version`/`emergencyId`, legacy approve one-step sends dispatch email); global search and dashboard overview remain `/api`-only; there is no Hub CRUD endpoint; telemetry is HTTP payload ingestion (no real IoT broker); `TruckSlot` is never persisted; simulations are bounded in-process runs with best-effort synthetic truck cleanup and no confirmation emails; `IdempotencyRecord` rows expire/reset after 24 hours.
+- `node scripts/sync-agent-rules.mjs --check` currently reports 51 out-of-date generated adapters (pre-existing working-tree drift); they were not regenerated in this documentation-only pass because generated adapters must not be hand-edited. Run `node scripts/sync-agent-rules.mjs` only when skill/rule/agent sources change and adapter updates are permitted.
 
 ## 7. Risks and Mitigations
 

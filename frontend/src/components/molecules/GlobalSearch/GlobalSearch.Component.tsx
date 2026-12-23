@@ -21,6 +21,7 @@ const quickLinks: GlobalQuickLink[] = [
   { href: '/bookings', label: 'Bookings', description: 'Shipments and allocations', icon: 'box' },
   { href: '/emergencies', label: 'Emergencies', description: 'Incidents and rescue planning', icon: 'alert-triangle' },
   { href: '/rescue-plans', label: 'Rescue Operations', description: 'Generated rescue plans', icon: 'shield-plus' },
+  { href: '/simulations', label: 'Load Tests', description: 'Flash surge and retry storm runs', icon: 'zap' },
   { href: '/audit-logs', label: 'Audit log', description: 'Append-only event history', icon: 'reports' },
 ]
 

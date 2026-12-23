@@ -1,4 +1,4 @@
-export type EmergencyType = 'COOLING_FAILURE' | 'TEMPERATURE_BREACH'
+export type EmergencyType = 'COOLING_FAILURE' | 'TEMPERATURE_BREACH' | 'BREAKDOWN' | 'DELAY'
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type EmergencyStatus =
   | 'DETECTED'
@@ -58,6 +58,16 @@ export interface EmergencyDto {
 
 export interface RescuePlanSummaryDto {
   rescuePlanId: string
+  disruptionId: string
+  status: RescuePlanStatus
+  revision: number
+  plannerVersion: string
+  complete: boolean
+  createdAt: string
+}
+
+export interface LegacyRescuePlanSummaryDto {
+  rescuePlanId: string
   status: RescuePlanStatus
   version: number
   plannerVersion: string
@@ -67,6 +77,10 @@ export interface RescuePlanSummaryDto {
 
 export interface EmergencyDetailDto extends EmergencyDto {
   rescuePlans: RescuePlanSummaryDto[]
+}
+
+export interface LegacyEmergencyDetailDto extends EmergencyDto {
+  rescuePlans: LegacyRescuePlanSummaryDto[]
 }
 
 export interface EmergencyListResult {

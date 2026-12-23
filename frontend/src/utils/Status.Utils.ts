@@ -1,7 +1,7 @@
 import type { AllocationStatus, BookingStatus, Urgency } from '@/services/bookings'
 import type { EmergencyStatus, EmergencyType, Severity } from '@/services/emergencies'
 import type { RescueAllocationStatus, RescuePlanStatus } from '@/services/rescue'
-import type { TruckStatus } from '@/services/trucks'
+import type { TruckSlotAllocationType, TruckSlotStatus, TruckStatus } from '@/services/trucks'
 
 export type StatusTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info'
 
@@ -10,6 +10,17 @@ export const truckStatusMeta: Record<TruckStatus, { label: string; tone: StatusT
   IN_TRANSIT: { label: 'In transit', tone: 'info' },
   MAINTENANCE: { label: 'Maintenance', tone: 'warning' },
   OUT_OF_SERVICE: { label: 'Out of service', tone: 'danger' },
+}
+
+export const truckSlotStatusMeta: Record<TruckSlotStatus, { label: string; tone: StatusTone }> = {
+  AVAILABLE: { label: 'Available', tone: 'success' },
+  OCCUPIED: { label: 'Occupied', tone: 'info' },
+  RESERVED: { label: 'Reserved', tone: 'warning' },
+}
+
+export const truckSlotAllocationTypeLabels: Record<TruckSlotAllocationType, string> = {
+  BOOKING: 'Booking',
+  RESCUE: 'Rescue',
 }
 
 export const bookingStatusMeta: Record<BookingStatus, { label: string; tone: StatusTone }> = {
@@ -54,6 +65,8 @@ export const emergencySeverityMeta: Record<Severity, { label: string; tone: Stat
 export const emergencyTypeLabels: Record<EmergencyType, string> = {
   COOLING_FAILURE: 'Cooling failure',
   TEMPERATURE_BREACH: 'Temperature breach',
+  BREAKDOWN: 'Breakdown',
+  DELAY: 'Delay',
 }
 
 export const rescuePlanStatusMeta: Record<RescuePlanStatus, { label: string; tone: StatusTone }> = {

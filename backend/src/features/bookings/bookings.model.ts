@@ -1,10 +1,16 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
 import type { DatabaseClient } from '../../shared/capacity.js'
+import { hubSelect } from '../hubs/hubs.model.js'
 import type { BookingListFilters, Urgency } from './bookings.types.js'
 
 const bookingInclude = {
-  shipment: true,
+  shipment: {
+    include: {
+      originHub: { select: hubSelect },
+      destinationHub: { select: hubSelect },
+    },
+  },
   allocations: {
     include: { truck: true },
     orderBy: { createdAt: 'asc' },
@@ -43,6 +49,8 @@ export const createShipmentRecord = (
     requiredMaxTemp: number
     origin: string
     destination: string
+    originHubId: string | null
+    destinationHubId: string | null
     urgency: Urgency
     deliveryBy: Date | null
   },
@@ -64,6 +72,8 @@ export const updateShipmentRecord = (
     requiredMaxTemp: number
     origin: string
     destination: string
+    originHubId: string | null
+    destinationHubId: string | null
     urgency: Urgency
     deliveryBy: Date | null
   },
@@ -86,6 +96,8 @@ export const updateShipmentDetailsRecord = (
     requiredMaxTemp: number
     origin: string
     destination: string
+    originHubId: string | null
+    destinationHubId: string | null
     urgency: Urgency
     deliveryBy: Date | null
     status: 'BOOKED' | 'DISRUPTED'
@@ -165,6 +177,14 @@ export const releaseActiveAllocations = (bookingId: string, releasedAt: Date, cl
   client.bookingAllocation.updateMany({
     where: { bookingId, status: 'ACTIVE' },
     data: { status: 'RELEASED', releasedAt },
+  })
+
+export const countActiveRescueAllocationsForBooking = (bookingId: string, client: DatabaseClient = prisma) =>
+  client.rescueAllocation.count({
+    where: {
+      status: { in: ['RESERVED', 'DISPATCHED'] },
+      sourceAllocation: { is: { bookingId } },
+    },
   })
 
 export const updateBookingStatus = (id: string, status: 'CANCELLED', client: DatabaseClient = prisma) =>

@@ -49,8 +49,9 @@ const sampleDetail: EmergencyDetailData = {
   rescuePlans: [
     {
       rescuePlanId: 'plan-1',
+      disruptionId: 'emergency-1',
       status: 'PENDING_APPROVAL',
-      version: 1,
+      revision: 1,
       plannerVersion: 'heuristic-v1',
       complete: true,
       createdAt: '2026-12-17T08:45:00.000Z',
@@ -66,7 +67,8 @@ describe('Emergency detail page', () => {
     mockedDeletePlan.mockResolvedValue({ id: 'plan-1' })
     mockedGeneratePlan.mockResolvedValue({
       rescuePlanId: 'plan-2',
-      version: 1,
+      disruptionId: 'emergency-1',
+      revision: 1,
       status: 'PENDING_APPROVAL',
       plannerVersion: 'heuristic-v1',
       createdAt: '2026-12-17T09:00:00.000Z',

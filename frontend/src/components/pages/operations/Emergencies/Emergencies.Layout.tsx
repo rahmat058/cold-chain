@@ -43,6 +43,8 @@ const severityMeta: Record<Severity, { label: string; tone: BadgeTone }> = {
 const typeLabels: Record<EmergencyType, string> = {
   COOLING_FAILURE: 'Cooling failure',
   TEMPERATURE_BREACH: 'Temperature breach',
+  BREAKDOWN: 'Breakdown',
+  DELAY: 'Delay',
 }
 
 const emergencyStatuses: EmergencyStatus[] = [
@@ -74,6 +76,8 @@ const typeFilterOptions = [
   { value: '', label: 'All types' },
   { value: 'COOLING_FAILURE', label: 'Cooling failure' },
   { value: 'TEMPERATURE_BREACH', label: 'Temperature breach' },
+  { value: 'BREAKDOWN', label: 'Breakdown' },
+  { value: 'DELAY', label: 'Delay' },
 ]
 
 function affectedCargoSummary(emergency: Emergency) {

@@ -26,10 +26,10 @@ const truckFields = {
 export const createTruckSchema = z.object(truckFields).strict()
 
 export const updateTruckSchema = z
-  .object(truckFields)
+  .object({ ...truckFields, expectedVersion: z.number().int().positive().optional() })
   .partial()
   .strict()
-  .refine((value) => Object.keys(value).length > 0, {
+  .refine((value) => Object.keys(value).some((key) => key !== 'expectedVersion'), {
     message: 'At least one field is required to update.',
   })
 

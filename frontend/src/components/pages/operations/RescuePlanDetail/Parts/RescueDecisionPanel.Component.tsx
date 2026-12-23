@@ -19,17 +19,22 @@ export function RescueDecisionPanel({
   isConfirmingApprove,
   onStartApproveConfirm,
   onCancelApproveConfirm,
+  isConfirmingExecute,
+  onStartExecuteConfirm,
+  onCancelExecuteConfirm,
   isConfirmingReject,
   onStartRejectConfirm,
   onCancelRejectConfirm,
   decisionError,
   pendingAction,
   onApprove,
+  onExecute,
   onReject,
   className,
 }: RescueDecisionPanelProps) {
   const status = rescuePlanStatusMeta[plan.status]
   const isPendingApproval = plan.status === 'PENDING_APPROVAL'
+  const isApproved = plan.status === 'APPROVED'
   const isBusy = pendingAction !== null
   const coveragePercent =
     plan.totalAffectedPallets > 0 ? Math.round((plan.coveredPallets / plan.totalAffectedPallets) * 100) : 100
@@ -38,6 +43,8 @@ export function RescueDecisionPanel({
   const dispatcherError = decisionError === DISPATCHER_ERROR ? decisionError : undefined
   const rejectReasonError = decisionError === REJECT_REASON_ERROR ? decisionError : undefined
   const conflictError = decisionError && !dispatcherError && !rejectReasonError ? decisionError : null
+  const palletLabel = `${plan.coveredPallets} pallet${plan.coveredPallets === 1 ? '' : 's'}`
+  const truckLabel = `${assignedTruckCount} rescue truck${assignedTruckCount === 1 ? '' : 's'}`
 
   return (
     <section
@@ -91,7 +98,7 @@ export function RescueDecisionPanel({
         </p>
       ) : null}
 
-      {isPendingApproval ? (
+      {isPendingApproval || isApproved ? (
         <>
           <FormField
             label="Dispatcher label"
@@ -108,104 +115,157 @@ export function RescueDecisionPanel({
             />
           </FormField>
 
-          <div className="mt-4 space-y-3">
-            {isConfirmingApprove && plan.complete ? (
-              <div
-                className="rounded-xl border border-brand-200 bg-brand-50 p-3.5"
-                role="group"
-                aria-label="Confirm approval">
-                <p className="m-0 text-sm font-semibold text-brand-700">Dispatch rescue capacity?</p>
-                <p className="mt-1 mb-0 text-xs leading-relaxed text-brand-700/80">
-                  {plan.coveredPallets} pallet{plan.coveredPallets === 1 ? '' : 's'} will transfer from the affected
-                  truck to {assignedTruckCount} eligible rescue truck{assignedTruckCount === 1 ? '' : 's'}. This cannot
-                  be undone.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button onClick={onApprove} disabled={isBusy} className="flex-1">
-                    <Icon
-                      name={pendingAction === 'approve' ? 'loader' : 'check'}
-                      size={16}
-                      strokeWidth={2}
-                      className={pendingAction === 'approve' ? 'animate-spin' : undefined}
-                    />
-                    {pendingAction === 'approve' ? 'Approving…' : 'Confirm approve'}
-                  </Button>
-                  <Button variant="outline" onClick={onCancelApproveConfirm} disabled={isBusy}>
-                    Cancel
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <Button onClick={onStartApproveConfirm} disabled={!plan.complete || isBusy} className="w-full">
-                  <Icon name="circle-check" size={16} strokeWidth={2} />
-                  Approve Plan
-                </Button>
-                {!plan.complete ? (
-                  <p
-                    className="m-0 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-2xs leading-relaxed text-amber-800"
-                    role="note">
-                    <Icon name="alert-triangle" size={13} strokeWidth={2} className="mt-0.5 shrink-0 text-amber-600" />
-                    <span>Approval is blocked until every affected pallet is covered.</span>
+          {isPendingApproval ? (
+            <div className="mt-4 space-y-3">
+              {isConfirmingApprove && plan.complete ? (
+                <div
+                  className="rounded-xl border border-brand-200 bg-brand-50 p-3.5"
+                  role="group"
+                  aria-label="Confirm approval">
+                  <p className="m-0 text-sm font-semibold text-brand-700">Approve rescue capacity?</p>
+                  <p className="mt-1 mb-0 text-xs leading-relaxed text-brand-700/80">
+                    {palletLabel} will be reserved on {truckLabel} and transferred from the affected truck. Execution is
+                    a separate step that dispatches the rescue.
                   </p>
-                ) : null}
-              </>
-            )}
-
-            <Separator className="bg-slate-100" />
-
-            {isConfirmingReject ? (
-              <div
-                className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5"
-                role="group"
-                aria-label="Confirm rejection">
-                <p className="m-0 text-sm font-semibold text-rose-700">Reject this rescue plan?</p>
-                <div className="mt-3">
-                  <FormField
-                    label="Rejection reason"
-                    htmlFor="rescue-reject-reason"
-                    hint={`Required · ${rejectReason.length}/500 characters`}
-                    error={rejectReasonError}>
-                    <Textarea
-                      id="rescue-reject-reason"
-                      value={rejectReason}
-                      onChange={(event) => onRejectReasonChange(event.target.value)}
-                      placeholder="Explain why this rescue plan is rejected."
-                      disabled={isBusy}
-                      invalid={Boolean(rejectReasonError)}
-                      maxLength={500}
-                      aria-required="true"
-                      autoFocus
-                    />
-                  </FormField>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button onClick={onApprove} disabled={isBusy} className="flex-1">
+                      <Icon
+                        name={pendingAction === 'approve' ? 'loader' : 'check'}
+                        size={16}
+                        strokeWidth={2}
+                        className={pendingAction === 'approve' ? 'animate-spin motion-reduce:animate-none' : undefined}
+                      />
+                      {pendingAction === 'approve' ? 'Approving…' : 'Confirm approve'}
+                    </Button>
+                    <Button variant="outline" onClick={onCancelApproveConfirm} disabled={isBusy}>
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button variant="destructive" onClick={onReject} disabled={isBusy} className="flex-1">
-                    <Icon
-                      name={pendingAction === 'reject' ? 'loader' : 'x'}
-                      size={16}
-                      strokeWidth={2}
-                      className={pendingAction === 'reject' ? 'animate-spin' : undefined}
-                    />
-                    {pendingAction === 'reject' ? 'Rejecting…' : 'Confirm reject'}
+              ) : (
+                <>
+                  <Button onClick={onStartApproveConfirm} disabled={!plan.complete || isBusy} className="w-full">
+                    <Icon name="circle-check" size={16} strokeWidth={2} />
+                    Approve Plan
                   </Button>
-                  <Button variant="outline" onClick={onCancelRejectConfirm} disabled={isBusy}>
-                    Cancel
-                  </Button>
+                  {!plan.complete ? (
+                    <p
+                      className="m-0 flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-2xs leading-relaxed text-amber-800"
+                      role="note">
+                      <Icon
+                        name="alert-triangle"
+                        size={13}
+                        strokeWidth={2}
+                        className="mt-0.5 shrink-0 text-amber-600"
+                      />
+                      <span>Approval is blocked until every affected pallet is covered.</span>
+                    </p>
+                  ) : null}
+                </>
+              )}
+
+              <Separator className="bg-slate-100" />
+
+              {isConfirmingReject ? (
+                <div
+                  className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5"
+                  role="group"
+                  aria-label="Confirm rejection">
+                  <p className="m-0 text-sm font-semibold text-rose-700">Reject this rescue plan?</p>
+                  <div className="mt-3">
+                    <FormField
+                      label="Rejection reason"
+                      htmlFor="rescue-reject-reason"
+                      hint={`Required · ${rejectReason.length}/500 characters`}
+                      error={rejectReasonError}>
+                      <Textarea
+                        id="rescue-reject-reason"
+                        value={rejectReason}
+                        onChange={(event) => onRejectReasonChange(event.target.value)}
+                        placeholder="Explain why this rescue plan is rejected."
+                        disabled={isBusy}
+                        invalid={Boolean(rejectReasonError)}
+                        maxLength={500}
+                        aria-required="true"
+                        autoFocus
+                      />
+                    </FormField>
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button variant="destructive" onClick={onReject} disabled={isBusy} className="flex-1">
+                      <Icon
+                        name={pendingAction === 'reject' ? 'loader' : 'x'}
+                        size={16}
+                        strokeWidth={2}
+                        className={pendingAction === 'reject' ? 'animate-spin motion-reduce:animate-none' : undefined}
+                      />
+                      {pendingAction === 'reject' ? 'Rejecting…' : 'Confirm reject'}
+                    </Button>
+                    <Button variant="outline" onClick={onCancelRejectConfirm} disabled={isBusy}>
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <>
-                <Button variant="destructive" onClick={onStartRejectConfirm} disabled={isBusy} className="w-full">
-                  <Icon name="x" size={16} strokeWidth={2} />
-                  Reject Plan
-                </Button>
-                <p className="m-0 text-center text-2xs text-slate-400">
-                  Rejecting requires a written reason and cannot be undone.
+              ) : (
+                <>
+                  <Button variant="destructive" onClick={onStartRejectConfirm} disabled={isBusy} className="w-full">
+                    <Icon name="x" size={16} strokeWidth={2} />
+                    Reject Plan
+                  </Button>
+                  <p className="m-0 text-center text-2xs text-slate-400">
+                    Rejecting requires a written reason and cannot be undone.
+                  </p>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <div className="rounded-xl border border-brand-200 bg-brand-50 p-3.5">
+                <p className="m-0 text-sm font-semibold text-brand-700">Rescue approved</p>
+                <p className="mt-1 mb-0 text-xs leading-relaxed text-brand-700/80">
+                  {palletLabel} are reserved on {truckLabel}. Execute the rescue to dispatch the allocations and send
+                  the dispatch email.
                 </p>
-              </>
-            )}
-          </div>
+              </div>
+
+              {isConfirmingExecute ? (
+                <div
+                  className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5"
+                  role="group"
+                  aria-label="Confirm execution">
+                  <p className="m-0 text-sm font-semibold text-emerald-800">Execute rescue?</p>
+                  <p className="mt-1 mb-0 text-xs leading-relaxed text-emerald-800">
+                    {palletLabel} on {truckLabel} will be dispatched and a dispatch email will be sent. This cannot be
+                    undone.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <Button onClick={onExecute} disabled={isBusy} className="flex-1">
+                      <Icon
+                        name={pendingAction === 'execute' ? 'loader' : 'play'}
+                        size={16}
+                        strokeWidth={2}
+                        className={pendingAction === 'execute' ? 'animate-spin motion-reduce:animate-none' : undefined}
+                      />
+                      {pendingAction === 'execute' ? 'Executing…' : 'Confirm execute'}
+                    </Button>
+                    <Button variant="outline" onClick={onCancelExecuteConfirm} disabled={isBusy}>
+                      Cancel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <Button onClick={onStartExecuteConfirm} disabled={isBusy} className="w-full">
+                    <Icon name="play" size={16} strokeWidth={2} />
+                    Execute rescue
+                  </Button>
+                  <p className="m-0 text-center text-2xs text-slate-400">
+                    Allocations stay reserved until the rescue is executed.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4">

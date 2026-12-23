@@ -32,9 +32,12 @@ const sampleBooking: Booking = {
     requiredMaxTemp: -18,
     origin: 'Dhaka',
     destination: 'Chattogram',
+    originHub: null,
+    destinationHub: null,
     urgency: 'HIGH',
     status: 'BOOKED',
     deliveryBy: '2026-12-20T10:00:00.000Z',
+    spoilageDeadline: '2026-12-20T10:00:00.000Z',
   },
   allocations: [
     {

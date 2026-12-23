@@ -46,7 +46,8 @@ describe('useEmergencyDetail', () => {
     mockedGetEmergency.mockResolvedValue(sampleDetail)
     mockedGeneratePlan.mockResolvedValue({
       rescuePlanId: 'plan-2',
-      version: 1,
+      disruptionId: 'emergency-1',
+      revision: 1,
       status: 'PENDING_APPROVAL',
       plannerVersion: 'heuristic-v1',
       createdAt: '2026-12-17T09:00:00.000Z',

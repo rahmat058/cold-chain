@@ -16,6 +16,8 @@ const statusMeta: Record<TruckStatus, { label: string; mapTone: RouteMapMarkerTo
 const emergencyTypeLabels: Record<EmergencyType, string> = {
   COOLING_FAILURE: 'Cooling unit failure',
   TEMPERATURE_BREACH: 'Temperature breach',
+  BREAKDOWN: 'Breakdown',
+  DELAY: 'Delay',
 }
 
 export function DashboardFleetMap({ trucks, emergencies = [] }: DashboardFleetMapProps) {

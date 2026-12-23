@@ -2,8 +2,8 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { buildApp } from '../../src/app.js'
 import type { BookingDto } from '../../src/features/bookings/bookings.types.js'
-import type { RescuePlanSummaryDto } from '../../src/features/emergencies/emergencies.types.js'
-import type { RescuePlanDetailDto, RejectPlanDto } from '../../src/features/rescue/rescue.types.js'
+import type { LegacyRescuePlanSummaryDto } from '../../src/features/emergencies/emergencies.types.js'
+import type { LegacyRescuePlanDetailDto, RejectPlanDto } from '../../src/features/rescue/rescue.types.js'
 import { openApiDocument } from '../../src/docs/openapi.js'
 
 const resolvePointer = (document: unknown, pointer: string): unknown => {
@@ -144,9 +144,12 @@ const bookingRecordFixture: BookingDto = {
     requiredMaxTemp: -18,
     origin: 'Dhaka',
     destination: 'Chattogram',
+    originHub: null,
+    destinationHub: null,
     urgency: 'HIGH',
     status: 'BOOKED',
     deliveryBy: null,
+    spoilageDeadline: null,
   },
   allocations: [
     {
@@ -167,7 +170,7 @@ const bookingRecordFixture: BookingDto = {
   totalAllocated: 6,
 }
 
-const rescuePlanDetailFixture: RescuePlanDetailDto = {
+const rescuePlanDetailFixture: LegacyRescuePlanDetailDto = {
   rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
   emergencyId: '1b1c7f9e-2b1f-4a9d-8b6c-555555555555',
   version: 1,
@@ -241,7 +244,7 @@ const rescuePlanDetailFixture: RescuePlanDetailDto = {
   ],
 }
 
-const rescuePlanSummaryFixture: RescuePlanSummaryDto = {
+const rescuePlanSummaryFixture: LegacyRescuePlanSummaryDto = {
   rescuePlanId: '2b1c7f9e-2b1f-4a9d-8b6c-666666666666',
   status: 'PENDING_APPROVAL',
   version: 1,
@@ -267,6 +270,22 @@ describe('Swagger API documentation', () => {
     expect(res.body.paths['/api/bookings'].post).toBeDefined()
     expect(res.body.paths['/api/emergencies/{emergencyId}'].patch).toBeDefined()
     expect(res.body.paths['/api/rescue-plans/{rescuePlanId}/approve'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/trucks'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/trucks'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/trucks/{truckId}/slots'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/trucks/{truckId}/telemetry'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/bookings'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/bookings/{bookingId}'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/bookings/{bookingId}/cancel'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/disruptions'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/disruptions'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/disruptions/{disruptionId}/rescue-plans/generate'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/disruptions/{disruptionId}/rescue-plans'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/rescue-plans/{rescuePlanId}/approve'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/rescue-plans/{rescuePlanId}/execute'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/audit-logs'].get).toBeDefined()
+    expect(res.body.paths['/api/v1/simulations/flash-surge'].post).toBeDefined()
+    expect(res.body.paths['/api/v1/simulations/retry-storm'].post).toBeDefined()
   })
 
   it('serves the Swagger UI page', async () => {

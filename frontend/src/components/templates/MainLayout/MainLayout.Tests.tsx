@@ -34,6 +34,7 @@ describe('MainLayout', () => {
     expect(screen.getByRole('link', { name: 'Bookings' })).toHaveAttribute('href', '/bookings')
     expect(screen.getByRole('link', { name: /Emergencies/ })).toHaveAttribute('href', '/emergencies')
     expect(screen.getByRole('link', { name: 'Rescue Operations' })).toHaveAttribute('href', '/rescue-plans')
+    expect(screen.getByRole('link', { name: 'Load Tests' })).toHaveAttribute('href', '/simulations')
     expect(screen.getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/audit-logs')
   })
 

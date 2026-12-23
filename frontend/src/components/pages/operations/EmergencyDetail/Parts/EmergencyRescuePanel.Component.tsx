@@ -40,7 +40,7 @@ export function EmergencyRescuePanel({ emergency, isGenerating, onGenerate, clas
               {formatShortId(latestPlan.rescuePlanId)}
             </span>
             <span className="text-slate-300">·</span>
-            <span>v{latestPlan.version}</span>
+            <span>Revision {latestPlan.revision}</span>
             <span className="text-slate-300">·</span>
             <span>{formatDateTime(latestPlan.createdAt)}</span>
           </div>

@@ -37,7 +37,7 @@ export function EmergencyPlans({ plans, onDeletePlan }: EmergencyPlansProps) {
               <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
                 <th className="px-3.5 py-3">Plan</th>
                 <th className="px-3.5 py-3">Status</th>
-                <th className="px-3.5 py-3">Version</th>
+                <th className="px-3.5 py-3">Revision</th>
                 <th className="px-3.5 py-3">Planner</th>
                 <th className="px-3.5 py-3">Coverage</th>
                 <th className="px-3.5 py-3">Created</th>
@@ -53,7 +53,7 @@ export function EmergencyPlans({ plans, onDeletePlan }: EmergencyPlansProps) {
                     <td className="px-3.5 py-3">
                       <Badge label={planStatus.label} tone={planStatus.tone} />
                     </td>
-                    <td className="px-3.5 py-3 text-slate-600">v{plan.version}</td>
+                    <td className="px-3.5 py-3 text-slate-600">{plan.revision}</td>
                     <td className="px-3.5 py-3 text-slate-600">{plan.plannerVersion}</td>
                     <td className="px-3.5 py-3">
                       <Badge

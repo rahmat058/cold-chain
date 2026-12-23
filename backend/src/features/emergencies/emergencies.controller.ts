@@ -2,6 +2,7 @@ import { asyncHandler } from '../../shared/async.js'
 import { appError } from '../../shared/error.js'
 import { sendSuccess } from '../../shared/http.js'
 import { idempotencyKey, requestQuery } from '../../shared/request.js'
+import { toLegacyEmergencyDetail } from './emergencies.adapters.js'
 import * as service from './emergencies.service.js'
 import {
   createEmergencySchema,
@@ -30,14 +31,14 @@ export const list = asyncHandler(async (req, res) => {
 export const getById = asyncHandler(async (req, res) => {
   const { emergencyId } = emergencyIdParamSchema.parse(req.params)
   const result = await service.getEmergency(emergencyId)
-  sendSuccess(res, result)
+  sendSuccess(res, toLegacyEmergencyDetail(result))
 })
 
 export const update = asyncHandler(async (req, res) => {
   const { emergencyId } = emergencyIdParamSchema.parse(req.params)
   const input = updateEmergencySchema.parse(req.body) as UpdateEmergencyInput
   const result = await service.updateEmergency(emergencyId, input)
-  sendSuccess(res, result)
+  sendSuccess(res, toLegacyEmergencyDetail(result))
 })
 
 export const remove = asyncHandler(async (req, res) => {

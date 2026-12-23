@@ -1,4 +1,5 @@
 import type { PaginationMeta } from '@/services/http'
+import type { Hub } from '@/services/trucks'
 
 export type Urgency = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED' | 'DISRUPTED' | 'COMPLETED'
@@ -14,6 +15,7 @@ export interface ShipmentInput {
   destination: string
   urgency?: Urgency
   deliveryBy?: string
+  spoilageDeadline?: string
 }
 
 export interface CreateBookingPayload {
@@ -53,9 +55,12 @@ export interface BookingShipment {
   requiredMaxTemp: number
   origin: string
   destination: string
+  originHub: Hub | null
+  destinationHub: Hub | null
   urgency: Urgency
   status: ShipmentStatus
   deliveryBy: string | null
+  spoilageDeadline: string | null
 }
 
 export interface BookingAllocation {

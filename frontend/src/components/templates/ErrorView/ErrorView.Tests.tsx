@@ -14,6 +14,7 @@ describe('ErrorView', () => {
     expect(screen.getByRole('link', { name: /Go to home/ })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: /Bookings/ })).toHaveAttribute('href', '/bookings')
     expect(screen.getByRole('link', { name: /Rescue operations/ })).toHaveAttribute('href', '/rescue-plans')
+    expect(screen.getByRole('link', { name: /Load tests/ })).toHaveAttribute('href', '/simulations')
     expect(screen.getByRole('img', { name: /missing stop/ })).toBeInTheDocument()
   })
 

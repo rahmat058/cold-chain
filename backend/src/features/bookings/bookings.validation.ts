@@ -12,11 +12,19 @@ const shipmentInputSchema = z
     destination: z.string().trim().min(1).max(100),
     urgency: urgencySchema.optional(),
     deliveryBy: z.string().datetime().optional(),
+    spoilageDeadline: z.string().datetime().optional(),
   })
   .strict()
   .refine((shipment) => shipment.requiredMinTemp <= shipment.requiredMaxTemp, {
     message: 'requiredMinTemp must be less than or equal to requiredMaxTemp',
   })
+  .refine((shipment) => !(shipment.deliveryBy !== undefined && shipment.spoilageDeadline !== undefined), {
+    message: 'Provide either deliveryBy or spoilageDeadline, not both',
+  })
+  .transform(({ spoilageDeadline, ...shipment }) => ({
+    ...shipment,
+    ...(shipment.deliveryBy === undefined && spoilageDeadline !== undefined ? { deliveryBy: spoilageDeadline } : {}),
+  }))
 
 export const createBookingSchema = z.object({ shipment: shipmentInputSchema }).strict()
 

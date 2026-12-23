@@ -38,6 +38,8 @@ enum AllocationStatus {
 enum EmergencyType {
   COOLING_FAILURE
   TEMPERATURE_BREACH
+  BREAKDOWN
+  DELAY
 }
 
 enum Severity {
@@ -84,27 +86,52 @@ enum IdempotencyStatus {
 enum IdempotencyScope {
   BOOKING
   EMERGENCY
+  TELEMETRY
+}
+
+model Hub {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  region    String?
+  latitude  Decimal  @db.Decimal(9, 6)
+  longitude Decimal  @db.Decimal(9, 6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  originTrucks         Truck[]    @relation("TruckOriginHub")
+  destinationTrucks    Truck[]    @relation("TruckDestinationHub")
+  originShipments      Shipment[] @relation("ShipmentOriginHub")
+  destinationShipments Shipment[] @relation("ShipmentDestinationHub")
 }
 
 model Truck {
-  id             String      @id @default(uuid()) @db.Uuid
-  truckNumber    String      @unique
-  status         TruckStatus @default(AVAILABLE)
-  totalCapacity  Int
-  origin         String?
-  destination    String?
-  region         String?
-  latitude       Decimal?    @db.Decimal(9, 6)
-  longitude      Decimal?    @db.Decimal(9, 6)
-  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime    @updatedAt @db.Timestamptz(6)
+  id               String      @id @default(uuid()) @db.Uuid
+  truckNumber      String      @unique
+  status           TruckStatus @default(AVAILABLE)
+  version          Int         @default(1)
+  totalCapacity    Int
+  origin           String?
+  destination      String?
+  originHubId      String?     @db.Uuid
+  destinationHubId String?     @db.Uuid
+  region           String?
+  latitude         Decimal?    @db.Decimal(9, 6)
+  longitude        Decimal?    @db.Decimal(9, 6)
+  createdAt        DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime    @updatedAt @db.Timestamptz(6)
 
+  originHub         Hub?                   @relation("TruckOriginHub", fields: [originHubId], references: [id], onDelete: SetNull)
+  destinationHub    Hub?                   @relation("TruckDestinationHub", fields: [destinationHubId], references: [id], onDelete: SetNull)
   temperatureZones  TruckTemperatureZone[]
   allocations       BookingAllocation[]
   rescueAllocations RescueAllocation[]
   emergencies       Emergency[]
+  telemetryReadings TelemetryReading[]
 
   @@index([status])
+  @@index([originHubId])
+  @@index([destinationHubId])
 }
 
 model TruckTemperatureZone {
@@ -118,24 +145,30 @@ model TruckTemperatureZone {
 }
 
 model Shipment {
-  id              String         @id @default(uuid()) @db.Uuid
-  reference       String         @unique
-  palletCount     Int
-  requiredMinTemp Decimal        @db.Decimal(5, 2)
-  requiredMaxTemp Decimal        @db.Decimal(5, 2)
-  origin          String
-  destination     String
-  urgency         Severity       @default(MEDIUM)
-  status          ShipmentStatus @default(DRAFT)
-  deliveryBy      DateTime?      @db.Timestamptz(6)
-  createdAt       DateTime       @default(now()) @db.Timestamptz(6)
-  updatedAt       DateTime       @updatedAt @db.Timestamptz(6)
+  id               String         @id @default(uuid()) @db.Uuid
+  reference        String         @unique
+  palletCount      Int
+  requiredMinTemp  Decimal        @db.Decimal(5, 2)
+  requiredMaxTemp  Decimal        @db.Decimal(5, 2)
+  origin           String
+  destination      String
+  originHubId      String?        @db.Uuid
+  destinationHubId String?        @db.Uuid
+  urgency          Severity       @default(MEDIUM)
+  status           ShipmentStatus @default(DRAFT)
+  deliveryBy       DateTime?      @db.Timestamptz(6)
+  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(6)
 
+  originHub         Hub?               @relation("ShipmentOriginHub", fields: [originHubId], references: [id], onDelete: SetNull)
+  destinationHub    Hub?               @relation("ShipmentDestinationHub", fields: [destinationHubId], references: [id], onDelete: SetNull)
   bookings          Booking[]
   rescueAllocations RescueAllocation[]
 
   @@index([status])
   @@index([origin, destination])
+  @@index([originHubId])
+  @@index([destinationHubId])
 }
 
 model Booking {
@@ -160,8 +193,8 @@ model BookingAllocation {
   createdAt   DateTime         @default(now()) @db.Timestamptz(6)
   releasedAt  DateTime?        @db.Timestamptz(6)
 
-  booking               Booking           @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  truck                 Truck             @relation(fields: [truckId], references: [id])
+  booking                 Booking            @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  truck                   Truck              @relation(fields: [truckId], references: [id])
   sourceRescueAllocations RescueAllocation[] @relation("RescueSourceAllocation")
 
   @@index([truckId, status])
@@ -169,29 +202,47 @@ model BookingAllocation {
 }
 
 model Emergency {
-  id           String          @id @default(uuid()) @db.Uuid
-  truckId      String          @db.Uuid
-  type         EmergencyType
-  severity     Severity
-  status       EmergencyStatus @default(DETECTED)
-  description  String
-  observedTemp Decimal?        @db.Decimal(5, 2)
-  affectedShipments Json       @default("[]")
-  createdAt    DateTime        @default(now()) @db.Timestamptz(6)
-  updatedAt    DateTime        @updatedAt @db.Timestamptz(6)
+  id                String          @id @default(uuid()) @db.Uuid
+  truckId           String          @db.Uuid
+  type              EmergencyType
+  severity          Severity
+  status            EmergencyStatus @default(DETECTED)
+  description       String
+  observedTemp      Decimal?        @db.Decimal(5, 2)
+  affectedShipments Json            @default("[]")
+  createdAt         DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @db.Timestamptz(6)
 
-  truck       Truck        @relation(fields: [truckId], references: [id])
-  rescuePlans RescuePlan[]
+  truck             Truck              @relation(fields: [truckId], references: [id])
+  rescuePlans       RescuePlan[]
+  telemetryReadings TelemetryReading[]
 
   @@index([truckId, status])
   @@index([status, severity])
+}
+
+model TelemetryReading {
+  id           String   @id @default(uuid()) @db.Uuid
+  truckId      String   @db.Uuid
+  observedTemp Decimal  @db.Decimal(5, 2)
+  recordedAt   DateTime @db.Timestamptz(6)
+  source       String   @default("manual")
+  breach       Boolean  @default(false)
+  emergencyId  String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+
+  truck     Truck      @relation(fields: [truckId], references: [id], onDelete: Cascade)
+  emergency Emergency? @relation(fields: [emergencyId], references: [id], onDelete: SetNull)
+
+  @@index([truckId, recordedAt])
+  @@index([emergencyId])
 }
 
 model RescuePlan {
   id             String           @id @default(uuid()) @db.Uuid
   emergencyId    String           @db.Uuid
   status         RescuePlanStatus @default(PENDING_APPROVAL)
-  version        Int              @default(1)
+  revision       Int              @default(1)
   plannerVersion String           @default("heuristic-v1")
   score          Decimal?         @db.Decimal(6, 2)
   explanation    Json
@@ -232,7 +283,9 @@ model IdempotencyRecord {
   key         String
   requestHash String
   status      IdempotencyStatus @default(PROCESSING)
+  statusCode  Int?
   response    Json?
+  expiresAt   DateTime?         @db.Timestamptz(6)
   createdAt   DateTime          @default(now()) @db.Timestamptz(6)
   updatedAt   DateTime          @updatedAt @db.Timestamptz(6)
 

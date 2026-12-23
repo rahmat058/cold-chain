@@ -1,3 +1,5 @@
+import type { HubDto } from '../hubs/hubs.types.js'
+
 export type Urgency = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED' | 'DISRUPTED' | 'COMPLETED'
 export type AllocationStatus = 'ACTIVE' | 'RELEASED' | 'TRANSFERRED'
@@ -43,9 +45,12 @@ export interface BookingShipmentDto {
   requiredMaxTemp: number
   origin: string
   destination: string
+  originHub: HubDto | null
+  destinationHub: HubDto | null
   urgency: Urgency
   status: ShipmentStatus
   deliveryBy: string | null
+  spoilageDeadline: string | null
 }
 
 export interface BookingDto {
@@ -80,4 +85,13 @@ export interface BookingListResult {
     limit: number
     total: number
   }
+}
+
+export interface BookingExecutionOptions {
+  skipConfirmationEmail?: boolean
+}
+
+export interface BookingExecutionResult {
+  response: BookingCreationDto
+  created: boolean
 }

@@ -33,12 +33,16 @@ const sampleTruck: Truck = {
   id: 'truck-1',
   truckNumber: 'TRUCK-001',
   status: 'AVAILABLE',
+  version: 3,
   totalCapacity: 10,
   allocatedPallets: 8,
   availablePallets: 2,
   temperatureZones: [{ minTemp: -25, maxTemp: -15 }],
+  temperatureBounds: { minTemp: -25, maxTemp: -15 },
   origin: 'Dhaka',
   destination: 'Chattogram',
+  originHub: null,
+  destinationHub: null,
   latitude: 23.81,
   longitude: 90.41,
 }
@@ -230,6 +234,7 @@ describe('Trucks page', () => {
         destination: 'Chattogram',
         latitude: null,
         longitude: null,
+        expectedVersion: 3,
       }),
     )
   })

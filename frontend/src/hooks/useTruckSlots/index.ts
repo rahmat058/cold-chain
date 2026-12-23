@@ -1,0 +1,1 @@
+export { useTruckSlots } from './useTruckSlots'

@@ -1,0 +1,1 @@
+export { useTruckTelemetry } from './useTruckTelemetry'

@@ -5,7 +5,7 @@ import type { EmergencyFormValues } from './Emergencies.Types'
 
 const emergencyFields = {
   truckId: z.string().uuid('Select a truck.'),
-  type: z.enum(['COOLING_FAILURE', 'TEMPERATURE_BREACH']),
+  type: z.enum(['COOLING_FAILURE', 'TEMPERATURE_BREACH', 'BREAKDOWN', 'DELAY']),
   severity: z.enum(['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']),
   description: z.string().trim().min(1, 'Description is required.').max(1000, 'Description is too long.'),
   observedTemp: z

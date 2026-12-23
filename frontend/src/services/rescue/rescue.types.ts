@@ -52,7 +52,8 @@ export interface AffectedShipmentSnapshot {
 
 export interface RescuePlanGeneration {
   rescuePlanId: string
-  version: number
+  disruptionId: string
+  revision: number
   status: RescuePlanStatus
   plannerVersion: string
   createdAt: string
@@ -76,8 +77,8 @@ export interface RescuePlanAllocation {
 
 export interface RescuePlanDetail {
   rescuePlanId: string
-  emergencyId: string
-  version: number
+  disruptionId: string
+  revision: number
   status: RescuePlanStatus
   plannerVersion: string
   createdAt: string
@@ -96,32 +97,48 @@ export interface RescuePlanDetail {
 }
 
 export interface ApprovePlanPayload {
-  expectedVersion: number
+  expectedRevision: number
   dispatcher: string
 }
 
-export interface ApprovePlanAllocation {
+export type ExecutePlanPayload = ApprovePlanPayload
+
+export interface RescueDecisionAllocation {
   truckId: string
   truckNumber: string
   shipmentId: string
   palletCount: number
+  status: RescueAllocationStatus
 }
 
 export interface ApprovePlanResult {
   rescuePlanId: string
+  disruptionId: string
+  revision: number
+  status: 'APPROVED'
+  approvedBy: string
+  allocations: RescueDecisionAllocation[]
+}
+
+export interface ExecutePlanResult {
+  rescuePlanId: string
+  disruptionId: string
+  revision: number
   status: 'DISPATCHED'
   approvedBy: string
-  allocations: ApprovePlanAllocation[]
+  allocations: RescueDecisionAllocation[]
 }
 
 export interface RejectPlanPayload {
-  expectedVersion: number
+  expectedRevision: number
   dispatcher: string
   reason: string
 }
 
 export interface RejectPlanResult {
   rescuePlanId: string
+  disruptionId: string
+  revision: number
   status: 'REJECTED'
   dispatcher: string
   reason: string

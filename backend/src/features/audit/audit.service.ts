@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '../../bootstrap/database.js'
+import { logger } from '../../bootstrap/logger.js'
 import * as model from './audit.model.js'
 import type { AuditEventInput, AuditListFilters, AuditListResult, AuditLogDto } from './audit.types.js'
 
@@ -15,6 +16,14 @@ export const recordAudit = async (input: AuditEventInput, client: AuditClient = 
       metadata: input.metadata as Prisma.InputJsonValue | undefined,
     },
   })
+}
+
+export const recordAuditBestEffort = async (input: AuditEventInput): Promise<void> => {
+  try {
+    await recordAudit(input)
+  } catch (error: unknown) {
+    logger.warn(`Audit write failed for ${input.action}: ${error instanceof Error ? error.message : String(error)}`)
+  }
 }
 
 const toMetadata = (value: Prisma.JsonValue | null): Record<string, unknown> | null => {

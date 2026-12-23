@@ -300,7 +300,7 @@ describe('emergency and rescue integration', () => {
 
     const storedPlan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
     expect(storedPlan.status).toBe('DISPATCHED')
-    expect(storedPlan.version).toBe(2)
+    expect(storedPlan.revision).toBe(2)
     const storedEmergency = await prisma.emergency.findUniqueOrThrow({ where: { id: emergencyId } })
     expect(storedEmergency.status).toBe('DISPATCHED')
 
@@ -382,7 +382,7 @@ describe('emergency and rescue integration', () => {
 
     const plan = await prisma.rescuePlan.findUniqueOrThrow({ where: { id: planId } })
     expect(plan.status).toBe('PENDING_APPROVAL')
-    expect(plan.version).toBe(1)
+    expect(plan.revision).toBe(1)
     const sourceAllocation = await prisma.bookingAllocation.findUniqueOrThrow({ where: { id: cargo.allocation.id } })
     expect(sourceAllocation.status).toBe('ACTIVE')
     const rescueAllocations = await prisma.rescueAllocation.findMany({ where: { rescuePlanId: planId } })
