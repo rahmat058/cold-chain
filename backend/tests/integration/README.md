@@ -11,6 +11,7 @@ Suites in this folder:
 - `emergencies.test.ts` — emergency deletion cascade (emergency with rescue plans and allocations) and rescue-plan deletion leaving the emergency intact.
 - `rescue.test.ts` — emergency creation and truck-status policy, report editing, deterministic two-stage planning, approval/rejection, concurrent approvals, capacity revalidation, incomplete plans, affected-cargo snapshot preservation and duplicate-reservation prevention.
 - `search.test.ts` — case-insensitive global search across trucks, bookings, emergencies, rescue plans and locations, query validation and deterministic per-group caps.
+- `cache.test.ts` — Redis response-cache middleware with a fake cache client against real PostgreSQL: `X-Cache` HIT/MISS/BYPASS, version invalidation after successful mutations, validation errors never cached and failed mutations never invalidate, and bypass when no cache client is available.
 - `helpers.ts` — shared database reset, truck/cargo fixtures, booking payload builder and audit query helpers.
 
 Run them from `backend/` with `pnpm test` or `pnpm test:integration` against a running PostgreSQL instance.

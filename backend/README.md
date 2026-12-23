@@ -35,13 +35,14 @@ Backend templates and the feature done checklist live in `skill-docs/README.md` 
 ```text
 backend/
 ├── prisma/
-│   ├── schema.prisma        # Truck, Shipment, Booking, BookingAllocation, Emergency,
-│   │                        # RescuePlan, RescueAllocation, AuditLog, IdempotencyRecord
+│   ├── schema.prisma        # Truck, TruckTemperatureZone, Shipment, Booking, BookingAllocation,
+│   │                        # Emergency, RescuePlan, RescueAllocation, IdempotencyRecord, AuditLog
 │   └── migrations/          # SQL migrations (prisma migrate)
 ├── src/
 │   ├── server.ts            # bootstrap -> listen -> graceful shutdown
 │   ├── app.ts               # Express app, middleware, /health, /api route mounts, Swagger docs
-│   ├── bootstrap/           # env (zod), logger (winston), prisma client, Redis client, mailer, shutdown handling
+│   ├── bootstrap/           # env.ts (zod), logger.ts (winston), database.ts (Prisma client + readiness),
+│   │                        # redis.ts (Redis client, cache bypass), mail.ts (nodemailer SMTP), shutdown.ts, index.ts
 │   ├── docs/                # openapi.ts contract + swagger.ts UI/JSON mounting
 │   ├── shared/              # cross-cutting primitives owned by no single feature:
 │   │   ├── error.ts         # AppError + single error middleware
@@ -68,18 +69,20 @@ backend/
 │   │   └── dashboard/       # database-derived KPI aggregation
 │   └── seed/seed.ts         # idempotent demo fleet + shipments + allocations + emergency/plan
 ├── tests/
-│   ├── unit/                # shared/cache/retry/triage/mail primitives, planner math and Swagger contract tests
-│   └── integration/         # real PostgreSQL transaction/concurrency/stress tests + booking/rescue mail + Redis cache middleware tests (trucks, bookings, emergencies, rescue, search, cache)
+│   ├── unit/                # allocation, cache, docs (Swagger contract), health, idempotency, mail, pagination,
+│   │                        # planner, retry, temperature and triage unit tests
+│   └── integration/         # real PostgreSQL suites: trucks, bookings, bookingMail, emergencies, rescue, rescueMail,
+│                            # search, cache + shared helpers.ts (NODE_ENV=test loads local .env.test; see folder README)
 ├── skill-docs/              # backend README + templates (router, controller, validation, service, model, types, test, checklist)
 ├── Dockerfile, docker-entrypoint.sh
 └── README.md
 ```
 
-Every feature folder follows the same convention: `<name>.router.ts` wires routes, `<name>.controller.ts` validates input and stays thin, `<name>.service.ts` owns business invariants and transactions, `<name>.model.ts` is the Prisma data-access boundary, `<name>.validation.ts` holds Zod schemas, and `<name>.types.ts` holds module types. Cross-cutting helpers live in `src/shared/`; bootstrap lives in `src/bootstrap/`.
+Feature modules follow the same convention where applicable (`health` has only `health.router.ts`; `dashboard` has no validation file): `<name>.router.ts` wires routes, `<name>.controller.ts` validates input and stays thin, `<name>.service.ts` owns business invariants and transactions, `<name>.model.ts` is the Prisma data-access boundary, `<name>.validation.ts` holds Zod schemas, and `<name>.types.ts` holds module types. Cross-cutting helpers live in `src/shared/`; bootstrap lives in `src/bootstrap/`.
 
 ## Status
 
-All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus detail, edit and cancel, scoped durable idempotency for emergency/IoT alert creation, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning with a local AI-assisted triage summary, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. Read-only `/api` GET responses are cached in Redis (default TTL 60 seconds, `X-Cache: HIT/MISS/BYPASS`) using versioned keys and invalidated centrally on successful mutations; `Cache-Control: no-store` is still sent so browsers do not locally cache responses. Critical write transactions use bounded retries for known transient PostgreSQL conflicts, and high-contention booking/approval tests cover stress-scale concurrent requests. The frontend is wired to these endpoints for every operations screen, including emergency detail and rescue plan detail decision/triage flows and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
+All backend feature APIs are implemented and tested against real PostgreSQL: trucks with derived capacity and full CRUD, atomic split booking with durable idempotency plus detail, edit and cancel, scoped durable idempotency for emergency/IoT alert creation, emergency creation with affected cargo and truck-status policy, emergency report editing and deletion with audit logging, deterministic two-stage rescue planning with a local AI-assisted triage summary, concurrent-safe approval/rejection and rescue-plan deletion, grouped global search, append-only audit logs and dashboard overview. Read-only `/api` GET responses are cached in Redis (default TTL 60 seconds, `X-Cache: HIT/MISS/BYPASS`) using versioned keys and invalidated centrally on successful mutations; `Cache-Control: no-store` is still sent so browsers do not locally cache responses. Critical write transactions use bounded retries for known transient PostgreSQL conflicts, and high-contention booking/approval tests cover stress-scale concurrent requests. The frontend is wired to these endpoints for every operations screen, including the truck and booking detail pages (`GET /api/trucks/:truckId`, `GET /api/bookings/:bookingId`), emergency detail and rescue plan detail decision/triage flows, global search and the shared delete/update flows. The API surface is documented in Swagger/OpenAPI and aligned with the frontend domain services.
 
 ## API documentation
 
@@ -103,38 +106,50 @@ pnpm dev                   # http://localhost:4000
 
 If Redis is not running locally, the API still starts and serves reads directly from PostgreSQL with cache bypass (`X-Cache: BYPASS`). Full stack from the repo root: `docker compose up --build`.
 
+## Tests
+
+- `pnpm test` runs all suites; `pnpm test:unit` runs `tests/unit` without external services; `pnpm test:integration` runs `tests/integration` against a running PostgreSQL instance with `NODE_ENV=test` (loads the ignored `backend/.env.test`, falling back to validated defaults when absent).
+- Integration suites use real PostgreSQL transactions and row locks for booking/emergency/rescue concurrency, idempotency, rollback, mail delivery/dedup and Redis cache middleware; never SQLite or mocks. See [`tests/integration/README.md`](tests/integration/README.md) for the suite list.
+- Unit tests cover allocation/capacity math, the cache helper, Swagger contract, health, idempotency, mail formatting, pagination, planner math, retry, temperature compatibility and the local triage assistant.
+
 ## Scripts
 
-| Command                | Purpose                                     |
-| ---------------------- | ------------------------------------------- |
-| `pnpm dev`             | tsx watch server                            |
-| `pnpm build`           | bundle `server` and `seed` to `dist/`       |
-| `pnpm start`           | run compiled server                         |
-| `pnpm typecheck`       | `tsc --noEmit`                              |
-| `pnpm test`            | Vitest run                                  |
-| `pnpm prisma:generate` | generate Prisma client                      |
-| `pnpm prisma:migrate`  | `prisma migrate dev`                        |
-| `pnpm prisma:deploy`   | `prisma migrate deploy`                     |
-| `pnpm db:seed`         | run idempotent seed                         |
-| `pnpm check`           | typecheck + format:check + test (not build) |
+| Command                 | Purpose                                                         |
+| ----------------------- | --------------------------------------------------------------- |
+| `pnpm dev`              | tsx watch server                                                |
+| `pnpm build`            | bundle `server` and `seed` to `dist/`                           |
+| `pnpm start`            | run compiled server                                             |
+| `pnpm typecheck`        | `tsc --noEmit`                                                  |
+| `pnpm format`           | Prettier write                                                  |
+| `pnpm format:check`     | Prettier check                                                  |
+| `pnpm format:root-md`   | format repo markdown (`../**/*.md`, excludes `git-log.md`)      |
+| `pnpm test`             | Vitest run (all suites)                                         |
+| `pnpm test:unit`        | Vitest unit tests (`tests/unit`)                                |
+| `pnpm test:integration` | Vitest integration tests (`tests/integration`, real PostgreSQL) |
+| `pnpm prisma:generate`  | generate Prisma client                                          |
+| `pnpm prisma:migrate`   | `prisma migrate dev`                                            |
+| `pnpm prisma:deploy`    | `prisma migrate deploy`                                         |
+| `pnpm db:seed`          | run idempotent seed                                             |
+| `pnpm prisma:seed`      | alias of `db:seed`                                              |
+| `pnpm check`            | typecheck + format:check + test (not build)                     |
 
 ## Environment variables
 
-| Variable                  | Default                       | Notes                                                                              |
-| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------- |
-| `NODE_ENV`                | `development`                 | `development` \| `production` \| `test`                                            |
-| `PORT`                    | `4000`                        | API port                                                                           |
-| `DATABASE_URL`            | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL                 |
-| `REDIS_URL`               | `redis://localhost:6379`      | Redis Stack URL (`redis://redis:6379` inside Compose)                              |
-| `REDIS_CACHE_TTL_SECONDS` | `60`                          | TTL for cached read-only `/api` GET responses (1–3600)                             |
-| `CORS_ORIGIN`             | `http://localhost:3000`       | comma-separated allowlist                                                          |
-| `LOG_LEVEL`               | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                                   |
-| `MAIL_ENABLED`            | `false`                       | enables SMTP booking-confirmation and rescue-dispatch delivery (`true` in Compose) |
-| `SMTP_HOST`               | `localhost`                   | SMTP host (`mailhog` inside Compose)                                               |
-| `SMTP_PORT`               | `1025`                        | MailHog SMTP port                                                                  |
-| `MAIL_FROM`               | `no-reply@coldchain.local`    | confirmation and dispatch email sender                                             |
-| `BOOKING_CONFIRMATION_TO` | `ops@coldchain.local`         | configured inbox for booking confirmation emails                                   |
-| `RESCUE_DISPATCH_TO`      | `ops@coldchain.local`         | configured inbox for rescue dispatch emails                                        |
+| Variable                  | Default                       | Notes                                                                                                                        |
+| ------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                | `development`                 | `development` \| `production` \| `test`                                                                                      |
+| `PORT`                    | `4000`                        | API port                                                                                                                     |
+| `DATABASE_URL`            | Docker Compose PostgreSQL URL | PostgreSQL 16 Docker service (`postgres:16-alpine`) connection URL                                                           |
+| `REDIS_URL`               | `redis://localhost:6379`      | Redis Stack URL (`redis://redis:6379` inside Compose)                                                                        |
+| `REDIS_CACHE_TTL_SECONDS` | `60`                          | TTL for cached read-only `/api` GET responses (1–3600)                                                                       |
+| `CORS_ORIGIN`             | `http://localhost:3000`       | comma-separated allowlist                                                                                                    |
+| `LOG_LEVEL`               | `info`                        | `error` \| `warn` \| `info` \| `http` \| `debug`                                                                             |
+| `MAIL_ENABLED`            | `false`                       | enables SMTP booking-confirmation and rescue-dispatch delivery (code default `false`; `.env.example` and Compose set `true`) |
+| `SMTP_HOST`               | `localhost`                   | SMTP host (`mailhog` inside Compose)                                                                                         |
+| `SMTP_PORT`               | `1025`                        | MailHog SMTP port                                                                                                            |
+| `MAIL_FROM`               | `no-reply@coldchain.local`    | confirmation and dispatch email sender                                                                                       |
+| `BOOKING_CONFIRMATION_TO` | `ops@coldchain.local`         | configured inbox for booking confirmation emails                                                                             |
+| `RESCUE_DISPATCH_TO`      | `ops@coldchain.local`         | configured inbox for rescue dispatch emails                                                                                  |
 
 ## Redis response caching
 

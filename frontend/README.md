@@ -19,7 +19,7 @@ Related documentation:
 | Global UI     | Zustand stores: `src/store/alerts` (shared alert badge count) and `src/store/commandPalette` (global search palette open state) |
 | Forms         | `react-hook-form` + Zod resolvers                                                                                               |
 | Styling       | Tailwind CSS v4 with design tokens in `src/styles` and `@theme` in `globals.css`                                                |
-| UI primitives | Atoms/molecules/templates built on Radix/Base UI and `lucide-react` icons                                                       |
+| UI primitives | Atoms/molecules/templates built on Base UI (`@base-ui/react`), `cmdk` and `lucide-react` icons                                  |
 | Charts        | Recharts (dashboard temperature distribution)                                                                                   |
 | Tests         | Vitest + Testing Library + user-event                                                                                           |
 | Build         | `next build` (standalone Docker image supported)                                                                                |
@@ -78,6 +78,8 @@ frontend/
 │   │           ├── RescuePlanDetail/# header, local triage assistant, candidates, cargo coverage,
 │   │           │                    # rejected candidates, planner notes, decision panel, skeleton, tests
 │   │           └── AuditLog/        # audit filter bar + paginated table
+│   ├── config/
+│   │   └── env.ts                   # Zod-validated NEXT_PUBLIC_API_URL / NEXT_PUBLIC_APP_ENV
 │   ├── hooks/                       # useAlertCount, useAlertCountSync, useBookingDetail, useBookings, useCommandPalette,
 │   │                                # useDebouncedValue, useDeleteRescuePlan, useEmergencies, useEmergencyDetail,
 │   │                                # useFormModal, useGlobalSearch, useHighlightParam, useIsMobile,
@@ -94,10 +96,13 @@ frontend/
 │   │   └── commandPalette/          # global search palette open state
 │   ├── styles/                      # globals.css + token layers (colors, spacing, typography)
 │   ├── utils/                       # ClassNames, Format, Status, Location, Idempotency helpers
-│   └── test/                        # Vitest setup + renderWithProviders helpers
+│   ├── test/                        # Vitest setup + renderWithProviders helpers
+│   └── index.css                    # imports styles/globals.css + base element styles (imported by app/layout.tsx)
+├── data/                            # Bangladesh division/district JSON used by Location.Utils / LocationPicker
 ├── public/                          # brand logos, icons and images
 ├── skill-docs/                      # frontend guardrails, registries, design system, templates
 ├── Dockerfile
+├── components.json                  # shadcn/Base UI config (aliases to atoms, hooks, utils)
 ├── next.config.ts, vitest.config.ts, eslint.config.mjs, tsconfig.json, postcss.config.mjs
 ├── package.json, pnpm-lock.yaml
 └── README.md
@@ -107,6 +112,7 @@ frontend/
 
 - Layering is one direction only: `styles/tokens -> atoms -> molecules -> organisms -> templates -> pages`. A lower layer never imports a higher layer.
 - Next.js route entries in `src/app/` stay thin and import page Layout components from `src/components/pages/operations/...` or `src/components/pages/marketing/...`; a page never imports another page.
+- Fallback screens: unknown routes render the branded `ErrorView variant="not-found"` (`src/app/not-found.tsx`), and route-level runtime errors are caught by the client `src/app/error.tsx` boundary, which renders `ErrorView variant="error"` with a retry action.
 - Components and pages never call the network directly. TanStack Query hooks under `src/hooks/useX/` call domain services under `src/services/<domain>/`, and only `services/http` uses axios.
 - Every domain service returns typed promises and throws a typed `ApiError` (`status`, `code`, `message`, `details`) from the standard error envelope. Mutations invalidate affected query keys after success or conflict; no component fakes success. The backend caches read-only `/api` responses in Redis and invalidates them on successful mutations; TanStack Query remains the UI cache only.
 - Forms use `react-hook-form` + Zod and stay disabled while pending. Shared components live in `components/` and are reused before creating anything new.
@@ -177,7 +183,7 @@ Request: `POST /api/bookings` with header `Idempotency-Key: booking-seed-1001`
 }
 ```
 
-Response `201`: booking `CONFIRMED`, allocation of `4` pallets to `TRUCK-001` (`status = ACTIVE`). `TRUCK-001` now has `availablePallets = 10 - 4 = 6`. The active allocation is what an emergency later treats as affected cargo.
+Response `201`: booking `CONFIRMED`, allocation of `4` pallets to `TRUCK-001` (`status = ACTIVE`). `TRUCK-001` now has `availablePallets = 10 - 4 = 6`. The active allocation is what an emergency later treats as affected cargo. A newly created `CONFIRMED` booking also triggers the best-effort local MailHog booking-confirmation email after commit; idempotent replays and failed requests never send mail (see [backend README](../backend/README.md#booking-confirmation-and-rescue-dispatch-emails)).
 
 **3. Report the emergency (`/emergencies`)**
 
@@ -278,7 +284,7 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
   - `/trucks`: `deleteTruck` → `DELETE /api/trucks/:truckId` (invalidates trucks, bookings, emergencies, emergency, rescue-plans, dashboard, alerts, audit-logs).
   - `/emergencies`: `deleteEmergency` → `DELETE /api/emergencies/:emergencyId`.
   - `/rescue-plans` and the plan list on the emergency detail page: `useDeleteRescuePlan` → `deletePlan` → `DELETE /api/rescue-plans/:rescuePlanId`.
-- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation opens the shared `ConfirmDialog` (`Cancel booking <reference>?` with Keep booking / Cancel booking actions) and calls `cancelBooking` → `POST /api/bookings/:bookingId/cancel`; bookings have no delete action. Each booking, emergency truck and rescue plan list links its first column to the corresponding detail page (`/bookings/:bookingId`, `/emergencies/:emergencyId`, `/rescue-plans/:rescuePlanId`). Create forms for both bookings and emergencies keep the Idempotency-Key field editable with a "New key" action so an operator can manually retry or reuse a key in the UI.
+- **Edit flows.** `Trucks.Layout` reuses the create form in edit mode (`updateTruck` → `PATCH /api/trucks/:truckId`), `Bookings.Layout` edits an existing booking's shipment fields (`updateBooking` → `PATCH /api/bookings/:bookingId`), and `Emergencies.Layout` edits severity, observed temperature and description (`updateEmergency` → `PATCH /api/emergencies/:emergencyId`). Booking cancellation opens the shared `ConfirmDialog` (`Cancel booking <reference>?` with Keep booking / Cancel booking actions) and calls `cancelBooking` → `POST /api/bookings/:bookingId/cancel`; bookings have no delete action. Each booking, emergency, truck and rescue plan list links its first column to the corresponding detail page (`/bookings/:bookingId`, `/emergencies/:emergencyId`, `/trucks/:truckId`, `/rescue-plans/:rescuePlanId`). Create forms for both bookings and emergencies keep the Idempotency-Key field editable with a "New key" action so an operator can manually retry or reuse a key in the UI.
 
 ### Frontend route to API map
 
@@ -294,6 +300,8 @@ Conflict responses such as `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPA
 | `/rescue-plans/:rescuePlanId` | `RescuePlanDetail.Layout` | `useRescuePlanDetail`                       | `getPlan`, `approvePlan`, `rejectPlan`                                     |
 | `/audit-logs`                 | `AuditLog.Layout`         | inline `useQuery`                           | `listAuditLogs`                                                            |
 | global shell (search trigger) | `GlobalSearch`            | `useGlobalSearch`, `useCommandPalette`      | `searchGlobal` → `GET /api/search?q=<term>`                                |
+
+Marketing routes (`/`, `/privacy`, `/terms`, `/contact`) are static/local pages and make no backend calls.
 
 ## How the emergency detail page works
 
@@ -327,10 +335,17 @@ Route: `/rescue-plans/[rescuePlanId]` → `src/app/rescue-plans/[rescuePlanId]/p
    - Clicking "Approve Plan" opens an inline confirmation block showing how many pallets transfer to how many rescue trucks; this requires a second click on "Confirm approve".
    - `approve()` calls `approvePlan(rescuePlanId, { expectedVersion: plan.version, dispatcher })` → `POST /api/rescue-plans/:rescuePlanId/approve`.
    - While pending, all decision controls are disabled and buttons show Approving… / Rejecting….
-   - Success shows "Rescue plan approved and dispatched." and invalidates `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']` and the parent emergency detail. The refetched plan shows status `DISPATCHED` and the decision panel switches to a recorded-outcome view (decided by, timestamp, reason if any).
+   - Success shows "Rescue plan approved and dispatched." and invalidates `['rescue-plan', id]`, `['emergencies']`, `['rescue-plans']`, `['trucks']`, `['bookings']`, `['dashboard']`, `['audit-logs']`, `['alerts']` and the parent emergency detail. The refetched plan shows status `DISPATCHED` and the decision panel switches to a recorded-outcome view (decided by, timestamp, reason if any). The backend also sends the best-effort local MailHog rescue-dispatch email after the complete plan transitions to `DISPATCHED` and commits (see [backend README](../backend/README.md#booking-confirmation-and-rescue-dispatch-emails)).
    - On error (for example `409 RESCUE_PLAN_ALREADY_PROCESSED`, `409 RESCUE_CAPACITY_CHANGED` or `422 TRUCK_NOT_ELIGIBLE`), the plain-language API message is shown as an alert and the plan/emergency queries are invalidated so the latest server state appears.
 5. **Reject a plan.** "Reject Plan" opens an inline form requiring a rejection reason (max 500 characters). "Confirm reject" calls `reject()` → `rejectPlan(...)` → `POST /api/rescue-plans/:rescuePlanId/reject`. Success shows "Rescue plan rejected."; recorded outcome shows the reason. Rejected plans cannot be approved later.
 6. **Backend guarantee.** The frontend sends `expectedVersion`; the backend performs the conditional `PENDING_APPROVAL` + version transition, completeness check, candidate revalidation and atomic allocation transfer under PostgreSQL locks. Two concurrent approvals yield one success and one `409 RESCUE_PLAN_ALREADY_PROCESSED`. Full transaction details are in the [backend README](../backend/README.md).
+
+## How the truck and booking detail pages work
+
+Routes: `/trucks/[truckId]` → `src/app/trucks/[truckId]/page.tsx` → `TruckDetail.Layout`, and `/bookings/[bookingId]` → `src/app/bookings/[bookingId]/page.tsx` → `BookingDetail.Layout`. Both pages are linked from the first column of their list tables and highlight their header when the `highlight` query parameter matches the record id.
+
+1. **Truck detail (`/trucks/:truckId`).** `useTruckDetail(truckId)` queries `['truck', truckId]` via `getTruck` → `GET /api/trucks/:truckId`. While pending, `TruckDetailSkeleton` mirrors the layout; load failures render `StateBlock` with a retry action. Filled data renders `TruckDetailHeader` (Back to trucks link, status and utilization summary), `TruckCapacityBreakdown` (configured pallet slots, active bookings + rescue holds, ready for new allocations), `TruckTemperatureZones` and the sticky `TruckRouteLocation` panel with `RouteMap` plus `No route` / `No coordinates configured` fallbacks.
+2. **Booking detail (`/bookings/:bookingId`).** `useBookingDetail(bookingId)` queries `['booking', bookingId]` via `getBooking` → `GET /api/bookings/:bookingId` with the same skeleton, error retry and highlight behaviour. Filled data renders `BookingDetailHeader` (route strip, status and urgency badges), `BookingShipmentDetails` and `BookingAllocations` with the pallet allocation distribution and truck links to `/trucks/:truckId`.
 
 ## Scripts
 
@@ -343,6 +358,7 @@ Run from `frontend/`:
 | `pnpm start`        | run the production build on port 3000                         |
 | `pnpm typecheck`    | `tsc --noEmit`                                                |
 | `pnpm lint`         | ESLint                                                        |
+| `pnpm lint:fix`     | ESLint with `--fix`                                           |
 | `pnpm format`       | Prettier write                                                |
 | `pnpm format:check` | Prettier check                                                |
 | `pnpm test`         | Vitest run                                                    |
@@ -350,19 +366,20 @@ Run from `frontend/`:
 
 ## Environment variables
 
-Defined in `.env.example`; never commit a real `.env`.
+Defined in `.env.example` and parsed once with Zod in `src/config/env.ts`; never commit a real `.env`.
 
 | Variable              | Purpose                                                                    |
 | --------------------- | -------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_API_URL` | Backend base URL used by `services/http` (default `http://localhost:4000`) |
-| `NEXT_PUBLIC_APP_ENV` | Runtime label exposed to the browser                                       |
+| `NEXT_PUBLIC_APP_ENV` | Runtime label exposed to the browser (`development`, `test`, `production`) |
 
 ## Tests
 
-- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, first-column detail link, URL search + highlight, create/edit form, delete confirmation), `TruckDetail.Tests.tsx` (detail rendering, capacity/zone/route map states, error retry, header highlight), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters).
+- Page tests mock domain services and exercise real user interactions: `Trucks.Tests.tsx` (loading/empty/error states, derived capacity rows, first-column detail link, URL search + highlight, create/edit form, delete confirmation), `TruckDetail.Tests.tsx` (detail rendering, capacity/zone/route map states, error retry, header highlight), `Bookings.Tests.tsx` (list, first-column detail link, filters, URL highlight, cancel confirmation modal, editable Idempotency-Key, edit form), `BookingDetail.Tests.tsx` (detail rendering, error retry, header highlight), `Emergencies.Tests.tsx` (list, create with Idempotency-Key, edit, delete confirmation), `EmergencyDetail.Tests.tsx` (detail rendering, rescue-plan generation, disabled generation once dispatched, header highlight, rescue-plan deletion), `RescuePlans.Tests.tsx` (list and delete confirmation), `RescuePlanDetail.Tests.tsx` (approval confirmation, rejection reason validation, incomplete-plan blocking, local triage panel rendering, header highlight), `Dashboard.Tests.tsx` (skeleton, error/empty states, KPIs, chart, fleet map) and `AuditLog.Tests.tsx` (entries, tone mapping, filters). Marketing page tests cover `Landing.Tests.tsx` (content and demo, with `Parts/LandingWatchDemo.Tests.tsx` and `Parts/LandingDemo.Utils.Tests.ts`), `Privacy.Tests.tsx`, `Terms.Tests.tsx` and `Contact.Tests.tsx`.
+- Page service helpers are covered by `Trucks.Services.Tests.ts` (`toTruckPayload`) and `Bookings.Services.Tests.ts` (`bookingToFormValues`, edit schema).
 - Hook tests cover query loading, mutations, invalidation and modal/decision state: `useTrucks`, `useTruckDetail`, `useBookings`, `useBookingDetail`, `useEmergencies`, `useEmergencyDetail`, `useRescuePlanDetail`, `useDeleteRescuePlan`, `useGlobalSearch`, `useCommandPalette`, `useHighlightParam`, `useSidebarLayout`, `useAlertCount`, `useAlertCountSync`, `useDebouncedValue`, `useFormModal`.
 - Service tests verify HTTP paths, payloads, envelopes and typed errors for every domain service (`http`, `trucks`, `bookings`, `emergencies`, `rescue`, `search`, `audit`, `dashboard`).
-- Component and store tests cover the shared building blocks: `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `ErrorView` (404 and runtime error recovery), `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
+- Component and store tests cover the shared building blocks across atoms, molecules, templates and organisms, including `DataTable` (sorting, column visibility, selection, pagination, highlight scrolling), `GlobalSearch`, `Command`, `ConfirmDialog`, `ErrorView` (404 and runtime error recovery), `MainLayout`, `Sidebar`, and the `alerts` / `commandPalette` Zustand stores.
 
 Full pre-finish verification:
 
