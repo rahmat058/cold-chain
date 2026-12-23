@@ -64,10 +64,10 @@ describe('Load Tests page', () => {
     expect(screen.getByRole('heading', { name: 'Flash Surge' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Retry Storm' })).toBeInTheDocument()
     expect(screen.getByLabelText('Flash surge attempts')).toHaveValue(8)
-    expect(screen.getByLabelText('Flash surge pallet count')).toHaveValue(1)
-    expect(screen.getByLabelText('Flash surge capacity (optional)')).toHaveValue(null)
+    expect(screen.getByLabelText('Flash surge capacity (pallets)')).toHaveValue(1)
+    expect(screen.getByLabelText('Flash surge truck capacity (pallets, optional)')).toHaveValue(null)
     expect(screen.getByLabelText('Retry storm attempts')).toHaveValue(10)
-    expect(screen.getByLabelText('Retry storm pallet count')).toHaveValue(1)
+    expect(screen.getByLabelText('Retry storm capacity (pallets)')).toHaveValue(1)
     expect(screen.getByRole('button', { name: 'Run Flash Surge' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Run Retry Storm' })).toBeEnabled()
   })
@@ -85,17 +85,19 @@ describe('Load Tests page', () => {
 
     await userEvent.clear(attempts)
     await userEvent.type(attempts, '2')
-    await userEvent.type(screen.getByLabelText('Flash surge capacity (optional)'), '2')
+    await userEvent.type(screen.getByLabelText('Flash surge truck capacity (pallets, optional)'), '2')
     await userEvent.click(screen.getByRole('button', { name: 'Run Flash Surge' }))
 
-    expect(await screen.findByText('Capacity must be smaller than attempts × pallet count.')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Truck capacity must be smaller than attempts × capacity (pallets).'),
+    ).toBeInTheDocument()
     expect(mockedRunFlashSurge).not.toHaveBeenCalled()
   })
 
   it('runs a flash surge simulation and renders the verified result summary', async () => {
     renderWithProviders(<Simulations />)
 
-    await userEvent.type(screen.getByLabelText('Flash surge capacity (optional)'), '2')
+    await userEvent.type(screen.getByLabelText('Flash surge truck capacity (pallets, optional)'), '2')
     await userEvent.click(screen.getByRole('button', { name: 'Run Flash Surge' }))
 
     await waitFor(() => expect(mockedRunFlashSurge).toHaveBeenCalledWith({ attempts: 8, palletCount: 1, capacity: 2 }))
@@ -107,8 +109,8 @@ describe('Load Tests page', () => {
       expectStat(resultSection, 'Attempts', '8')
       expectStat(resultSection, 'Succeeded', '2')
       expectStat(resultSection, 'Conflicted', '6')
-      expectStat(resultSection, 'Capacity', '2')
-      expectStat(resultSection, 'Allocated pallets', '2')
+      expectStat(resultSection, 'Truck capacity (pallets)', '2')
+      expectStat(resultSection, 'Allocated capacity (pallets)', '2')
       expectStat(resultSection, 'Duration', '42 ms')
     }
     expect(await screen.findByText('Flash surge completed')).toBeInTheDocument()
@@ -162,7 +164,7 @@ describe('Load Tests page', () => {
       expectStat(resultSection, 'Created', '1')
       expectStat(resultSection, 'Replayed', '9')
       expectStat(resultSection, 'Distinct bookings', '1')
-      expectStat(resultSection, 'Allocated pallets', '1')
+      expectStat(resultSection, 'Allocated capacity (pallets)', '1')
       expectStat(resultSection, 'Duration', '55 ms')
     }
     expect(await screen.findByText('Retry storm completed')).toBeInTheDocument()

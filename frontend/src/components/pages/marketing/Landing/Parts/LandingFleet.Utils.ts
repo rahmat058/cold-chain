@@ -4,7 +4,7 @@ export const landingFleet: readonly LandingFleetRow[] = [
   {
     id: 'T-001',
     name: 'Truck T-001',
-    temperature: '2-8°C',
+    temperature: '2 to 8°C',
     zone: 'Chilled',
     capacity: '12/16 pallets',
     percent: 0.75,
@@ -22,7 +22,7 @@ export const landingFleet: readonly LandingFleetRow[] = [
   {
     id: 'T-003',
     name: 'Truck T-003',
-    temperature: '2-8°C',
+    temperature: '2 to 8°C',
     zone: 'Chilled',
     capacity: '6/10 pallets',
     percent: 0.6,

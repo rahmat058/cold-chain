@@ -160,7 +160,9 @@ export function TruckDetailHeader({ truck, highlighted = false }: TruckDetailHea
       <dl className="grid grid-cols-1 gap-4 bg-gradient-to-b from-slate-50/80 to-white p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
         <div className="rounded-xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">Total capacity</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">
+              Total capacity (pallets)
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white shadow-tile-brand">
               <Icon name="layers" size={16} strokeWidth={2} />
             </span>
@@ -171,7 +173,9 @@ export function TruckDetailHeader({ truck, highlighted = false }: TruckDetailHea
 
         <div className="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-violet-700/75 uppercase">Allocated pallets</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-violet-700/75 uppercase">
+              Allocated capacity (pallets)
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-purple text-white shadow-tile-purple">
               <Icon name="box" size={16} strokeWidth={2} />
             </span>
@@ -183,7 +187,7 @@ export function TruckDetailHeader({ truck, highlighted = false }: TruckDetailHea
         <div className={cn('rounded-xl border p-4 shadow-soft', availableStyles.card)}>
           <div className="flex items-center justify-between gap-2">
             <dt className={cn('text-2xs font-semibold tracking-wide uppercase', availableStyles.label)}>
-              Available capacity
+              Available capacity (pallets)
             </dt>
             <span
               className={cn(

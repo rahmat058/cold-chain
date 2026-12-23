@@ -48,14 +48,18 @@ export function TruckCapacityBreakdown({ truck }: TruckCapacityBreakdownProps) {
       <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50/90 to-white p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">Active allocation</p>
+            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+              Allocated capacity (pallets)
+            </p>
             <p className="mt-1 mb-0 flex items-baseline gap-1.5 text-3xl leading-none font-bold text-text-primary tabular-nums">
               {truck.allocatedPallets}
               <span className="text-base font-semibold text-slate-400">/ {truck.totalCapacity} pallets</span>
             </p>
           </div>
           <div className="text-left sm:text-right">
-            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">Remaining</p>
+            <p className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+              Remaining capacity (pallets)
+            </p>
             <p className="mt-1 mb-0 text-xl leading-none font-bold text-text-primary tabular-nums">
               {truck.availablePallets}{' '}
               <span className="text-xs font-semibold text-slate-400">
@@ -84,11 +88,13 @@ export function TruckCapacityBreakdown({ truck }: TruckCapacityBreakdownProps) {
         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className={cn('size-2.5 rounded-full', barClassName)} aria-hidden="true" />
-            Allocated <span className="font-semibold text-text-primary tabular-nums">{truck.allocatedPallets}</span>
+            Allocated capacity (pallets){' '}
+            <span className="font-semibold text-text-primary tabular-nums">{truck.allocatedPallets}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-slate-300" aria-hidden="true" />
-            Available <span className="font-semibold text-text-primary tabular-nums">{truck.availablePallets}</span>
+            Available capacity (pallets){' '}
+            <span className="font-semibold text-text-primary tabular-nums">{truck.availablePallets}</span>
           </span>
         </div>
       </div>

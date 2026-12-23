@@ -58,7 +58,7 @@ export function DashboardCharts({ bookings }: DashboardChartsProps) {
                 <span className="text-2xl leading-none font-bold text-text-primary">
                   {totalPallets.toLocaleString()}
                 </span>
-                <span className="mt-1 text-xs font-medium text-slate-400">Pallets</span>
+                <span className="mt-1 text-xs font-medium text-slate-400">Capacity (pallets)</span>
               </div>
             </div>
           </div>

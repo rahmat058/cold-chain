@@ -90,19 +90,25 @@ export function TruckSlots({ data, isPending, isError, error, isFetching, onRetr
         <>
           <dl className="grid grid-cols-3 gap-3">
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
-              <dt className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">Total capacity</dt>
+              <dt className="m-0 text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+                Total capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-xl leading-none font-bold text-text-primary tabular-nums">
                 {data.totalCapacity}
               </dd>
             </div>
             <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-3.5">
-              <dt className="m-0 text-2xs font-semibold tracking-wide text-sky-700/75 uppercase">Allocated</dt>
+              <dt className="m-0 text-2xs font-semibold tracking-wide text-sky-700/75 uppercase">
+                Allocated capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-xl leading-none font-bold text-text-primary tabular-nums">
                 {data.allocatedPallets}
               </dd>
             </div>
             <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3.5">
-              <dt className="m-0 text-2xs font-semibold tracking-wide text-emerald-700/75 uppercase">Available</dt>
+              <dt className="m-0 text-2xs font-semibold tracking-wide text-emerald-700/75 uppercase">
+                Available capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-xl leading-none font-bold text-text-primary tabular-nums">
                 {data.availablePallets}
               </dd>

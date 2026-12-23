@@ -1,6 +1,6 @@
 export function formatTemperatureRange(minTemp: number, maxTemp: number): string {
   if (minTemp === maxTemp) return `${minTemp}°C`
-  return `${minTemp}–${maxTemp}°C`
+  return `${minTemp} to ${maxTemp}°C`
 }
 
 export function formatDateTime(iso: string): string {

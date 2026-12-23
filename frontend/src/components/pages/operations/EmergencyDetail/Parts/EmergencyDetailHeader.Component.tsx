@@ -161,7 +161,9 @@ export function EmergencyDetailHeader({ emergency, highlighted = false }: Emerge
       <dl className="grid grid-cols-1 gap-4 bg-gradient-to-b from-slate-50/80 to-white p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
         <div className="rounded-xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">Affected pallets</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">
+              Affected capacity (pallets)
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white shadow-tile-brand">
               <Icon name="box" size={16} strokeWidth={2} />
             </span>

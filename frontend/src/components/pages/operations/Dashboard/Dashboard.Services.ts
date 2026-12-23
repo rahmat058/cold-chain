@@ -50,8 +50,8 @@ export function categorizeTemperature(minTemp: number, maxTemp: number): Tempera
 
 function bucketLabel(key: TemperatureBucketKey): string {
   if (key === 'frozen') return 'Frozen (-20°C)'
-  if (key === 'ambient') return 'Ambient (15–25°C)'
-  return 'Chilled (2–8°C)'
+  if (key === 'ambient') return 'Ambient (15 to 25°C)'
+  return 'Chilled (2 to 8°C)'
 }
 
 export function buildTemperatureBuckets(bookings: Booking[]): TemperatureBucket[] {

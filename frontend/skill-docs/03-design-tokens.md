@@ -58,7 +58,7 @@ Tokens are the only place a shared visual value lives. Tailwind CSS v4 reads the
 | `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                       |
 | `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                       |
 | `color.accent.green`   | `#10B981` | Active trucks metric tile                                        |
-| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                                    |
+| `color.accent.purple`  | `#7C3AED` | Allocated capacity (pallets) metric tile                         |
 | `color.accent.red`     | `#EF4444` | Alerts metric tile, map callouts, notification badges            |
 | `color.accent.online`  | `#22C55E` | Live and system-online indicators                                |
 

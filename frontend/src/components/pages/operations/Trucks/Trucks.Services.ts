@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { CreateTruckPayload, Truck } from '@/services/trucks'
+import { formatTemperatureRange } from '@/utils/Format.Utils'
 import type { TruckFormValues } from './Trucks.Types'
 
 const requiredNumber = (requiredMessage: string) =>
@@ -120,5 +121,5 @@ export function truckToFormValues(truck: Truck): TruckFormValues {
 
 export function formatTemperatureZones(zones: Truck['temperatureZones']): string {
   if (zones.length === 0) return '—'
-  return zones.map((zone) => `${zone.minTemp}°C to ${zone.maxTemp}°C`).join(', ')
+  return zones.map((zone) => formatTemperatureRange(zone.minTemp, zone.maxTemp)).join(', ')
 }

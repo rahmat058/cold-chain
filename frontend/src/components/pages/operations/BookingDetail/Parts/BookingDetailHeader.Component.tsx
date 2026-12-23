@@ -148,7 +148,9 @@ export function BookingDetailHeader({ booking, highlighted = false }: BookingDet
       <dl className="grid grid-cols-1 gap-4 bg-gradient-to-b from-slate-50/80 to-white p-5 sm:grid-cols-2 sm:p-6 xl:grid-cols-4">
         <div className="rounded-xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">Allocated pallets</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-brand-700/75 uppercase">
+              Allocated capacity (pallets)
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white shadow-tile-brand">
               <Icon name="layers" size={16} strokeWidth={2} />
             </span>
@@ -161,7 +163,9 @@ export function BookingDetailHeader({ booking, highlighted = false }: BookingDet
 
         <div className="rounded-xl border border-sky-100 bg-gradient-to-br from-sky-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-sky-700/75 uppercase">Temp. range</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-sky-700/75 uppercase">
+              Required temperature range
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white shadow-soft">
               <Icon name="thermometer" size={16} strokeWidth={2} />
             </span>
@@ -169,12 +173,14 @@ export function BookingDetailHeader({ booking, highlighted = false }: BookingDet
           <dd className="mt-1.5 mb-0 text-lg leading-tight font-bold text-text-primary">
             {formatTemperatureRange(booking.shipment.requiredMinTemp, booking.shipment.requiredMaxTemp)}
           </dd>
-          <p className="mt-2.5 mb-0 text-2xs font-medium text-slate-500">Required shipment range</p>
+          <p className="mt-2.5 mb-0 text-2xs font-medium text-slate-500">Required for this shipment</p>
         </div>
 
         <div className="rounded-xl border border-violet-100 bg-gradient-to-br from-violet-50 to-white p-4 shadow-soft">
           <div className="flex items-center justify-between gap-2">
-            <dt className="text-2xs font-semibold tracking-wide text-violet-700/75 uppercase">Requested pallets</dt>
+            <dt className="text-2xs font-semibold tracking-wide text-violet-700/75 uppercase">
+              Requested capacity (pallets)
+            </dt>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent-purple text-white shadow-tile-purple">
               <Icon name="box" size={16} strokeWidth={2} />
             </span>

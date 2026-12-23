@@ -39,7 +39,9 @@ describe('Simulations.Services', () => {
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(
-        result.error.issues.some((issue) => issue.message === 'Capacity must be smaller than attempts × pallet count.'),
+        result.error.issues.some(
+          (issue) => issue.message === 'Truck capacity must be smaller than attempts × capacity (pallets).',
+        ),
       ).toBe(true)
     }
     expect(flashSurgeFormSchema.safeParse({ attempts: '2', palletCount: '1', capacity: '1' }).success).toBe(true)

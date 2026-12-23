@@ -75,7 +75,7 @@ const truckColumns: DataTableColumn<Truck>[] = [
     id: 'capacity',
     accessorFn: (truck) =>
       truck.totalCapacity > 0 ? Math.round((truck.allocatedPallets / truck.totalCapacity) * 100) : 0,
-    header: 'Capacity',
+    header: 'Capacity (pallets)',
     cell: ({ row }) => {
       const truck = row.original
       const utilization = truck.totalCapacity > 0 ? Math.round((truck.allocatedPallets / truck.totalCapacity) * 100) : 0

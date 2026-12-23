@@ -14,11 +14,11 @@ const bookingFields = {
   palletCount: z
     .string()
     .trim()
-    .min(1, 'Pallet count is required.')
+    .min(1, 'Capacity (pallets) is required.')
     .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
     .refine(
       (value) => Number.isInteger(Number(value)) && Number(value) > 0,
-      'Pallet count must be a positive whole number.',
+      'Capacity (pallets) must be a positive whole number.',
     ),
   requiredMinTemp: temperatureValue,
   requiredMaxTemp: temperatureValue,

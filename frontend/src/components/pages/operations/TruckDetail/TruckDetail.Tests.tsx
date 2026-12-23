@@ -180,7 +180,7 @@ describe('Truck detail page', () => {
     expect(screen.getByText('Destination')).toBeInTheDocument()
     expect(screen.getByText('23.8103')).toBeInTheDocument()
     expect(screen.getByText('90.4125')).toBeInTheDocument()
-    expect(screen.getAllByText('-25–-15°C').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('-25 to -15°C').length).toBeGreaterThan(0)
     expect(screen.getByRole('img', { name: 'Location map for TRUCK-001' })).toBeInTheDocument()
     expect(screen.getByText(/can accept up to 6 more pallets/)).toBeInTheDocument()
 
@@ -372,9 +372,9 @@ describe('Truck detail page', () => {
     const slotSection = screen.getByRole('heading', { name: 'Truck slots' }).closest('section')
     expect(slotSection).not.toBeNull()
     if (slotSection) {
-      expect(within(slotSection).getByText('Total capacity')).toBeInTheDocument()
-      expect(within(slotSection).getByText('Allocated')).toBeInTheDocument()
-      expect(within(slotSection).getAllByText('Available').length).toBeGreaterThan(0)
+      expect(within(slotSection).getByText('Total capacity (pallets)')).toBeInTheDocument()
+      expect(within(slotSection).getByText('Allocated capacity (pallets)')).toBeInTheDocument()
+      expect(within(slotSection).getAllByText('Available capacity (pallets)').length).toBeGreaterThan(0)
       expect(within(slotSection).getByText('6 of 10 available')).toBeInTheDocument()
     }
   })

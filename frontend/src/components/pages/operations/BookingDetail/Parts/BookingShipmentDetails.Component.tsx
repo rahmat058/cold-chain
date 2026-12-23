@@ -1,6 +1,6 @@
 import { Badge, Icon } from '@/components/atoms'
 import { bookingStatusMeta, bookingUrgencyMeta } from '@/utils/Status.Utils'
-import { formatDateTime, formatShortId, formatTemperatureRange } from '@/utils/Format.Utils'
+import { formatDateTime, formatShortId } from '@/utils/Format.Utils'
 import type { BookingShipmentDetailsProps } from '../BookingDetail.Types'
 import { BookingSectionHeading } from './BookingSectionHeading.Component'
 
@@ -57,13 +57,6 @@ export function BookingShipmentDetails({ booking }: BookingShipmentDetailsProps)
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
           <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Shipment reference</dt>
           <dd className="mt-1 mb-0 text-sm font-semibold text-text-primary">{booking.shipment.reference}</dd>
-        </div>
-        <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
-          <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Required temperature</dt>
-          <dd className="mt-1 mb-0 inline-flex items-center gap-1.5 text-sm font-semibold text-text-primary">
-            <Icon name="thermometer" size={15} strokeWidth={1.9} className="text-brand-500" />
-            {formatTemperatureRange(booking.shipment.requiredMinTemp, booking.shipment.requiredMaxTemp)}
-          </dd>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5">
           <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Urgency</dt>

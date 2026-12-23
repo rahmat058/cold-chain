@@ -15,11 +15,11 @@ const attemptsSchema = z
 const palletCountSchema = z
   .string()
   .trim()
-  .min(1, 'Pallet count is required.')
+  .min(1, 'Capacity (pallets) is required.')
   .refine((value) => Number.isFinite(Number(value)), 'Enter a valid number.')
   .refine(
     (value) => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 20,
-    'Pallet count must be a whole number between 1 and 20.',
+    'Capacity (pallets) must be a whole number between 1 and 20.',
   )
 
 const capacitySchema = z
@@ -28,7 +28,7 @@ const capacitySchema = z
   .refine((value) => value === '' || Number.isFinite(Number(value)), 'Enter a valid number.')
   .refine(
     (value) => value === '' || (Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 100),
-    'Capacity must be a whole number between 1 and 100.',
+    'Truck capacity must be a whole number between 1 and 100.',
   )
 
 export const flashSurgeFormSchema: z.ZodType<FlashSurgeFormValues> = z
@@ -59,7 +59,7 @@ export const flashSurgeFormSchema: z.ZodType<FlashSurgeFormValues> = z
     if (capacityValue >= attempts * palletCount) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Capacity must be smaller than attempts × pallet count.',
+        message: 'Truck capacity must be smaller than attempts × capacity (pallets).',
         path: ['capacity'],
       })
     }

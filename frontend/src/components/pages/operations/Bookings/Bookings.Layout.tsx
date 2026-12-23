@@ -61,7 +61,7 @@ const bookingColumns: DataTableColumn<Booking>[] = [
   {
     id: 'temperature',
     accessorFn: (booking) => formatTemperatureRange(booking.shipment.requiredMinTemp, booking.shipment.requiredMaxTemp),
-    header: 'Temp. Range',
+    header: 'Required temperature range',
     cell: ({ row }) => (
       <span className="text-slate-600">
         {formatTemperatureRange(row.original.shipment.requiredMinTemp, row.original.shipment.requiredMaxTemp)}
@@ -71,7 +71,7 @@ const bookingColumns: DataTableColumn<Booking>[] = [
   {
     id: 'pallets',
     accessorFn: (booking) => booking.totalAllocated,
-    header: 'Pallets',
+    header: 'Capacity (pallets)',
     cell: ({ row }) => <span className="text-slate-600">{row.original.totalAllocated}</span>,
   },
   {

@@ -40,7 +40,7 @@ export function DashboardKpiRow({ overview }: DashboardKpiRowProps) {
     },
     {
       id: 'pallets',
-      label: 'Allocated Pallets',
+      label: 'Allocated capacity (pallets)',
       value: (
         <>
           {overview.allocatedPallets.toLocaleString()}{' '}

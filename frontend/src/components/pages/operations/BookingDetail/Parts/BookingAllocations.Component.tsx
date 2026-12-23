@@ -82,7 +82,7 @@ export function BookingAllocations({ booking }: BookingAllocationsProps) {
               <thead className="bg-surface-subtle">
                 <tr className="border-b border-slate-100 text-2xs font-semibold tracking-wider text-slate-400 uppercase">
                   <th className="px-3.5 py-3">Truck</th>
-                  <th className="px-3.5 py-3">Pallet count</th>
+                  <th className="px-3.5 py-3">Capacity (pallets)</th>
                   <th className="px-3.5 py-3">Status</th>
                 </tr>
               </thead>

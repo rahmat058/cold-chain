@@ -78,7 +78,7 @@ describe('Booking detail page', () => {
     expect(screen.getByText('Allocation distribution')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'Pallet allocation distribution across 2 trucks' })).toBeInTheDocument()
     expect(screen.getAllByText('Dhaka → Chattogram').length).toBeGreaterThan(0)
-    expect(screen.getAllByText('-22–-18°C').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('-22 to -18°C').length).toBeGreaterThan(0)
     expect(screen.getAllByText('TRUCK-001').length).toBeGreaterThan(0)
     expect(screen.getAllByText('TRUCK-003').length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: 'TRUCK-001' })[0]).toHaveAttribute('href', '/trucks/truck-1')

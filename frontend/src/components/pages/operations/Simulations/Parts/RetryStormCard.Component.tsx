@@ -55,7 +55,10 @@ export function RetryStormCard({ result, apiError, isRunning, onRun }: RetryStor
             />
           </FormField>
 
-          <FormField label="Retry storm pallet count" htmlFor="retry-pallet-count" error={errors.palletCount?.message}>
+          <FormField
+            label="Retry storm capacity (pallets)"
+            htmlFor="retry-pallet-count"
+            error={errors.palletCount?.message}>
             <Input
               id="retry-pallet-count"
               type="number"
@@ -136,7 +139,9 @@ export function RetryStormCard({ result, apiError, isRunning, onRun }: RetryStor
               </dd>
             </div>
             <div className="rounded-lg border border-slate-200/80 bg-white p-3">
-              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Allocated pallets</dt>
+              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+                Allocated capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-base font-bold text-text-primary tabular-nums">
                 {result.allocatedPallets}
               </dd>

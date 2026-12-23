@@ -55,7 +55,10 @@ export function FlashSurgeCard({ result, apiError, isRunning, onRun }: FlashSurg
             />
           </FormField>
 
-          <FormField label="Flash surge pallet count" htmlFor="flash-pallet-count" error={errors.palletCount?.message}>
+          <FormField
+            label="Flash surge capacity (pallets)"
+            htmlFor="flash-pallet-count"
+            error={errors.palletCount?.message}>
             <Input
               id="flash-pallet-count"
               type="number"
@@ -69,9 +72,9 @@ export function FlashSurgeCard({ result, apiError, isRunning, onRun }: FlashSurg
           </FormField>
 
           <FormField
-            label="Flash surge capacity (optional)"
+            label="Flash surge truck capacity (pallets, optional)"
             htmlFor="flash-capacity"
-            hint="1–100, smaller than attempts × pallet count."
+            hint="1–100, smaller than attempts × capacity (pallets)."
             error={errors.capacity?.message}>
             <Input
               id="flash-capacity"
@@ -141,15 +144,21 @@ export function FlashSurgeCard({ result, apiError, isRunning, onRun }: FlashSurg
               <dd className="mt-1 mb-0 text-base font-bold text-text-primary tabular-nums">{result.failed}</dd>
             </div>
             <div className="rounded-lg border border-slate-200/80 bg-white p-3">
-              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Capacity</dt>
+              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+                Truck capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-base font-bold text-text-primary tabular-nums">{result.capacity}</dd>
             </div>
             <div className="rounded-lg border border-slate-200/80 bg-white p-3">
-              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Pallet count</dt>
+              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+                Requested capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-base font-bold text-text-primary tabular-nums">{result.palletCount}</dd>
             </div>
             <div className="rounded-lg border border-slate-200/80 bg-white p-3">
-              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">Allocated pallets</dt>
+              <dt className="text-2xs font-semibold tracking-wide text-slate-400 uppercase">
+                Allocated capacity (pallets)
+              </dt>
               <dd className="mt-1 mb-0 text-base font-bold text-text-primary tabular-nums">
                 {result.allocatedPallets}
               </dd>

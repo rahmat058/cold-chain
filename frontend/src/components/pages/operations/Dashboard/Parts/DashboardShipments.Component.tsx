@@ -43,7 +43,7 @@ export function DashboardShipments({ bookings }: DashboardShipmentsProps) {
                   Route
                 </th>
                 <th scope="col" className="pr-3 pb-3">
-                  Temp. Range
+                  Required temperature range
                 </th>
                 <th scope="col" className="pr-3 pb-3">
                   Status

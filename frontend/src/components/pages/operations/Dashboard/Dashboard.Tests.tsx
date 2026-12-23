@@ -142,7 +142,7 @@ describe('Dashboard page', () => {
       expect(within(trucksCard).getByText('5')).toBeInTheDocument()
     }
 
-    const palletsCard = screen.getByText('Allocated Pallets').closest('article')
+    const palletsCard = screen.getByText('Allocated capacity (pallets)').closest('article')
     expect(palletsCard).not.toBeNull()
     if (palletsCard) {
       expect(within(palletsCard).getByText('25% utilization')).toBeInTheDocument()

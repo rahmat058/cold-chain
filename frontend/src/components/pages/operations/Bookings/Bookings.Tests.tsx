@@ -135,10 +135,10 @@ describe('Bookings page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Edit booking SHIP-1001' }))
     expect(await screen.findByRole('dialog', { name: 'Edit Booking SHIP-1001' })).toBeInTheDocument()
     expect(screen.getByLabelText('Shipment reference')).toHaveValue('SHIP-1001')
-    expect(screen.getByLabelText('Pallet count')).toHaveValue(8)
+    expect(screen.getByLabelText('Capacity (pallets)')).toHaveValue(8)
     expect(screen.queryByLabelText('Idempotency key')).not.toBeInTheDocument()
 
-    const palletInput = screen.getByLabelText('Pallet count')
+    const palletInput = screen.getByLabelText('Capacity (pallets)')
     await userEvent.clear(palletInput)
     await userEvent.type(palletInput, '4')
     await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }))
@@ -218,7 +218,7 @@ describe('Bookings page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'New Booking' }))
 
     await userEvent.type(screen.getByLabelText('Shipment reference'), 'SHIP-2002')
-    await userEvent.type(screen.getByLabelText('Pallet count'), '4')
+    await userEvent.type(screen.getByLabelText('Capacity (pallets)'), '4')
 
     await userEvent.click(screen.getByRole('button', { name: 'Origin' }))
     expect(await screen.findByRole('menuitem', { name: 'Dhaka' })).toBeInTheDocument()

@@ -51,7 +51,7 @@ export function BookingForm({ mode, initialValues, pending, serverError, onCance
           />
         </FormField>
 
-        <FormField label="Pallet count" htmlFor="booking-pallets" error={errors.palletCount?.message}>
+        <FormField label="Capacity (pallets)" htmlFor="booking-pallets" error={errors.palletCount?.message}>
           <Input
             id="booking-pallets"
             type="number"
@@ -64,7 +64,10 @@ export function BookingForm({ mode, initialValues, pending, serverError, onCance
           />
         </FormField>
 
-        <FormField label="Required min temp (°C)" htmlFor="booking-min-temp" error={errors.requiredMinTemp?.message}>
+        <FormField
+          label="Required temperature range min (°C)"
+          htmlFor="booking-min-temp"
+          error={errors.requiredMinTemp?.message}>
           <Input
             id="booking-min-temp"
             type="number"
@@ -75,7 +78,10 @@ export function BookingForm({ mode, initialValues, pending, serverError, onCance
           />
         </FormField>
 
-        <FormField label="Required max temp (°C)" htmlFor="booking-max-temp" error={errors.requiredMaxTemp?.message}>
+        <FormField
+          label="Required temperature range max (°C)"
+          htmlFor="booking-max-temp"
+          error={errors.requiredMaxTemp?.message}>
           <Input
             id="booking-max-temp"
             type="number"

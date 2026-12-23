@@ -43,7 +43,7 @@ export function TruckTemperatureZones({ truck }: TruckTemperatureZonesProps) {
                 {formatTemperatureRange(zone.minTemp, zone.maxTemp)}
               </p>
               <p className="relative mt-1 mb-0 text-xs leading-relaxed text-slate-500">
-                Supports cargo requiring {zone.minTemp}°C to {zone.maxTemp}°C.
+                Supports cargo requiring {formatTemperatureRange(zone.minTemp, zone.maxTemp)}.
               </p>
               <p className="relative mt-3 mb-0 flex items-center gap-2 text-2xs font-semibold text-sky-700 tabular-nums">
                 <span className="size-1.5 rounded-full bg-sky-500" aria-hidden="true" />

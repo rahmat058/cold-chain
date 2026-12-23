@@ -672,8 +672,8 @@ Rules:
 The operator or partner client can submit a shipment booking with:
 
 - External shipment reference.
-- Pallet count.
-- Required minimum and maximum temperature.
+- Capacity (pallets).
+- Required temperature range.
 - Origin and destination.
 - Optional urgency / delivery deadline.
 

@@ -164,7 +164,7 @@ export function LandingHero() {
               </div>
               <div>
                 <p className="text-xs font-semibold text-text-secondary">Temperature Control</p>
-                <p className="text-sm leading-tight font-extrabold text-brand-600">-20°C / 2-8°C</p>
+                <p className="text-sm leading-tight font-extrabold text-brand-600">-20°C / 2 to 8°C</p>
                 <p className="mt-0.5 text-xs font-normal text-text-secondary">Multiple Zones</p>
               </div>
             </div>

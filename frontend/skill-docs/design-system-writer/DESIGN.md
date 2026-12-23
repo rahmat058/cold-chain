@@ -57,7 +57,7 @@ These implementation tokens mirror the HTML mockups. Source files: `frontend/src
 | `color.temp.chilled`   | `#10B981` | Chilled temperature bucket                                   |
 | `color.temp.ambient`   | `#FBBF24` | Ambient temperature bucket                                   |
 | `color.accent.green`   | `#10B981` | Active trucks metric tile                                    |
-| `color.accent.purple`  | `#7C3AED` | Allocated pallets metric tile                                |
+| `color.accent.purple`  | `#7C3AED` | Allocated capacity (pallets) metric tile                     |
 | `color.accent.red`     | `#EF4444` | Alerts metric tile and map callouts                          |
 | `color.accent.online`  | `#22C55E` | Live and system-online indicators                            |
 
@@ -219,7 +219,7 @@ Existing token/component sources live under `frontend/src/components/` and `fron
 
 - Labels always visible; hint/helper text and error messages tied to controls.
 - Required indicators; validation errors shown inline and in a summary where helpful.
-- Temperature inputs (°C) and pallet counts (positive integers) with clear shared units.
+- Temperature inputs (°C) and capacity (pallets, positive integers) with clear shared units.
 - Idempotency key/booking submission flow shows pending state and conflict errors without faking success.
 - Approve/reject actions require explicit confirmation where destructive/irreversible; reject requires a reason.
 
@@ -252,7 +252,7 @@ Page-level layout guidance:
 | Dashboard overview    | KPI row (trucks, available trucks, active bookings, active emergencies, pending rescue plans, capacity/allocated/available pallets) + recent operational summaries; all values from API.                                                        |
 | Trucks list           | Header with create action + search/status filter; capacity/temperature/status table; create/edit form in a modal or dedicated page; show allocated/available pallet breakdown.                                                                  |
 | Bookings list         | Filter by status/shipment reference; table with booking status, shipment reference, allocations/total; row opens detail; cancel action with confirmation and pending state.                                                                     |
-| Booking form          | Shipment fields (reference, pallet count, required min/max temp, origin, destination, urgency, deliveryBy) + idempotency key; submit disabled while pending; result shows allocations or plain-language conflict.                               |
+| Booking form          | Shipment fields (reference, capacity (pallets), required temperature range min/max, origin, destination, urgency, deliveryBy) + idempotency key; submit disabled while pending; result shows allocations or plain-language conflict.            |
 | Emergency list        | Type/severity/status filters; table with truck, type, severity, status, created time; create button.                                                                                                                                            |
 | Emergency create form | Truck selector, type, severity, description, observedTemp; success shows affected cargo.                                                                                                                                                        |
 | Emergency detail      | Emergency summary + affected cargo table + rescue plan history + generate plan action; incomplete plans clearly badged.                                                                                                                         |
