@@ -262,3 +262,7 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 - `ecb86e4cdb1220eb17d730b4d5561ed07b896d9b` (2026-12-23) Kazi Rahamatullah — Merge branch 'main' of https://github.com/rahmat058/cold-chain
 - `2a24e6d977f3634e3be2bf4c12f4d65ab132647d` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
 - `982a2319b61af415e1402a3224f2201bcb7250cd` (2026-12-23) Kazi Rahamatullah — refactor: md file
+
+- `2364d55ff51972ee548d54fa8bfcf4734e596fb7` (2026-12-23) Kazi Rahamatullah — Merge branch 'main' of https://github.com/rahmat058/cold-chain
+- `f00c32632a3489034450788bfb0cc4c4d83669a3` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+- `095784fcf5a8f54ef7637c93adba9f6077e286fa` (2026-12-24) Kazi Rahamatullah — refactor: api and prd new update wise
