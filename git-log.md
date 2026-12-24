@@ -294,3 +294,6 @@ Project subagents live in `.commandcode/agents/*.md` and are mirrored into each 
 
 - `20b6f201e0527dea36f23e63662823e11b767e69` (2026-12-24) Kazi Rahamatullah — refactor: seeding data to push database
 - `e19cb181fdccc6f30109b58700ca4c7c22505010` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
+
+- `330f7961d0768797dba7a0061e6cc30c7298810b` (2026-12-24) Kazi Rahamatullah — added: docker hub push instruction
+- `135520c1ac08e025ff8150cde1794e6e692dbe76` (2026-12-23) github-actions[bot] — chore: update git-log.md [skip ci]
